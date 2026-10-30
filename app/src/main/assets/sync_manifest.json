@@ -1,9 +1,9 @@
 {
  "schema": "spacebook.app-sync/1",
- "serviceWorker": "f4fd367288e7",
+ "serviceWorker": "ca31ac9b66a1",
  "site": {
-  "files": 236,
-  "sha256": "3fe8cdbfb6cafded5e2160b9d980c1cb1ab6563e7b2ba7ff75ae85616d67df0e"
+  "files": 238,
+  "sha256": "4ef4bc2d6a2dc743a921863c9fb1b4723944c7a37241efe16f8fa91a279622ee"
  },
  "generated": {
   "app_catalog.json": "509e2104bfd9505505ccc0383c446c8bbed848bd192a6ea287f610e17088eef1",

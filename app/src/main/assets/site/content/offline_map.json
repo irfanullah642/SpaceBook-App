@@ -2,14 +2,14 @@
  "schema": "spacebook.offline/1",
  "files": {
   "content/search/cls1-drawing.json": {
-   "v": "941a47b03381",
-   "bytes": 28295,
-   "sha256": "941a47b0338132cfb39fa2db6fb237859feed9df3a375d80af0b8e345378edda"
+   "v": "a76827647093",
+   "bytes": 7885,
+   "sha256": "a76827647093023ac976a39974927404a36894e825eeaf6b9f383dd6d3b8630a"
   },
   "content/search/cls1-eng.json": {
-   "v": "3f38a50fcd6c",
-   "bytes": 126229,
-   "sha256": "3f38a50fcd6cb5574b771c7836598f039634558e07d6afdc7d2345c9e4189d48"
+   "v": "6f53dbc378c7",
+   "bytes": 17511,
+   "sha256": "6f53dbc378c7a7642c66cbcff551d979e3215f993159300f5934456f0b718715"
   },
   "content/search/cls1-gk.json": {
    "v": "fa43ba4e75e4",
@@ -17,24 +17,24 @@
    "sha256": "fa43ba4e75e48c77c63ff3b7df51761fa4fafeef2420e3fe13635619bb1ee133"
   },
   "content/search/cls1-isl.json": {
-   "v": "b4c4f8318348",
-   "bytes": 43669,
-   "sha256": "b4c4f83183482d87b90c464277c71ca6ca81c62661de4badd6525e4928c3e850"
+   "v": "f53620caf364",
+   "bytes": 14361,
+   "sha256": "f53620caf364f22576cec3caf3e32ddd9f636293d3ac09dc971a242351f65ac6"
   },
   "content/search/cls1-math.json": {
-   "v": "69e154fd07e7",
-   "bytes": 69668,
-   "sha256": "69e154fd07e76a006c35788ad4fbeb02a1519f52d9162c0a30ada6d096bb5b44"
+   "v": "a2e843655cc7",
+   "bytes": 23697,
+   "sha256": "a2e843655cc721657a5d24e3e912fcecb5a1df833f6904d218d12b637f6bac03"
   },
   "content/search/cls1-nazira.json": {
-   "v": "b2c5760ba466",
-   "bytes": 42208,
-   "sha256": "b2c5760ba466b67b7bd4cc028164cc5cd3703e64930cbf3d7aa539ede230581d"
+   "v": "60ad01e7b28d",
+   "bytes": 18017,
+   "sha256": "60ad01e7b28dc7fcc410246a8ddb3a4849668465fd34bcca8e56c14b58111283"
   },
   "content/search/cls1-pashto.json": {
-   "v": "62c6038c2a37",
-   "bytes": 105285,
-   "sha256": "62c6038c2a3768f3c812b443c2dd56c60dbcedc8085904c2d41e9ff7a7f70f33"
+   "v": "550ce1631f8f",
+   "bytes": 15562,
+   "sha256": "550ce1631f8fe59b6db6777d00d34b2a65ab8a170617e5a5de0bf8110e0dc9f2"
   },
   "content/search/cls1-urdu.json": {
    "v": "1019023a97f2",
@@ -42,294 +42,294 @@
    "sha256": "1019023a97f2ef5954e5e1b5debb9f9c3221974d45b1db5506d588e0e7fbfda8"
   },
   "content/search/cls10-bio.json": {
-   "v": "86fa533890df",
-   "bytes": 310611,
-   "sha256": "86fa533890df33b35c200e9e838dbfb6055e12a35a2712e1a366daad91d4c9ab"
+   "v": "3804dd63cf7d",
+   "bytes": 42033,
+   "sha256": "3804dd63cf7d3a81efa8dd1621c88778f6dad4b429dd952108d307ba62708706"
   },
   "content/search/cls10-chem.json": {
-   "v": "560eb3470724",
-   "bytes": 250914,
-   "sha256": "560eb347072477f8d8810d23fa37e650981e908d29c7e90d7ab1fcc4cbbe1d81"
+   "v": "059a6576747c",
+   "bytes": 35336,
+   "sha256": "059a6576747c7d831ddcd987bc8478c908b2f0cf18acb218b817cebc2b683dcc"
   },
   "content/search/cls10-comp.json": {
-   "v": "e81845973805",
-   "bytes": 139200,
-   "sha256": "e8184597380588944b03474edbdf2d8cbf04ce1b1c49b742b6546577f4ef29c0"
+   "v": "c817d5165f3c",
+   "bytes": 42531,
+   "sha256": "c817d5165f3c1a4ce40a65de789ff5005d57065093d8f61c67fc5aed330d653f"
   },
   "content/search/cls10-drawing.json": {
-   "v": "a4c3e070a84b",
-   "bytes": 111830,
-   "sha256": "a4c3e070a84b0fc012c05259b437a0da80151746fd2ac991c269b05d729b6365"
+   "v": "399a386ce5d1",
+   "bytes": 35991,
+   "sha256": "399a386ce5d10cae92a9cd59bd21f8cadd4c2c67df4ceb35a4c112f4d6a053ce"
   },
   "content/search/cls10-eng.json": {
-   "v": "d2cc4b01384b",
-   "bytes": 259698,
-   "sha256": "d2cc4b01384bbfb323b53e8e863e56206a8f7cdadbe0c7212af0b561d5c986b8"
+   "v": "363252de826e",
+   "bytes": 16948,
+   "sha256": "363252de826eb64279397759431ac6c887e1191257d7f4e65517b44e11389aa8"
   },
   "content/search/cls10-hpe.json": {
-   "v": "4b167acd040e",
-   "bytes": 168644,
-   "sha256": "4b167acd040e0d2291be0719bd6a9c1b50a1bfe7e8c13dfe1840ffdb78a1834d"
+   "v": "ae71980c81da",
+   "bytes": 28778,
+   "sha256": "ae71980c81dadb055ba132e19f56910f54df3cdf2ce17566d683feb55015bd7b"
   },
   "content/search/cls10-isl.json": {
-   "v": "832ecdd43354",
-   "bytes": 187592,
-   "sha256": "832ecdd433547a04289dcb1c91a16fa52fc03c78e0c5df6088bb5d31b3adc9b6"
+   "v": "4ab74bd78f5f",
+   "bytes": 57264,
+   "sha256": "4ab74bd78f5fbf6f5828f6b71aba67ab28d604910aff8c9b6ff5b128951212cf"
   },
   "content/search/cls10-islopt.json": {
-   "v": "759849d5c06d",
-   "bytes": 315702,
-   "sha256": "759849d5c06ddabfc561f31e4528110b9ad62783c601ed99d4dfb6dc2a4ec838"
+   "v": "02b71da72847",
+   "bytes": 69945,
+   "sha256": "02b71da728476816af211af78af93b77c766abd85269e493a4f5499ce6136919"
   },
   "content/search/cls10-math.json": {
-   "v": "cd33b3b55373",
-   "bytes": 52964,
-   "sha256": "cd33b3b553735e558d16dbc2ab908f73437c3b86bcf2e01f034dac0e9a371de8"
+   "v": "0256503f37ca",
+   "bytes": 8908,
+   "sha256": "0256503f37cad8c0b40c87af4a83091fc54f0f2aa77514d38e032b7dbc6eae9e"
   },
   "content/search/cls10-pakstudy.json": {
-   "v": "68a6a84b5e61",
-   "bytes": 189643,
-   "sha256": "68a6a84b5e616d936654fd82bff4e350ec602d524ec5b2b7ba33ae44420336ef"
+   "v": "e2f5c3ef4d14",
+   "bytes": 86810,
+   "sha256": "e2f5c3ef4d14d8d97d2ccef3236ed5bd435825cc2738caf4d4d6e7beab343ba3"
   },
   "content/search/cls10-phy.json": {
-   "v": "8bd103a1e761",
-   "bytes": 263925,
-   "sha256": "8bd103a1e761c9dd28e90f270eda9597b6479039a416cd08f7a3ffce783c9099"
+   "v": "616a00108539",
+   "bytes": 51115,
+   "sha256": "616a00108539465efbd0500b4508904c33775bdd3b61d7d5ecd42c2450504193"
   },
   "content/search/cls10-quran.json": {
-   "v": "0ca2e0496e47",
-   "bytes": 392447,
-   "sha256": "0ca2e0496e477cc6b15f98b5ef6193d6b97c1904a6a5c7b9478fe5218a8e2e6a"
+   "v": "758340962802",
+   "bytes": 57923,
+   "sha256": "75834096280287d9ee4ff6c86d606dc1caffeb3489582add74ed0d9c49abf14f"
   },
   "content/search/cls10-sci.json": {
-   "v": "f8c9fdbe347b",
-   "bytes": 250480,
-   "sha256": "f8c9fdbe347b3e452116435eac41f387e1f6bf24dbb93caaee766e257c174593"
+   "v": "6ddda1ad7028",
+   "bytes": 50547,
+   "sha256": "6ddda1ad702864c9d45d848dcc8a6b4453aab0d49d172bf147df1114fcaffc5e"
   },
   "content/search/cls10-urdu.json": {
-   "v": "7e083a93ec84",
-   "bytes": 345882,
-   "sha256": "7e083a93ec849cebf5ecb16a246d17e77bf5a84f2881f3a8392536de002373fd"
+   "v": "92bf6e3a268e",
+   "bytes": 39478,
+   "sha256": "92bf6e3a268ecbc8dd2d86b61865eb54d3de9ed8357248c3d5f334b19c22a069"
   },
   "content/search/cls11-bio.json": {
-   "v": "938b99e79245",
-   "bytes": 569454,
-   "sha256": "938b99e79245a9210ea5edc868b398d61345fa85b073aeec689fb75fea085636"
+   "v": "f5523c3d3fc7",
+   "bytes": 5665,
+   "sha256": "f5523c3d3fc789463559c490cf22608cd0803f1d1eb53fdc4429da0d63d85402"
   },
   "content/search/cls11-chem.json": {
-   "v": "5be569613cae",
-   "bytes": 346292,
-   "sha256": "5be569613caefa5907e0a151fba2514cfec67283d86d9b91cf58ad3da1b8e341"
+   "v": "a6fb21f0b347",
+   "bytes": 9243,
+   "sha256": "a6fb21f0b347489f19b09fc4d0d45a01959457714227d001d9f720c9dee8470a"
   },
   "content/search/cls11-civics.json": {
-   "v": "db3e6b4daf91",
-   "bytes": 271934,
-   "sha256": "db3e6b4daf91103a516f68c35ad0fb93537ee5dce1125c6fe8ab591f24c6f5a2"
+   "v": "318cdce84a65",
+   "bytes": 12391,
+   "sha256": "318cdce84a650e643e05eae00bce1a834066c0c0fc6df956240b58b389cf7fc5"
   },
   "content/search/cls11-cs.json": {
-   "v": "8d772552a166",
-   "bytes": 255395,
-   "sha256": "8d772552a166ff7a51c3bfb0e88b31cd8b2f92958786350ddc655fa152345230"
+   "v": "2019cce90ebb",
+   "bytes": 18467,
+   "sha256": "2019cce90ebb8b55e720bcfa6c5365c82d1c40b4428ffebd3561128a05dda0c4"
   },
   "content/search/cls11-eng.json": {
-   "v": "17249662a055",
-   "bytes": 478710,
-   "sha256": "17249662a055c21b08e33994c22c5d48834507e0ef8b380262d21f9fb57cbaaf"
+   "v": "7010cc6c03c5",
+   "bytes": 37854,
+   "sha256": "7010cc6c03c56ab5abd6706486d17e5969383a2db502856abfced8db70c2b640"
   },
   "content/search/cls11-hpe.json": {
-   "v": "ee7bedcff944",
-   "bytes": 140313,
-   "sha256": "ee7bedcff944bbd44a6dcd08e3bcd70fe19335f64a14df1e9801e0107a4e498d"
+   "v": "bb3725a1196e",
+   "bytes": 7987,
+   "sha256": "bb3725a1196ea5ccda2512594fe5353a393af095d0e148962f01f46e3a575618"
   },
   "content/search/cls11-ikhtiari.json": {
-   "v": "f40077762d43",
-   "bytes": 400216,
-   "sha256": "f40077762d43340c6632ff24efcd93c9ff03db587969c9abc82a0a04ffa613a9"
+   "v": "117cec2cd67e",
+   "bytes": 14929,
+   "sha256": "117cec2cd67efd18844ecf4dc037017fe0bc2afe9b0865b61c49350e48afb424"
   },
   "content/search/cls11-ishist.json": {
-   "v": "97245fc0b69a",
-   "bytes": 417975,
-   "sha256": "97245fc0b69a726286f02395edca6a2edde55cc1d3e605892b2199d923fcb6ac"
+   "v": "2424a7eb58df",
+   "bytes": 20761,
+   "sha256": "2424a7eb58df42f41aeb99ba9ea963dbffcab43d1c3aa68f45562fc39f8926bc"
   },
   "content/search/cls11-isl.json": {
-   "v": "1c432c417f6a",
-   "bytes": 219401,
-   "sha256": "1c432c417f6a49429d3256c3f9009bf0655c209fe1b1d65c8277935bc26fd9c9"
+   "v": "7e7b1e82308a",
+   "bytes": 11692,
+   "sha256": "7e7b1e82308a9f9b219f6113d08800d4058aa0499b2279775c2053e3611929c5"
   },
   "content/search/cls11-math.json": {
-   "v": "271abefe8e12",
-   "bytes": 184462,
-   "sha256": "271abefe8e1253effd0c112f129f767ce0a3729bdade2f865dfbaaf19c083020"
+   "v": "a1948e2edb3c",
+   "bytes": 29551,
+   "sha256": "a1948e2edb3cbee74d92759fc58a978b92e929cee43c7a43af3860211be4d5dd"
   },
   "content/search/cls11-mq.json": {
-   "v": "97016646c7df",
-   "bytes": 393215,
-   "sha256": "97016646c7dfbbcb61f4a5e842b752ade35a344affb2791c371e98a7d260550c"
+   "v": "3af0293757c9",
+   "bytes": 25927,
+   "sha256": "3af0293757c9703dbe670ce26bff7842b43729dea81b1f72f39a5ba0ef46ddd3"
   },
   "content/search/cls11-phy.json": {
-   "v": "b08760832a2c",
-   "bytes": 291537,
-   "sha256": "b08760832a2c0062adb70ecf2b0dda8a775135cfda9685e61efcbf8f9e2b1f7e"
+   "v": "7f4d366f8978",
+   "bytes": 12368,
+   "sha256": "7f4d366f8978a5988e666c4cd104a0005113caade6c9e9e01b4f592a6cc5e77d"
   },
   "content/search/cls11-stat.json": {
-   "v": "b1278bc590de",
-   "bytes": 170040,
-   "sha256": "b1278bc590deb2fe5cd182570e125c8c1687faded330a2a25cff93aea24b9b56"
+   "v": "310e5da421cb",
+   "bytes": 14661,
+   "sha256": "310e5da421cbd56cb1f92ad72f90439babec261eada0fc6b0d506df03ba8069e"
   },
   "content/search/cls11-urdu.json": {
-   "v": "e139e2206165",
-   "bytes": 234197,
-   "sha256": "e139e22061658f2d62012065e02b726585c2d9f8199f493bae399da7dfa14d6f"
+   "v": "3438eecddf28",
+   "bytes": 15427,
+   "sha256": "3438eecddf2882c7c5f005b01ab8cd850559465a345201f492141c80541bf33c"
   },
   "content/search/cls12-bio.json": {
-   "v": "2eae8fb2af43",
-   "bytes": 551920,
-   "sha256": "2eae8fb2af4315404cb2ef75b2f487a53eca1c04a9d53c866873da05a4424531"
+   "v": "a5a82db7fb98",
+   "bytes": 62288,
+   "sha256": "a5a82db7fb98aa496385989a22efd36f900ba1fa14de6ede13195845fe722eb0"
   },
   "content/search/cls12-chem.json": {
-   "v": "065084d81e20",
-   "bytes": 418049,
-   "sha256": "065084d81e201420cfb8f6fa2d6f065dd87eb783912644ca204b85a9edf02a0d"
+   "v": "4f8f09ff4563",
+   "bytes": 74759,
+   "sha256": "4f8f09ff45630d6074d9ce4895d9b95bac518b3a90275f71dd072ff71c23577c"
   },
   "content/search/cls12-civics.json": {
-   "v": "1d7049e02768",
-   "bytes": 301613,
-   "sha256": "1d7049e0276809a1a8876799c21e66a22256df55336f68344dfad83276818733"
+   "v": "1579358e2e30",
+   "bytes": 11577,
+   "sha256": "1579358e2e30ae149ff54a8e212828201da24c43e582ee271cf8c036d1483f26"
   },
   "content/search/cls12-comp.json": {
-   "v": "739326517d54",
-   "bytes": 191180,
-   "sha256": "739326517d54a5ba5eae56d2911889e0cab8a53c3684a27bae2da184a004a7eb"
+   "v": "330b86d9ce49",
+   "bytes": 9054,
+   "sha256": "330b86d9ce4900c9929eb3b05d1e89c4bfca3ea78b416e26f1eb632b63cba930"
   },
   "content/search/cls12-econ.json": {
-   "v": "5dc82c026ee6",
-   "bytes": 475111,
-   "sha256": "5dc82c026ee6258d7c0847e617576285c9cb3136bfb0dd7ba6627f7f370ccccc"
+   "v": "33ac67b21601",
+   "bytes": 26801,
+   "sha256": "33ac67b21601476ac99e2a7da4ff35a470bd2c013f26e839f306dba64bdbd9bc"
   },
   "content/search/cls12-eng.json": {
-   "v": "b57c83f081d0",
-   "bytes": 431729,
-   "sha256": "b57c83f081d03e483604d3e60031e2e5dccf6ecb7fbb6bee9cb320c10fa1f358"
+   "v": "560806a2ac2a",
+   "bytes": 36412,
+   "sha256": "560806a2ac2a20a242c41dd7e3134311ae6c049369500f6f924aad09f1b430c3"
   },
   "content/search/cls12-hpe.json": {
-   "v": "9444632d70d4",
-   "bytes": 157914,
-   "sha256": "9444632d70d4963b3ae69cede2804ca3a6ce4f30d51b3430b127c101e3f8baa1"
+   "v": "2540355c16e8",
+   "bytes": 8475,
+   "sha256": "2540355c16e86152ae9635bae54b896687cfb2c451c653bc0211959b9581becc"
   },
   "content/search/cls12-islhist.json": {
-   "v": "62ab99225d0c",
-   "bytes": 401749,
-   "sha256": "62ab99225d0c7608bfb063133ccebbfd9be62759226de515e228cc3f351261aa"
+   "v": "f9e03ac00816",
+   "bytes": 11431,
+   "sha256": "f9e03ac00816fcd56267006a52666fbb70b7f6e244ee0670c84e0d018e06e425"
   },
   "content/search/cls12-islopt.json": {
-   "v": "dde742324998",
-   "bytes": 356537,
-   "sha256": "dde742324998f40196f0dead9719eeee4ad35a5c5e340fc91331fe5094ed7bdd"
+   "v": "8fc45d7ee844",
+   "bytes": 16229,
+   "sha256": "8fc45d7ee844cc12824ea6eebd37066576981fc18d88ca9b7bcc863ac801a50a"
   },
   "content/search/cls12-math.json": {
-   "v": "1165b4dcbde7",
-   "bytes": 256812,
-   "sha256": "1165b4dcbde7842632b8309082e6372ea43a9ae7b82d568e569f6b7dd40becea"
+   "v": "2459173325de",
+   "bytes": 43327,
+   "sha256": "2459173325def5d700f226a0605f75f7656aee415cf68d3d9acd564dd3fe4988"
   },
   "content/search/cls12-pak.json": {
-   "v": "c6a042c42a81",
-   "bytes": 339728,
-   "sha256": "c6a042c42a818ce67625c47855be670e5f0a05792778b074ef7dd5fe80262083"
+   "v": "55615f7a3b0f",
+   "bytes": 6123,
+   "sha256": "55615f7a3b0fd6f63edfecfe1eea6d54f66ca8d474c4dc7b821af90647da6d27"
   },
   "content/search/cls12-phy.json": {
-   "v": "0f13e15e58a5",
-   "bytes": 314213,
-   "sha256": "0f13e15e58a5a22b843f2046eaeb7b1dfde8d914985e6a6d26ae692808ab6d57"
+   "v": "75110b705252",
+   "bytes": 64006,
+   "sha256": "75110b7052523b7a95414df02848df6fd8c401368928c6510709bb85a8c015d1"
   },
   "content/search/cls12-quran.json": {
-   "v": "c04beb2ffc4d",
-   "bytes": 475647,
-   "sha256": "c04beb2ffc4d59fc07a4c4376020107b51c0a3bef15fef6f67fe19533d734e7b"
+   "v": "e501435565b3",
+   "bytes": 28274,
+   "sha256": "e501435565b3bd167662dd95db8416f8afa5ca5a4f043c5aa891c4d19960b4a0"
   },
   "content/search/cls12-stat.json": {
-   "v": "d082ef4cb35f",
-   "bytes": 75111,
-   "sha256": "d082ef4cb35f2bb5baab1e282a26bc6cae84417434735a7f3fd8919e3f7c978e"
+   "v": "69eae3e48605",
+   "bytes": 13109,
+   "sha256": "69eae3e48605d3e0856c690f8b0d3d220c18673605f4922fdad1fa596478e2e6"
   },
   "content/search/cls12-urdu.json": {
-   "v": "d8c195d1e7cf",
-   "bytes": 572357,
-   "sha256": "d8c195d1e7cf08b709d995d526097b2426c8db71e68b3a02a01c556e64188bb0"
+   "v": "c49c857c32a9",
+   "bytes": 18187,
+   "sha256": "c49c857c32a9d4ba7286d6f34e50485a3fe2187cc1c628c02c01612850e1b650"
   },
   "content/search/cls2-drawing.json": {
-   "v": "0226639ec5d9",
-   "bytes": 8768,
-   "sha256": "0226639ec5d9cf55b40d9131ecc8b2e6919a08d74c903fb19d1fe5583e3a83fe"
+   "v": "c95e06b6cacb",
+   "bytes": 4478,
+   "sha256": "c95e06b6cacbe9b7feb4f273f14727518afa3df81ff871c72a37a0df9c58c667"
   },
   "content/search/cls2-eng.json": {
-   "v": "6532a9c9952a",
-   "bytes": 147419,
-   "sha256": "6532a9c9952accd0402c80ccf1c93ad23a9d408695bf295fbaf9264f2bd58c5f"
+   "v": "43a1fa4e6c7f",
+   "bytes": 29156,
+   "sha256": "43a1fa4e6c7f49cd699b9013e49b0a61e75cea714f43ac3adb9ac0d3a24077a1"
   },
   "content/search/cls2-gk.json": {
-   "v": "efe4b5d7ab93",
-   "bytes": 94199,
-   "sha256": "efe4b5d7ab93c67600c60495592b60afb1a403ecefd287610925d36a9c1a8e6a"
+   "v": "7c8449881cce",
+   "bytes": 18597,
+   "sha256": "7c8449881cce4b336eae9ad82b8ec04bb26f8c3937585e09531e3b39c6af94e2"
   },
   "content/search/cls2-isl.json": {
-   "v": "6ab7c981f29f",
-   "bytes": 70587,
-   "sha256": "6ab7c981f29f77fd22c06c375fec6814071c6e5e65b5eebae3e046fa4d2224f6"
+   "v": "fff301912639",
+   "bytes": 10156,
+   "sha256": "fff30191263956d45e6f2a2c4879dbcd464a509ce67e9b066d9fac9fa5e9c9fe"
   },
   "content/search/cls2-math.json": {
-   "v": "b4e89bf3fab2",
-   "bytes": 73975,
-   "sha256": "b4e89bf3fab29c1d0d75bea4ac73d28a424ec2889d7885bddf61b555689e2dbb"
+   "v": "ae9ebb7f85f7",
+   "bytes": 21098,
+   "sha256": "ae9ebb7f85f79ea737bc8d6522f52ab0d904d1cd730312731dd406c709e4ceea"
   },
   "content/search/cls2-nazira.json": {
-   "v": "6655c3924f03",
-   "bytes": 107991,
-   "sha256": "6655c3924f03137f8ad375c2189d969111185d691545e68dd69d3ca53928ca05"
+   "v": "b6e5204cd6df",
+   "bytes": 17661,
+   "sha256": "b6e5204cd6df342d1c82fe545bcb96cdbe0d501b388dbaf70b23eb3a733692b1"
   },
   "content/search/cls2-pashto.json": {
-   "v": "7068cd00cb01",
-   "bytes": 155781,
-   "sha256": "7068cd00cb01a80462ef30c55c7307a5cf39946f3fe0c08b12607a9bee683909"
+   "v": "f39eb214ed61",
+   "bytes": 17647,
+   "sha256": "f39eb214ed617a4d8e0da6f61612dc92cc74f2f0ac8277bf30a194b4dfb5c82a"
   },
   "content/search/cls2-urdu.json": {
-   "v": "7e2d9a109a99",
-   "bytes": 147350,
-   "sha256": "7e2d9a109a999425872b806c530abdf65b02fe47b1deda2b5f9ccab89e54ec2c"
+   "v": "8c4eac4956ff",
+   "bytes": 25974,
+   "sha256": "8c4eac4956ff517dbbeed06f948c06b0c5f58812be4ce103ec7041c2e8432bbf"
   },
   "content/search/cls3-drawing.json": {
-   "v": "ebf61802f15a",
-   "bytes": 7493,
-   "sha256": "ebf61802f15a2353d3d3d4c5f020c903256c5698a78b535e6ca918a559ac4a6b"
+   "v": "49065229eb71",
+   "bytes": 3868,
+   "sha256": "49065229eb71f3bf81254a0d66291cac5a60465b0ad6ad5710c6cffb4cb69b55"
   },
   "content/search/cls3-eng.json": {
-   "v": "30fb9bb84e52",
-   "bytes": 153277,
-   "sha256": "30fb9bb84e52e3352dfa8298e900df7ef510b7c28a434e01033d807d9361a898"
+   "v": "df5623d66b06",
+   "bytes": 29482,
+   "sha256": "df5623d66b067743c46d068cf22d4438a1fea1da83ab24202d1eb4a80dd3f6b5"
   },
   "content/search/cls3-gk.json": {
-   "v": "27b5bfb6739c",
-   "bytes": 136877,
-   "sha256": "27b5bfb6739c037eaac9b3d6a1907015dff393c3813c556d25b44c5591078909"
+   "v": "17d22b52eac2",
+   "bytes": 18064,
+   "sha256": "17d22b52eac2b0690c663354541528615e18988e48aace13928ee679b88d31b7"
   },
   "content/search/cls3-isl.json": {
-   "v": "1f30e6b8f811",
-   "bytes": 142839,
-   "sha256": "1f30e6b8f81169150e3e0f0dea63dc73e08bfde12282b9f0f314705b9b7fe603"
+   "v": "04d91915ddc5",
+   "bytes": 10823,
+   "sha256": "04d91915ddc5ac1ab4ed9482c79a73631fe6b5e360da25b1e6e2ccd1f4ac555d"
   },
   "content/search/cls3-math.json": {
-   "v": "146e54fff410",
-   "bytes": 91102,
-   "sha256": "146e54fff4103332185971acd262565b72e7fa80b2dcdb1cc3bbd79d80393c93"
+   "v": "a00f7353fc4e",
+   "bytes": 28535,
+   "sha256": "a00f7353fc4eab5397a7754dc7d0308ef6af719d3838057830876b475bbe7b40"
   },
   "content/search/cls3-nazira.json": {
-   "v": "d3fc95828b42",
-   "bytes": 214363,
-   "sha256": "d3fc95828b42aec32830b1a5259b171fbf4144a3b77239d62b787cba94282e8c"
+   "v": "cbe56d208feb",
+   "bytes": 18509,
+   "sha256": "cbe56d208feb436d4c2542eae511f81e351f105e6f23c415bb9376a8058563b6"
   },
   "content/search/cls3-pashto.json": {
-   "v": "6cde96ba255e",
-   "bytes": 175193,
-   "sha256": "6cde96ba255e441669832a57400cecaac6fe837f845d56e81371913e19b339d0"
+   "v": "c01ace4e0b50",
+   "bytes": 15906,
+   "sha256": "c01ace4e0b50fc2d8ea35d07270f58687451be1519e9081727f84b0982cc9d79"
   },
   "content/search/cls3-urdu.json": {
    "v": "cb3b7d9f1c1f",
@@ -337,344 +337,344 @@
    "sha256": "cb3b7d9f1c1f80aee5eea1354a11523b3d58c8139a0e9b1daa61aa49ec229fb4"
   },
   "content/search/cls4-eng.json": {
-   "v": "f808f7977d7e",
-   "bytes": 227411,
-   "sha256": "f808f7977d7e5dd6590b2ab8705953453dea94cc96fe2f13d8e49e44a1857160"
+   "v": "1ca528b65f0c",
+   "bytes": 42735,
+   "sha256": "1ca528b65f0cbf9fafc78411d4600735a434f91803bdd28155c616a1477e25e0"
   },
   "content/search/cls4-isl.json": {
-   "v": "c61a8fa79916",
-   "bytes": 148849,
-   "sha256": "c61a8fa79916eace490a99686656ae000daea8b2937472236afdabf4a74df1da"
+   "v": "ba3ca34524e0",
+   "bytes": 27213,
+   "sha256": "ba3ca34524e0e141847eb603096cfe16a23ecf4b11a5c004b3ca842a3b8a46ce"
   },
   "content/search/cls4-math.json": {
-   "v": "99be9b37ddc5",
-   "bytes": 116674,
-   "sha256": "99be9b37ddc5d12a5be658c7cef6f7e203dd9d76d045b12dc6179427b44a43ae"
+   "v": "aecffe6a7ef9",
+   "bytes": 14201,
+   "sha256": "aecffe6a7ef93297291e10e84e04d512735d7a2a374837c962468c7a4f2b004d"
   },
   "content/search/cls4-pashto.json": {
-   "v": "78c1fba10559",
-   "bytes": 206601,
-   "sha256": "78c1fba10559666a2326bc5bbbe0a9302acd0b3fcf3043a0f0cfdca2f9721035"
+   "v": "63e1853acb0b",
+   "bytes": 19332,
+   "sha256": "63e1853acb0b23258df5f53051947e9a9cc9e02778c190e4b534508006d7ad88"
   },
   "content/search/cls4-sci.json": {
-   "v": "55acd83f0f6e",
-   "bytes": 187243,
-   "sha256": "55acd83f0f6eeaa9d5cdfc1fd7f78f7df879e9e2be7e12dca3778723da634e47"
+   "v": "715b13333f56",
+   "bytes": 40274,
+   "sha256": "715b13333f565ddd74d99e86404561f0c7a999efa7c175247d05b8d372bbc7f3"
   },
   "content/search/cls4-sst.json": {
-   "v": "ca513e0853d7",
-   "bytes": 211852,
-   "sha256": "ca513e0853d7f68b5830344ee79cd0c3f03a34491a1344f4b1623324e8a92086"
+   "v": "a6bae98e4695",
+   "bytes": 38137,
+   "sha256": "a6bae98e469592184ec8045de752e1fa34fc820995b1d5c51ccc6ab678370f74"
   },
   "content/search/cls4-sstum.json": {
-   "v": "a4615fa58b4a",
-   "bytes": 220341,
-   "sha256": "a4615fa58b4a55df687a03493e494fecac080941d73af57cac2f7eeec7e32bbc"
+   "v": "c792ccf53445",
+   "bytes": 43481,
+   "sha256": "c792ccf53445d79ea01134f300f0c97fd22c6335e117b4283eccd4f6fe126717"
   },
   "content/search/cls4-urdu.json": {
-   "v": "abbfbb120253",
-   "bytes": 296847,
-   "sha256": "abbfbb1202536cfc4f8f1b724184a6401bea194f2d6880df02d31b19e09b2501"
+   "v": "fbbf665ba1c7",
+   "bytes": 36451,
+   "sha256": "fbbf665ba1c71925d6a50a8a60e7e3f022a7b4d40e41f191f3988c5b40d237aa"
   },
   "content/search/cls5-eng.json": {
-   "v": "58fd4f09b966",
-   "bytes": 241471,
-   "sha256": "58fd4f09b966d6d72565b8d6e6b806742d567a1ad3c0e68d380cd9ccce1edcad"
+   "v": "aa8f132e8340",
+   "bytes": 45659,
+   "sha256": "aa8f132e8340d22ea1669110531602e6cca2b66d2481e05fee5666da5b9ff61c"
   },
   "content/search/cls5-isl.json": {
-   "v": "c6b7337c4824",
-   "bytes": 172701,
-   "sha256": "c6b7337c4824b2a12844aceee0a7880d15c500f1dfdc51b14df9a2cc07ccc95a"
+   "v": "abdd186b42c4",
+   "bytes": 29947,
+   "sha256": "abdd186b42c4fbb30cc8777ac71e9bc499294f710dc1562dea8f3c73239ee175"
   },
   "content/search/cls5-math.json": {
-   "v": "a875ba5417cc",
-   "bytes": 121127,
-   "sha256": "a875ba5417cc04c8a92798fd61f529b089c3187dc52aac6b34031a2de7012d41"
+   "v": "723249ada914",
+   "bytes": 34655,
+   "sha256": "723249ada914cc26c482fe453ed60b19b312c85e8c0430f6a470f4a6fa8e97eb"
   },
   "content/search/cls5-pashto.json": {
-   "v": "4eefd1470ae7",
-   "bytes": 250505,
-   "sha256": "4eefd1470ae79c679fff11dbb76860d8f028a78d37333f73f89f4fcc20d45c21"
+   "v": "9d09ccd2c38c",
+   "bytes": 21260,
+   "sha256": "9d09ccd2c38c0c6f0d51ff541c409dd5359d1c05f3637eaf9ca7d1571f321d5b"
   },
   "content/search/cls5-sci.json": {
-   "v": "c4e998e3ac08",
-   "bytes": 198735,
-   "sha256": "c4e998e3ac0824f5c64c42dd76c75b4f67eaa4a036e30834095d89ead7f2031d"
+   "v": "e2f3f02d581f",
+   "bytes": 41701,
+   "sha256": "e2f3f02d581ff98804adb5aec8ffc828a7e3acc4c23826fcb06f3f3fc6c8635e"
   },
   "content/search/cls5-sst.json": {
-   "v": "f4b0d7d2a468",
-   "bytes": 190095,
-   "sha256": "f4b0d7d2a468f33c87165a1644794f47291fd3c66cb0bb6af079ecf0f10b4a63"
+   "v": "f802ffd6f1d7",
+   "bytes": 35349,
+   "sha256": "f802ffd6f1d7dd1a645bd8b41b11865658552a7194b95191b4670ac95a96485e"
   },
   "content/search/cls5-sstum.json": {
-   "v": "3e87ab5f8f1e",
-   "bytes": 201149,
-   "sha256": "3e87ab5f8f1e9c94ec0117d1780fe2e14ff8f9077492ce035b33b9cdabffccb6"
+   "v": "cf2bda5acf38",
+   "bytes": 40417,
+   "sha256": "cf2bda5acf38857592a023002dd9592aca939e186e29687abeb1b002dff529a7"
   },
   "content/search/cls5-urdu.json": {
-   "v": "a4bf4c8245b8",
-   "bytes": 303632,
-   "sha256": "a4bf4c8245b86d31588862c042effa943f1c4a4884984e99c49fe2dc5dc061ec"
+   "v": "e61360141fc3",
+   "bytes": 34159,
+   "sha256": "e61360141fc3a17c365cc0118579f60cb467eed4fa4c2853f47317006c09f8a8"
   },
   "content/search/cls6-arabic.json": {
-   "v": "1523de39238a",
-   "bytes": 145909,
-   "sha256": "1523de39238acf92fea9200af1c9d1a4f8def089e316cf07d02884dea81dd3d8"
+   "v": "712cf34bbd44",
+   "bytes": 19853,
+   "sha256": "712cf34bbd44382ec3ad8af9d15c8373ad4f85c0011229039061a8370d441481"
   },
   "content/search/cls6-comp.json": {
-   "v": "604ff255579f",
-   "bytes": 143450,
-   "sha256": "604ff255579ffa93bc7a1caaef91f7605b622228187f28a19c9c20aeea966ca9"
+   "v": "f69aca188edf",
+   "bytes": 46668,
+   "sha256": "f69aca188edf03f8a69bccb81967a092ef34cb4322d0819d0dbd894df1a161e0"
   },
   "content/search/cls6-drawing.json": {
-   "v": "6ed6dd63f27e",
-   "bytes": 80071,
-   "sha256": "6ed6dd63f27e514ccd5e91373d745f96c99cbe0c69d2f6aa040b78d19ff0288d"
+   "v": "db110a48253f",
+   "bytes": 34412,
+   "sha256": "db110a48253fe23d9497d092511e362e8afaa10d9d8a98ba3d36370342a4a963"
   },
   "content/search/cls6-eng.json": {
-   "v": "32de8e4e1388",
-   "bytes": 234125,
-   "sha256": "32de8e4e138866762a1dc961b072b91f8a9dac1c9d031e712bf90e82425e2353"
+   "v": "c75823413fdc",
+   "bytes": 35473,
+   "sha256": "c75823413fdcb2bfe2971f7d2082738a7043e608fbfdac1a7c16463c76d692aa"
   },
   "content/search/cls6-geo.json": {
-   "v": "c69c6b84546e",
-   "bytes": 167600,
-   "sha256": "c69c6b84546e9b22282748dfad87ad0662401639caa80f3b019ed91c3d9ce8a2"
+   "v": "d3640fc41aa3",
+   "bytes": 55483,
+   "sha256": "d3640fc41aa301ec237ad0141e4141663cd91f7e7daf121efa5eac6c7d7d9f44"
   },
   "content/search/cls6-hist.json": {
-   "v": "cc0e751d9caf",
-   "bytes": 198422,
-   "sha256": "cc0e751d9caf7b698497104688902494e569b1377a379fe776790aabc8cca450"
+   "v": "d3ad87735ffc",
+   "bytes": 63345,
+   "sha256": "d3ad87735ffc5d1fc1a047abc244656c653c6984eccc5d7ff1b3bbec1469d633"
   },
   "content/search/cls6-hpe.json": {
-   "v": "748c38d747b9",
-   "bytes": 121648,
-   "sha256": "748c38d747b908c2d4884501564b084d3ca446a1d15d948141e21e286c9e788d"
+   "v": "39cb8a8cf185",
+   "bytes": 27708,
+   "sha256": "39cb8a8cf1854711c263af0dbbda229163b2531f9b98856ee06aa7ad5670eead"
   },
   "content/search/cls6-isl.json": {
-   "v": "a28354a4031a",
-   "bytes": 236085,
-   "sha256": "a28354a4031a3d84cfe413edc14d43728135f986aec085cbcc9860c60a9b8d94"
+   "v": "398c25ed6c85",
+   "bytes": 45948,
+   "sha256": "398c25ed6c852f8a23336c1850b58522e52c6ff864bb870e595729581cf2a68a"
   },
   "content/search/cls6-math.json": {
-   "v": "9e07c3078aa2",
-   "bytes": 166822,
-   "sha256": "9e07c3078aa22fe508c6b8e31b96877fe0c127e744be170e1f03591797fe6295"
+   "v": "7bf9c09e967a",
+   "bytes": 31647,
+   "sha256": "7bf9c09e967a750ac7255e58f7fe93065e63ea47b9864f0d89a21042f190343a"
   },
   "content/search/cls6-pashto.json": {
-   "v": "c01b290c4726",
-   "bytes": 225132,
-   "sha256": "c01b290c4726466108573462e7e53279097c8cf0e9fc39536811d1656e941eb0"
+   "v": "48ee559c667e",
+   "bytes": 16724,
+   "sha256": "48ee559c667e7066d1b895400bed0551c4b81c45ebf5a8a8489a68bc274c866c"
   },
   "content/search/cls6-quran.json": {
-   "v": "0472742d1be6",
-   "bytes": 267792,
-   "sha256": "0472742d1be6f2bc99dc87a6f642b81bcd21d89400740b80f8388e38cd865d91"
+   "v": "909dbac4b7cd",
+   "bytes": 27758,
+   "sha256": "909dbac4b7cd22a84665390cf6867039c0a4580c34fd45b38762a722b4fe8380"
   },
   "content/search/cls6-sci.json": {
-   "v": "ef659ac92a7b",
-   "bytes": 211805,
-   "sha256": "ef659ac92a7b5e84b39b4287a30ec414975e92d809f54eaabd7e8eb7298fee88"
+   "v": "7eca9e136976",
+   "bytes": 35648,
+   "sha256": "7eca9e136976b18a944b09d38c1773ae8898b873a6a3e64d961d3f9c8645e9cb"
   },
   "content/search/cls6-urdu.json": {
-   "v": "963a5c6e3a51",
-   "bytes": 326449,
-   "sha256": "963a5c6e3a5148676510d13c1bed5b2e9a1bea3adaf3588872bb452e29c6a795"
+   "v": "2b5098b2c796",
+   "bytes": 32771,
+   "sha256": "2b5098b2c796ed4d45610ec3829857b8d39ed95e2952a7228b4ddeb5f035de57"
   },
   "content/search/cls7-arabic.json": {
-   "v": "708148e0e423",
-   "bytes": 232369,
-   "sha256": "708148e0e42324c7fefdf7369786e4e5341791fcb5cd8f59fcffa20317ea8e3f"
+   "v": "bd7707d2b8d2",
+   "bytes": 31054,
+   "sha256": "bd7707d2b8d27368469fd0e4a34fd6240647e3bbc86f0525e0eb296ea31a1c00"
   },
   "content/search/cls7-comp.json": {
-   "v": "90933e2fb483",
-   "bytes": 156129,
-   "sha256": "90933e2fb4835ec2e368948c4d25853ffcc83abbe1b887f31666418ffc7d84d4"
+   "v": "4887e3ce702d",
+   "bytes": 43651,
+   "sha256": "4887e3ce702df8de17d5a712634139675f63132de09c618d1f10ace55da0e69b"
   },
   "content/search/cls7-drawing.json": {
-   "v": "4daf7d2a4b5b",
-   "bytes": 93133,
-   "sha256": "4daf7d2a4b5b744963124a8767acf05a4c7283ef4f67161e3ca327033e23961d"
+   "v": "e6df114f602e",
+   "bytes": 43646,
+   "sha256": "e6df114f602e97b3a8b17216eee5d31a7972b0a7a559e8da974901437b5279a2"
   },
   "content/search/cls7-eng.json": {
-   "v": "8e76aa41a3aa",
-   "bytes": 235402,
-   "sha256": "8e76aa41a3aaf37e53c2ac957d179d2ba2c2556a78222b63d975b70f520125d3"
+   "v": "7c3d99cafb77",
+   "bytes": 34332,
+   "sha256": "7c3d99cafb778f6276efe411e73f0ebf10605c6655be717ffcad15270afb365e"
   },
   "content/search/cls7-geo.json": {
-   "v": "fed98a1eb587",
-   "bytes": 174756,
-   "sha256": "fed98a1eb5876bcf7b6850e3da73632c91aac6d6948c8e1a7211e3eeec9f9fe6"
+   "v": "b6cc84a7538b",
+   "bytes": 42259,
+   "sha256": "b6cc84a7538bd63c9c89dfbc64ad2f6d9e25addadcacf8d7cec70a7dbd2043b3"
   },
   "content/search/cls7-hist.json": {
-   "v": "08d32940219c",
-   "bytes": 232028,
-   "sha256": "08d32940219c2c42014627d1774d06f8443f4798e0c5affb3bf65cd83d02b595"
+   "v": "3ddb588e98c4",
+   "bytes": 58843,
+   "sha256": "3ddb588e98c478acb921e07b3c44c74e6411afc97ddc1b9168c78afa2cc7d6d0"
   },
   "content/search/cls7-hpe.json": {
-   "v": "d72382c6d4ea",
-   "bytes": 161988,
-   "sha256": "d72382c6d4ea5cf28f61c5c2d0cf4387c2cf4b84a1796d78aaba7e6bebace631"
+   "v": "05e0a094d6d5",
+   "bytes": 32462,
+   "sha256": "05e0a094d6d5a2b4e1e13f6b3f5e9dcc7a33eac7f41165a91f9dfcd85996874d"
   },
   "content/search/cls7-isl.json": {
-   "v": "ca1b4719ef50",
-   "bytes": 237552,
-   "sha256": "ca1b4719ef5081f4a17888faf0105228eb74192df6b98b02d5d9a01882e9b0c7"
+   "v": "c41e39d7f307",
+   "bytes": 39307,
+   "sha256": "c41e39d7f3079961d83a639c6c87cc823df5a73811915313acfbf7d36192e102"
   },
   "content/search/cls7-math.json": {
-   "v": "c8bcff4c0149",
-   "bytes": 203515,
-   "sha256": "c8bcff4c01496c2dabd9947d85177f5b53c096f6957a435e1ec3e197af462c9f"
+   "v": "22b992ac39e2",
+   "bytes": 35718,
+   "sha256": "22b992ac39e281ef5ac1db96d3f3b39c7bc609e6bdd31904a201ebaab3cac3c0"
   },
   "content/search/cls7-quran.json": {
-   "v": "cd7ff81e02ae",
-   "bytes": 341065,
-   "sha256": "cd7ff81e02ae01b75b7866b1c6409993f1d53f0c62ecb100174678c8ac86edf8"
+   "v": "98691f65c6f2",
+   "bytes": 64128,
+   "sha256": "98691f65c6f2dd20fd71dbc64b69d249e31182b119c055df30f76e859e9120a3"
   },
   "content/search/cls7-sci.json": {
-   "v": "0e46aedb89af",
-   "bytes": 213604,
-   "sha256": "0e46aedb89af36df5f59f840547f0a340043ad210e0ea6d123334f7be12e29ee"
+   "v": "a6e231940f95",
+   "bytes": 35765,
+   "sha256": "a6e231940f95fa698fc414a8af32ea66927a2bb9537e92d06ff4635e16ddbaea"
   },
   "content/search/cls7-urdu.json": {
-   "v": "5fecb7f4817a",
-   "bytes": 360308,
-   "sha256": "5fecb7f4817a448c0f6ad9e1f11f43caae495c9778d7d6d8b29481259ef28dac"
+   "v": "5a21d41b0c72",
+   "bytes": 28365,
+   "sha256": "5a21d41b0c72b7d3b386f801f2fd64ccfb2842941617f02d9c72639014513d0a"
   },
   "content/search/cls8-arabic.json": {
-   "v": "af999f8eee6d",
-   "bytes": 265703,
-   "sha256": "af999f8eee6d0903084c550d666304b98a38208b1128c9462bf63d52234e53cb"
+   "v": "4679e00b0947",
+   "bytes": 33781,
+   "sha256": "4679e00b09470a9d61842a0e1f6d24f3014014b4e0bae379c369812361e9d962"
   },
   "content/search/cls8-comp.json": {
-   "v": "8ccc9bdeee1d",
-   "bytes": 147579,
-   "sha256": "8ccc9bdeee1d85d748e7f466cd77facebc44a4a5cbe5fce43b943637ebde8a72"
+   "v": "f17ecbc267bd",
+   "bytes": 42782,
+   "sha256": "f17ecbc267bdad4547bb4ec7c92dc08fea18b5ca72f8ca6eaea2d4d8d3ed815c"
   },
   "content/search/cls8-drawing.json": {
-   "v": "bde42339fcec",
-   "bytes": 43913,
-   "sha256": "bde42339fcece8cef3640d8eff34b212cd349969fe78f5215509a6a8cce2889a"
+   "v": "4474d0018722",
+   "bytes": 26056,
+   "sha256": "4474d001872227be643cd4b4d1d84d14c0ffcce1d1c3ab8e549a90d9cec94b90"
   },
   "content/search/cls8-eng.json": {
-   "v": "2be5454b5afd",
-   "bytes": 219632,
-   "sha256": "2be5454b5afd85eb680bf5f8a21d5e34e145cda87f1d1ad3282797fc401c9c7d"
+   "v": "572096c987e9",
+   "bytes": 45730,
+   "sha256": "572096c987e91567b08b3edc07cb8a9ae31d3670f78109162d8218928678d13a"
   },
   "content/search/cls8-geo.json": {
-   "v": "a29dbb173866",
-   "bytes": 176406,
-   "sha256": "a29dbb173866e4a2f8a2bc5df3f17fd88b9edc5dffc9c888281a4d11d8fad905"
+   "v": "11859adbe33d",
+   "bytes": 48158,
+   "sha256": "11859adbe33d1dc389b924a7155190a0681ebe5bb6b1109d431cb6be1363745b"
   },
   "content/search/cls8-hist.json": {
-   "v": "20e2a9beec28",
-   "bytes": 226391,
-   "sha256": "20e2a9beec28207d4b066b3f1c51510185e92946d59e83b72699611776d19002"
+   "v": "c97ee09e6479",
+   "bytes": 62642,
+   "sha256": "c97ee09e647942e9a2532e0bdcbf5ea1cfb615dd0c301ad3e54ce70ea0d94ab4"
   },
   "content/search/cls8-hpe.json": {
-   "v": "adb6bcd65ed9",
-   "bytes": 57739,
-   "sha256": "adb6bcd65ed91e2c817bea7c6b107c68601902be23c4105fbf37d790c8dc3db1"
+   "v": "fa86695c9b59",
+   "bytes": 8530,
+   "sha256": "fa86695c9b595c2175d608e3ed3eefece18625858c25992fbb4698b953d9334c"
   },
   "content/search/cls8-isl.json": {
-   "v": "1b6e8d476ac9",
-   "bytes": 322327,
-   "sha256": "1b6e8d476ac936083339db147bf3833a25d486dc691296276be813e622e75e29"
+   "v": "f271e919d59d",
+   "bytes": 47503,
+   "sha256": "f271e919d59d7c1a252bb53a401a8e05b0645bb79702c3095da618804f505a95"
   },
   "content/search/cls8-math.json": {
-   "v": "b9d2e9d4c8b5",
-   "bytes": 184088,
-   "sha256": "b9d2e9d4c8b523773246f702b12ced70c3ccce2a1999f54bc9f3f99217aadedd"
+   "v": "0e7111bb8a05",
+   "bytes": 22536,
+   "sha256": "0e7111bb8a05b32133afa25711ef74ae6a081d70b69f97efe5d337074dfeed9f"
   },
   "content/search/cls8-pashto.json": {
-   "v": "3014540562a6",
-   "bytes": 156916,
-   "sha256": "3014540562a6eb7c60bc54f2535e742930d60eafbc35ac7ab8fb425d45cba170"
+   "v": "f42f2d199860",
+   "bytes": 15877,
+   "sha256": "f42f2d19986030059db0c1e82a76fc361943255afea837b0c19dfb501f62ce93"
   },
   "content/search/cls8-quran.json": {
-   "v": "5334b9ae707f",
-   "bytes": 392531,
-   "sha256": "5334b9ae707f822abc9abf08939c9e6824f7274b2bb83dcec2517503e15d93c1"
+   "v": "fdfc83ba2ab8",
+   "bytes": 55598,
+   "sha256": "fdfc83ba2ab8d57a5afa2f3771e909cf48eafcd904fbc9b9f2d69a17dabe683f"
   },
   "content/search/cls8-sci.json": {
-   "v": "2da3af84e5ac",
-   "bytes": 273760,
-   "sha256": "2da3af84e5acd775a373155a976b38894d49fd41a2e9d94fba2ae5aa9d8b60db"
+   "v": "8d672b22aa23",
+   "bytes": 43254,
+   "sha256": "8d672b22aa234fb960d2b166c4c9c15027152d2221eec752586a688e85b073bb"
   },
   "content/search/cls8-urdu.json": {
-   "v": "ba525bc29147",
-   "bytes": 428074,
-   "sha256": "ba525bc291470089f55975c54a7b6fe5cc78b34be95368bb7f07dc8ec11a1d40"
+   "v": "0cd97c0a944f",
+   "bytes": 29197,
+   "sha256": "0cd97c0a944f82736cb1e2854e957b1a2e48d9c33b2a28e830be4d6b357aa8bd"
   },
   "content/search/cls9-bio.json": {
-   "v": "d80f385df708",
-   "bytes": 285108,
-   "sha256": "d80f385df7086ea93f12f4b38f7ee9bad577fbe5eb6dc64c69c9f519bbe383be"
+   "v": "0e950e4de8b2",
+   "bytes": 65734,
+   "sha256": "0e950e4de8b25bc7a6c1a72129a8d25f5de37b4c46d3199b147e6b86caadb9f3"
   },
   "content/search/cls9-chem.json": {
-   "v": "443074bf3692",
-   "bytes": 213819,
-   "sha256": "443074bf3692031553284b0083974b328b36eebab1479216e268b87096ff6d27"
+   "v": "cf1954f18d3b",
+   "bytes": 56053,
+   "sha256": "cf1954f18d3bf4a3d65ffd00ba77efdd3f127568c96d325548a17026ef0fcca8"
   },
   "content/search/cls9-comp.json": {
-   "v": "b8be68aee187",
-   "bytes": 137690,
-   "sha256": "b8be68aee187c40c539bc5896e4ddadc53d461f749a9433b63098e81960819fb"
+   "v": "dffcadf5fab6",
+   "bytes": 43725,
+   "sha256": "dffcadf5fab6f3e25018f2975f432c166e6c95c77d47475df33025e59561a02a"
   },
   "content/search/cls9-drawing.json": {
-   "v": "4c6a80e26d5d",
-   "bytes": 155495,
-   "sha256": "4c6a80e26d5de817e166d5b7de3657de82a7e6636410cd6591fbfdb27e3d04d2"
+   "v": "168be72938d7",
+   "bytes": 46394,
+   "sha256": "168be72938d764c40ad5ae118b882cd28acae9769d411f2e00ce780621a0fc06"
   },
   "content/search/cls9-eng.json": {
-   "v": "9f7d75a48661",
-   "bytes": 250098,
-   "sha256": "9f7d75a48661b57474a791fe0d50fc8a373f3952ef39a859311123f4d33ecd52"
+   "v": "7cdde971cdc3",
+   "bytes": 32882,
+   "sha256": "7cdde971cdc3e3e0dca66b114f8317bc87369b43877b42643e3192d0022ea3c9"
   },
   "content/search/cls9-hpe.json": {
-   "v": "25a8f531be70",
-   "bytes": 134578,
-   "sha256": "25a8f531be70dc97bd5b897d1fc776835f00cf7b704221904beb2613c92a34d0"
+   "v": "2a54109ad634",
+   "bytes": 29625,
+   "sha256": "2a54109ad63468fb95b3f9f1c261b260e7c8e4669d17941e9cf684a859c9e07b"
   },
   "content/search/cls9-isl.json": {
-   "v": "832ecdd43354",
-   "bytes": 187592,
-   "sha256": "832ecdd433547a04289dcb1c91a16fa52fc03c78e0c5df6088bb5d31b3adc9b6"
+   "v": "73b4f368a7d1",
+   "bytes": 57244,
+   "sha256": "73b4f368a7d1e1a6f7b348ca2a74e6dcf5edee597c2f018e85d0a79e54aa765b"
   },
   "content/search/cls9-islopt.json": {
-   "v": "759849d5c06d",
-   "bytes": 315702,
-   "sha256": "759849d5c06ddabfc561f31e4528110b9ad62783c601ed99d4dfb6dc2a4ec838"
+   "v": "f10e8d132958",
+   "bytes": 69913,
+   "sha256": "f10e8d1329588693a1384ff4e5e35f6be60a70137b637995e93f75bb2337e817"
   },
   "content/search/cls9-math.json": {
-   "v": "cf6137f2220f",
-   "bytes": 64683,
-   "sha256": "cf6137f2220f1e6ee564ba320c3f07e966333dc2f8d71fe4c9dd2763beb6d1af"
+   "v": "b082d9b636e7",
+   "bytes": 10965,
+   "sha256": "b082d9b636e77a6bd5dcaa07cc76bcd37de08958ae61e9e215146a55533f4b06"
   },
   "content/search/cls9-pakstudy.json": {
-   "v": "6b26bc630da2",
-   "bytes": 168518,
-   "sha256": "6b26bc630da29519880b4b3f4a9e8ee99c004040fa86cd9971f11f3b29366243"
+   "v": "87b7c8fed1a5",
+   "bytes": 42772,
+   "sha256": "87b7c8fed1a589c36699fa9f9904700a0fa6d00357728b3a9dc99baafbc01350"
   },
   "content/search/cls9-phy.json": {
-   "v": "7f45bbdf0a48",
-   "bytes": 308647,
-   "sha256": "7f45bbdf0a482308b5e25fa727c87b0ead5352bd8a3fc5b31b7bf4223ab7076f"
+   "v": "119d64dbae92",
+   "bytes": 73668,
+   "sha256": "119d64dbae92af65220f77f2112a6994a89df6e830fe1410e42a65473dc75a3a"
   },
   "content/search/cls9-quran.json": {
-   "v": "6f199edde163",
-   "bytes": 371352,
-   "sha256": "6f199edde1637e01de9ab247eb4f97a1d2f56a8d8498a2bc6e7b30e43a8751e3"
+   "v": "58530725a087",
+   "bytes": 48918,
+   "sha256": "58530725a0878188e6b855257849f8497f903073382f834cef7d305c3f994f48"
   },
   "content/search/cls9-sci.json": {
-   "v": "2c19476c581f",
-   "bytes": 232435,
-   "sha256": "2c19476c581fc0dd545c697a0a5d04ef7bae69a2fbc1e6c1b5084edd7f120733"
+   "v": "90d4e7b16a97",
+   "bytes": 62819,
+   "sha256": "90d4e7b16a97c965222a89ecf7ae20a2a0be2235db242900b0af9f2a02342668"
   },
   "content/search/cls9-urdu.json": {
-   "v": "b25952da423f",
-   "bytes": 158876,
-   "sha256": "b25952da423fe8b8e362dc7221db6cf51a2ee2e2261bcc289c3f636d4905a4f9"
+   "v": "5e62df54303b",
+   "bytes": 23487,
+   "sha256": "5e62df54303b81f9d806ba330730b90a14271381bbb9441a09b4932ddb940647"
   },
   "js/answers_extra.js": {
    "v": "1a1e65e57ff9",
@@ -1753,45 +1753,6 @@
   }
  },
  "assets": {
-  "assets/chem12/atmospheric-layers.jpg": {
-   "bytes": 15827
-  },
-  "assets/chem12/ddt-source-structure.jpg": {
-   "bytes": 9548
-  },
-  "assets/chem12/fractional-distillation-column.jpg": {
-   "bytes": 21362
-  },
-  "assets/chem12/taj-mahal-acid-rain.jpg": {
-   "bytes": 20992
-  },
-  "assets/chem12/three-way-catalytic-converter.jpg": {
-   "bytes": 10475
-  },
-  "assets/chem12/unit22-industrial-chemistry-cover.jpg": {
-   "bytes": 98618
-  },
-  "assets/math12/back-author-quill.jpg": {
-   "bytes": 2484
-  },
-  "assets/math12/back-board-emblem.jpg": {
-   "bytes": 5917
-  },
-  "assets/math12/back-campus-photograph.jpg": {
-   "bytes": 243692
-  },
-  "assets/math12/back-publisher-emblem.jpg": {
-   "bytes": 19860
-  },
-  "assets/math12/back-quote-flower-one.jpg": {
-   "bytes": 10117
-  },
-  "assets/math12/back-quote-flower-two.jpg": {
-   "bytes": 9986
-  },
-  "assets/math12/fermat-source199.jpg": {
-   "bytes": 11349
-  },
   "assets/math12/figure-1-1.jpg": {
    "bytes": 55222
   },
@@ -1825,95 +1786,8 @@
   "assets/math12/figure-1-9.jpg": {
    "bytes": 55889
   },
-  "assets/math12/figure-2-34-source.jpg": {
-   "bytes": 42215
-  },
-  "assets/math12/figure-2-8.jpg": {
-   "bytes": 7608
-  },
-  "assets/math12/figure-7-1.jpg": {
-   "bytes": 7537
-  },
-  "assets/math12/figure6-2-label-source166.jpg": {
-   "bytes": 1759
-  },
-  "assets/math12/gibbs-source133.jpg": {
-   "bytes": 10514
-  },
-  "assets/math12/gw-leibniz-source.jpg": {
-   "bytes": 3903
-  },
-  "assets/math12/homogeneous207-faint-definition.jpg": {
-   "bytes": 20576
-  },
-  "assets/math12/hugo-steinhaus-source.jpg": {
-   "bytes": 3320
-  },
-  "assets/math12/hyperbola265-unresolved-introduction.jpg": {
-   "bytes": 27234
-  },
-  "assets/math12/hyperbola265-unresolved-proof.jpg": {
-   "bytes": 26709
-  },
-  "assets/math12/hyperbola266-unresolved-proof.jpg": {
-   "bytes": 31794
-  },
-  "assets/math12/isaac-newton-source.jpg": {
-   "bytes": 4992
-  },
-  "assets/math12/maxwell-source141.jpg": {
-   "bytes": 11397
-  },
-  "assets/math12/menaechmus-source230.jpg": {
-   "bytes": 11178
-  },
-  "assets/math12/numerical316-qusta.jpg": {
-   "bytes": 9021
-  },
-  "assets/math12/numerical322-simpson-output.jpg": {
-   "bytes": 12941
-  },
-  "assets/math12/numerical322-trapezoid-output.jpg": {
-   "bytes": 15517
-  },
-  "assets/math12/numerical323-simpson.jpg": {
-   "bytes": 9042
-  },
-  "assets/math12/numerical325-runge.jpg": {
-   "bytes": 6152
-  },
-  "assets/math12/ode296-maple-output.jpg": {
-   "bytes": 30179
-  },
-  "assets/math12/ode299-jacob-bernoulli.jpg": {
-   "bytes": 7964
-  },
-  "assets/math12/ode299-johann-bernoulli.jpg": {
-   "bytes": 10275
-  },
-  "assets/math12/omar-khayyam-source129.jpg": {
-   "bytes": 9325
-  },
-  "assets/math12/partial303-euler.jpg": {
-   "bytes": 6428
-  },
-  "assets/math12/partial308-neumann.jpg": {
-   "bytes": 10289
-  },
-  "assets/math12/radar-gun-source.jpg": {
-   "bytes": 5635
-  },
-  "assets/math12/unit2-animals.jpg": {
-   "bytes": 5978
-  },
-  "assets/math12/unit2-dirichlet.jpg": {
-   "bytes": 5533
-  },
-  "assets/math12/vector-project-source141.jpg": {
-   "bytes": 26065
-  },
   "content/search/index.json": {
-   "bytes": 236110
+   "bytes": 235986
   }
  },
  "subjects": {
@@ -2012,7 +1886,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1873033
+   "bytes": 1764191
   },
   "cls1-urdu": {
    "classId": "cls1",
@@ -2025,7 +1899,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 357463
+   "bytes": 357339
   },
   "cls1-math": {
    "classId": "cls1",
@@ -2038,7 +1912,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2548933
+   "bytes": 2502838
   },
   "cls1-gk": {
    "classId": "cls1",
@@ -2051,7 +1925,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 357798
+   "bytes": 357674
   },
   "cls1-isl": {
    "classId": "cls1",
@@ -2064,7 +1938,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 664620
+   "bytes": 635188
   },
   "cls1-nazira": {
    "classId": "cls1",
@@ -2077,7 +1951,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1519072
+   "bytes": 1494757
   },
   "cls1-pashto": {
    "classId": "cls1",
@@ -2090,7 +1964,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 969244
+   "bytes": 879397
   },
   "cls1-drawing": {
    "classId": "cls1",
@@ -2103,7 +1977,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 561238
+   "bytes": 540704
   },
   "cls2-eng": {
    "classId": "cls2",
@@ -2116,7 +1990,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1693138
+   "bytes": 1574751
   },
   "cls2-urdu": {
    "classId": "cls2",
@@ -2129,7 +2003,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1343855
+   "bytes": 1222355
   },
   "cls2-math": {
    "classId": "cls2",
@@ -2142,7 +2016,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2585704
+   "bytes": 2532703
   },
   "cls2-gk": {
    "classId": "cls2",
@@ -2155,7 +2029,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 915547
+   "bytes": 839821
   },
   "cls2-isl": {
    "classId": "cls2",
@@ -2168,7 +2042,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 756975
+   "bytes": 696420
   },
   "cls2-nazira": {
    "classId": "cls2",
@@ -2181,7 +2055,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1464296
+   "bytes": 1373842
   },
   "cls2-pashto": {
    "classId": "cls2",
@@ -2194,7 +2068,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1213330
+   "bytes": 1075072
   },
   "cls2-drawing": {
    "classId": "cls2",
@@ -2207,7 +2081,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 535435
+   "bytes": 531021
   },
   "cls3-eng": {
    "classId": "cls3",
@@ -2220,7 +2094,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1335854
+   "bytes": 1211935
   },
   "cls3-urdu": {
    "classId": "cls3",
@@ -2233,7 +2107,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 357467
+   "bytes": 357343
   },
   "cls3-math": {
    "classId": "cls3",
@@ -2241,13 +2115,12 @@
    "files": [
     "js/math_3_data.js",
     "js/fills_data.js",
-    "js/answers_extra.js",
     "content/search/cls3-math.json"
    ],
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2385484
+   "bytes": 2224375
   },
   "cls3-gk": {
    "classId": "cls3",
@@ -2260,7 +2133,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1221476
+   "bytes": 1102539
   },
   "cls3-isl": {
    "classId": "cls3",
@@ -2273,7 +2146,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1272450
+   "bytes": 1140310
   },
   "cls3-nazira": {
    "classId": "cls3",
@@ -2286,7 +2159,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2185026
+   "bytes": 1989048
   },
   "cls3-pashto": {
    "classId": "cls3",
@@ -2299,7 +2172,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1435725
+   "bytes": 1276314
   },
   "cls3-drawing": {
    "classId": "cls3",
@@ -2312,7 +2185,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 485482
+   "bytes": 481733
   },
   "cls4-math": {
    "classId": "cls4",
@@ -2320,13 +2193,12 @@
    "files": [
     "js/math_4_data.js",
     "js/fills_data.js",
-    "js/answers_extra.js",
     "content/search/cls4-math.json"
    ],
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2604947
+   "bytes": 2403932
   },
   "cls4-eng": {
    "classId": "cls4",
@@ -2339,7 +2211,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2330983
+   "bytes": 2146183
   },
   "cls4-urdu": {
    "classId": "cls4",
@@ -2347,13 +2219,12 @@
    "files": [
     "js/urdu_4_data.js",
     "js/fills_data.js",
-    "js/answers_extra.js",
     "content/search/cls4-urdu.json"
    ],
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2702381
+   "bytes": 2343443
   },
   "cls4-sci": {
    "classId": "cls4",
@@ -2366,7 +2237,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1825842
+   "bytes": 1678749
   },
   "cls4-sst": {
    "classId": "cls4",
@@ -2379,7 +2250,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2095066
+   "bytes": 1921227
   },
   "cls4-sstum": {
    "classId": "cls4",
@@ -2392,7 +2263,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2292594
+   "bytes": 2115610
   },
   "cls4-isl": {
    "classId": "cls4",
@@ -2405,7 +2276,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1760273
+   "bytes": 1638513
   },
   "cls4-pashto": {
    "classId": "cls4",
@@ -2418,7 +2289,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1676511
+   "bytes": 1489118
   },
   "cls5-math": {
    "classId": "cls5",
@@ -2430,7 +2301,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2107720
+   "bytes": 2021124
   },
   "cls5-sci": {
    "classId": "cls5",
@@ -2442,7 +2313,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2108507
+   "bytes": 1951349
   },
   "cls5-eng": {
    "classId": "cls5",
@@ -2454,7 +2325,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1888940
+   "bytes": 1693004
   },
   "cls5-urdu": {
    "classId": "cls5",
@@ -2466,7 +2337,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2716884
+   "bytes": 2447287
   },
   "cls5-isl": {
    "classId": "cls5",
@@ -2478,7 +2349,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1729999
+   "bytes": 1587121
   },
   "cls5-sst": {
    "classId": "cls5",
@@ -2490,7 +2361,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1748935
+   "bytes": 1594065
   },
   "cls5-sstum": {
    "classId": "cls5",
@@ -2502,7 +2373,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1948098
+   "bytes": 1787242
   },
   "cls5-pashto": {
    "classId": "cls5",
@@ -2514,7 +2385,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1825408
+   "bytes": 1596039
   },
   "cls6-math": {
    "classId": "cls6",
@@ -2528,7 +2399,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 3579037
+   "bytes": 3443738
   },
   "cls6-sci": {
    "classId": "cls6",
@@ -2541,7 +2412,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2038589
+   "bytes": 1862308
   },
   "cls6-eng": {
    "classId": "cls6",
@@ -2554,7 +2425,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1994232
+   "bytes": 1795456
   },
   "cls6-urdu": {
    "classId": "cls6",
@@ -2567,7 +2438,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2912209
+   "bytes": 2618407
   },
   "cls6-isl": {
    "classId": "cls6",
@@ -2580,7 +2451,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2904562
+   "bytes": 2714301
   },
   "cls6-comp": {
    "classId": "cls6",
@@ -2593,7 +2464,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1240325
+   "bytes": 1143419
   },
   "cls6-geo": {
    "classId": "cls6",
@@ -2606,7 +2477,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1342844
+   "bytes": 1230603
   },
   "cls6-hist": {
    "classId": "cls6",
@@ -2619,7 +2490,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1562296
+   "bytes": 1427095
   },
   "cls6-hpe": {
    "classId": "cls6",
@@ -2632,7 +2503,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1282753
+   "bytes": 1188689
   },
   "cls6-drawing": {
    "classId": "cls6",
@@ -2645,33 +2516,31 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 813026
+   "bytes": 767243
   },
   "cls6-arabic": {
    "classId": "cls6",
    "name": "Arabic",
    "files": [
     "js/arabic_6_data.js",
-    "js/fills_data.js",
     "content/search/cls6-arabic.json"
    ],
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1748099
+   "bytes": 1505139
   },
   "cls6-quran": {
    "classId": "cls6",
    "name": "Mutalia-e-Quran-e-Hakeem",
    "files": [
     "js/mutalia_quran_6_data.js",
-    "js/fills_data.js",
     "content/search/cls6-quran.json"
    ],
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2592603
+   "bytes": 2235665
   },
   "cls6-pashto": {
    "classId": "cls6",
@@ -2684,7 +2553,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1756754
+   "bytes": 1548222
   },
   "cls7-eng": {
    "classId": "cls7",
@@ -2698,7 +2567,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 3287841
+   "bytes": 3086647
   },
   "cls7-urdu": {
    "classId": "cls7",
@@ -2712,7 +2581,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 5075981
+   "bytes": 4743914
   },
   "cls7-math": {
    "classId": "cls7",
@@ -2724,7 +2593,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 4043078
+   "bytes": 3875157
   },
   "cls7-sci": {
    "classId": "cls7",
@@ -2738,7 +2607,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 3733478
+   "bytes": 3555515
   },
   "cls7-geo": {
    "classId": "cls7",
@@ -2752,7 +2621,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2253403
+   "bytes": 2120782
   },
   "cls7-hist": {
    "classId": "cls7",
@@ -2766,7 +2635,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2862475
+   "bytes": 2689166
   },
   "cls7-comp": {
    "classId": "cls7",
@@ -2780,7 +2649,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2134276
+   "bytes": 2021674
   },
   "cls7-isl": {
    "classId": "cls7",
@@ -2794,7 +2663,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 5159846
+   "bytes": 4961477
   },
   "cls7-quran": {
    "classId": "cls7",
@@ -2808,7 +2677,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 4947823
+   "bytes": 4670762
   },
   "cls7-arabic": {
    "classId": "cls7",
@@ -2821,7 +2690,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 3207552
+   "bytes": 3006113
   },
   "cls7-drawing": {
    "classId": "cls7",
@@ -2835,7 +2704,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1416924
+   "bytes": 1367313
   },
   "cls7-hpe": {
    "classId": "cls7",
@@ -2849,7 +2718,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2436606
+   "bytes": 2306956
   },
   "cls8-eng": {
    "classId": "cls8",
@@ -2864,7 +2733,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 3209446
+   "bytes": 3035420
   },
   "cls8-urdu": {
    "classId": "cls8",
@@ -2878,7 +2747,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 5181054
+   "bytes": 4782053
   },
   "cls8-math": {
    "classId": "cls8",
@@ -2890,7 +2759,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 4171067
+   "bytes": 4009391
   },
   "cls8-sci": {
    "classId": "cls8",
@@ -2904,7 +2773,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 4170295
+   "bytes": 3939665
   },
   "cls8-geo": {
    "classId": "cls8",
@@ -2918,7 +2787,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2174265
+   "bytes": 2045893
   },
   "cls8-hist": {
    "classId": "cls8",
@@ -2932,7 +2801,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2792446
+   "bytes": 2628573
   },
   "cls8-comp": {
    "classId": "cls8",
@@ -2946,7 +2815,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1981838
+   "bytes": 1876917
   },
   "cls8-isl": {
    "classId": "cls8",
@@ -2960,7 +2829,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 4931713
+   "bytes": 4656765
   },
   "cls8-quran": {
    "classId": "cls8",
@@ -2974,7 +2843,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 5180862
+   "bytes": 4843805
   },
   "cls8-pashto": {
    "classId": "cls8",
@@ -2988,7 +2857,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2627356
+   "bytes": 2486193
   },
   "cls8-arabic": {
    "classId": "cls8",
@@ -3001,7 +2870,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 3192873
+   "bytes": 2960827
   },
   "cls8-drawing": {
    "classId": "cls8",
@@ -3015,7 +2884,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 978856
+   "bytes": 960875
   },
   "cls8-hpe": {
    "classId": "cls8",
@@ -3029,7 +2898,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1680732
+   "bytes": 1631399
   },
   "cls9-math": {
    "classId": "cls9",
@@ -3041,7 +2910,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 984641
+   "bytes": 930799
   },
   "cls9-phy": {
    "classId": "cls9",
@@ -3054,7 +2923,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 8793616
+   "bytes": 8558513
   },
   "cls9-chem": {
    "classId": "cls9",
@@ -3069,7 +2938,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 13368351
+   "bytes": 13210461
   },
   "cls9-bio": {
    "classId": "cls9",
@@ -3083,7 +2952,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 6836738
+   "bytes": 6617240
   },
   "cls9-eng": {
    "classId": "cls9",
@@ -3097,7 +2966,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 3261334
+   "bytes": 3043994
   },
   "cls9-urdu": {
    "classId": "cls9",
@@ -3109,7 +2978,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 3059422
+   "bytes": 2923909
   },
   "cls9-isl": {
    "classId": "cls9",
@@ -3122,7 +2991,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 3933411
+   "bytes": 3802939
   },
   "cls9-comp": {
    "classId": "cls9",
@@ -3130,13 +2999,12 @@
    "files": [
     "js/computer_9_data.js",
     "js/computer_6_data.js",
-    "js/fills_data.js",
     "content/search/cls9-comp.json"
    ],
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2607200
+   "bytes": 2396331
   },
   "cls9-pakstudy": {
    "classId": "cls9",
@@ -3149,7 +3017,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1647085
+   "bytes": 1521215
   },
   "cls9-sci": {
    "classId": "cls9",
@@ -3163,7 +3031,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 3259308
+   "bytes": 3089568
   },
   "cls9-hpe": {
    "classId": "cls9",
@@ -3171,13 +3039,12 @@
    "files": [
     "js/hpe_9_data.js",
     "js/hpe_6_data.js",
-    "js/fills_data.js",
     "content/search/cls9-hpe.json"
    ],
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2140894
+   "bytes": 1919037
   },
   "cls9-drawing": {
    "classId": "cls9",
@@ -3191,7 +3058,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1601979
+   "bytes": 1492754
   },
   "cls9-islopt": {
    "classId": "cls9",
@@ -3204,7 +3071,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2758960
+   "bytes": 2513047
   },
   "cls9-quran": {
    "classId": "cls9",
@@ -3218,7 +3085,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 5051803
+   "bytes": 4729245
   },
   "cls10-math": {
    "classId": "cls10",
@@ -3230,7 +3097,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 800232
+   "bytes": 756052
   },
   "cls10-phy": {
    "classId": "cls10",
@@ -3245,7 +3112,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 11393554
+   "bytes": 11180620
   },
   "cls10-chem": {
    "classId": "cls10",
@@ -3260,7 +3127,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 12987257
+   "bytes": 12771555
   },
   "cls10-bio": {
    "classId": "cls10",
@@ -3285,7 +3152,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 5578362
+   "bytes": 5309660
   },
   "cls10-eng": {
    "classId": "cls10",
@@ -3299,7 +3166,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 3577483
+   "bytes": 3334609
   },
   "cls10-pakstudy": {
    "classId": "cls10",
@@ -3311,7 +3178,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1648232
+   "bytes": 1545275
   },
   "cls10-isl": {
    "classId": "cls10",
@@ -3324,7 +3191,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 3933411
+   "bytes": 3802959
   },
   "cls10-urdu": {
    "classId": "cls10",
@@ -3338,7 +3205,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 4420691
+   "bytes": 4114163
   },
   "cls10-comp": {
    "classId": "cls10",
@@ -3346,13 +3213,12 @@
    "files": [
     "js/computer_10_data.js",
     "js/computer_6_data.js",
-    "js/fills_data.js",
     "content/search/cls10-comp.json"
    ],
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2935934
+   "bytes": 2722361
   },
   "cls10-sci": {
    "classId": "cls10",
@@ -3366,7 +3232,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 3629692
+   "bytes": 3429635
   },
   "cls10-hpe": {
    "classId": "cls10",
@@ -3380,7 +3246,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2587114
+   "bytes": 2447124
   },
   "cls10-drawing": {
    "classId": "cls10",
@@ -3394,7 +3260,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 1346179
+   "bytes": 1270216
   },
   "cls10-islopt": {
    "classId": "cls10",
@@ -3407,7 +3273,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2758960
+   "bytes": 2513079
   },
   "cls10-quran": {
    "classId": "cls10",
@@ -3421,7 +3287,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 5748615
+   "bytes": 5413967
   },
   "cls11-math": {
    "classId": "cls11",
@@ -3433,7 +3299,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 5900969
+   "bytes": 5745934
   },
   "cls11-phy": {
    "classId": "cls11",
@@ -3445,7 +3311,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 3017303
+   "bytes": 2738010
   },
   "cls11-chem": {
    "classId": "cls11",
@@ -3457,7 +3323,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 5231236
+   "bytes": 4894063
   },
   "cls11-bio": {
    "classId": "cls11",
@@ -3469,7 +3335,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 4751309
+   "bytes": 4187396
   },
   "cls11-stat": {
    "classId": "cls11",
@@ -3481,7 +3347,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2730119
+   "bytes": 2574616
   },
   "cls11-eng": {
    "classId": "cls11",
@@ -3493,7 +3359,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 2989066
+   "bytes": 2548086
   },
   "cls11-ishist": {
    "classId": "cls11",
@@ -3512,7 +3378,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 16787426
+   "bytes": 16390088
   },
   "cls11-cs": {
    "classId": "cls11",
@@ -3531,7 +3397,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 16624846
+   "bytes": 16387794
   },
   "cls11-ikhtiari": {
    "classId": "cls11",
@@ -3550,7 +3416,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 16769667
+   "bytes": 16384256
   },
   "cls11-civics": {
    "classId": "cls11",
@@ -3569,7 +3435,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 16641385
+   "bytes": 16381718
   },
   "cls11-urdu": {
    "classId": "cls11",
@@ -3588,7 +3454,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 16603648
+   "bytes": 16384754
   },
   "cls11-mq": {
    "classId": "cls11",
@@ -3607,7 +3473,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 16762666
+   "bytes": 16395254
   },
   "cls11-hpe": {
    "classId": "cls11",
@@ -3626,7 +3492,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 16509764
+   "bytes": 16377314
   },
   "cls11-isl": {
    "classId": "cls11",
@@ -3645,7 +3511,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 16588852
+   "bytes": 16381019
   },
   "cls12-math": {
    "classId": "cls12",
@@ -3674,13 +3540,6 @@
     "content/search/cls12-math.json"
    ],
    "assets": [
-    "assets/math12/back-author-quill.jpg",
-    "assets/math12/back-board-emblem.jpg",
-    "assets/math12/back-campus-photograph.jpg",
-    "assets/math12/back-publisher-emblem.jpg",
-    "assets/math12/back-quote-flower-one.jpg",
-    "assets/math12/back-quote-flower-two.jpg",
-    "assets/math12/fermat-source199.jpg",
     "assets/math12/figure-1-1.jpg",
     "assets/math12/figure-1-10.jpg",
     "assets/math12/figure-1-16.jpg",
@@ -3692,38 +3551,9 @@
     "assets/math12/figure-1-7.jpg",
     "assets/math12/figure-1-8.jpg",
     "assets/math12/figure-1-9.jpg",
-    "assets/math12/figure-2-34-source.jpg",
-    "assets/math12/figure-2-8.jpg",
-    "assets/math12/figure-7-1.jpg",
-    "assets/math12/figure6-2-label-source166.jpg",
-    "assets/math12/gibbs-source133.jpg",
-    "assets/math12/gw-leibniz-source.jpg",
-    "assets/math12/homogeneous207-faint-definition.jpg",
-    "assets/math12/hugo-steinhaus-source.jpg",
-    "assets/math12/hyperbola265-unresolved-introduction.jpg",
-    "assets/math12/hyperbola265-unresolved-proof.jpg",
-    "assets/math12/hyperbola266-unresolved-proof.jpg",
-    "assets/math12/isaac-newton-source.jpg",
-    "assets/math12/maxwell-source141.jpg",
-    "assets/math12/menaechmus-source230.jpg",
-    "assets/math12/numerical316-qusta.jpg",
-    "assets/math12/numerical322-simpson-output.jpg",
-    "assets/math12/numerical322-trapezoid-output.jpg",
-    "assets/math12/numerical323-simpson.jpg",
-    "assets/math12/numerical325-runge.jpg",
-    "assets/math12/ode296-maple-output.jpg",
-    "assets/math12/ode299-jacob-bernoulli.jpg",
-    "assets/math12/ode299-johann-bernoulli.jpg",
-    "assets/math12/omar-khayyam-source129.jpg",
-    "assets/math12/partial303-euler.jpg",
-    "assets/math12/partial308-neumann.jpg",
-    "assets/math12/radar-gun-source.jpg",
-    "assets/math12/unit2-animals.jpg",
-    "assets/math12/unit2-dirichlet.jpg",
-    "assets/math12/vector-project-source141.jpg",
     "content/search/index.json"
    ],
-   "bytes": 9585050
+   "bytes": 8686956
   },
   "cls12-phy": {
    "classId": "cls12",
@@ -3739,7 +3569,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 26960534
+   "bytes": 26710203
   },
   "cls12-chem": {
    "classId": "cls12",
@@ -3751,15 +3581,9 @@
     "content/search/cls12-chem.json"
    ],
    "assets": [
-    "assets/chem12/atmospheric-layers.jpg",
-    "assets/chem12/ddt-source-structure.jpg",
-    "assets/chem12/fractional-distillation-column.jpg",
-    "assets/chem12/taj-mahal-acid-rain.jpg",
-    "assets/chem12/three-way-catalytic-converter.jpg",
-    "assets/chem12/unit22-industrial-chemistry-cover.jpg",
     "content/search/index.json"
    ],
-   "bytes": 21003293
+   "bytes": 20483057
   },
   "cls12-stat": {
    "classId": "cls12",
@@ -3768,14 +3592,12 @@
     "js/stat_12_data.js",
     "js/stat12_exercise_banks.js",
     "js/statistics_12_book_data.js",
-    "js/answers_extra.js",
-    "js/fills_data.js",
     "content/search/cls12-stat.json"
    ],
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 11185261
+   "bytes": 10907937
   },
   "cls12-eng": {
    "classId": "cls12",
@@ -3785,14 +3607,12 @@
     "js/eng12_exercise_banks.js",
     "js/english_12_book.js",
     "js/english_6_data.js",
-    "js/answers_extra.js",
-    "js/fills_data.js",
     "content/search/cls12-eng.json"
    ],
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 10339253
+   "bytes": 9728614
   },
   "cls12-urdu": {
    "classId": "cls12",
@@ -3802,13 +3622,12 @@
     "js/urdu12_exercise_banks.js",
     "js/urdu_12_book.js",
     "js/urdu_6_data.js",
-    "js/answers_extra.js",
     "content/search/cls12-urdu.json"
    ],
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 13401982
+   "bytes": 12749270
   },
   "cls12-bio": {
    "classId": "cls12",
@@ -3820,7 +3639,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 11401735
+   "bytes": 10911979
   },
   "cls12-pak": {
    "classId": "cls12",
@@ -3834,7 +3653,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 10464138
+   "bytes": 10130409
   },
   "cls12-comp": {
    "classId": "cls12",
@@ -3845,13 +3664,12 @@
     "js/computer_12_book.js",
     "js/computer_6_data.js",
     "js/fills_data.js",
-    "js/answers_extra.js",
     "content/search/cls12-comp.json"
    ],
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 9091746
+   "bytes": 8811078
   },
   "cls12-civics": {
    "classId": "cls12",
@@ -3860,13 +3678,12 @@
     "js/civics_12_data.js",
     "js/civics12_exercise_banks.js",
     "js/civics_12_book.js",
-    "js/answers_extra.js",
     "content/search/cls12-civics.json"
    ],
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 10297202
+   "bytes": 9908624
   },
   "cls12-econ": {
    "classId": "cls12",
@@ -3875,13 +3692,12 @@
     "js/economics_12_data.js",
     "js/econ12_exercise_banks.js",
     "js/economics_12_book.js",
-    "js/fills_data.js",
     "content/search/cls12-econ.json"
    ],
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 24020822
+   "bytes": 23455608
   },
   "cls12-hpe": {
    "classId": "cls12",
@@ -3896,7 +3712,7 @@
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 6259385
+   "bytes": 6109822
   },
   "cls12-islopt": {
    "classId": "cls12",
@@ -3905,14 +3721,12 @@
     "js/islamiat_ikhtiari_12_data.js",
     "js/islopt12_exercise_banks.js",
     "js/islamiat_ikhtiari_12_book.js",
-    "js/answers_extra.js",
-    "js/fills_data.js",
     "content/search/cls12-islopt.json"
    ],
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 12639806
+   "bytes": 12084176
   },
   "cls12-islhist": {
    "classId": "cls12",
@@ -3921,13 +3735,12 @@
     "js/islamic_history_12_data.js",
     "js/islhist12_exercise_banks.js",
     "js/islamic_history_12_book.js",
-    "js/fills_data.js",
     "content/search/cls12-islhist.json"
    ],
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 9097037
+   "bytes": 8589815
   },
   "cls12-quran": {
    "classId": "cls12",
@@ -3937,13 +3750,12 @@
     "js/quran12_exercise_banks.js",
     "js/quran_12_book.js",
     "js/mutalia_quran_6_data.js",
-    "js/fills_data.js",
     "content/search/cls12-quran.json"
    ],
    "assets": [
     "content/search/index.json"
    ],
-   "bytes": 20405008
+   "bytes": 19840731
   },
   "meanings": {
    "classId": "meanings",
