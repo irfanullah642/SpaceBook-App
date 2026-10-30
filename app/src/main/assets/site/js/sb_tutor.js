@@ -242,7 +242,7 @@
   async function math11() {
     if (M11) return M11;
     if (typeof MATH_11_DATA === 'undefined') await loadScript('js/math_11_data.js');
-    if (!window.MATH_11_SOLUTIONS) { try { await loadScript('js/math_11_solutions.js'); } catch (e) { /* the book's own answers still show */ } }
+    if (!window.MATH_11_SOLUTIONS && !window.SBHost && !document.documentElement.classList.contains('sbapp')) { try { await loadScript('js/math_11_solutions.js'); } catch (e) { /* the book's own answers still show */ } }
     M11 = MATH_11_DATA; return M11;
   }
   // the numbers in a question; typos in the words around them do not matter ("exersice", "qustion", "mathes")
