@@ -43,12 +43,12 @@ android {
             // whose files were not on the phone yet came up empty as soon as the USB tunnel was gone. To work against the PHP server on the PC:
             //   gradlew assembleDebug -Pspacebook.siteUrl=http://localhost:8790/     and on the phone     adb reverse tcp:8790 tcp:8790
             // (plain http to localhost is the only http the app allows).
-            val siteUrl = providers.gradleProperty("spacebook.siteUrl").orNull ?: "https://spacebook.pk/spacebook/"
+            val siteUrl = providers.gradleProperty("spacebook.siteUrl").orNull ?: "https://spacebook.pk/"
             buildConfigField("String", "SITE_URL", "\"$siteUrl\"")
             buildConfigField("long", "EXPIRES_AT_MILLIS", expiryMillis(debugExpireDays))
         }
         release {
-            buildConfigField("String", "SITE_URL", "\"https://spacebook.pk/spacebook/\"")
+            buildConfigField("String", "SITE_URL", "\"https://spacebook.pk/\"")
             buildConfigField("long", "EXPIRES_AT_MILLIS", expiryMillis(releaseExpireDays))
             isMinifyEnabled = true
             isShrinkResources = true

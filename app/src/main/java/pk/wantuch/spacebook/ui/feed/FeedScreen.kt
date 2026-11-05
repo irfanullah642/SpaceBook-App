@@ -70,7 +70,7 @@ import pk.wantuch.spacebook.data.repo.FeedFilter
 import pk.wantuch.spacebook.ui.theme.Sb
 
 /** The page every post can be seen at, for "Send in another app". */
-private const val SITE = "https://spacebook.pk/spacebook/"
+private const val SITE = "https://spacebook.pk/"
 
 /** The words that go with a post when it is sent out of the app. */
 internal fun shareText(p: FeedPostDto): String {
