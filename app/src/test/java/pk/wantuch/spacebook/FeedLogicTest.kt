@@ -242,7 +242,7 @@ class FeedLogicTest {
     @Test fun sendingAPostOutOfTheAppNamesTheAuthorAndTheSite() {
         val a = FeedAuthorDto("Ali K.", "student", "A", 1)
         val text = shareText(FeedPostDto(id = 1, author = a, body = "Which chapter  is\nthe hardest?"))
-        assertEquals("Ali K. on SpaceBook: Which chapter is the hardest?\nhttps://wantuch.pk/spacebook/", text)
+        assertEquals("Ali K. on SpaceBook: Which chapter is the hardest?\nhttps://spacebook.pk/spacebook/", text)
         val card = shareText(FeedPostDto(id = 2, kind = "stats", author = a, body = ""))
         assertTrue(card, card.startsWith("Ali K. on SpaceBook: my study statistics"))
         val shared = shareText(FeedPostDto(id = 3, kind = "share", author = FeedAuthorDto("Sara Y.", "student", "S", 2), body = "Very true!", shared = pk.wantuch.spacebook.data.remote.FeedSharedDto(id = 1, author = a, body = "Original words")))
