@@ -49,7 +49,17 @@ data class WebPageState(
     val tab: String = "",
     val title: String = "",
     val mode: String = "",
+    /** the section on screen ("Solved Exercises · Long Questions"); the chapter is one row of pages across all its sections */
+    val part: String = "",
+    val parts: List<WebPart> = emptyList(),
+    /** the first / last page of the whole chapter (not just of the section) */
+    val first: Boolean = true,
+    val last: Boolean = true,
 )
+
+/** One section of the chapter for the Contents list: tab [t], its sub-part [s] (-1 for the tab itself). A [tool] (Word Stats) is not turned to. */
+@Serializable
+data class WebPart(val label: String = "", val t: Int = 0, val s: Int = -1, val on: Boolean = false, val tool: Boolean = false)
 
 /**
  * One WebView showing the SpaceBook website (the same renderer, books, meanings and animations as wantuch.pk/spacebook),
@@ -245,6 +255,7 @@ class WebController(
     fun prev() = run("SBApp.prev()")
     fun setMode(paginate: Boolean) = run("SBApp.setMode({paginate:$paginate})")
     fun clickTab(label: String) = run("SBApp.clickTab(${quote(label)})")
+    fun openPart(t: Int, s: Int) = run("SBApp.openPart($t,$s)")
     /** [syncOn] is the owner's switch as the server published it: the page follows it (it does not switch sync on by itself) */
     fun signIn(user: UserDto, device: DeviceDto, syncOn: Boolean) =
         run("SBApp.setAuth(${json.encodeToString(UserDto.serializer(), user)},${json.encodeToString(DeviceDto.serializer(), device)},{syncV2:$syncOn})")

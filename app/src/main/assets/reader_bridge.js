@@ -4,12 +4,15 @@
  *   SBApp.open(classId, subjectId, call, startPage, tab)   open a chapter: openSubject() then the chapter's own button, then its tab ("Lessons" ...)
  *   SBApp.openPage(name)                              a web section: tests-preps | papers | create-test | assistant | study-plan | subjects | home
  *   SBApp.openGrammar(lang)                           the Grammar Stats page on one language: en | ur | ps | ar
- *   SBApp.go(n) / next() / prev()                     one-page view
+ *   SBApp.go(n) / next() / prev()                     one-page view; the chapter is one row of pages: next() at the end of a section (Lessons,
+ *                                                     each part of Exercises, MCQs, Short / Long Questions ...) opens the next section, prev()
+ *                                                     at its start the last page of the one before. The tab strips are hidden (reader_mobile.css).
+ *   SBApp.openPart(t, s)                              jump to section t (its sub-part s); state().parts lists them for the Contents dialog
  *   SBApp.openAccount()                               the website's own "My account" dialog (details, password, download my data, delete my account)
  *   SBApp.setAuth(user, device, flags) / clearAuth()  hand the app's sign-in to the web page (cookie is shared already); flags = the owner's switches as the server published them
  *   SBApp.pageText()                                  text of the page on screen (for read aloud)
  *   SBApp.openGames() / gamesBack() / closeGames()    the arcade (js/sb_arcade.js) made from the page on screen; it reports SBHost.onAction('gamesClosed') when it closes itself
- *   SBApp.state()                                     {ready, pages, page, tab, title}
+ *   SBApp.state()                                     {ready, pages, page, tab, title, part, parts, first, last}
  *
  * Calls back into the app through window.SBHost (an Android JavascriptInterface; absent in a desktop browser):
  *   SBHost.onReady(), SBHost.onState(json), SBHost.onAction(name, json)
@@ -197,11 +200,85 @@
     var b = $('.math-nav-tabs .active, .math-nav-tabs button.active, .topic-sub-tabs-bar .active');
     return b ? (b.textContent || '').trim() : '';
   }
+  // ---------- sections: the chapter's tabs and their sub-tabs, read one after the other (same rules as the website's sb-pages.js) ----------
+  var label = function (e) { return (e && e.textContent || '').replace(/\s+/g, ' ').trim(); };
+  var cleanLabel = function (s) { return String(s || '').replace(/\(\d+\)\s*$/, '').replace(/^[^\p{L}\p{N}]+/u, '').trim(); };
+  var isTool = function (s) { return /word\s*stats|الفاظ کے اعداد|الفاظ کا شمار|لغاتو شمېر|إحصاء/i.test(s); };   // a tool, not a reading part: listed, never turned to
+  function tabButtons() { return $('.math-nav-tabs button').filter(function (b) { return label(b); }); }
+  function subButtons() {
+    var r = root(); if (!r) return [];
+    var out = [];
+    // a strip inside one topic card (its own Lesson / Video switch, as in the maths readers) belongs to that page, not to the chapter
+    $('.category-sub-tabs-bar', r).concat($('#subjSubTabsBar, .topic-sub-tabs-bar-fixed, .topic-sub-tabs-bar')).filter(function (bar) {
+      return !bar.closest('.math-topic-card, .math-accordion-body, .para-card, .sb-pgcard, .bk-page');
+    }).forEach(function (bar) {
+      $('button', bar).forEach(function (b) { if (label(b) && out.indexOf(b) < 0) out.push(b); });
+    });
+    return out;
+  }
+  function activeIn(list) { for (var i = 0; i < list.length; i++) if (list[i].classList.contains('active') || list[i].getAttribute('aria-selected') === 'true') return i; return list.length ? 0 : -1; }
+  function where() { var t = tabButtons(), s = subButtons(); return { tabs: t, ti: activeIn(t), subs: s, si: activeIn(s) }; }
+  // A tab the chapter has nothing for (a front-matter chapter has no SLOs, a Class 2 lesson may have no "Use of Language") makes the
+  // page show another tab instead: it is remembered for the chapter and passed by, or Next would go round in a circle.
+  var dead = {};
+  function chapterSig() { return tabButtons().map(function (b) { return b.getAttribute('onclick') || label(b); }).join('|'); }
+  function isDead(i) { return !!dead[chapterSig() + '#' + i]; }
+  function readTab(from, d) { var t = tabButtons(); for (var i = from + d; i >= 0 && i < t.length; i += d) if (!isTool(label(t[i])) && !isDead(i)) return i; return -1; }
+  function isFirst() { var w = where(); return cur <= 0 && (!w.subs.length || w.si <= 0) && readTab(w.ti, -1) < 0; }
+  function isLast() { var w = where(); return cur >= units.length - 1 && (!w.subs.length || w.si >= w.subs.length - 1 || isTool(label(w.tabs[w.ti]))) && readTab(w.ti, 1) < 0; }
+  var moving = false;
+  // open section t (sub-part s, or 'last'); land on its first page, or its last when going back
+  async function openPart(t, s, atEnd, from) {
+    if (moving) return false;
+    moving = true;
+    try {
+      var w = where();
+      if (from === undefined) from = w.ti;
+      if (t !== w.ti && w.tabs[t]) {
+        w.tabs[t].click();
+        await wait(150);
+        await until(function () { var r = root(); return r && r.children.length && activeIn(tabButtons()) === t; }, 3000, 60);
+        await wait(200);
+        if (activeIn(tabButtons()) !== t) {
+          dead[chapterSig() + '#' + t] = 1;
+          moving = false;
+          var t2 = readTab(t, atEnd ? -1 : 1);
+          if (t2 >= 0 && t2 !== from) return await openPart(t2, atEnd ? 'last' : 0, atEnd, from);
+          return await openPart(from, atEnd ? 0 : 'last', !atEnd, from);
+        }
+      }
+      var subs = subButtons();
+      if (subs.length && !isTool(label(tabButtons()[t]))) {
+        var si = s === 'last' ? subs.length - 1 : (s || 0);
+        if (subs[si] && activeIn(subs) !== si) { subs[si].click(); await wait(150); await until(function () { return activeIn(subButtons()) === si; }, 2000, 60); await wait(200); }
+      }
+    } finally { moving = false; }
+    lastKey = ''; pendingStart = atEnd ? -2 : 0;
+    refresh();
+    return true;
+  }
+  function parts() {
+    var w = where(), out = [];
+    w.tabs.forEach(function (b, i) {
+      var tool = isTool(label(b));
+      out.push({ label: cleanLabel(label(b)), t: i, s: -1, on: i === w.ti && (!w.subs.length || tool), tool: tool || isDead(i) });
+      if (i === w.ti && !tool) w.subs.forEach(function (sb, j) { out.push({ label: cleanLabel(label(sb)), t: i, s: j, on: j === w.si, tool: false }); });
+    });
+    return out;
+  }
+  function partName() {
+    var w = where(), p = cleanLabel(label(w.tabs[w.ti]));
+    if (w.subs.length && w.subs[w.si] && !isTool(p)) p += ' · ' + cleanLabel(label(w.subs[w.si]));
+    return p;
+  }
+
   function state() {
-    return { ready: true, pages: units.length || 1, page: cur, tab: activeTab(), title: titleOf(), mode: mode || (cfg.paginate ? 'flow' : 'web') };
+    return { ready: true, pages: units.length || 1, page: cur, tab: activeTab(), title: titleOf(), mode: mode || (cfg.paginate ? 'flow' : 'web'),
+      part: partName(), parts: parts(), first: isFirst(), last: isLast() };
   }
   var lastSent = '';
   function report() {
+    if (moving) return;   // not while a section is opening: the footer would flash the tab the page passes through
     var s = JSON.stringify(state());
     if (s !== lastSent) { lastSent = s; host('onState', s); }
   }
@@ -219,8 +296,10 @@
     var changedTab = c.mode !== mode || tab !== lastTab;
     units.forEach(function (u) { u.classList.remove('sbapp-hide', 'sbapp-page-on'); });
     lastKey = key; lastTab = tab; mode = c.mode; units = c.units;
-    var start = pendingStart >= 0 ? pendingStart : (changedTab ? 0 : cur);
-    pendingStart = -1;
+    // -2: the last page (Previous came back from the next section)
+    var start = pendingStart === -2 ? units.length - 1 : pendingStart >= 0 ? pendingStart : (changedTab ? 0 : cur);
+    // a section still drawing has no pages yet: the wanted page waits for them
+    if (units.length || c.mode === 'single') pendingStart = -1;
     if (units.length) show(start); else { cur = 0; dressPage(); report(); }
     setTimeout(dressPage, 350);
   }
@@ -262,8 +341,26 @@
     setMode: function (o) { cfg = Object.assign(cfg, o || {}); lastKey = ''; refresh(); },
     state: state,
     go: function (n) { show(n, n >= cur ? 24 : -24); },
-    next: function () { if (cur < units.length - 1) show(cur + 1, 24); else host('onAction', ['end', '']); },
-    prev: function () { if (cur > 0) show(cur - 1, -24); else host('onAction', ['start', '']); },
+    // the end of a section opens the next one; only the end of the last section is the end of the chapter
+    next: function () {
+      if (moving) return;
+      if (cur < units.length - 1) return show(cur + 1, 24);
+      var w = where();
+      if (w.subs.length && w.si < w.subs.length - 1 && !isTool(label(w.tabs[w.ti]))) { dir = 24; return openPart(w.ti, w.si + 1, false); }
+      var t = readTab(w.ti, 1);
+      if (t >= 0) { dir = 24; return openPart(t, 0, false); }
+      host('onAction', ['end', '']);
+    },
+    prev: function () {
+      if (moving) return;
+      if (cur > 0) return show(cur - 1, -24);
+      var w = where();
+      if (w.subs.length && w.si > 0 && !isTool(label(w.tabs[w.ti]))) { dir = -24; return openPart(w.ti, w.si - 1, true); }
+      var t = readTab(w.ti, -1);
+      if (t >= 0) { dir = -24; return openPart(t, 'last', true); }
+      host('onAction', ['start', '']);
+    },
+    openPart: function (t, s) { return openPart(+t, s == null || s < 0 ? 0 : +s, false); },
     pageText: function () {
       var u = units[cur] || root();
       return u ? (u.innerText || '').replace(/\n{3,}/g, '\n\n').trim() : '';

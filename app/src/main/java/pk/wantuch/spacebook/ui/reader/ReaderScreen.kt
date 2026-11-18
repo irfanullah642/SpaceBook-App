@@ -288,7 +288,8 @@ fun ReaderScreen(
             }),
         )
     }
-    if (showJump) JumpDialog(web.page, web.pages, onDismiss = { showJump = false }, onGo = { controller.go(it); showJump = false })
+    if (showJump) JumpDialog(web.page, web.pages, web.parts, onDismiss = { showJump = false }, onGo = { controller.go(it); showJump = false },
+        onPart = { controller.openPart(it.t, it.s); showJump = false })
 }
 
 /** A page-turn button in a corner of the footer. */
@@ -321,14 +322,29 @@ private fun TabButton(selected: Boolean, label: String, icon: androidx.compose.u
 }
 
 @Composable
-private fun JumpDialog(page: Int, pages: Int, onDismiss: () -> Unit, onGo: (Int) -> Unit) {
+private fun JumpDialog(page: Int, pages: Int, parts: List<pk.wantuch.spacebook.ui.web.WebPart>, onDismiss: () -> Unit, onGo: (Int) -> Unit,
+                       onPart: (pk.wantuch.spacebook.ui.web.WebPart) -> Unit) {
+    // The chapter's sections (Lessons, each exercise part, MCQs, Short / Long Questions ...) come first, then the pages of the one on screen
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
-        title = { Text("Go to page") },
+        title = { Text(if (parts.isNotEmpty()) "Contents" else "Go to page") },
         text = {
             LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                items(pages.coerceAtLeast(1), key = { it }) { i ->
+                items(parts.size) { i ->
+                    val p = parts[i]
+                    Text(
+                        p.label, style = if (p.s >= 0) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall,
+                        color = when { p.on -> MaterialTheme.colorScheme.primary; p.tool -> MaterialTheme.colorScheme.onSurfaceVariant; else -> MaterialTheme.colorScheme.onSurface },
+                        modifier = Modifier.fillMaxWidth().clickable { onPart(p) }
+                            .padding(vertical = 12.dp).padding(start = if (p.s >= 0) 24.dp else 8.dp, end = 8.dp),
+                    )
+                }
+                if (parts.isNotEmpty() && pages > 1) item {
+                    Text("Pages of this section", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp, start = 8.dp))
+                }
+                if (parts.isEmpty() || pages > 1) items(pages.coerceAtLeast(1), key = { "page$it" }) { i ->
                     Text(
                         "Page ${i + 1}", style = MaterialTheme.typography.titleSmall,
                         color = if (i == page) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,

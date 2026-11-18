@@ -152,3 +152,10 @@ html.sbapp .class12-choices .class12-correct { background: #dcfce7; border-color
 html.sbapp .class12-choices .class12-incorrect { background: #fee2e2; border-color: #b91c1c; }
 html.sbapp .class12-answer { border-top: 1px solid #e2e8f0; margin-top: 10px; padding-top: 6px; line-height: 1.85; }
 html.sbapp .class12-study-note { padding: 10px 12px; background: #f1f5f9; border-radius: 10px; line-height: 1.7; color: #334155; }
+
+/* A chapter is one row of pages, not tabs: Next / Previous run through Lessons, every part of the exercises, MCQs, Short and Long
+   Questions (reader_bridge.js), and the footer's page number opens the chapter's Contents. The tab strips stay in the page (the bridge
+   still clicks them) but are not shown, and the page starts right at the top. */
+html.sbapp { --sbapp-nav: 0px !important; --sbapp-sub: 0px !important; }
+html.sbapp .math-nav-tabs, html.sbapp #subjSubTabsBar, html.sbapp .topic-sub-tabs-bar-fixed,
+html.sbapp .category-sub-tabs-bar { display: none !important; }
