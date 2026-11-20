@@ -77,7 +77,6 @@ import pk.wantuch.spacebook.data.local.Note
 import pk.wantuch.spacebook.data.repo.LibraryRepository
 import pk.wantuch.spacebook.data.splitTitle
 import pk.wantuch.spacebook.ui.AppViewModel
-import pk.wantuch.spacebook.ui.components.CoinChip
 import pk.wantuch.spacebook.ui.components.EmptyState
 import pk.wantuch.spacebook.ui.components.SubjectAvatar
 import pk.wantuch.spacebook.ui.theme.Sb
@@ -121,7 +120,8 @@ internal fun MeContent(
     onOffline: () -> Unit,
     onAccount: () -> Unit = {},
 ) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+    // bottom room for the floating Ask SpaceBook (56 dp) and Report (40 dp) buttons, which sit 16 dp above the bottom bar with a 12 dp gap
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 136.dp)) {
         Text("Me", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp))
         Surface(shape = MaterialTheme.shapes.large, shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
             Column {
@@ -135,7 +135,6 @@ internal fun MeContent(
                             Text(user?.name ?: "Guest", color = Color.White, style = MaterialTheme.typography.titleLarge)
                             Text(if (user != null) "${user.userType.replaceFirstChar { it.uppercase() }} · ${user.whatsapp}" else "Reading without an account", color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyMedium)
                         }
-                        CoinChip(coins)
                     }
                 }
                 Row(Modifier.padding(14.dp)) {

@@ -23,3 +23,6 @@ artwork/demo/timeline.json
 artwork/demo/mask.png
 artwork/demo/voice_*/
 artwork/demo/timeline_*.json
+
+# books and past papers taken out of the app for the Play size limit (kept here, can be moved back)
+offline-assets-backup/

@@ -133,7 +133,6 @@ private fun ProgressCardView(c: FeedCard.Progress, modifier: Modifier) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (c.tasksTotal > 0) SmallChip("📋 ${c.tasksDone}/${c.tasksTotal} tasks done")
                     if (c.streak > 0) SmallChip("🔥 ${c.streak}-day streak")
-                    if (c.coins > 0) SmallChip("⭐ ${shortCount(c.coins)} coins")
                 }
             }
         }

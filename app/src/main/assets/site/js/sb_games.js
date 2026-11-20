@@ -1,4 +1,4 @@
-/* sb_games.js - the Games page: pick a class, pick a game, play it level by level, earn coins.
+/* sb_games.js - the Games page: pick a class, pick a game, play it level by level (no coins: removed 2026-11-20).
  *   Games hub  -> level map (10 levels, locked / open / cleared, 1-3 stars) -> level intro -> the game -> results.
  * What the games are made of: js/sb_games_content.js. Pictures and picture words: js/games_vocab.js. Look: css/sb_games.css.
  *
@@ -141,7 +141,7 @@
     try {
       state.page = 'games'; state.activeView = 'games';
       setActiveNav('games');
-      setDashHeader('🎮 Games', 'Play, learn and earn coins — level by level');
+      setDashHeader('🎮 Games', 'Play and learn — level by level');
       setBreadcrumb([{label: 'Home', onclick: () => { setActiveNav('home'); renderHome(); }}, {label: 'Games', active: true, onclick: () => { S.view = 'hub'; paint(); }}]);
     } catch (e) { /* app helpers missing: the page still draws */ }
     addCss();
@@ -175,19 +175,16 @@
     if (!cont && p.last && p.last.cls === S.cls) { const sm = summary(p.last.game); if (sm.ok && sm.next) cont = {game: p.last.game, level: sm.next, scope: sm.scope}; }
     const pills = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => '<button type="button" class="gm-pill' + (n === S.cls ? ' on' : '') + '" data-act="cls" data-cls="' + n + '" aria-pressed="' + (n === S.cls) + '">' + n + '</button>').join('');
     return '<div class="gm-root" data-view="hub">' +
-      '<section class="gm-hero"><div class="gm-hero-txt"><h2>Play · Learn · Earn</h2><p>Every right answer is a step. Finish steps to earn 🪙, clear a level to open the next one.</p>' +
+      '<section class="gm-hero"><div class="gm-hero-txt"><h2>Play · Learn · Grow</h2><p>Every right answer is a step. Clear a level to open the next one.</p>' +
       (cont ? '<button type="button" class="gm-cont" data-act="cont" data-game="' + cont.game + '" data-level="' + cont.level + '">▶ Continue · ' + esc(C.GAMES[cont.game].title) + ' · Level ' + cont.level + '</button>' : '') +
       '</div><div class="gm-stats"><div><b>🔥 ' + p.streak.n + '</b><small>day streak</small></div><div><b>🏅 ' + cleared + '/' + levels + '</b><small>levels cleared</small></div><div><b>⭐ ' + st + '</b><small>stars</small></div></div></section>' +
       '<div class="gm-pick"><span class="gm-lbl" id="gm-cls-lbl">My class</span><div class="gm-pills" role="group" aria-labelledby="gm-cls-lbl">' + pills + '</div></div>' +
       '<div class="gm-grid">' + cards + '</div>' + howHtml() + '</div>';
   }
   function howHtml() {
-    return '<details class="gm-how"><summary>How do coins work?</summary><ul>' +
-      '<li><b>+1 🪙</b> the first time you answer a question of a level right (no hints, no 50:50).</li>' +
-      '<li><b>+5 🪙</b> when every question of a level has been answered right at least once.</li>' +
-      '<li><b>+2 🪙</b> for playing a finished level again, once a day.</li>' +
+    return '<details class="gm-how"><summary>How do levels work?</summary><ul>' +
       '<li>You clear a level with 60 % right. ★ = 60 %, ★★ = 80 %, ★★★ = all right.</li>' +
-      '<li>Log in to keep your coins and levels on every device.</li></ul></details>';
+      '<li>Log in to keep your levels on every device.</li></ul></details>';
   }
 
   function mapHtml() {
@@ -209,10 +206,9 @@
         '<span class="gm-n">' + (locked ? '🔒' : boss && sm.plan.levels.length >= 3 ? '👑' : lv.level) + '</span>' +
         '<span class="gm-st" aria-hidden="true">' + stars(locked ? 0 : p.stars) + '</span><span class="gm-nl">' + esc(lv.label) + '</span></button></li>';
     }).join('');
-    const total = sm.plan.levels.reduce((t, l) => t + l.total + 5, 0);
     return '<div class="gm-root" data-view="map">' + head + sel +
       '<ol class="gm-path" style="--gc:' + G.color + '">' + nodes + '</ol>' +
-      '<p class="gm-coinnote">' + sm.cleared + ' of ' + sm.levels + ' levels cleared · up to <b>' + total + ' 🪙</b> to earn here the first time, then +2 🪙 a day for replaying finished levels.</p>' + howHtml() + '</div>';
+      '<p class="gm-coinnote">' + sm.cleared + ' of ' + sm.levels + ' levels cleared.</p>' + howHtml() + '</div>';
   }
 
   function onClick(e) {
@@ -282,8 +278,7 @@
       '<div class="gm-bigico" aria-hidden="true">' + (lv.level === plan.levels.length && plan.levels.length >= 3 ? '👑' : G.emoji) + '</div>' +
       '<h2>' + esc(G.title) + ' · Level ' + level + '</h2><p class="gm-sub">Class ' + S.cls + esc(scName) + ' · ' + esc(lv.label) + '</p>' +
       '<ul class="gm-rules">' + rules + '</ul>' +
-      '<div class="gm-earn"><b>🪙 What you can earn</b><span>+1 for each new right answer · +5 when all ' + lv.total + ' are done' + (p.completed ? ' · +2 for playing again today' : '') + '</span>' +
-      (p.done ? '<span class="gm-got">Done so far: ' + p.done + ' / ' + lv.total + (p.completed ? ' ✅' : '') + '</span>' : '') + '</div>' +
+      (p.done ? '<div class="gm-earn"><span class="gm-got">Done so far: ' + p.done + ' / ' + lv.total + (p.completed ? ' ✅' : '') + '</span></div>' : '') +
       '<div class="gm-introbtns"><button type="button" class="gm-go" data-go>Start ▶</button><button type="button" class="gm-ghost" data-x>Not now</button></div></div>';
     ov.inner.addEventListener('click', ev => {
       if (ev.target.closest('[data-x]')) closeOverlay();
@@ -307,7 +302,7 @@
     const ov = S.ov;
     ov.el.setAttribute('aria-label', run.title);
     ov.inner.innerHTML = '<div class="gm-top"><button type="button" class="gm-x" data-leave aria-label="Leave this level">✕</button><div class="gm-ttl"><span>' + run.G.emoji + '</span> Level ' + level + '</div>' +
-      '<div class="gm-lives" aria-live="polite"></div><div class="gm-run" title="Coins earned in this run">🪙 <b>+0</b></div><button type="button" class="gm-snd" data-snd aria-pressed="' + p.sound + '" title="Sound">' + (p.sound ? '🔊' : '🔇') + '</button></div>' +
+      '<div class="gm-lives" aria-live="polite"></div><button type="button" class="gm-snd" data-snd aria-pressed="' + p.sound + '" title="Sound">' + (p.sound ? '🔊' : '🔇') + '</button></div>' +
       '<div class="gm-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + run.total + '" aria-valuenow="0"><i></i></div><div class="gm-body"></div>';
     run.body = ov.inner.querySelector('.gm-body');
     ov.inner.onclick = ev => {
@@ -331,7 +326,7 @@
     if (!run || run.finished || (run.idx === 0 && !run.correct && !run.mistakes)) return closeOverlay();
     if (S.ov.el.querySelector('.gm-ask')) return;
     const d = document.createElement('div'); d.className = 'gm-ask'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-label', 'Leave this level?');
-    d.innerHTML = '<div><h3>Leave this level?</h3><p>The coins you have earned are kept. This run will not count towards clearing the level.</p><div class="gm-introbtns"><button type="button" class="gm-go" data-keep>Keep playing</button><button type="button" class="gm-ghost" data-quit>Leave</button></div></div>';
+    d.innerHTML = '<div><h3>Leave this level?</h3><p>Your progress so far is kept. This run will not count towards clearing the level.</p><div class="gm-introbtns"><button type="button" class="gm-go" data-keep>Keep playing</button><button type="button" class="gm-ghost" data-quit>Leave</button></div></div>';
     S.ov.el.appendChild(d);
     d.querySelector('[data-keep]').focus();
     d.addEventListener('click', ev => { if (ev.target.closest('[data-keep]')) d.remove(); else if (ev.target.closest('[data-quit]')) closeOverlay(); });
@@ -370,7 +365,7 @@
     if (it.say) tools.push('<button type="button" class="gm-tool" data-say aria-label="Hear it">🔊</button>');
     if (it.tr && it.tr.ur) tools.push('<button type="button" class="gm-tool" data-tr="ur" aria-pressed="false">اردو</button>');
     if (it.tr && it.tr.ps) tools.push('<button type="button" class="gm-tool" data-tr="ps" aria-pressed="false">پښتو</button>');
-    if (it.c.length >= 3 && run.fifty && run.game !== 'learn') tools.push('<button type="button" class="gm-tool" data-fifty title="Remove two wrong answers (no coin for this question)">💡 50:50</button>');
+    if (it.c.length >= 3 && run.fifty && run.game !== 'learn') tools.push('<button type="button" class="gm-tool" data-fifty title="Remove two wrong answers (this question will not count)">💡 50:50</button>');
     const opts = it.c.map((c, i) => '<button type="button" class="gm-opt" data-i="' + i + '"' + (rtl ? ' dir="rtl"' : '') + '><span class="gm-k">' + (it.c.length === 2 ? (i ? '✘' : '✔') : 'ABCD'[i]) + '</span><span class="gm-t">' + c + '</span></button>').join('');
     run.body.innerHTML = '<div class="gm-qno">Question ' + (run.idx + 1) + ' of ' + run.total + (run.streak > 1 ? ' · 🔥 ' + run.streak + ' in a row' : '') + '</div>' +
       (run.built.secs ? '<div class="gm-clock" aria-hidden="true"><i></i></div>' : '') +
@@ -434,7 +429,7 @@
     const msg = right ? '<b class="gm-yes">✔ ' + pickWord(['Correct!', 'Well done!', 'Yes!', 'Great!', 'Super!']) + '</b>' : '<b class="gm-no">' + (timeout ? '⏰ Time is up.' : '✘ Not quite.') + '</b>';
     const showX = it.x && (!right || run.game === 'quiz' || run.game === 'learn' || run.game === 'tf');
     const needNext = !right || showX || dead;
-    fb.innerHTML = msg + (st.assisted && right ? ' <span class="gm-note">(no coin: you used 50:50)</span>' : '') + (showX ? '<div class="gm-x-txt"' + (it.dir === 'rtl' ? ' dir="rtl"' : '') + '>' + it.x + '</div>' : '') +
+    fb.innerHTML = msg + (st.assisted && right ? ' <span class="gm-note">(not counted: you used 50:50)</span>' : '') + (showX ? '<div class="gm-x-txt"' + (it.dir === 'rtl' ? ' dir="rtl"' : '') + '>' + it.x + '</div>' : '') +
       (needNext ? '<button type="button" class="gm-next" data-next>' + (dead ? 'See results' : last ? 'Finish' : 'Next') + ' ▶</button>' : '');
     if (needNext) { const nb = fb.querySelector('[data-next]'); if (nb) nb.focus({preventScroll: true}); }
     else later(() => { if (S.run === run && run.q === st) nextQ(run); }, 750);
@@ -460,7 +455,7 @@
     run.body.innerHTML = '<div class="gm-qno">Word ' + (run.idx + 1) + ' of ' + run.total + (run.streak > 1 ? ' · 🔥 ' + run.streak + ' in a row' : '') + '</div>' +
       '<div class="gm-q" id="gm-q">' + it.p + '</div><div class="gm-slots" dir="ltr" role="group" aria-label="Your word"></div><div class="gm-tiles" dir="ltr" role="group" aria-label="Letters">' +
       letters.map((l, i) => '<button type="button" class="gm-tile" data-t="' + i + '">' + l + '</button>').join('') + '</div>' +
-      '<div class="gm-tools">' + (it.say ? '<button type="button" class="gm-tool" data-say aria-label="Hear it">🔊</button>' : '') + '<button type="button" class="gm-tool" data-hint title="Put the next letter in place (no coin for this word)">💡 Hint</button><button type="button" class="gm-tool" data-back>⌫ Back</button><button type="button" class="gm-tool" data-clear>↺ Clear</button></div><div class="gm-fb" aria-live="polite"></div>';
+      '<div class="gm-tools">' + (it.say ? '<button type="button" class="gm-tool" data-say aria-label="Hear it">🔊</button>' : '') + '<button type="button" class="gm-tool" data-hint title="Put the next letter in place (this word will not count)">💡 Hint</button><button type="button" class="gm-tool" data-back>⌫ Back</button><button type="button" class="gm-tool" data-clear>↺ Clear</button></div><div class="gm-fb" aria-live="polite"></div>';
     const slotsEl = run.body.querySelector('.gm-slots'), tilesEl = run.body.querySelector('.gm-tiles');
     const draw = () => {
       slotsEl.innerHTML = st.slots.map((v, i) => '<button type="button" class="gm-slot' + (v != null ? ' on' : '') + (st.locked[i] ? ' is-hint' : '') + '" data-s="' + i + '" aria-label="Letter ' + (i + 1) + (v != null ? ': ' + letters[v] : ': empty') + '">' + (v != null ? letters[v] : '') + '</button>').join('');
@@ -483,7 +478,7 @@
         if (clean) reportStep(run, run.idx, slotsEl);
         paintTop(run);
         const last = run.idx + 1 >= run.total;
-        run.body.querySelector('.gm-fb').innerHTML = '<b class="gm-yes">✔ ' + pickWord(['Spelled!', 'Perfect!', 'Great!', 'Well done!']) + '</b>' + (clean ? '' : ' <span class="gm-note">(no coin: you needed help or a second try)</span>') +
+        run.body.querySelector('.gm-fb').innerHTML = '<b class="gm-yes">✔ ' + pickWord(['Spelled!', 'Perfect!', 'Great!', 'Well done!']) + '</b>' + (clean ? '' : ' <span class="gm-note">(not counted: you needed help or a second try)</span>') +
           (it.x ? '<div class="gm-x-txt">' + it.x + '</div>' : '') + '<button type="button" class="gm-next" data-next>' + (last ? 'Finish' : 'Next') + ' ▶</button>';
         const nb = run.body.querySelector('[data-next]'); if (nb) nb.focus({preventScroll: true});
         return;
@@ -575,7 +570,7 @@
     if (run.finished) return; run.finished = true; clearTimers();
     const rw = R(), isFlip = run.built.runner === 'flip';
     const body = run.body;
-    body.innerHTML = '<div class="gm-res"><div class="gm-res-badge">⏳</div><h2>Counting your coins…</h2></div>';
+    body.innerHTML = '<div class="gm-res"><div class="gm-res-badge">⏳</div><h2>Saving your progress…</h2></div>';
     await Promise.all(run.pending).catch(() => null);
     // how well this run went: right answers / questions; for Memory Match from the mistakes
     const pct = isFlip ? (run.mistakes <= Math.floor(run.total / 2) ? 1 : run.mistakes <= Math.ceil(run.total * 1.5) ? 0.8 : PASS) : run.correct / run.total;
@@ -598,8 +593,7 @@
     const doneLine = prog.done >= run.total ? '✅ Every step of this level is done.' : 'Steps done on this level: <b>' + prog.done + ' / ' + run.total + '</b>' + (prog.done < run.total ? ' — answer the rest right to earn the +5 bonus.' : '');
     body.innerHTML = '<div class="gm-res' + (passed ? ' is-pass' : '') + '"><div class="gm-res-badge" aria-hidden="true">' + (passed ? (runStars === 3 ? '🏆' : '🎉') : '💪') + '</div><h2>' + encourage + '</h2>' +
       '<div class="gm-res-stars" aria-label="' + runStars + ' of 3 stars">' + stars(runStars) + '</div><p>' + line + '</p>' +
-      '<div class="gm-res-coins">🪙 <b>+' + run.coins + '</b> coin' + (run.coins === 1 ? '' : 's') + ' this run' + (practice ? ' <small>(includes +' + practice + ' practice)</small>' : '') + '</div>' +
-      '<p class="gm-res-note">' + (run.coins === 0 && prog.done >= 1 ? 'You already earned the coins for the questions you answered right. ' : '') + doneLine + '</p>' +
+      '<p class="gm-res-note">' + doneLine + '</p>' +
       reviewHtml(run) +
       '<div class="gm-introbtns">' + (hasNext ? '<button type="button" class="gm-go" data-nextlv>Next level ▶</button>' : '') + '<button type="button" class="' + (hasNext ? 'gm-ghost' : 'gm-go') + '" data-again>Play again ↺</button><button type="button" class="gm-ghost" data-map>All levels</button></div></div>';
     if (passed && !reduceMotion()) confetti(S.ov.el);

@@ -169,7 +169,8 @@ internal fun SubjectContent(subject: SubjectDto?, cls: ClassDto?, position: Read
         containerColor = MaterialTheme.colorScheme.background,
     ) { pad ->
         if (subject == null) { EmptyState("📘", "Book not found", "Go back and pick another book.", Modifier.padding(pad)); return@Scaffold }
-        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(bottom = 24.dp)) {
+        // bottom room for the floating Report and Ask SpaceBook buttons: the Report flag keeps its place above where the bottom bar would be (about 204 dp up)
+        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(bottom = 212.dp)) {
             item {
                 Box(Modifier.fillMaxWidth().padding(12.dp).clip(MaterialTheme.shapes.large).background(Sb.brushFor(subject.id)).padding(18.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

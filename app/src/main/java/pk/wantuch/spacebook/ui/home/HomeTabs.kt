@@ -329,7 +329,6 @@ internal fun AccountTab(info: AccountInfo, prep: PrepSnapshot?, actions: HomeAct
             Triple(name, "current plan", WORD_GREEN),
             Triple(if (info.previewEnds > 0) DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(info.previewEnds)) else "—", "valid until", WORD_BLUE),
             Triple(if (info.signedIn) "On" else "Off", "saving progress to your account", WORD_VIOLET),
-            Triple(fmt(info.coins), "reward coins", WORD_AMBER),
         ))
         if (info.previewEnds > 0) {
             Text(
@@ -361,7 +360,6 @@ internal fun AccountTab(info: AccountInfo, prep: PrepSnapshot?, actions: HomeAct
             Triple(fmt(tests.size), "tests started", WORD_AMBER),
             Triple(fmt(prep?.plans?.size ?: 0), "study plans", WORD_ROSE),
             Triple(fmt(prep?.words?.total ?: 0), "words marked learnt / known", WORD_GREEN),
-            Triple(fmt(info.coins), "reward coins", WORD_AMBER),
             Triple(sizeText(prep?.usage?.bytes ?: 0), "saved on this phone (${prep?.usage?.keys ?: 0} items)", WORD_BLUE),
         ))
         Text(

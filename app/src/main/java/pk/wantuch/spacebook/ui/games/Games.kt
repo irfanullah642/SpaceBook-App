@@ -86,7 +86,7 @@ fun GamesPanel(page: GamePage, onStep: (game: PageGame, step: Int, total: Int) -
         when {
             games.isEmpty() -> EmptyState(
                 "🎮", "Games are coming",
-                "Soon every page will have a little game made from it. You will learn the page, have fun and earn coins.",
+                "Soon every page will have a little game made from it. You will learn the page and have fun.",
             )
             current != null -> {
                 Text(current.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(8.dp))

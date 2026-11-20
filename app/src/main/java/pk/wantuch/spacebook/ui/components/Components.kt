@@ -67,25 +67,6 @@ fun SubjectAvatar(emoji: String, key: String, size: Dp = 46.dp, ring: Boolean = 
     }
 }
 
-/** The coin counter shown at the top of every main screen. */
-@Composable
-fun CoinChip(coins: Int, onClick: (() -> Unit)? = null) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = Sb.Gold.copy(alpha = 0.22f),
-        border = BorderStroke(1.dp, Sb.Gold),
-        modifier = Modifier
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .semantics { contentDescription = "$coins coins" },
-    ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Star, null, tint = Color(0xFFE5A100), modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(4.dp))
-            Text("$coins", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-        }
-    }
-}
-
 /**
  * The SpaceBook post: a rounded card with a header (who / where), a big colourful banner, a line of chips, and an action bar.
  * Every study surface (a chapter, a practice set, a plan day) is one of these, so the feed reads the same everywhere.

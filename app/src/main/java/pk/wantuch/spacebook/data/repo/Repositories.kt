@@ -189,8 +189,7 @@ class SyncRepository @Inject constructor(
             put("total", total)
             put("step", step)
         })
-        // a guest sees coins at once with the same rule the server uses (+1 per step); a signed-in phone waits for the server's count
-        if (!prefs.state.first().signedIn) prefs.addCoins(1)
+        // the coins system was removed (2026-11-20): the step only records progress, nothing is counted here
     }
 
     /** @return true when nothing is left to send (or there is nobody to send for). */

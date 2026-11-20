@@ -113,7 +113,6 @@ private fun <T> LevelFlow(
             Phase.Intro -> {
                 Text("🎯  ${level.title}", style = MaterialTheme.typography.headlineSmall)
                 Text(level.blurb, style = MaterialTheme.typography.bodyLarge)
-                Text("Every new right answer earns a coin, and finishing the whole quest earns 5 more.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Button(onClick = { idx = 0; phase = Phase.Play }, Modifier.fillMaxWidth()) { Text("Start level ${lv + 1}") }
             }
             Phase.Play -> key(lv, idx) {
@@ -130,7 +129,7 @@ private fun <T> LevelFlow(
             }
             Phase.Done -> {
                 Text("🏆  Quest complete!", style = MaterialTheme.typography.headlineSmall)
-                Text("You answered every question on this page. Play again for a fresh set; coins are only paid once for each answer.", style = MaterialTheme.typography.bodyLarge)
+                Text("You answered every question on this page. Play again for a fresh set.", style = MaterialTheme.typography.bodyLarge)
                 Button(onClick = onReplay, Modifier.fillMaxWidth()) { Text("Play again") }
             }
         }
