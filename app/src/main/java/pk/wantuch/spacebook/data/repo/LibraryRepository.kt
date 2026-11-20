@@ -179,6 +179,9 @@ class LibraryRepository @Inject constructor(
     // ---- the guest rule
     suspend fun guestCount(): Int = dao.guestCount()
 
+    /** The account was deleted on the server: its saved items and unsent events leave the phone. */
+    suspend fun forgetUser(userId: Int) { dao.forgetUser(userId); outbox.forgetUser(userId) }
+
     /** The student said yes: what was saved while signed out becomes the account's (and is sent). */
     suspend fun adoptGuest(userId: Int) {
         for (g in dao.guestRows()) {

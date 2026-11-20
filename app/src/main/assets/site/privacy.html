@@ -100,8 +100,8 @@ th{color:var(--navy)}
 
   <h3>When you buy a plan</h3>
   <ul>
-    <li>The plan, class or subjects, amount, payment method (for example Easypaisa), the transaction ID you enter, the payment date, and the name and WhatsApp number to contact you about it.</li>
-    <li>In the Android app, purchases made through Google Play are handled by Google; we receive a confirmation of the purchase, not your card details.</li>
+    <li><b>In the Android app</b>, plans are sold only through <b>Google Play Billing</b>. Google handles the payment; we receive the purchase confirmation (the product, the Google Play order number and a purchase token we check with Google), never your card or wallet details.</li>
+    <li><b>On the website only</b> (spacebook.pk), a payment made there is checked by hand: we then keep the plan, class or subjects, amount, payment method, transaction ID, payment date, and the name and WhatsApp number to contact you about it.</li>
     <li>We never ask for or store your card number, bank PIN or mobile-wallet PIN.</li>
   </ul>
 
@@ -138,7 +138,7 @@ th{color:var(--navy)}
   <ul>
     <li>To run SpaceBook: show your books, save and sync your progress, test results and study plans, and send study reminders you ask for.</li>
     <li>To sign you in and keep your account safe, including limiting repeated failed sign-ins.</li>
-    <li>To check payments by hand and switch on the plan you paid for.</li>
+    <li>To check payments (Google Play purchases with Google, website payments by hand) and switch on the plan you paid for.</li>
     <li>To answer the questions you ask Ask SpaceBook, and to apply its daily question limit.</li>
     <li>To read and fix the mistakes and problems you report.</li>
     <li>To keep the feed safe: reviewing reported posts and removing ones that break the rules.</li>
@@ -157,6 +157,8 @@ th{color:var(--navy)}
     <li>Younger children can use a parent's email address and WhatsApp number, so that the parent receives the verification code.</li>
     <li>On a shared computer, for example in a school lab, progress saved while nobody was signed in is never added to an account silently: SpaceBook asks first.</li>
     <li>Students should not share personal details such as phone numbers or addresses in feed posts or comments.</li>
+    <li><b>Keeping the feed and Ask SpaceBook safe</b>: posts and comments with e-mail addresses, links, phone numbers or abusive words are refused; anyone can report a post or comment, and one reported by several people is hidden until our team checks it. Ask SpaceBook (the AI study assistant) is instructed to answer only about school books and using SpaceBook, in a way suitable for children, and every AI answer has a <b>Report this answer</b> button.</li>
+    <li>SpaceBook shows no advertising and the Android app does not collect the Advertising ID (see section 5).</li>
   </ul>
   <h3>For parents and guardians</h3>
   <ul>
@@ -188,9 +190,11 @@ th{color:var(--navy)}
     <li>The app keeps your books, downloads, progress and settings on your phone so they work offline. Uninstalling the app or clearing its storage removes them from the phone.</li>
     <li>When you sign in, the app receives a device key so it can sync your progress. Signing out ends that key.</li>
     <li>The app asks permission to show notifications, used only for the study reminders you set. You can turn them off in your phone's settings.</li>
-    <li>The app uses <b>Google Firebase Analytics</b> to count which screens and features are used (for example a chapter opened or a quiz completed). Firebase gives the app a random app-instance ID for these counts; we do not link it to your name and we do not use it for advertising. The app also uses <b>Firebase Crashlytics</b> to send us crash reports with technical details such as the phone model, Android version and what the app was doing.</li>
+    <li>The app uses <b>Google Firebase Analytics</b> to count which screens and features are used (for example a chapter opened or a quiz completed). Firebase gives the app a random <b>app-instance ID</b> for these counts; we do not link it to your name. The app also uses <b>Firebase Crashlytics</b> to send us crash reports with technical details such as the phone model, Android version and what the app was doing.</li>
+    <li><b>No Advertising ID</b>: the app does not collect the Android Advertising ID (the permission is removed and Analytics' Advertising ID and ad-personalisation collection are switched off), shows no ads and contains no advertising SDK.</li>
     <li>When you download a book, the app shows a notification while the download runs, so it can finish in the background.</li>
-    <li>Purchases in the app go through <b>Google Play Billing</b>.</li>
+    <li>Purchases in the app go through <b>Google Play Billing</b> only.</li>
+    <li>You can delete your account in the app: <b>Me → Delete my account</b> (see <a href="#delete">section 8</a>).</li>
     <li>The app asks for no other permissions: no location, contacts, camera, microphone or files outside the app.</li>
   </ul>
 </section>
@@ -203,7 +207,7 @@ th{color:var(--navy)}
     <li><b>Our own mail server</b> (mail.spacebook.pk, at our web hosting company) to deliver the verification and password-reset codes.</li>
     <li><b>A WhatsApp messaging provider</b> (Meta's WhatsApp Business Platform or UltraMsg) to deliver one-time sign-in codes to your number.</li>
     <li><b>Google Firebase</b> (Analytics and Crashlytics), in the Android app only.</li>
-    <li><b>Google Play Billing</b> for in-app purchases, and <b>Easypaisa</b> (or the payment method you choose) for payments you make yourself.</li>
+    <li><b>Google Play Billing</b> for purchases in the Android app; on the website only, the mobile-wallet service you pay with there.</li>
     <li><b>An AI service</b> for Ask SpaceBook: currently <b>Groq</b> (groq.com), which runs open AI models; we may switch to another provider of the same kind, such as OpenAI. It receives only what is described under “When you use Ask SpaceBook” in section 1, to write the answer.</li>
     <li><b>YouTube</b>, in its privacy-enhanced mode (youtube-nocookie.com), when you play a lesson video.</li>
   </ul>
@@ -225,7 +229,10 @@ th{color:var(--navy)}
   <h2 id="delete">8. How long we keep it, and deleting it</h2>
   <ul>
     <li>Account information, progress and results are kept while your account is open, so you can continue where you left off.</li>
-    <li><b>To delete your account</b>, email <a href="mailto:info@spacebook.pk?subject=Delete%20my%20SpaceBook%20account">info@spacebook.pk</a> with the subject “Delete my account” from the email linked to your account (or send it from the WhatsApp number linked to it, or use the Report button and choose “Other”). This works the same for website and Android app accounts. We delete your account, progress, results, study plans, feed posts and comments, and anonymise the rest of your personal information, within 30 days. Payment records may be kept longer where the law requires us to keep them.</li>
+    <li><b>To delete your account yourself</b>: in the Android app open <b>Me → Delete my account</b>; on the website open your picture → <b>My account → Delete my account</b>, or use the <a href="https://spacebook.pk/delete-account">Delete your account</a> page (spacebook.pk/delete-account). You confirm with your password (or by typing DELETE for an account made with Google or Facebook). The deletion happens at once.</li>
+    <li><b>What is deleted</b>: your name, father name, WhatsApp number, email, password and Google / Facebook link; your progress, saved items, notes, study plans, test results and synced data; your feed posts, comments, likes and reports; your feedback reports; your sign-ins on all devices, sign-in codes, notifications and Ask SpaceBook usage records; and your plans.</li>
+    <li><b>What is kept</b>: payment records (amount, plan, date, and the transaction ID or Google Play order) are kept for up to 6 years, the record-keeping period of Pakistan's tax law, without your name, number or email. Deleted data is removed from routine server backups when they are replaced, normally within 90 days.</li>
+    <li><b>Can't sign in?</b> Email <a href="mailto:info@spacebook.pk?subject=Delete%20my%20SpaceBook%20account">info@spacebook.pk</a> with the subject “Delete my account” from the email linked to your account (or say the WhatsApp number linked to it). We check that the account is yours and delete it within 30 days.</li>
     <li>Sign-in records and reports are kept only as long as they are useful for security and for fixing problems, and no longer than 12 months.</li>
     <li>Information stored only on your device stays there until you clear it, sign out, or uninstall the app.</li>
   </ul>
@@ -246,7 +253,7 @@ th{color:var(--navy)}
   <h2>10. Your rights and choices</h2>
   <ul>
     <li><b>See and correct</b>: you can change your name and father's name in My Account, and ask us for a copy of your information.</li>
-    <li><b>Delete</b>: you can ask us to delete your account and its information (see <a href="#delete">section 8</a>).</li>
+    <li><b>Delete</b>: you can delete your account and its information yourself, in the app or on the website, or ask us to (see <a href="#delete">section 8</a> and <a href="https://spacebook.pk/delete-account">Delete your account</a>).</li>
     <li><b>Stay signed out</b>: you can read without an account; your progress then stays on your device only.</li>
     <li><b>Notifications</b>: you can switch off study reminders at any time.</li>
     <li><b>Reports</b>: you can leave out the page details when you send a report.</li>

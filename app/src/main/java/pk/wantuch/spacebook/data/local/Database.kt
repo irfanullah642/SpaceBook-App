@@ -73,6 +73,10 @@ interface OutboxDao {
 
     @Query("DELETE FROM outbox WHERE userId = 0")
     suspend fun dropGuest()
+
+    /** The account was deleted: nothing of it is sent any more. */
+    @Query("DELETE FROM outbox WHERE userId = :userId")
+    suspend fun forgetUser(userId: Int)
 }
 
 @Dao
@@ -107,6 +111,10 @@ interface ItemDao {
 
     @Query("DELETE FROM items WHERE userId = 0")
     suspend fun dropGuest()
+
+    /** The account was deleted: its bookmarks, notes and positions leave the phone too. */
+    @Query("DELETE FROM items WHERE userId = :userId")
+    suspend fun forgetUser(userId: Int)
 }
 
 @Dao
