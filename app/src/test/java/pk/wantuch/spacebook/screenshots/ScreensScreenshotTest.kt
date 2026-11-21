@@ -52,7 +52,7 @@ class ScreensScreenshotTest {
 
     @Test fun library() = shot("library") { LibraryContent(catalog.classes, "cls5", reading, {}, {}, {}) }
 
-    @Test fun subject() = shot("subject") { SubjectContent(math5, catalog.cls("cls5"), reading["cls5-math"], {}, {}) }
+    @Test fun subject() = shot("subject") { SubjectContent(math5, catalog.cls("cls5"), reading["cls5-math"], {}, { _, _ -> }) }
 
     @Test fun practice() = shot("practice") { PracticeContent(hasTestPrep = true, hasStudyPlan = true) { _, _ -> } }
     @Test fun practiceEmpty() = shot("practice-empty") { PracticeContent(hasTestPrep = false, hasStudyPlan = false) { _, _ -> } }

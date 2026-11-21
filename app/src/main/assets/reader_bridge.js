@@ -562,6 +562,18 @@
         // the book's files may still be downloading (they are not inside the app any more): wait until the chapter is drawn, with or without a tab
         await until(function () { return $('.math-tab-placeholder') || collect().units.length; }, 90000, 100);
         if (token !== opening) return false;
+        // the app's chapter list picks the tab by its place ("#0" Lessons, "#1" Exercises, "#2" SLOs & MCQs): every book names its tabs
+        // its own way, so the place is turned into this chapter's own label here. "bise" opens the chapter and then its Board centre.
+        var boardCentre = tab === 'bise';
+        if (boardCentre) tab = '';
+        if (/^#\d+$/.test(tab || '')) {
+          var byPlace = tabButtons().filter(function (b) { return !isTool(label(b)); })[+tab.slice(1)];
+          tab = byPlace ? label(byPlace) : '';
+        }
+        if (boardCentre) setTimeout(async function () {
+          var bc = await until(function () { return $('.bise-strip [data-bise="open"]'); }, 6000, 100);
+          if (bc) bc.click();
+        }, 0);
         var tabClean = function (t) { return String(t || '').replace(/[^A-Za-z0-9 _-]/g, '').trim(); };
         var tabKnown = !!tab && $$('.math-nav-tabs button, .topic-sub-tabs-bar button').some(function (x) { return tabClean(x.textContent) === tabClean(tab); });
         if ((!tab || !tabKnown) && token === opening) {
@@ -616,6 +628,24 @@
         refresh();
         report();
       }
+    },
+    // The app's chapter list shows, in its title card, the same strips the website puts over a chapter: the Board line (BISE Swat,
+    // weightage, MCQ / short / long, SLOs, Board centre) and the chapter's tabs with their counts (1. Lessons (6) ...). The chapter is drawn
+    // on this (warm, unseen) page exactly as the reader draws it, the strips are read off it and sent as ("chapterInfo", json). A real
+    // chapter open that starts meanwhile wins: nothing is sent then.
+    chapterInfo: async function (classId, subjectId, call) {
+      var ok = await api.open(classId, subjectId, call, 0, '');
+      if (!ok || opening) return false;
+      await until(function () { return $('.bise-strip') || !/^cls(9|10|11|12)$/.test(classId); }, 4000, 100);
+      await wait(600);                                   // the tab counts are written a moment after the chapter is drawn
+      if (opening) return false;
+      var bare = function (t) { return String(t || '').replace(/[▾▸]/g, '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim(); };
+      var tabs = tabButtons().filter(function (b) { return !isTool(label(b)); }).map(function (b) { return bare(label(b)); });
+      var info = [];
+      var strip = $('.bise-strip');
+      if (strip) $$('.bise-strip-b, .bise-strip-f, .bise-strip-btn', strip).forEach(function (e) { var t = bare(label(e)); if (t) info.push(t); });
+      host('onAction', ['chapterInfo', JSON.stringify({ key: classId + '|' + subjectId + '|' + call, tabs: tabs, info: info })]);
+      return true;
     },
     // The chapter list of a book is on screen (the app draws it): read and run the book's data files now, as the website does when a book is
     // tapped (js/sb_prefetch.js downloads them, openSubject runs them), so the chapter tap only has to draw the chapter. Nothing is drawn and

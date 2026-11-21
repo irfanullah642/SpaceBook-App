@@ -30,7 +30,27 @@ class WebPool @Inject constructor(
     private var warm: WebController? = null
     private var pending = false
 
-    private fun build() = WebController(context, endpoint, json, store, owner).also { c -> c.onDestroyed = { prewarm(2500) } }
+    private fun build() = WebController(context, endpoint, json, store, owner).also { c ->
+        c.onDestroyed = { prewarm(2500) }
+        c.onChapterInfo = { raw -> runCatching { json.decodeFromString(ChapterInfo.serializer(), raw) }.getOrNull()?.let { i -> _infos.value = _infos.value + (i.key to i) } }
+    }
+
+    /** the strips of chapters (Board line, tabs with counts) as the website draws them, by "class|subject|call": the chapter list's title card */
+    private val _infos = kotlinx.coroutines.flow.MutableStateFlow<Map<String, ChapterInfo>>(emptyMap())
+    val chapterInfos: kotlinx.coroutines.flow.StateFlow<Map<String, ChapterInfo>> = _infos
+    private var infoAsk: Triple<String, String, String>? = null
+
+    /** The chapter list wants the strips of one chapter: the warm page draws it unseen and reads them (also a page built or recycled later). */
+    fun chapterInfo(classId: String, subjectId: String, call: String) {
+        if (classId.isBlank() || subjectId.isBlank() || call.isBlank()) return
+        infoAsk = Triple(classId, subjectId, call)
+        if (_infos.value.containsKey(ChapterInfo.key(classId, subjectId, call))) return
+        warm?.chapterInfo(classId, subjectId, call)
+    }
+    private fun askInfo(c: WebController) {
+        val (cls, subj, call) = infoAsk ?: return
+        if (!_infos.value.containsKey(ChapterInfo.key(cls, subj, call))) c.chapterInfo(cls, subj, call)
+    }
 
     /** The pre-built page when there is one (it may still be loading, which is no worse than starting now), otherwise a new controller. */
     fun take(): WebController {
@@ -57,6 +77,7 @@ class WebPool @Inject constructor(
             warm?.takeIf { it !== c }?.destroy()      // only ONE page is ever kept
             warm = c
             book?.let { (cls, subj) -> c.prepareSubject(cls, subj) }
+            askInfo(c)
         } else {
             c.destroy()
             prewarm(0)
@@ -70,7 +91,7 @@ class WebPool @Inject constructor(
         main.postDelayed({
             pending = false
             if (warm != null || lowMemory()) return@postDelayed
-            runCatching { warm = build().also { it.warmUp(context); book?.let { (cls, subj) -> it.prepareSubject(cls, subj) } } }
+            runCatching { warm = build().also { it.warmUp(context); book?.let { (cls, subj) -> it.prepareSubject(cls, subj) }; askInfo(it) } }
         }, delayMs)
     }
 
@@ -79,4 +100,11 @@ class WebPool @Inject constructor(
         val mi = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
         return am.isLowRamDevice || mi.lowMemory
     }
+}
+
+/** What the website shows over a chapter, read off the page (SBApp.chapterInfo in reader_bridge.js): its tabs as labelled there
+ *  ("1. Lessons (6)", "2. Exercises (7)" ...) and its Board line ("BISE Swat", "Weightage 7%", "3 MCQ · 1 short · 0 long", "0/21 SLOs", "Board centre"). */
+@kotlinx.serialization.Serializable
+data class ChapterInfo(val key: String = "", val tabs: List<String> = emptyList(), val info: List<String> = emptyList()) {
+    companion object { fun key(classId: String, subjectId: String, call: String) = "$classId|$subjectId|$call" }
 }

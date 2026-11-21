@@ -253,7 +253,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                 composable(Routes.OFFLINE) { OfflineScreen(onBack = { nav.popBackStack() }) }
                 composable(Routes.SUBJECT, listOf(navArgument("id") { type = NavType.StringType })) { e ->
                     val id = e.arguments?.getString("id").orEmpty()
-                    SubjectScreen(app, id, onBack = { nav.popBackStack() }, onOpenChapter = { openReader(id, it) })
+                    SubjectScreen(app, id, onBack = { nav.popBackStack() }, onOpenChapter = { ch, tab -> openReader(id, ch, 0, tab) })
                 }
                 composable(
                     Routes.READER,

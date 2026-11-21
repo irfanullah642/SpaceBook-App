@@ -39,6 +39,8 @@ html.sbapp .sb-pt { top: calc(var(--sbapp-nav) + var(--sbapp-sub)) !important; m
 html.sbapp .sb-pt-bar { padding: 2px var(--sbapp-edge) !important; gap: 4px !important; }
 html.sbapp .sb-pt-tab, html.sbapp .sb-pt-subtab { padding: 0 8px !important; min-height: 0 !important; height: 26px; font-size: 12px !important; }
 html.sbapp .math-accordion-body > .sb-pt, html.sbapp .bk-page > .sb-pt { margin: 0 !important; }
+/* on a printed page the bar is the first thing, above the running head (js/sb_page_tabs.js puts it first; here the page's padding is the app's) */
+html.sbapp .bk-page > .sb-pt { order: -2; top: 0 !important; margin: -12px 0 6px !important; }
 
 /* the page: edge to edge, no card frame, text from the very edge (the direction of the book decides which side is which) */
 html.sbapp .math-tab-content-scroll,

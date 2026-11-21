@@ -119,6 +119,9 @@ class WebController(
 
     private val main = Handler(Looper.getMainLooper())
 
+    /** the strips of a chapter, read off this page for the app's chapter list (SBApp.chapterInfo): the raw json the page sent */
+    var onChapterInfo: (String) -> Unit = {}
+
     /** called once the WebView is destroyed (WebPool then warms the next one) */
     var onDestroyed: () -> Unit = {}
     private var ctxWrapper: android.content.MutableContextWrapper? = null
@@ -183,6 +186,7 @@ class WebController(
                     }
                 }
                 "meaningUpdate" -> runCatching { json.decodeFromString<MeaningUpdateDto>(detail) }.getOrNull()?.let { u -> main.post { meaning = meaning?.apply(u) } }
+                "chapterInfo" -> main.post { onChapterInfo(detail) }
                 "haptic" -> main.post { webView?.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) }
                 "print" -> main.post { printPage() }
                 "saveFile" -> runCatching { json.decodeFromString<SaveFileDto>(detail) }.getOrNull()?.let { f -> main.post { shareFile(f) } }
@@ -299,6 +303,10 @@ class WebController(
         openT0 = android.os.SystemClock.elapsedRealtime(); perf("openChapter")
         run("SBApp.open(${quote(classId)},${quote(subjectId)},${quote(call)},$page,${quote(tab)})")
     }
+
+    /** draws the chapter on this (unseen) page and reads its Board line and tabs off it; the answer comes through [onChapterInfo] */
+    fun chapterInfo(classId: String, subjectId: String, call: String) =
+        run("SBApp.chapterInfo&&SBApp.chapterInfo(${quote(classId)},${quote(subjectId)},${quote(call)})")
 
     /**
      * The book's data files are read and run now, while the student looks at its chapter list, as the website does when a book is tapped

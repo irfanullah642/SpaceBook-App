@@ -17,24 +17,24 @@
   const BISE_SRC = 'js/bise_swat_data.js?v=20261020_b1';   // same URL sb_bise.js loads, so the browser reuses its copy
 
   const LBL = {
-    en: {slo: '🎯 Board SLOs', ex: '✍️ Exercise', game: '🎮 Games', mcq: 'MCQs', sq: 'SQs', lq: 'LQs',
+    en: {slo: '🎯 SLOs Based', ex: '✍️ Exercise Based', game: '🎮 Games', mcq: 'MCQs', sq: 'SQs', lq: 'LQs',
       full: {mcq: 'Multiple Choice Questions', sq: 'Short Questions', lq: 'Long Questions'},
       covers: 'SLOs covered on this page', frompage: 'From this page', none: {mcq: 'No Board-style MCQ for this page in the book’s data.', sq: 'No short question for this page in the book’s data.', lq: 'No long question for this page in the book’s data.'},
       noex: 'The chapter’s exercise has no question for this page.', slochip: 'SLO-based practice', lvl: 'Level', board: 'Board paper', sec: {mcq: 'Section A', sq: 'Section B', lq: 'Section C'}, marks: 'marks', each: 'each', attempt: 'attempt', of: 'of', mcqs: 'MCQs', short: 'short questions', long: 'long questions', chap: 'This chapter', hint: 'Answer it from this page.', close: 'Close'},
-    ur: {slo: '🎯 بورڈ SLOs', ex: '✍️ مشق', game: '🎮 کھیل', mcq: 'MCQs', sq: 'SQs', lq: 'LQs',
+    ur: {slo: '🎯 SLOs پر مبنی', ex: '✍️ مشق پر مبنی', game: '🎮 کھیل', mcq: 'MCQs', sq: 'SQs', lq: 'LQs',
       full: {mcq: 'کثیر الانتخابی سوالات', sq: 'مختصر سوالات', lq: 'تفصیلی سوالات'},
       covers: 'اس صفحے کے SLOs', frompage: 'اسی صفحے سے', none: {mcq: 'اس صفحے کے لیے کتاب میں کوئی MCQ نہیں ملا۔', sq: 'اس صفحے کے لیے کتاب میں کوئی مختصر سوال نہیں ملا۔', lq: 'اس صفحے کے لیے کتاب میں کوئی تفصیلی سوال نہیں ملا۔'},
       noex: 'باب کی مشق میں اس صفحے کا کوئی سوال نہیں۔', slochip: 'SLO پر مبنی مشق', lvl: 'سطح', board: 'بورڈ پیپر', sec: {mcq: 'حصہ الف', sq: 'حصہ ب', lq: 'حصہ ج'}, marks: 'نمبر', each: 'ہر ایک', attempt: 'حل کریں', of: 'میں سے', mcqs: 'MCQs', short: 'مختصر سوالات', long: 'تفصیلی سوالات', chap: 'یہ باب', hint: 'اسے اسی صفحے سے حل کریں۔', close: 'بند کریں'},
-    ps: {slo: '🎯 د بورډ SLOs', ex: '✍️ تمرین', game: '🎮 لوبې', mcq: 'MCQs', sq: 'SQs', lq: 'LQs',
+    ps: {slo: '🎯 د SLOs پر بنسټ', ex: '✍️ د تمرین پر بنسټ', game: '🎮 لوبې', mcq: 'MCQs', sq: 'SQs', lq: 'LQs',
       full: {mcq: 'څو ځوابه پوښتنې', sq: 'لنډې پوښتنې', lq: 'اوږدې پوښتنې'},
       covers: 'د دې پاڼې SLOs', frompage: 'له دې پاڼې څخه', none: {mcq: 'د دې پاڼې لپاره په کتاب کې MCQ نشته.', sq: 'د دې پاڼې لپاره په کتاب کې لنډه پوښتنه نشته.', lq: 'د دې پاڼې لپاره په کتاب کې اوږده پوښتنه نشته.'},
       noex: 'د فصل په تمرین کې د دې پاڼې پوښتنه نشته.', slochip: 'د SLO پر بنسټ تمرین', lvl: 'کچه', board: 'د بورډ پرچه', sec: {mcq: 'الف برخه', sq: 'ب برخه', lq: 'ج برخه'}, marks: 'نمرې', each: 'هر یو', attempt: 'حل کړئ', of: 'له', mcqs: 'MCQs', short: 'لنډې پوښتنې', long: 'اوږدې پوښتنې', chap: 'دا فصل', hint: 'له دې پاڼې یې حل کړئ.', close: 'بندول'},
-    ar: {slo: '🎯 أهداف المجلس', ex: '✍️ التمارين', game: '🎮 ألعاب', mcq: 'MCQs', sq: 'SQs', lq: 'LQs',
+    ar: {slo: '🎯 مبني على الأهداف', ex: '✍️ مبني على التمارين', game: '🎮 ألعاب', mcq: 'MCQs', sq: 'SQs', lq: 'LQs',
       full: {mcq: 'اختيار من متعدد', sq: 'أسئلة قصيرة', lq: 'أسئلة طويلة'},
       covers: 'نواتج التعلم في هذه الصفحة', frompage: 'من هذه الصفحة', none: {mcq: 'لا يوجد سؤال اختيار من متعدد لهذه الصفحة.', sq: 'لا يوجد سؤال قصير لهذه الصفحة.', lq: 'لا يوجد سؤال طويل لهذه الصفحة.'},
       noex: 'لا يوجد سؤال من تمارين الفصل لهذه الصفحة.', slochip: 'تدريب مبني على الهدف', lvl: 'المستوى', board: 'ورقة المجلس', sec: {mcq: 'القسم أ', sq: 'القسم ب', lq: 'القسم ج'}, marks: 'درجات', each: 'لكل سؤال', attempt: 'أجب عن', of: 'من', mcqs: 'MCQs', short: 'أسئلة قصيرة', long: 'أسئلة طويلة', chap: 'هذا الفصل', hint: 'أجب من هذه الصفحة.', close: 'إغلاق'}
   };
-  const KINDS = ['mcq', 'sq', 'lq'];
+  const KINDS = ['sq', 'lq', 'mcq'];   // sub-tab order the owner asked for (2026-11-21): SQs, LQs, MCQs
 
   // ---------- which page units are on screen ----------
   const LESSON_TABS = /^(lesson|lessons)$/;
@@ -320,6 +320,7 @@
     html += list.length ? list.map(it => itemHtml(it, T, TT, unit)).join('') : `<div class="sb-pt-empty">${esc(which === 'ex' ? TT.noex + ' ' : '')}${esc(TT.none[kind])}</div>`;
     return html;
   }
+  const emo = l => String(l).replace(/^(\S+)\s+/, '<span class="sb-pt-em" aria-hidden="true">$1 </span>');   // the icon is dropped on phones, so both tabs and Games fit one row
   const total = set => KINDS.reduce((n, k) => n + set[k].length, 0);
 
   function mount(unit, st, med, board, opt) {
@@ -333,13 +334,13 @@
     if (!opt.gamesOnly && !hasSlo && !hasEx && noGame) { unit.dataset.sbPt = '1'; return; }
     const host = document.createElement('div');
     host.className = 'sb-pt'; host.setAttribute('dir', med === 'en' ? 'ltr' : 'rtl');
-    let which = null, kind = 'mcq';
+    let which = null, kind = 'sq';
     host.innerHTML = `<div class="sb-pt-bar">
         ${opt.gamesOnly ? '' : `<span style="display:contents" role="tablist" aria-label="${esc(TT.slo)} / ${esc(TT.ex)}">
-        ${hasSlo ? `<button type="button" class="sb-pt-tab" role="tab" data-w="slo" aria-selected="false">${TT.slo} <i>${total(st.slo)}</i></button>` : ''}
-        ${hasEx ? `<button type="button" class="sb-pt-tab" role="tab" data-w="ex" aria-selected="false">${TT.ex} <i>${total(st.ex)}</i></button>` : ''}
+        ${hasEx ? `<button type="button" class="sb-pt-tab" role="tab" data-w="ex" aria-selected="false">${emo(TT.ex)} <i>${total(st.ex)}</i></button>` : ''}
+        ${hasSlo ? `<button type="button" class="sb-pt-tab" role="tab" data-w="slo" aria-selected="false">${emo(TT.slo)} <i>${total(st.slo)}</i></button>` : ''}
         </span>`}
-        ${noGame ? '' : `<button type="button" class="sb-pt-tab sb-pt-game" data-game="1" aria-haspopup="dialog">${TT.game}</button>`}
+        ${noGame ? '' : `<button type="button" class="sb-pt-tab sb-pt-game" data-game="1" aria-haspopup="dialog" title="${esc(TT.game.replace(/^🎮\s*/, ''))}">🎮<span class="sb-pt-gt"> ${TT.game.replace(/^🎮\s*/, '')}</span></button>`}
       </div>
       <div class="sb-pt-drawer" hidden>
         <div class="sb-pt-sub" role="tablist">${KINDS.map(k => `<button type="button" class="sb-pt-subtab" role="tab" data-k="${k}" title="${esc(TT.full[k])}"><span lang="en">${TT[k]}</span> <i></i></button>`).join('')}</div>
@@ -400,20 +401,19 @@
       const thin = u => { try { return sentencesOf(u).list.join(' ').split(/\s+/).length < 45; } catch (e) { return false; } };
       const flags = units.map(startsExercise), last = flags.lastIndexOf(true);
       const lo = units.map((u, i) => !flags[i] && (isLO(u) || thin(u)));
-      const pre = units.filter((u, i) => !flags[i] && !lo[i] && (last < 0 || i < last));
+      // every page carries both tabs (Irfan, 2026-11-21: "the two tabs on each page"), the outcome page and the exercise pages too
+      const pre = units.slice(); void lo; void last;
       units.forEach(u => { if (!pre.includes(u)) u.dataset.sbPtNo = '1'; });
       let med = 'en'; try { med = (window.SBMedium && window.SBMedium.mediumNow()) || 'en'; } catch (e) { /* default */ }
       if (!LBL[med]) med = 'en';
       const cur = chapterNow();
-      const clsNo = +((/^cls(\d+)$/.exec(cur.cls || '') || [])[1] || 0);
       const board = cur.ch ? boardOf(cur.subj, cur.cls, cur.ch, cur.idx) : null;
       // Exercise pages carry the Games button only; outcome and thin pages carry no bar
-      units.forEach((u, i) => { if (flags[i] && !u.dataset.sbPt) { mount(u, {slo: {mcq: [], sq: [], lq: []}, ex: {mcq: [], sq: [], lq: []}, slos: []}, med, null, {gamesOnly: true}); } });
       if (!pre.length) return;
       const sets = plan(pre, cur.ch, board, med);
       topUp(pre, sets, med);
       lastPlan = {pre, sets, ch: cur.ch, med, cls: cur.cls, subj: cur.subj};
-      pre.forEach((u, i) => { if (!u.dataset.sbPt) mount(u, sets[i], med, board, {slo: clsNo >= 9}); });
+      pre.forEach((u, i) => { if (!u.dataset.sbPt) mount(u, sets[i], med, board, {slo: true}); });   // both tabs on every class (owner, 2026-11-21)
     } catch (e) { console.error('page tabs', e); } finally { busy = false; }
   }
   // a throttle, not a debounce: the full-screen book keeps touching the page every 300 ms
@@ -426,8 +426,9 @@
     const s = document.createElement('style'); s.id = 'sb-pt-css';
     s.textContent = `
     .sb-pt{position:sticky;top:0;z-index:60;margin:0 0 .7rem;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 4px 14px -6px rgba(15,23,42,.35);font:500 .9rem system-ui,sans-serif;color:#0f172a;text-align:start}
-    /* on a printed page the chip bar stays in the page's own flow: pinned, it floated over the unit banner and the first lines of the facing page */
-    .bk-page>.sb-pt,.bk-page .sb-pt{position:static}
+    /* on a printed page the bar sits at the top of the page and stays pinned there while that page scrolls (owner, 2026-11-21:
+       "the two tabs at the top of every page"); the page is its own scroll box, so it never floats over the facing page */
+    .bk-page>.sb-pt{position:sticky;top:0;z-index:30}
     .sb-pt-bar{display:flex;gap:.4rem;padding:.35rem .4rem;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.sb-pt-bar::-webkit-scrollbar,.sb-pt-sub::-webkit-scrollbar{display:none}
     .sb-pt-subtab[hidden]{display:none!important}.sb-pt-tab,.sb-pt-subtab{display:inline-flex;align-items:center;gap:.4rem;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;border-radius:999px;padding:.32rem .95rem;font:700 .85rem system-ui,sans-serif;cursor:pointer;white-space:nowrap}
     .sb-pt-tab i,.sb-pt-subtab i{font-style:normal;font-weight:700;font-size:.74rem;min-width:1.3rem;text-align:center;padding:.02rem .4rem;border-radius:999px;background:#e2e8f0;color:#334155}
@@ -453,10 +454,15 @@
     .sb-pt .sb-tp-fb{margin-top:.4rem;font-weight:600;font-size:.85rem}
     .sb-pt .sb-tp-ans{margin-top:.5rem;background:#f0fdf4;border-inline-start:3px solid #16a34a;padding:.45rem .7rem;border-radius:6px;line-height:1.75}
     .sb-pt .sb-tp-show{margin-top:.5rem}
-    .bk-page>.sb-pt{margin-bottom:.8rem;margin-right:5.6rem}   /* the page's Bookmark / Notes buttons sit in the top corner, beside the bar */
+    .bk-page>.sb-pt{margin-bottom:.8rem}
+    /* designed book pages: the bar goes above the running head, flush with the page's top edge; the Bookmark / Notes buttons move under it */
+    html[data-sbd-cls] .bk-page>.sb-pt{order:-2;top:calc(-1 * var(--sbd-pad-t,2.2rem) + var(--sbd-frame,0px));margin:calc(-1 * var(--sbd-pad-t,2.2rem) + var(--sbd-frame,0px)) calc(-1 * var(--sbd-px,1.6rem) + var(--sbd-frame,0px)) 0;border-radius:0 0 12px 12px;border-top:0}
+    html[data-sbd-cls] .bk-page>.sb-pt~.sbd-run{margin-top:0}
+    .bk-page>.sb-pt~.sbl-tools{top:3.1rem}
+    .bk-page .sb-pt-gt{display:none}.bk-page .sb-pt-game{flex:0 0 auto!important}
     .bk-page>.sb-pt .sb-pt-tab{padding:.28rem .7rem;font-size:.8rem}
     .math-accordion-body>.sb-pt{margin-top:-.2rem}
-    @media (max-width:560px){.sb-pt-tab,.sb-pt-subtab{padding:.26rem .55rem;font-size:.76rem;gap:.25rem}.sb-pt-tab{flex:1 1 0;justify-content:center}.sb-pt-panel{max-height:38vh}}
+    @media (max-width:560px){.sb-pt-em{display:none}.sb-pt-bar{gap:.3rem}.bk-page>.sb-pt .sb-pt-tab{padding:.26rem .5rem;font-size:.76rem}.sb-pt-tab,.sb-pt-subtab{padding:.26rem .55rem;font-size:.76rem;gap:.25rem}.sb-pt-tab{flex:1 1 0;justify-content:center}.sb-pt-panel{max-height:38vh}}
     `;
     document.head.appendChild(s);
     new MutationObserver(recs => {

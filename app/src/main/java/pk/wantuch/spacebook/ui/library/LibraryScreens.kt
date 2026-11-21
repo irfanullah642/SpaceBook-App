@@ -94,6 +94,10 @@ class LibraryViewModel @javax.inject.Inject constructor(library: LibraryReposito
     /** the book's chapter list is open: its data is run on the warm reader page now, so a chapter tap only draws the chapter (as on the website) */
     fun prepare(classId: String, subjectId: String) = pool.prepareSubject(classId, subjectId)
 
+    /** the website's strips (Board line, the chapter's tabs with counts) for one chapter, read off the warm page: the title card shows them */
+    val chapterInfos = pool.chapterInfos
+    fun chapterInfo(classId: String, subjectId: String, call: String) = pool.chapterInfo(classId, subjectId, call)
+
     /** subject id -> where the student stopped */
     val reading: StateFlow<Map<String, ReadingPosition>> = library.recentPositions(500)
         .map { list -> list.associateBy { it.subjectId } }
@@ -180,19 +184,33 @@ private fun SubjectTile(s: SubjectDto, position: ReadingPosition?, onClick: () -
 
 /** The chapters of one book, as a list of big tappable rows. */
 @Composable
-fun SubjectScreen(app: AppViewModel, subjectId: String, onBack: () -> Unit, onOpenChapter: (Int) -> Unit, vm: LibraryViewModel = hiltViewModel()) {
+fun SubjectScreen(app: AppViewModel, subjectId: String, onBack: () -> Unit, onOpenChapter: (Int, String) -> Unit, vm: LibraryViewModel = hiltViewModel()) {
     val catalog by app.catalog.collectAsStateWithLifecycle()
     val reading by vm.reading.collectAsStateWithLifecycle()
     val entitlements by app.entitlements.collectAsStateWithLifecycle()      // the lock marks follow the plans: bought, ended or suspended
     val owner by app.ownerPass.collectAsStateWithLifecycle()      // the owner's pass opens every lock
     val classId = catalog?.classOf(subjectId)?.id.orEmpty()
     androidx.compose.runtime.LaunchedEffect(classId, subjectId) { if (classId.isNotBlank()) vm.prepare(classId, subjectId) }
-    SubjectContent(catalog?.subject(subjectId), catalog?.classOf(subjectId), reading[subjectId], onBack, onOpenChapter, locked = { i -> entitlements.let { owner.not() && !app.canRead(subjectId, i) } })
+    // the title card shows the strips of the chapter the student is on (the one they stopped in, else the first)
+    val subject = catalog?.subject(subjectId)
+    val focus = (reading[subjectId]?.chapterIndex ?: 0).coerceIn(0, ((subject?.chapters?.size ?: 1) - 1).coerceAtLeast(0))
+    val call = subject?.chapters?.getOrNull(focus)?.o.orEmpty()
+    androidx.compose.runtime.LaunchedEffect(classId, subjectId, call) { if (classId.isNotBlank()) vm.chapterInfo(classId, subjectId, call) }
+    val infos by vm.chapterInfos.collectAsStateWithLifecycle()
+    val info = infos[pk.wantuch.spacebook.ui.web.ChapterInfo.key(classId, subjectId, call)]
+    SubjectContent(subject, catalog?.classOf(subjectId), reading[subjectId], onBack, onOpenChapter, locked = { i -> entitlements.let { owner.not() && !app.canRead(subjectId, i) } }, focus = focus, info = info)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SubjectContent(subject: SubjectDto?, cls: ClassDto?, position: ReadingPosition?, onBack: () -> Unit, onOpenChapter: (Int) -> Unit, locked: (Int) -> Boolean = { false }) {
+internal fun SubjectContent(
+    subject: SubjectDto?, cls: ClassDto?, position: ReadingPosition?, onBack: () -> Unit, onOpenChapter: (Int, String) -> Unit, locked: (Int) -> Boolean = { false },
+    focus: Int = 0, info: pk.wantuch.spacebook.ui.web.ChapterInfo? = null,
+) {
+    // the tab chosen in the title card (Lessons / Exercises / SLOs & MCQs) is the one every chapter opens on (Irfan, 2026-11-21)
+    var tabPick by androidx.compose.runtime.saveable.rememberSaveable(subject?.id) { androidx.compose.runtime.mutableIntStateOf(0) }
+    val tabSpec = "#$tabPick"
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -207,22 +225,24 @@ internal fun SubjectContent(subject: SubjectDto?, cls: ClassDto?, position: Read
         // bottom room for the floating Report and Ask SpaceBook buttons: the Report flag keeps its place above where the bottom bar would be (about 204 dp up)
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(bottom = 212.dp)) {
             item {
-                Box(Modifier.fillMaxWidth().padding(12.dp).clip(MaterialTheme.shapes.large).background(Sb.brushFor(subject.id)).padding(18.dp)) {
+                // the title card sits close under the top bar; under the book it carries the website's two strips: the Board line and the tabs
+                Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 0.dp, bottom = 6.dp).clip(MaterialTheme.shapes.large).background(Sb.brushFor(subject.id)).padding(horizontal = 14.dp, vertical = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        BookCover(subject.id, subject.emoji, Modifier.width(96.dp).shadow(8.dp, RoundedCornerShape(8.dp)), corner = 8.dp)
-                        Spacer(Modifier.width(16.dp))
+                        BookCover(subject.id, subject.emoji, Modifier.width(72.dp).shadow(8.dp, RoundedCornerShape(8.dp)), corner = 8.dp)
+                        Spacer(Modifier.width(14.dp))
                         Column {
-                            Text(subject.name, color = Color.White, style = MaterialTheme.typography.headlineSmall)
-                            if (subject.ur.isNotBlank()) Text(subject.ur, color = Color.White, style = MaterialTheme.typography.titleMedium)
-                            Text(listOfNotNull(cls?.name, "${subject.chapters.size} chapters").joinToString(" · "), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyMedium)
+                            Text(subject.name, color = Color.White, style = MaterialTheme.typography.titleLarge)
+                            if (subject.ur.isNotBlank()) Text(subject.ur, color = Color.White, style = MaterialTheme.typography.titleSmall)
+                            Text(listOfNotNull(cls?.name, "${subject.chapters.size} chapters").joinToString(" · "), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
                         }
                     }
+                    ChapterStrips(subject, focus, info, tabPick, onTab = { tabPick = it }, onBoard = { onOpenChapter(focus, "bise") })
                 }
             }
             if (position != null) item {
                 Surface(
                     shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clickable { onOpenChapter(position.chapterIndex) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clickable { onOpenChapter(position.chapterIndex, "") },
                 ) {
                     Column(Modifier.padding(16.dp)) {
                         Text("▶ Continue where you stopped", style = MaterialTheme.typography.titleSmall)
@@ -235,7 +255,7 @@ internal fun SubjectContent(subject: SubjectDto?, cls: ClassDto?, position: Read
                 val t = splitTitle(c.t)
                 Surface(
                     shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp).clickable { onOpenChapter(i) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp).clickable { onOpenChapter(i, tabSpec) },
                 ) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(44.dp).clip(CircleShape).background(Sb.brushFor(subject.id)), contentAlignment = Alignment.Center) {
@@ -250,6 +270,52 @@ internal fun SubjectContent(subject: SubjectDto?, cls: ClassDto?, position: Read
                         if (locked(i)) Text("🔒", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { contentDescription = "needs a plan" })
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * The website's two strips over a chapter, in the app's title card: the Board line ("BISE Swat | Weightage 7% | 3 MCQ · 1 short · 0 long |
+ * 0/21 SLOs | Board centre", Classes 9-12) and the chapter's tabs ("1. Lessons (6) | 2. Exercises (7) | 3. SLOs & MCQs (22)"). Both are read
+ * off the website's own page for the chapter the student is on (ui/web/WebPool.chapterInfo); until they arrive the tabs show their plain names.
+ * The chosen tab is the one a chapter opens on; Board centre opens the chapter with the Board centre over it.
+ */
+@Composable
+private fun ChapterStrips(subject: SubjectDto, focus: Int, info: pk.wantuch.spacebook.ui.web.ChapterInfo?, picked: Int, onTab: (Int) -> Unit, onBoard: () -> Unit) {
+    val tabs = info?.tabs?.takeIf { it.isNotEmpty() } ?: listOf("1. Lessons", "2. Exercises", "3. SLOs & MCQs")
+    val chip = Color.White.copy(alpha = 0.18f)
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+        val t = splitTitle(subject.chapters.getOrNull(focus)?.t.orEmpty())
+        Text(
+            listOf(t.number.ifBlank { "${focus + 1}" }, t.primary).filter { it.isNotBlank() }.joinToString(". "),
+            color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        val line = info?.info.orEmpty()
+        if (line.isNotEmpty()) {
+            LazyRow(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(line.size) { k ->
+                    val text = line[k]
+                    val board = text.startsWith("Board centre", ignoreCase = true)
+                    Text(
+                        text, color = Color.White, fontSize = 12.sp, fontWeight = if (k == 0 || board) FontWeight.Bold else FontWeight.Medium, maxLines = 1,
+                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(if (board) Color.White.copy(alpha = 0.3f) else chip)
+                            .then(if (board) Modifier.clickable(onClickLabel = "Open the Board centre", onClick = onBoard) else Modifier)
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                    )
+                }
+            }
+        }
+        LazyRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(tabs.size) { k ->
+                val on = k == picked
+                Text(
+                    tabs[k], fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    color = if (on) Color(0xFF0B2056) else Color.White,
+                    modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Color.White else chip)
+                        .semantics { contentDescription = tabs[k] + if (on) ", chosen" else "" }
+                        .clickable { onTab(k) }.padding(horizontal = 12.dp, vertical = 7.dp),
+                )
             }
         }
     }
