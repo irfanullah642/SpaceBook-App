@@ -10,6 +10,9 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -89,6 +93,17 @@ internal fun shareText(p: FeedPostDto): String {
     return "${author.name} on SpaceBook: $what\n$SITE"
 }
 
+/**
+ * Home's own parts inside the News Feed list (the website's sb-home-fb.js): the Stories row and Home tabs on top ([header]), a filter bar with
+ * All posts, 📊 Project Stats and Refresh in place of the composer, and the SpaceBook posts ([statsItems]) while Project Stats is on.
+ */
+class HomeFeedSlot(
+    val header: LazyListScope.() -> Unit,
+    val stats: Boolean,
+    val onStats: (Boolean) -> Unit,
+    val statsItems: LazyListScope.() -> Unit,
+)
+
 /** What the feed page can ask for. The view model answers them; the tests and the screenshot test answer with nothing. */
 class FeedCallbacks(
     val setFilter: (FeedFilter) -> Unit = {},
@@ -108,6 +123,10 @@ class FeedCallbacks(
     val delete: (FeedPostDto) -> Unit = {},
     val reportPost: (FeedPostDto, String) -> Unit = { _, _ -> },
     val hide: (FeedPostDto) -> Unit = {},
+    /** (type "post" | "comment", id, display name) */
+    val block: (String, Long, String) -> Unit = { _, _, _ -> },
+    val loadBlocked: () -> Unit = {},
+    val unblock: (pk.wantuch.spacebook.data.remote.FeedBlockDto) -> Unit = {},
     val signIn: () -> Unit = {},
 )
 
@@ -124,6 +143,7 @@ fun FeedTab(
     catalog: Catalog?,
     classId: String,
     onSignIn: () -> Unit,
+    home: HomeFeedSlot? = null,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val comments by vm.comments.collectAsStateWithLifecycle()
@@ -137,10 +157,10 @@ fun FeedTab(
             openComments = vm::openComments, closeComments = vm::closeComments, sendComment = vm::sendComment, replyTo = vm::replyTo,
             toggleCommentLike = vm::toggleCommentLike, deleteComment = vm::deleteComment, reportComment = vm::reportComment,
             loadMoreComments = vm::loadMoreComments, createPost = vm::createPost, share = vm::share, delete = vm::delete,
-            reportPost = vm::reportPost, hide = vm::hideLocally, signIn = onSignIn,
+            reportPost = vm::reportPost, hide = vm::hide, block = vm::block, loadBlocked = vm::loadBlocked, unblock = vm::unblock, signIn = onSignIn,
         )
     }
-    FeedContent(state, comments, user, prep, coins, catalog, classId, snackbar, callbacks)
+    FeedContent(state, comments, user, prep, coins, catalog, classId, snackbar, callbacks, home = home)
 }
 
 /** Everything the feed page draws, with no view model: the tests and the screenshot test draw it too. */
@@ -156,6 +176,7 @@ internal fun FeedContent(
     snackbar: SnackbarHostState,
     cb: FeedCallbacks,
     nowMillis: Long? = null,
+    home: HomeFeedSlot? = null,
 ) {
     val me = remember(user) { feedAuthorOf(user) }
     val context = LocalContext.current
@@ -171,22 +192,38 @@ internal fun FeedContent(
     var deleting by remember { mutableStateOf<FeedPostDto?>(null) }
     var reportingComment by remember { mutableStateOf<FeedCommentDto?>(null) }
     var deletingComment by remember { mutableStateOf<FeedCommentDto?>(null) }
+    var blocking by remember { mutableStateOf<Triple<String, Long, String>?>(null) }
+    var showBlocked by remember { mutableStateOf(false) }
     val signedIn = user != null
     fun compose(k: ComposeKind) { if (signedIn) composing = k else cb.signIn() }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
+    Box(Modifier.fillMaxSize().background(if (home != null) androidx.compose.ui.graphics.Color(0xFFF0F2F5) else MaterialTheme.colorScheme.background)) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = if (home != null) 72.dp else 24.dp)) {
             if (state.offline) item(key = "offline") {
                 Text(
                     "You are offline. These are the posts saved on this phone.", style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tertiary.copy(alpha = .18f)).padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
-            item(key = "composer") { ComposerCard(me, signedIn, onStart = ::compose) }
-            if (signedIn) item(key = "filters") { FilterRow(state.filter, cb.setFilter) }
+            if (home != null) {
+                home.header(this)
+                item(key = "home-filters") {
+                    pk.wantuch.spacebook.ui.home.HomeFeedFilters(
+                        home.stats,
+                        onAll = { home.onStats(false); if (state.filter != FeedFilter.ALL) cb.setFilter(FeedFilter.ALL) },
+                        onStats = { home.onStats(true) },
+                        onRefresh = cb.refresh,
+                        onBlocked = if (signedIn) ({ cb.loadBlocked(); showBlocked = true }) else null,
+                    )
+                }
+            } else {
+                item(key = "composer") { ComposerCard(me, signedIn, onStart = ::compose) }
+                if (signedIn) item(key = "filters") { FilterRow(state.filter, cb.setFilter, onBlocked = { cb.loadBlocked(); showBlocked = true }) }
+            }
             item(key = "gap0") { Spacer(Modifier.height(8.dp)) }
 
-            when {
+            if (home != null && home.stats) home.statsItems(this)
+            else when {
                 !signedIn || state.needSignIn -> item(key = "signin") { SignInCard(cb.signIn) }
                 state.loading && state.posts.isEmpty() -> items(3, key = { "sk$it" }) { PostSkeleton(); Spacer(Modifier.height(8.dp)) }
                 state.error != null && state.posts.isEmpty() -> item(key = "error") { ErrorCard(state.error.orEmpty(), cb.refresh) }
@@ -202,6 +239,7 @@ internal fun FeedContent(
                                 onDelete = { deleting = p },
                                 onReport = { reporting = p },
                                 onHide = { cb.hide(p) },
+                                onBlock = { blocking = Triple("post", p.id, p.author.name) },
                                 onCopy = { copy(context, (p.shared?.takeIf { p.kind == "share" && p.body.isBlank() }?.body ?: p.body)) },
                             ),
                         )
@@ -238,11 +276,20 @@ internal fun FeedContent(
             onSend = { text, done -> cb.sendComment(text, done) },
             onReply = cb.replyTo, onLike = cb.toggleCommentLike,
             onDelete = { deletingComment = it }, onReport = { reportingComment = it }, onMore = cb.loadMoreComments,
+            onBlock = { blocking = Triple("comment", it.id, it.author.name) },
         )
     }
     reporting?.let { p -> ReportDialog("post", onDismiss = { reporting = null }, onReport = { cb.reportPost(p, it); reporting = null }) }
     reportingComment?.let { c -> ReportDialog("comment", onDismiss = { reportingComment = null }, onReport = { cb.reportComment(c, it); reportingComment = null }) }
     deleting?.let { p -> ConfirmDialog("Delete this post?", "It will be removed for everyone. This cannot be undone.", "Delete", { deleting = null }) { cb.delete(p); deleting = null } }
+    blocking?.let { (type, id, name) ->
+        ConfirmDialog(
+            "Block $name?",
+            "You will no longer see posts or comments from $name, and they cannot comment on your posts. They are not told. You can unblock them at any time from 🚫 Blocked at the top of the News Feed. If they broke the rules, please report the post or comment too.",
+            "Block", { blocking = null },
+        ) { cb.block(type, id, name); blocking = null }
+    }
+    if (showBlocked) BlockedDialog(state.blocked, onUnblock = cb.unblock, onDismiss = { showBlocked = false })
     deletingComment?.let { c -> ConfirmDialog("Delete this comment?", "It will be removed for everyone.", "Delete", { deletingComment = null }) { cb.deleteComment(c); deletingComment = null } }
 }
 
@@ -303,12 +350,39 @@ private fun androidx.compose.foundation.layout.RowScope.QuickAction(emoji: Strin
 }
 
 @Composable
-private fun FilterRow(current: FeedFilter, onPick: (FeedFilter) -> Unit) {
-    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun FilterRow(current: FeedFilter, onPick: (FeedFilter) -> Unit, onBlocked: () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(FeedFilter.ALL to "All posts", FeedFilter.QUESTIONS to "❓ Questions", FeedFilter.MINE to "My posts").forEach { (f, label) ->
             FilterChip(selected = current == f, onClick = { onPick(f) }, label = { Text(label) })
         }
+        FilterChip(selected = false, onClick = onBlocked, label = { Text("🚫 Blocked") })
     }
+}
+
+/** The people this student blocked, each with Unblock. [list] is null while it loads. */
+@Composable
+internal fun BlockedDialog(list: List<pk.wantuch.spacebook.data.remote.FeedBlockDto>?, onUnblock: (pk.wantuch.spacebook.data.remote.FeedBlockDto) -> Unit, onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("People you blocked") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                when {
+                    list == null -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) }
+                    list.isEmpty() -> Text("You have not blocked anyone. To block someone, open the ⋯ menu on their post, or tap their comment.", style = MaterialTheme.typography.bodyMedium)
+                    else -> list.forEach { b ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            FeedAvatar(b.author, 32.dp)
+                            Spacer(Modifier.size(10.dp))
+                            Text(b.author.name, Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                            androidx.compose.material3.OutlinedButton(onClick = { onUnblock(b) }) { Text("Unblock") }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Done") } },
+    )
 }
 
 @Composable

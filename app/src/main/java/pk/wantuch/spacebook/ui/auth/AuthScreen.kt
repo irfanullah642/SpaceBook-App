@@ -1,6 +1,26 @@
 package pk.wantuch.spacebook.ui.auth
 
 import androidx.compose.foundation.background
+import pk.wantuch.spacebook.R
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.rounded.Phone
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +42,6 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -61,7 +80,17 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
-data class AuthUi(val busy: Boolean = false, val error: String? = null, val signedIn: UserDto? = null, val guestEvents: Int = 0)
+data class AuthUi(
+    val busy: Boolean = false,
+    val error: String? = null,
+    val signedIn: UserDto? = null,
+    val guestEvents: Int = 0,
+    /** a new account waiting for the emailed code: where it was sent, and (developer's server only) the code itself */
+    val codeSentTo: String? = null,
+    val devCode: String? = null,
+    /** forgot password: where the reset code was sent */
+    val resetSentTo: String? = null,
+)
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
@@ -72,18 +101,70 @@ class AuthViewModel @Inject constructor(
     private val _ui = MutableStateFlow(AuthUi())
     val ui: StateFlow<AuthUi> = _ui.asStateFlow()
 
-    fun login(whatsapp: String, password: String) = run { auth.login(whatsapp, password) }
+    /** [id]: the email or the WhatsApp number of the account */
+    fun login(id: String, password: String) = run { auth.login(id, password) }
 
-    fun register(name: String, father: String, type: String, whatsapp: String, password: String) = run {
-        auth.register(name, father, type, whatsapp, password)
+    /** Create account, step 1: check the details here, then the server emails a 6-digit code. */
+    fun sendCode(name: String, email: String, whatsapp: String, password: String, confirm: String) {
+        val problem = when {
+            name.trim().length < 2 -> "Please enter your name"
+            !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> "Please enter a valid email address"
+            whatsapp.filter { it.isDigit() }.length < 10 -> "Please enter your WhatsApp number (e.g. 03XX XXXXXXX)"
+            password.length < 6 -> "Password must be at least 6 characters"
+            password != confirm -> "The two passwords do not match"
+            else -> null
+        }
+        if (problem != null) { _ui.value = _ui.value.copy(error = problem); return }
+        if (_ui.value.busy) return
+        _ui.value = _ui.value.copy(busy = true, error = null)
+        viewModelScope.launch {
+            when (val r = auth.sendSignupCode(email, name)) {
+                is ApiResult.Failure -> _ui.value = _ui.value.copy(busy = false, error = r.message)
+                is ApiResult.Success -> _ui.value = _ui.value.copy(busy = false, codeSentTo = r.value.masked ?: email.trim(), devCode = r.value.debugOtp)
+            }
+        }
     }
+
+    /** Create account, step 2: the code from the email. */
+    fun register(name: String, email: String, whatsapp: String, password: String, code: String) = run {
+        auth.register(name, email, whatsapp, password, code)
+    }
+
+    /** Forgot password, step 1: the code goes to the account's email. */
+    fun sendReset(email: String) {
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) { _ui.value = _ui.value.copy(error = "Please enter the email of your account"); return }
+        if (_ui.value.busy) return
+        _ui.value = _ui.value.copy(busy = true, error = null)
+        viewModelScope.launch {
+            when (val r = auth.sendResetCode(email)) {
+                is ApiResult.Failure -> _ui.value = _ui.value.copy(busy = false, error = r.message)
+                is ApiResult.Success -> _ui.value = _ui.value.copy(busy = false, resetSentTo = r.value.masked ?: email.trim(), devCode = r.value.debugOtp)
+            }
+        }
+    }
+
+    /** Forgot password, step 2: code + new password, then signed in. */
+    fun resetPassword(email: String, code: String, password: String, confirm: String) {
+        when {
+            code.length != 6 -> { _ui.value = _ui.value.copy(error = "Enter the 6-digit code from the email"); return }
+            password.length < 6 -> { _ui.value = _ui.value.copy(error = "Password must be at least 6 characters"); return }
+            password != confirm -> { _ui.value = _ui.value.copy(error = "The two passwords do not match"); return }
+        }
+        run { auth.resetPassword(email, code, password) }
+    }
+
+    fun leaveReset() { _ui.value = _ui.value.copy(resetSentTo = null, devCode = null, error = null) }
+
+    /** back from the code to the details (to change the email or the number) */
+    fun editDetails() { _ui.value = _ui.value.copy(codeSentTo = null, devCode = null, error = null) }
 
     private fun run(call: suspend () -> ApiResult<UserDto>) {
         if (_ui.value.busy) return
-        _ui.value = AuthUi(busy = true)
+        val keep = _ui.value
+        _ui.value = keep.copy(busy = true, error = null)
         viewModelScope.launch {
             when (val r = call()) {
-                is ApiResult.Failure -> _ui.value = AuthUi(error = r.message)
+                is ApiResult.Failure -> _ui.value = keep.copy(busy = false, error = r.message)
                 is ApiResult.Success -> {
                     val guest = auth.guestEventCount()
                     _ui.value = AuthUi(signedIn = r.value, guestEvents = guest)
@@ -102,16 +183,24 @@ class AuthViewModel @Inject constructor(
     fun clearError() { _ui.value = _ui.value.copy(error = null) }
 }
 
+/**
+ * Sign in, the same three choices as the website's window (public/sb-signin.js): Login (email or WhatsApp number + password),
+ * Create account (name, email, WhatsApp number, password; the email is checked with a 6-digit code) and Demo user (no account:
+ * Chapter 1 of every book and 10 test MCQs; a free account gets Chapters 1 and 2 and 50 MCQs).
+ */
 @Composable
-fun AuthScreen(onDone: () -> Unit, onBack: () -> Unit, vm: AuthViewModel = hiltViewModel()) {
+fun AuthScreen(onDone: () -> Unit, onBack: () -> Unit, vm: AuthViewModel = hiltViewModel(), startTab: Int = 0) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    var tab by remember { mutableStateOf(0) }
+    var tab by remember { mutableStateOf(startTab) }
+    var ident by remember { mutableStateOf("") }
     var whatsapp by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
     var show by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
-    var father by remember { mutableStateOf("") }
-    var type by remember { mutableStateOf("student") }
+    var forgot by remember { mutableStateOf(false) }
 
     val user = ui.signedIn
     if (user != null && ui.guestEvents > 0) {
@@ -125,52 +214,155 @@ fun AuthScreen(onDone: () -> Unit, onBack: () -> Unit, vm: AuthViewModel = hiltV
     }
     androidx.compose.runtime.LaunchedEffect(user, ui.guestEvents) { if (user != null && ui.guestEvents == 0) onDone() }
 
+    val navy = Color(0xFF0B2056)
+    val green = Color(0xFF079F51)
+    val fieldShape = RoundedCornerShape(12.dp)
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = Color(0xFF0785FF), unfocusedBorderColor = Color(0xFFCFE0F5),
+        focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+    )
+    val pwField: @Composable (String, String, (String) -> Unit) -> Unit = { label, value, set ->
+        OutlinedTextField(
+            value, set, Modifier.fillMaxWidth(), shape = fieldShape, colors = fieldColors, label = { Text(label) }, singleLine = true,
+            leadingIcon = { Icon(Icons.Rounded.Lock, null) },
+            visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
+            trailingIcon = { IconButton(onClick = { show = !show }) { Icon(if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (show) "Hide password" else "Show password") } },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
+        )
+    }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().imePadding().verticalScroll(rememberScrollState())) {
-        Row(Modifier.fillMaxWidth().padding(4.dp)) { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } }
-        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).background(Sb.Brand, MaterialTheme.shapes.extraLarge).padding(24.dp)) {
-            Column {
-                Text("SpaceBook", style = MaterialTheme.typography.headlineLarge, color = androidx.compose.ui.graphics.Color.White)
-                Text("Sign in to keep your coins and plans on every phone. You can read everything without an account.", style = MaterialTheme.typography.bodyLarge, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.92f))
-            }
-        }
-        TabRow(selectedTabIndex = tab, modifier = Modifier.padding(top = 12.dp), containerColor = androidx.compose.ui.graphics.Color.Transparent) {
-            Tab(tab == 0, { tab = 0; vm.clearError() }, text = { Text("Sign in", style = MaterialTheme.typography.titleSmall) })
-            Tab(tab == 1, { tab = 1; vm.clearError() }, text = { Text("Create account", style = MaterialTheme.typography.titleSmall) })
-        }
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (tab == 1) {
-                OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Your name") }, singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
-                OutlinedTextField(father, { father = it }, Modifier.fillMaxWidth(), label = { Text("Father's name") }, singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
-                Text("I am a", style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("student" to "Student", "teacher" to "Teacher", "school" to "School").forEach { (v, label) ->
-                        FilterChip(type == v, { type = v }, label = { Text(label, Modifier.padding(vertical = 6.dp)) })
-                    }
+        Image(painterResource(R.drawable.au_hero), "SpaceBook", Modifier.fillMaxWidth().padding(horizontal = 10.dp), contentScale = ContentScale.FillWidth)
+        Column(
+            Modifier.padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 20.dp).fillMaxWidth()
+                .background(Color.White, RoundedCornerShape(24.dp)).padding(horizontal = 18.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text("Welcome to SpaceBook", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = navy, textAlign = TextAlign.Center)
+            TabRow(selectedTabIndex = tab, containerColor = Color(0xFFEEF3FB), modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))) {
+                listOf("Login", "Create account", "Demo user").forEachIndexed { i, t ->
+                    Tab(selected = tab == i, onClick = { tab = i; forgot = false; vm.clearError() }, text = { Text(t, fontWeight = FontWeight.SemiBold, maxLines = 1) })
                 }
             }
-            OutlinedTextField(
-                whatsapp, { whatsapp = it }, Modifier.fillMaxWidth(), label = { Text("WhatsApp number") }, singleLine = true,
-                placeholder = { Text("03xx xxxxxxx") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
-            )
-            OutlinedTextField(
-                password, { password = it }, Modifier.fillMaxWidth(), label = { Text("Password") }, singleLine = true,
-                visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = { IconButton(onClick = { show = !show }) { Icon(if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (show) "Hide password" else "Show password") } },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-            )
-            ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-            Spacer(Modifier.height(4.dp))
-            Button(
-                onClick = { if (tab == 0) vm.login(whatsapp, password) else vm.register(name, father, type, whatsapp, password) },
-                enabled = !ui.busy && whatsapp.isNotBlank() && password.length >= (if (tab == 1) 6 else 1) && (tab == 0 || (name.length >= 2 && father.length >= 2)),
-                modifier = Modifier.fillMaxWidth().height(54.dp),
-            ) {
-                if (ui.busy) CircularProgressIndicator(Modifier.height(24.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-                else Text(if (tab == 0) "Sign in" else "Create my account", style = MaterialTheme.typography.titleSmall)
+            when {
+                tab == 0 && forgot && ui.resetSentTo == null -> {
+                    Text("Enter the email of your account. We will email you a 6-digit code to set a new password.", textAlign = TextAlign.Center)
+                    OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), shape = fieldShape, colors = fieldColors, label = { Text("Email") }, singleLine = true,
+                        placeholder = { Text("you@example.com") }, leadingIcon = { Icon(Icons.Rounded.Email, null) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done))
+                    ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+                    Button(
+                        onClick = { vm.sendReset(email) }, enabled = !ui.busy,
+                        modifier = Modifier.fillMaxWidth().height(54.dp), shape = fieldShape, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1554E0)),
+                    ) {
+                        if (ui.busy) CircularProgressIndicator(Modifier.height(24.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                        else Text("Send reset code", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    TextButton(onClick = { forgot = false; vm.clearError() }) { Text("Back to Login") }
+                }
+                tab == 0 && forgot -> {
+                    Text("If ${ui.resetSentTo} has a SpaceBook account, a 6-digit code is on its way. It is valid for 10 minutes; check Spam too.", color = Color(0xFF0F7A4C), textAlign = TextAlign.Center)
+                    ui.devCode?.takeIf { pk.wantuch.spacebook.BuildConfig.DEBUG }?.let { Text("Test server: no mail sender is set up yet, so the code is shown here: $it", style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.fillMaxWidth().background(Color(0xFFFFF7DF), RoundedCornerShape(8.dp)).padding(8.dp)) }
+                    OutlinedTextField(code, { v -> code = v.filter { it.isDigit() }.take(6) }, Modifier.fillMaxWidth(), shape = fieldShape, colors = fieldColors,
+                        label = { Text("Code from the email") }, singleLine = true, textStyle = MaterialTheme.typography.headlineSmall.copy(textAlign = TextAlign.Center, letterSpacing = 6.sp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Next))
+                    pwField("New password (at least 6 characters)", password) { password = it }
+                    pwField("Confirm new password", confirm) { confirm = it }
+                    ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+                    Button(
+                        onClick = { vm.resetPassword(email, code, password, confirm) }, enabled = !ui.busy && code.length == 6,
+                        modifier = Modifier.fillMaxWidth().height(54.dp), shape = fieldShape, colors = ButtonDefaults.buttonColors(containerColor = green),
+                    ) {
+                        if (ui.busy) CircularProgressIndicator(Modifier.height(24.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                        else Text("Set new password and log in", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton(onClick = { code = ""; vm.leaveReset() }) { Text("Change email") }
+                        TextButton(onClick = { code = ""; vm.sendReset(email) }, enabled = !ui.busy) { Text("Send the code again") }
+                    }
+                }
+                tab == 0 -> {
+                    OutlinedTextField(
+                        ident, { ident = it }, Modifier.fillMaxWidth(), shape = fieldShape, colors = fieldColors, label = { Text("Email or WhatsApp number") }, singleLine = true,
+                        placeholder = { Text("you@example.com or 03xx xxxxxxx") }, leadingIcon = { Icon(Icons.Rounded.Person, null) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                    )
+                    pwField("Password", password) { password = it }
+                    ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+                    Button(
+                        onClick = { vm.login(ident, password) }, enabled = !ui.busy && ident.isNotBlank() && password.isNotEmpty(),
+                        modifier = Modifier.fillMaxWidth().height(54.dp), shape = fieldShape, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1554E0)),
+                    ) {
+                        if (ui.busy) CircularProgressIndicator(Modifier.height(24.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                        else Text("Login", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    TextButton(onClick = { forgot = true; password = ""; confirm = ""; code = ""; if ('@' in ident) email = ident.trim(); vm.leaveReset() }) { Text("Forgot password?") }
+                    TextButton(onClick = { tab = 1; vm.clearError() }) { Text("New here? Create an account") }
+                }
+                tab == 1 && ui.codeSentTo == null -> {
+                    OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), shape = fieldShape, colors = fieldColors, label = { Text("Full name") }, singleLine = true,
+                        leadingIcon = { Icon(Icons.Rounded.Person, null) }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
+                    OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), shape = fieldShape, colors = fieldColors, label = { Text("Email") }, singleLine = true,
+                        placeholder = { Text("you@example.com") }, leadingIcon = { Icon(Icons.Rounded.Email, null) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next))
+                    OutlinedTextField(whatsapp, { whatsapp = it }, Modifier.fillMaxWidth(), shape = fieldShape, colors = fieldColors, label = { Text("WhatsApp mobile number") }, singleLine = true,
+                        placeholder = { Text("03xx xxxxxxx") }, leadingIcon = { Icon(Icons.Rounded.Phone, null) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next))
+                    pwField("Password (at least 6 characters)", password) { password = it }
+                    pwField("Confirm password", confirm) { confirm = it }
+                    ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+                    Button(
+                        onClick = { vm.sendCode(name, email, whatsapp, password, confirm) }, enabled = !ui.busy,
+                        modifier = Modifier.fillMaxWidth().height(54.dp), shape = fieldShape, colors = ButtonDefaults.buttonColors(containerColor = green),
+                    ) {
+                        if (ui.busy) CircularProgressIndicator(Modifier.height(24.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                        else Text("Send verification code", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    TextButton(onClick = { tab = 0; vm.clearError() }) { Text("Already have an account? Login") }
+                }
+                tab == 1 -> {
+                    Text("We emailed a 6-digit code to ${ui.codeSentTo}. It is valid for 10 minutes.", color = Color(0xFF0F7A4C), textAlign = TextAlign.Center)
+                    ui.devCode?.takeIf { pk.wantuch.spacebook.BuildConfig.DEBUG }?.let { Text("Test server: no mail sender is set up yet, so the code is shown here: $it", style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.fillMaxWidth().background(Color(0xFFFFF7DF), RoundedCornerShape(8.dp)).padding(8.dp)) }
+                    OutlinedTextField(code, { v -> code = v.filter { it.isDigit() }.take(6) }, Modifier.fillMaxWidth(), shape = fieldShape, colors = fieldColors,
+                        label = { Text("Verification code") }, singleLine = true, textStyle = MaterialTheme.typography.headlineSmall.copy(textAlign = TextAlign.Center, letterSpacing = 6.sp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done))
+                    ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+                    Button(
+                        onClick = { vm.register(name, email, whatsapp, password, code) }, enabled = !ui.busy && code.length == 6,
+                        modifier = Modifier.fillMaxWidth().height(54.dp), shape = fieldShape, colors = ButtonDefaults.buttonColors(containerColor = green),
+                    ) {
+                        if (ui.busy) CircularProgressIndicator(Modifier.height(24.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                        else Text("Verify and create account", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton(onClick = { code = ""; vm.editDetails() }) { Text("Change details") }
+                        TextButton(onClick = { code = ""; vm.sendCode(name, email, whatsapp, password, confirm) }, enabled = !ui.busy) { Text("Send the code again") }
+                    }
+                }
+                else -> {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PlanBox("Demo user", listOf("Chapter 1 of every book", "10 test MCQs", "No account needed"), Color(0xFFF2FBF6), Color(0xFF9FDCBF), Modifier.weight(1f))
+                        PlanBox("Free account", listOf("Chapters 1 and 2 of every book", "50 test MCQs", "Progress saved to your account"), Color.White, Color(0xFFE3EBF7), Modifier.weight(1f))
+                    }
+                    Text("As a demo user your progress stays on this phone only.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                    Button(
+                        onClick = onBack, modifier = Modifier.fillMaxWidth().height(54.dp), shape = fieldShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = green),
+                    ) { Text("Continue as demo user", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold) }
+                    TextButton(onClick = { tab = 1; vm.clearError() }) { Text("Create a free account instead") }
+                }
             }
-            if (tab == 0) Text("Forgot your password? Ask your teacher or write to SpaceBook support on WhatsApp.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Not now, just read") }
+            HorizontalDivider(color = Color(0xFFD5E2F2))
+            Text("By continuing you agree to our Terms of Service and Privacy Policy (in Me).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
+    }
+}
+
+@Composable
+private fun PlanBox(title: String, items: List<String>, fill: Color, line: Color, modifier: Modifier) {
+    Column(modifier.background(fill, RoundedCornerShape(12.dp)).border(1.5.dp, line, RoundedCornerShape(12.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, fontWeight = FontWeight.Bold, color = Color(0xFF0B2056))
+        items.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
     }
 }

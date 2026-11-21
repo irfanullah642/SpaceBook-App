@@ -1,6 +1,14 @@
 package pk.wantuch.spacebook.ui.library
 
 import androidx.compose.foundation.background
+import pk.wantuch.spacebook.R
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,6 +61,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,7 +90,10 @@ import pk.wantuch.spacebook.ui.components.SubjectAvatar
 import pk.wantuch.spacebook.ui.theme.Sb
 
 @HiltViewModel
-class LibraryViewModel @javax.inject.Inject constructor(library: LibraryRepository) : ViewModel() {
+class LibraryViewModel @javax.inject.Inject constructor(library: LibraryRepository, private val pool: pk.wantuch.spacebook.ui.web.WebPool) : ViewModel() {
+    /** the book's chapter list is open: its data is run on the warm reader page now, so a chapter tap only draws the chapter (as on the website) */
+    fun prepare(classId: String, subjectId: String) = pool.prepareSubject(classId, subjectId)
+
     /** subject id -> where the student stopped */
     val reading: StateFlow<Map<String, ReadingPosition>> = library.recentPositions(500)
         .map { list -> list.associateBy { it.subjectId } }
@@ -97,7 +110,7 @@ fun LibraryScreen(app: AppViewModel, onOpenSubject: (String) -> Unit, onSearch: 
     var picked by remember(state.classId, classes.size) {
         mutableStateOf(classes.firstOrNull { it.id == state.classId }?.id ?: classes.firstOrNull()?.id.orEmpty())
     }
-    LibraryContent(classes, picked, reading, onPick = { picked = it; app.setClass(it) }, onOpenSubject = onOpenSubject, onSearch = onSearch)
+    LibraryContent(classes, picked, reading, onPick = { picked = it; app.setClass(it) }, onOpenSubject = onOpenSubject, onSearch = onSearch, tab = state.libTab, onTab = { app.setLibTab(it) })
 }
 
 @Composable
@@ -108,25 +121,48 @@ internal fun LibraryContent(
     onPick: (String) -> Unit,
     onOpenSubject: (String) -> Unit,
     onSearch: () -> Unit,
+    tab: Int = 0,
+    onTab: (Int) -> Unit = {},
 ) {
     val cls = classes.firstOrNull { it.id == pickedId }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Library", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-            IconButton(onClick = onSearch) { Icon(Icons.Rounded.Search, "Search books") }
+    val navy = Color(0xFF0B2056)
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFE3EAF7)).padding(3.dp)) {
+                listOf("Government", "Private").forEachIndexed { i, label ->
+                    val on = tab == i
+                    Box(
+                        Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(10.dp)).background(if (on) Color.White else Color.Transparent).clickable { onTab(i) },
+                        contentAlignment = Alignment.Center,
+                    ) { Text(label, fontSize = 15.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) Color(0xFF0785FF) else Color(0xFF5A6B8C)) }
+                }
+            }
+            Spacer(Modifier.width(6.dp))
+            IconButton(onClick = onSearch) { Icon(Icons.Rounded.Search, "Search", tint = navy) }
         }
-        ClassStrip(classes, pickedId, onPick, cardWidth = 128.dp)
+        val chipState = androidx.compose.foundation.lazy.rememberLazyListState()
+        androidx.compose.runtime.LaunchedEffect(pickedId, classes.size) {
+            val i = classes.indexOfFirst { it.id == pickedId }
+            if (i > 1) chipState.animateScrollToItem(i - 1)
+        }
+        LazyRow(state = chipState, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(classes, key = { it.id }) { c ->
+                pk.wantuch.spacebook.ui.components.ClassCardImage(c.id, c.name, selected = c.id == pickedId, modifier = Modifier.width(128.dp)) { onPick(c.id) }
+            }
+        }
         if (cls == null) {
             EmptyState("📚", "Loading books…", "The list of classes is on its way.")
         } else {
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(104.dp),
-                contentPadding = PaddingValues(12.dp),
+            val shown = cls.subjects.filter { (it.series.isNotBlank() || "-mun-" in it.id) == (tab == 1) }
+            if (shown.isEmpty()) EmptyState("📚", if (tab == 1) "No private books" else "No books", if (tab == 1) "There are no private-publisher books for ${cls.name} yet." else "Nothing here yet.")
+            else LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                items(cls.subjects, key = { it.id }) { s -> SubjectTile(s, reading[s.id], onClick = { onOpenSubject(s.id) }) }
+                items(shown, key = { it.id }) { s -> SubjectTile(s, reading[s.id], onClick = { onOpenSubject(s.id) }) }
             }
         }
     }
@@ -135,15 +171,10 @@ internal fun LibraryContent(
 @Composable
 private fun SubjectTile(s: SubjectDto, position: ReadingPosition?, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-        BookCover(s.id, s.emoji, Modifier.fillMaxWidth().shadow(5.dp, RoundedCornerShape(12.dp)))
-        Text(
-            s.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 8.dp),
-        )
-        Text(
-            if (position != null) "Continue · ch. ${position.chapterIndex + 1}" else "${s.chapters.size} chapters",
-            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
-        )
+        BookCover(s.id, s.emoji, Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(8.dp)), ratio = 0.7f, corner = 8.dp, label = if (s.series.isNotBlank() || "-mun-" in s.id) s.name else "")
+        Text(s.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color(0xFF0B2056), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+        val cap = if (position != null) "Continue · ch. ${position.chapterIndex + 1}" else "${s.chapters.size} chapters"
+        Text(cap, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color(0xFF5B5BEA), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }
 
@@ -152,12 +183,16 @@ private fun SubjectTile(s: SubjectDto, position: ReadingPosition?, onClick: () -
 fun SubjectScreen(app: AppViewModel, subjectId: String, onBack: () -> Unit, onOpenChapter: (Int) -> Unit, vm: LibraryViewModel = hiltViewModel()) {
     val catalog by app.catalog.collectAsStateWithLifecycle()
     val reading by vm.reading.collectAsStateWithLifecycle()
-    SubjectContent(catalog?.subject(subjectId), catalog?.classOf(subjectId), reading[subjectId], onBack, onOpenChapter)
+    val entitlements by app.entitlements.collectAsStateWithLifecycle()      // the lock marks follow the plans: bought, ended or suspended
+    val owner by app.ownerPass.collectAsStateWithLifecycle()      // the owner's pass opens every lock
+    val classId = catalog?.classOf(subjectId)?.id.orEmpty()
+    androidx.compose.runtime.LaunchedEffect(classId, subjectId) { if (classId.isNotBlank()) vm.prepare(classId, subjectId) }
+    SubjectContent(catalog?.subject(subjectId), catalog?.classOf(subjectId), reading[subjectId], onBack, onOpenChapter, locked = { i -> entitlements.let { owner.not() && !app.canRead(subjectId, i) } })
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SubjectContent(subject: SubjectDto?, cls: ClassDto?, position: ReadingPosition?, onBack: () -> Unit, onOpenChapter: (Int) -> Unit) {
+internal fun SubjectContent(subject: SubjectDto?, cls: ClassDto?, position: ReadingPosition?, onBack: () -> Unit, onOpenChapter: (Int) -> Unit, locked: (Int) -> Boolean = { false }) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -212,6 +247,7 @@ internal fun SubjectContent(subject: SubjectDto?, cls: ClassDto?, position: Read
                             if (t.local.isNotBlank()) Text(t.local, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (position?.chapterIndex == i) Text("📖", style = MaterialTheme.typography.titleMedium)
+                        if (locked(i)) Text("🔒", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { contentDescription = "needs a plan" })
                     }
                 }
             }

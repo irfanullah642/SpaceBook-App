@@ -96,22 +96,45 @@ class AuthRepository @Inject constructor(
     private val library: LibraryRepository,
     private val json: Json,
 ) {
-    suspend fun login(whatsapp: String, password: String): ApiResult<UserDto> =
-        finish(apiCall(json) { api.login(LoginBody(whatsapp.trim(), password, deviceName = deviceName())) })
+    suspend fun login(whatsapp: String, password: String): ApiResult<UserDto> {
+        val name = deviceName()
+        return finish(apiCall(json) { api.login(LoginBody(whatsapp.trim(), password, deviceName = name)) })
+    }
 
-    suspend fun register(
-        name: String,
-        fatherName: String,
-        userType: String,
-        whatsapp: String,
-        password: String,
-    ): ApiResult<UserDto> = finish(
-        apiCall(json) {
-            api.register(RegisterBody(name.trim(), fatherName.trim(), userType, whatsapp.trim(), password, deviceName = deviceName()))
-        },
-    )
+    /** Step 1 of a new account: the server emails a 6-digit code to [email]. */
+    suspend fun sendSignupCode(email: String, name: String): ApiResult<pk.wantuch.spacebook.data.remote.SendOtpResponse> {
+        deviceName()
+        val r = apiCall(json) { api.sendOtp(pk.wantuch.spacebook.data.remote.SendOtpBody("email", email.trim().lowercase(), "signup", name.trim())) }
+        if (r is ApiResult.Success && !r.value.ok) return ApiResult.Failure(r.value.error ?: "Could not send the code")
+        return r
+    }
 
-    private suspend fun deviceName() = "SpaceBook Android ${prefs.ensureInstallId().take(8)}"
+    /** Forgot password, step 1: a 6-digit code to the account's email (the server answers the same when no account has that email). */
+    suspend fun sendResetCode(email: String): ApiResult<pk.wantuch.spacebook.data.remote.SendOtpResponse> {
+        deviceName()
+        val r = apiCall(json) { api.sendOtp(pk.wantuch.spacebook.data.remote.SendOtpBody("email", email.trim().lowercase(), "reset")) }
+        if (r is ApiResult.Success && !r.value.ok) return ApiResult.Failure(r.value.error ?: "Could not send the code")
+        return r
+    }
+
+    /** Forgot password, step 2: the code and the new password; on success this phone is signed in. */
+    suspend fun resetPassword(email: String, code: String, password: String): ApiResult<UserDto> {
+        val device = deviceName()
+        return finish(apiCall(json) { api.resetPassword(pk.wantuch.spacebook.data.remote.ResetPasswordBody(email.trim().lowercase(), code.trim(), password, deviceName = device)) })
+    }
+
+    /** Step 2: one general account with name, email (checked with the emailed [code]), WhatsApp number and password. The plan is chosen when buying. */
+    suspend fun register(name: String, email: String, whatsapp: String, password: String, code: String): ApiResult<UserDto> {
+        val device = deviceName()
+        return finish(apiCall(json) { api.register(RegisterBody(name.trim(), email.trim().lowercase(), whatsapp.trim(), password, code.trim(), deviceName = device)) })
+    }
+
+    /** Also hands the server this install's visitor id, so what was used of the free allowance before signing in comes with the account. */
+    private suspend fun deviceName(): String {
+        val id = prefs.ensureInstallId()
+        endpoint.visitor = id.replace("-", "")
+        return "SpaceBook Android ${id.take(8)}"
+    }
 
     private suspend fun finish(r: ApiResult<pk.wantuch.spacebook.data.remote.AuthResponse>): ApiResult<UserDto> {
         if (r is ApiResult.Failure) return r
@@ -138,6 +161,32 @@ class AuthRepository @Inject constructor(
     }
 
     /** Ends this phone's access on the server (best effort), then forgets it here. Unsent events stay on the phone. */
+    /**
+     * Deletes the account on the server (password, or [confirmWord] "DELETE" for an account made with Google / Facebook), then forgets it
+     * on this phone: the sign-in, the device token, cookies, the saved items and unsent events of that account.
+     */
+    suspend fun deleteAccount(password: String?, confirmWord: String?): ApiResult<pk.wantuch.spacebook.data.remote.OkResponse> {
+        val uid = prefs.state.first().user?.id
+        val body = if (!password.isNullOrEmpty()) pk.wantuch.spacebook.data.remote.DeleteAccountBody(password = password)
+            else pk.wantuch.spacebook.data.remote.DeleteAccountBody(confirm = true, confirmText = confirmWord?.trim()?.uppercase())
+        val r = apiCall(json) { api.deleteAccount(body) }
+        if (r is ApiResult.Success && r.value.ok) {
+            if (uid != null) runCatching { library.forgetUser(uid) }
+            clearLocalSession()
+        }
+        return r
+    }
+
+    private suspend fun clearLocalSession() {
+        endpoint.token = ""
+        prefs.setSession(null, null)
+        prefs.setCursor(0)
+        prefs.setCoins(0)
+        withContext(Dispatchers.Main) {
+            runCatching { CookieManager.getInstance().removeAllCookies(null) }
+        }
+    }
+
     suspend fun logout() {
         runCatching { apiCall(json) { api.logout(EmptyBody()) } }
         endpoint.token = ""
@@ -249,9 +298,10 @@ class SyncRepository @Inject constructor(
     }
 }
 
-/** What the signed-in (or guest) student may use, from api/v2/entitlements.php. Everything is open if the server cannot be asked. */
+/** What the signed-in (or guest) student may use, from api/v2/entitlements.php. With no answer yet it is the free tier: Chapter 1 and the free allowance. */
 @Singleton
 class EntitlementsRepository @Inject constructor(
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
     private val api: ApiService,
     private val prefs: Prefs,
     private val json: Json,
@@ -265,6 +315,11 @@ class EntitlementsRepository @Inject constructor(
         if (r is ApiResult.Success && r.value.ok) {
             prefs.setEntitlements(json.encodeToString(r.value))
             prefs.setSyncOn(r.value.flags["syncV2"] == true)      // one switch for the website and the app (api/lib/flags.php)
+
+            // Remote Admin Lock check
+            val isRemoteLocked = r.value.app_locked || r.value.flags["app_locked"] == true
+            val msg = r.value.lock_message ?: "This APK has been locked by administrator. Please update to continue."
+            pk.wantuch.spacebook.expiry.ExpiryGate.forApp(context).setRemoteLock(isRemoteLocked, msg)
         }
     }
 

@@ -10,9 +10,12 @@ data class UserDto(
     val id: Int,
     val name: String = "",
     @SerialName("father_name") val fatherName: String = "",
-    @SerialName("user_type") val userType: String = "student",
+    /** no longer asked at registration: every new account is "general" (older accounts keep what they chose) */
+    @SerialName("user_type") val userType: String = "general",
     val whatsapp: String = "",
     @SerialName("created_at") val createdAt: String = "",
+    /** false for accounts made with Google / Facebook: they confirm a deletion by typing DELETE instead of a password */
+    @SerialName("has_password") val hasPassword: Boolean = true,
 )
 
 @Serializable
@@ -34,16 +37,48 @@ data class LoginBody(
     @SerialName("device_name") val deviceName: String = "SpaceBook Android",
 )
 
+/** A new account: name, email, WhatsApp number and password; [otp] is the code emailed by send_otp (provider "email", purpose "signup"). */
 @Serializable
 data class RegisterBody(
     val name: String,
-    @SerialName("father_name") val fatherName: String,
-    @SerialName("user_type") val userType: String,
+    val email: String,
     val whatsapp: String,
+    val password: String,
+    val otp: String,
+    @SerialName("father_name") val fatherName: String = "",
+    @SerialName("confirm_password") val confirmPassword: String = password,
+    @SerialName("want_device") val wantDevice: Boolean = true,
+    @SerialName("device_name") val deviceName: String = "SpaceBook Android",
+)
+
+/** Forgot password, step 2: the emailed code and the new password (api/auth.php?action=reset_password); the answer signs the person in. */
+@Serializable
+data class ResetPasswordBody(
+    val email: String,
+    val otp: String,
     val password: String,
     @SerialName("want_device") val wantDevice: Boolean = true,
     @SerialName("device_name") val deviceName: String = "SpaceBook Android",
 )
+
+@Serializable
+data class SendOtpBody(val provider: String, val identifier: String, val purpose: String, val name: String = "")
+
+@Serializable
+data class SendOtpResponse(
+    val ok: Boolean = false,
+    val error: String? = null,
+    @SerialName("masked_identifier") val masked: String? = null,
+    /** only from a developer's own server with no mail sender: the code itself */
+    @SerialName("debug_otp") val debugOtp: String? = null,
+)
+
+/** One unit of the free allowance (api/billing.php?action=consume): the server counts it and says whether it is allowed. */
+@Serializable
+data class ConsumeBody(val metric: String, val key: String, val cls: String = "", val subject: String = "")
+
+@Serializable
+data class ConsumeResponse(val ok: Boolean = false, val allowed: Boolean = true, val unlimited: Boolean = false, val used: Int = 0, val limit: Int = 0, val reason: String = "")
 
 /** A POST with nothing to say; the server only needs to see JSON. */
 @Serializable
@@ -69,6 +104,8 @@ data class SubjectDto(
     val name: String,
     val ur: String = "",
     val emoji: String = "📘",
+    /** the private publisher series (e.g. "munawar"), empty for the government (KPTBB) books */
+    val series: String = "",
     val chapters: List<ChapterDto> = emptyList(),
 )
 
@@ -120,16 +157,121 @@ data class ItemDto(val kind: String, val key: String, val value: JsonObject = Js
 @Serializable
 data class ItemGoneDto(val kind: String, val key: String, val at: Long = 0)
 
+/** What the paid plans open, as the server lists it (api/lib/billing.php sb_access). Chapter 1 is always open: see [AccessRules]. */
+@Serializable
+data class AccessDto(
+    val readClasses: List<String> = emptyList(),
+    val readSubjects: List<String> = emptyList(),
+    val planClasses: List<String> = emptyList(),
+    val paperSubjects: List<String> = emptyList(),
+    val prep: Boolean = false,
+)
+
+@Serializable
+data class FreeUseDto(val limit: Int = 0, val used: Int = 0)
+
+/**
+ * The free allowance for this person, as the server sends it. Demo user (no account): Chapter 1 of every subject, 10 test MCQs;
+ * free account: Chapters 1 and 2, 50 test MCQs (config spacebook.demo_* / free_*). The defaults are the demo numbers.
+ */
+@Serializable
+data class FreeDto(
+    val chapters: Int = 1,
+    val tier: String = "demo",
+    @SerialName("prep_q") val prepQ: FreeUseDto = FreeUseDto(10, 0),
+    @SerialName("plan_q") val planQ: FreeUseDto = FreeUseDto(10, 0),
+    val paper: FreeUseDto = FreeUseDto(1, 0),
+)
+
+@Serializable
+data class SubjectRefDto(val id: String = "", val name: String = "")
+
+/** One plan of the signed-in person. Times are ISO 8601 UTC; status is active | expired | suspended as the server saw it. */
+@Serializable
+data class SubscriptionDto(
+    val id: Int = 0,
+    val planType: String = "",
+    val classId: String? = null,
+    val label: String = "",
+    val subjects: List<SubjectRefDto> = emptyList(),
+    val status: String = "active",
+    val startsAt: String? = null,
+    val expiresAt: String? = null,
+    val daysLeft: Int = 0,
+)
+
 @Serializable
 data class EntitlementsDto(
     val ok: Boolean = true,
     val plan: String = "free",
     val signedIn: Boolean = false,
-    val unlocked: Boolean = true,
+    /** false: the free tier applies (a first run with no answer yet is the free tier, never "everything open") */
+    val unlocked: Boolean = false,
+    val access: AccessDto = AccessDto(),
+    val free: FreeDto = FreeDto(),
+    val subscriptions: List<SubscriptionDto> = emptyList(),
+    val pendingPayments: Int = 0,
     /** "all" or a list; kept as JSON because the server may send either */
     val classes: JsonElement? = null,
     val features: Map<String, Boolean> = emptyMap(),
     /** the owner's switches (api/lib/flags.php): syncV2 */
     val flags: Map<String, Boolean> = emptyMap(),
+    val app_locked: Boolean = false,
+    val lock_message: String? = null,
     val version: Int = 1,
+)
+
+/** api/auth.php?action=delete_account: [password], or for an account without one confirm=true and confirmText "DELETE". */
+@Serializable
+data class DeleteAccountBody(
+    val password: String? = null,
+    val confirm: Boolean = false,
+    @SerialName("confirm_text") val confirmText: String? = null,
+)
+
+/** The plans on sale (api/billing.php?action=plans). Inside the app the server sends no payment details: Google Play only. */
+@Serializable
+data class SalePlansDto(
+    val ok: Boolean = false,
+    val plans: List<SalePlanDto> = emptyList(),
+    val classes: List<SaleClassDto> = emptyList(),
+    val subjects: List<SaleSubjectDto> = emptyList(),
+)
+
+@Serializable
+data class SalePlanDto(
+    val id: String = "",
+    val title: String = "",
+    val price: Int = 0,
+    val duration: String = "",
+    val pick: String = "class",
+    val maxSubjects: Int = 0,
+    val tagline: String = "",
+    val includes: List<String> = emptyList(),
+    val excludes: List<String> = emptyList(),
+    val notice: String = "",
+)
+
+@Serializable
+data class SaleClassDto(val id: String = "", val name: String = "")
+
+@Serializable
+data class SaleSubjectDto(val id: String = "", @SerialName("class") val cls: String = "", val name: String = "")
+
+/** A Google Play purchase for the server to check (api/billing.php?action=play_verify) with the class / subjects it is for. */
+@Serializable
+data class PlayVerifyBody(
+    val productId: String,
+    val purchaseToken: String,
+    val cls: String? = null,
+    val subjects: List<String> = emptyList(),
+)
+
+@Serializable
+data class PlayVerifyResponse(
+    val ok: Boolean = false,
+    val repeat: Boolean = false,
+    val plan: String = "",
+    val expiresAt: String? = null,
+    val error: String? = null,
 )

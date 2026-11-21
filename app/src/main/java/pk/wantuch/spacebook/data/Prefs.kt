@@ -30,7 +30,7 @@ data class AppState(
     val baseUrlOverride: String = "",
     val classId: String = "",
     /** 0 = follow the system, 1 = light, 2 = dark */
-    val themeMode: Int = 0,
+    val themeMode: Int = 1,
     /** percent, 100 = normal */
     val fontScale: Int = 100,
     val coins: Int = 0,
@@ -41,6 +41,8 @@ data class AppState(
     val syncOn: Boolean = false,
     /** study-plan reminders as phone notifications (data/reminders); the student switches them on in Settings */
     val remindersOn: Boolean = false,
+    /** Library tab: 0 = Government, 1 = Private */
+    val libTab: Int = 0,
 ) {
     val signedIn get() = user != null && device != null
 }
@@ -61,6 +63,7 @@ class Prefs @Inject constructor(@ApplicationContext private val context: Context
         val cursor = stringPreferencesKey("syncCursor")
         val syncOn = booleanPreferencesKey("syncOn")
         val remindersOn = booleanPreferencesKey("remindersOn")
+        val libTab = intPreferencesKey("libTab")
     }
 
     val state: Flow<AppState> = context.sbStore.data.map { p ->
@@ -70,13 +73,14 @@ class Prefs @Inject constructor(@ApplicationContext private val context: Context
             installId = p[K.installId].orEmpty(),
             baseUrlOverride = p[K.baseUrl].orEmpty(),
             classId = p[K.classId].orEmpty(),
-            themeMode = p[K.theme] ?: 0,
+            themeMode = p[K.theme] ?: 1,
             fontScale = p[K.fontScale] ?: 100,
             coins = p[K.coins] ?: 0,
             entitlementsJson = p[K.entitlements].orEmpty(),
             syncCursor = p[K.cursor]?.toLongOrNull() ?: 0L,
             syncOn = p[K.syncOn] ?: false,
             remindersOn = p[K.remindersOn] ?: false,
+            libTab = p[K.libTab] ?: 0,
         )
     }
 
@@ -107,6 +111,10 @@ class Prefs @Inject constructor(@ApplicationContext private val context: Context
 
     suspend fun setClass(id: String) {
         context.sbStore.edit { it[K.classId] = id }
+    }
+
+    suspend fun setLibTab(tab: Int) {
+        context.sbStore.edit { it[K.libTab] = tab.coerceIn(0, 1) }
     }
 
     suspend fun setTheme(mode: Int) {

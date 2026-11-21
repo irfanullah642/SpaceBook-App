@@ -32,12 +32,34 @@ class AppViewModel @Inject constructor(
     private val auth: AuthRepository,
     private val library: LibraryRepository,
     private val reminders: ReminderScheduler,
+    private val owner: pk.wantuch.spacebook.access.OwnerPass,
+    private val play: pk.wantuch.spacebook.billing.PlayBilling,
 ) : ViewModel() {
+
+    /** the owner's pass (licence key entered in the plans window): everything is open while it is on */
+    val ownerPass: StateFlow<Boolean> = owner.on
+    fun setOwnerPass(on: Boolean) = owner.set(on)
 
     val state: StateFlow<AppState> = prefs.state.stateIn(viewModelScope, SharingStarted.Eagerly, AppState())
     val catalog: StateFlow<Catalog?> = catalogRepo.catalog
     val entitlements: StateFlow<EntitlementsDto> =
         entitlementsRepo.current.stateIn(viewModelScope, SharingStarted.Eagerly, EntitlementsDto())
+
+    /** What the paid plans open now, worked out from the saved answer with this phone's clock (an expired plan opens nothing even offline). */
+    fun access(): pk.wantuch.spacebook.data.remote.AccessDto =
+        pk.wantuch.spacebook.access.AccessRules.fromSubscriptions(entitlements.value, System.currentTimeMillis())
+
+    /** Chapter 1 is free; later chapters need a plan for the class or the subject (api/lib/billing.php, js/sb_access.js). [chapter] is 0-based. */
+    fun canRead(subjectId: String, chapter: Int): Boolean {
+        val cls = catalog.value?.classOf(subjectId)?.id.orEmpty()
+        val e = entitlements.value
+        // the server's number for this person (demo user 1, free account 2); signed in on this phone but no fresh answer yet: a free account's 2
+        val free = if (state.value.user != null) maxOf(e.free.chapters, pk.wantuch.spacebook.access.AccessRules.FREE_CHAPTERS) else e.free.chapters
+        return pk.wantuch.spacebook.access.AccessRules.canRead(access(), cls, subjectId, chapter, owner.on.value, free)
+    }
+
+    /** the class a subject belongs to, for the purchase window */
+    fun classOf(subjectId: String): String = catalog.value?.classOf(subjectId)?.id.orEmpty()
 
     /** false until the first stored settings are applied to the network layer (nothing is requested before that) */
     var started = false
@@ -45,6 +67,7 @@ class AppViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            endpoint.visitor = prefs.ensureInstallId().replace("-", "")      // X-SB-Visitor: the free allowance of a person with no account is counted by it
             applyNetwork(prefs.state.first())
             started = true
             // the bundled catalog shows at once; the site's newer one replaces it when it arrives
@@ -52,6 +75,8 @@ class AppViewModel @Inject constructor(
             launch { entitlementsRepo.refresh() }
             launch { sync.flush() }
             launch { reminders.refresh() }
+            // a Google Play purchase the server has not confirmed yet (bought offline, or the app closed too soon) is sent again
+            if (prefs.state.first().user != null) play.restore()
             prefs.state.collect { applyNetwork(it) }
         }
     }
@@ -76,6 +101,7 @@ class AppViewModel @Inject constructor(
     }
 
     fun setClass(id: String) = viewModelScope.launch { library.setClass(id) }       // also saved as the item pref/class, so the website and the other phone know it
+    fun setLibTab(tab: Int) = viewModelScope.launch { prefs.setLibTab(tab) }
     fun setTheme(mode: Int) = viewModelScope.launch { prefs.setTheme(mode) }
     fun setFontScale(percent: Int) = viewModelScope.launch { prefs.setFontScale(percent) }
 
@@ -87,6 +113,14 @@ class AppViewModel @Inject constructor(
     }
 
     fun logout() = viewModelScope.launch { auth.logout() }
+
+    /** Deletes the account on the server and forgets it on this phone; [done] gets null on success, otherwise the reason. */
+    fun deleteAccount(password: String?, confirmWord: String?, done: (String?) -> Unit) = viewModelScope.launch {
+        when (val r = auth.deleteAccount(password, confirmWord)) {
+            is pk.wantuch.spacebook.data.remote.ApiResult.Success -> if (r.value.ok) { refresh(); done(null) } else done(r.value.error ?: "The account could not be deleted.")
+            is pk.wantuch.spacebook.data.remote.ApiResult.Failure -> done(if (r.offline) "No internet. Connect and try again." else r.message)
+        }
+    }
 
     /** Study reminders on or off. On: the plans are read and the coming week's reminders scheduled; off: everything scheduled is cancelled. */
     fun setReminders(on: Boolean) = viewModelScope.launch { prefs.setRemindersOn(on); reminders.refresh() }

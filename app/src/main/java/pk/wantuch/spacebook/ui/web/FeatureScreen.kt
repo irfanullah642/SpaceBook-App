@@ -40,13 +40,17 @@ import pk.wantuch.spacebook.ui.reader.ReaderViewModel
  * @param page the sidebar section: tests-preps | papers | study-plan | subjects | home
  */
 @Composable
-fun FeatureScreen(app: AppViewModel, page: String, title: String, onBack: (() -> Unit)?, onSignIn: () -> Unit, onOpenOffline: () -> Unit, vm: ReaderViewModel = hiltViewModel()) {
+fun FeatureScreen(app: AppViewModel, page: String, title: String, onBack: (() -> Unit)?, onSignIn: () -> Unit, onOpenOffline: () -> Unit, vm: ReaderViewModel = hiltViewModel(), embedded: Boolean = false) {
     val state by app.state.collectAsStateWithLifecycle()
     val controller = remember(vm, page) { vm.newController() }
     val context = androidx.compose.ui.platform.LocalContext.current
     controller.onAction = { name, detail ->
         when (name) {
             "auth" -> onSignIn()
+            // an older page asking to buy: the app's own Google Play plans screen
+            "purchase" -> pk.wantuch.spacebook.billing.PlansRequest.open(detail)
+            // the plans window (or My plans) was closed: nothing is behind it in the app, so go back
+            "plansClosed" -> if (page.startsWith("plans") || page == "my-plans") onBack?.invoke()
             // the account was deleted inside the page: the app forgets this phone's sign-in too
             "signedOut" -> if (page == "account") { app.logout(); android.widget.Toast.makeText(context, "You are signed out.", android.widget.Toast.LENGTH_SHORT).show(); onBack?.invoke() }
             // a job Home asked for (deleting a plan) is finished: say so and go back to Home
@@ -63,6 +67,8 @@ fun FeatureScreen(app: AppViewModel, page: String, title: String, onBack: (() ->
     }
     // the dialog can rename the student: ask the server who is signed in again when leaving it
     if (page == "account") DisposableEffect(Unit) { onDispose { app.refreshUser() } }
+    // a payment may have been submitted, or a plan approved meanwhile: ask the server what this person may use now when the plans window is left
+    if (page.startsWith("plans") || page == "my-plans") DisposableEffect(Unit) { onDispose { app.refresh() } }
     // the plans may have changed: schedule the reminders again when the student leaves them
     if (page.startsWith("study-plan")) DisposableEffect(Unit) { onDispose { app.refreshReminders() } }
     LaunchedEffect(controller.ready, state.user?.id, state.device?.id, state.syncOn) {
@@ -84,7 +90,8 @@ fun FeatureScreen(app: AppViewModel, page: String, title: String, onBack: (() ->
         contentWindowInsets = WindowInsets(0),
         containerColor = MaterialTheme.colorScheme.background,
     ) { pad ->
-        Box(Modifier.fillMaxSize().padding(pad).then(if (onBack == null) Modifier.statusBarsPadding() else Modifier)) {
+        // embedded = inside the Ask SpaceBook sheet (ui/assistant/AssistantSheet.kt), which is below the status bar already
+        Box(Modifier.fillMaxSize().padding(pad).then(if (onBack == null && !embedded) Modifier.statusBarsPadding() else Modifier)) {
             SbWebView(controller, textZoom = state.fontScale, modifier = Modifier.fillMaxSize())
             if (controller.loading || !controller.ready) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {

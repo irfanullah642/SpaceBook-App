@@ -6,7 +6,6 @@ import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -125,7 +124,7 @@ class OfflineRepository @Inject constructor(
         touch()
     }
 
-    /** Starts (or joins) the background download of [subjectIds]; progress shows in [progress] and in a notification. */
+    /** Starts (or joins) the background download of [subjectIds]; progress shows in [progress] (inside the app, no notification). */
     fun start(subjectIds: Collection<String>, label: String) {
         val data = Data.Builder()
             .putString(DownloadWorker.KEY_SUBJECTS, subjectIds.joinToString(","))
@@ -134,7 +133,6 @@ class OfflineRepository @Inject constructor(
         val req = OneTimeWorkRequestBuilder<DownloadWorker>()
             .setInputData(data)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .build()
         _progress.value = DownloadProgress(label, 0, 0)
         WorkManager.getInstance(context).enqueueUniqueWork("offline-download", ExistingWorkPolicy.KEEP, req)

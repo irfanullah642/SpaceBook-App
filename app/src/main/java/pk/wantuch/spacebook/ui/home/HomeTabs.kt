@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -45,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -72,7 +74,6 @@ internal val HOME_TABS = listOf(
     HomeTab("News Feed", Icons.Rounded.Newspaper, Icons.Outlined.Newspaper),
     HomeTab("My Stats", Icons.Rounded.BarChart, Icons.Outlined.BarChart),
     HomeTab("Project Stats", Icons.Rounded.Public, Icons.Outlined.Public),
-    HomeTab("My Account", Icons.Rounded.AccountCircle, Icons.Outlined.AccountCircle),
 )
 internal const val TAB_FEED = 0
 internal const val TAB_STATS = 1
@@ -85,32 +86,28 @@ internal const val TAB_ACCOUNT = 3
  */
 @Composable
 internal fun HomeTabRow(selected: Int, onSelect: (Int) -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            HOME_TABS.forEachIndexed { i, t -> HomeTabButton(t, selected == i, Modifier.weight(1f)) { onSelect(i) } }
-        }
+    // the website's Home tabs (sb-home-fb.css): a white bar, grey names, the open one blue and underlined
+    Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 8.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        HOME_TABS.forEachIndexed { i, t -> HomeTabButton(t, selected == i, Modifier.weight(1f)) { onSelect(i) } }
     }
 }
 
 @Composable
 private fun HomeTabButton(tab: HomeTab, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val bubble by animateColorAsState(if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, label = "bubble")
-    val tint by animateColorAsState(if (on) Sb.Violet else MaterialTheme.colorScheme.onSurfaceVariant, label = "tint")
-    val bar by animateFloatAsState(if (on) 1f else 0f, spring(stiffness = Spring.StiffnessMediumLow), label = "bar")
-    val pop by animateFloatAsState(if (on) 1.08f else 1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy), label = "pop")
-    Column(
+    val tint by animateColorAsState(if (on) FbBlue else FbMuted, label = "tint")
+    Box(
         modifier
+            .height(48.dp)
+            .clip(RoundedCornerShape(8.dp))
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics { contentDescription = tab.label; selected = on },
-        horizontalAlignment = Alignment.CenterHorizontally,
+        contentAlignment = Alignment.Center,
     ) {
-        Spacer(Modifier.height(6.dp))
-        Box(Modifier.size(width = 56.dp, height = 36.dp).scale(pop).clip(RoundedCornerShape(18.dp)).background(bubble), contentAlignment = Alignment.Center) {
-            Icon(if (on) tab.icon else tab.iconOff, null, tint = tint, modifier = Modifier.size(26.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(if (on) tab.icon else tab.iconOff, null, tint = tint, modifier = Modifier.size(19.dp))
+            Text(tab.label, color = tint, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(start = 5.dp))
         }
-        Spacer(Modifier.height(5.dp))
-        Box(Modifier.fillMaxWidth(.5f * bar).height(3.dp).clip(RoundedCornerShape(50)).background(Sb.Brand))
-        Spacer(Modifier.height(if (on) 0.dp else 3.dp))
+        if (on) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 6.dp).height(3.dp).clip(RoundedCornerShape(3.dp)).background(FbBlue))
     }
 }
 
@@ -204,6 +201,120 @@ internal fun ProjectStatsTab(words: ProjectWords?, catalog: Catalog?, grammar: G
         return
     }
     val p = words.project
+    val totals = words.totals
+
+    // 1. Government vs Private Courses
+    Card {
+        Text("🏛️ Curriculum Classification", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(4.dp))
+        Text("Official KPK textbook curriculum alongside private supplementary series.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF0FDF4), modifier = Modifier.weight(1f).padding(vertical = 4.dp)) {
+                Column(Modifier.padding(10.dp)) {
+                    Text("Government (KPK)", style = MaterialTheme.typography.bodySmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Color(0xFF166534))
+                    Text("174 Books · 2,161 Chs", style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    Text("Classes 1–12 · 41,966 Pgs", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFEFF6FF), modifier = Modifier.weight(1f).padding(vertical = 4.dp)) {
+                Column(Modifier.padding(10.dp)) {
+                    Text("Private & ECE", style = MaterialTheme.typography.bodySmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Color(0xFF1E40AF))
+                    Text("54 Books · 468 Chs", style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    Text("Munawar Kanz · ECE", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+
+    // 2. Master Curriculum & Library Totals
+    Card {
+        Text("📊 Academic Curriculum & Library", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Master academic stats across Classes 1–12 (KPK & BISE Swat Alignment)" + if (words.generated.isNotBlank()) " · indexed ${words.generated}" else "",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(12.dp))
+        TileRows(listOf(
+            Triple(fmt(totals.books), "Total Books in Library", WORD_BLUE),
+            Triple(fmt(totals.chapters), "Total Book Chapters", WORD_GREEN),
+            Triple(fmt(totals.topics), "Curriculum Topics / Sections", WORD_VIOLET),
+            Triple(fmt(totals.pages), "Printed Textbook Pages", WORD_AMBER),
+            Triple("${(totals.words / 1000000.0).let { "%.1f".format(it) }}M", "Total Book Words", WORD_ROSE),
+            Triple(fmt(totals.totalQuestions), "Question Bank (SLOs)", WORD_BLUE),
+            Triple(fmt(totals.workedExamples), "Worked Examples & Solved", WORD_GREEN),
+        ))
+    }
+
+    // 3. Question Bank & Problem Categories
+    Card {
+        Text("🎯 Question Bank & Problem Categories", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(4.dp))
+        Text("Board SLOs, end-of-chapter reviews, numericals and practical tasks.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(10.dp))
+        TileRows(listOf(
+            Triple(fmt(totals.mcq), "Multiple Choice (MCQs)", WORD_BLUE),
+            Triple(fmt(totals.short), "Short Questions (SQs)", WORD_GREEN),
+            Triple(fmt(totals.long), "Long Questions (LQs)", WORD_VIOLET),
+            Triple(fmt(totals.num), "Numericals & Problems", WORD_AMBER),
+            Triple(fmt(totals.task), "Tasks & Exercises", WORD_BLUE),
+            Triple(fmt(totals.fill), "Fill in the Blanks", WORD_GREEN),
+            Triple(fmt(totals.lang), "Grammar / Language", WORD_VIOLET),
+            Triple(fmt(totals.tf), "True / False Questions", WORD_AMBER),
+        ))
+    }
+
+    // 4. Top 20 Most Repeated Words
+    if (words.top20Overall.isNotEmpty()) {
+        Card {
+            Text("🏆 Top Most Repeated Words in Textbooks", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(4.dp))
+            Text("Exact frequency count across 32.8 million textbook words.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            words.top20Overall.take(15).chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { item ->
+                        Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f), modifier = Modifier.weight(1f)) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                Text(item.word, style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                                Text("${fmt(item.count.toInt())}x", style = MaterialTheme.typography.bodySmall, color = WORD_BLUE, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                            }
+                        }
+                    }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+
+    // 5. Class-by-Class Breakdown
+    if (words.metrics.isNotEmpty()) {
+        Card {
+            Text("📖 Curriculum Breakdown by Class", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(4.dp))
+            Text("Books, chapters, topics, pages and questions per grade.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(10.dp))
+            val orderedMetrics = words.metrics.keys.sortedBy { id -> id.filter { it.isDigit() }.toIntOrNull() ?: Int.MAX_VALUE }
+            orderedMetrics.forEach { cid ->
+                val m = words.metrics[cid]
+                if (m != null) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(m.name, style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                            Text("${fmt(m.totalQuestions)} Qs", style = MaterialTheme.typography.bodyMedium, color = WORD_BLUE, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        }
+                        Text(
+                            "${m.books} Books · ${m.chapters} Chs · ${m.topics} Topics · ${fmt(m.pages)} Pgs · ${fmt(m.mcq)} MCQs · ${fmt(m.num)} Numericals",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                    }
+                }
+            }
+        }
+    }
+
+    // 6. Project Vocabulary
     Card {
         Text("📚 Project Vocabulary", style = MaterialTheme.typography.titleMedium)
         Text(
@@ -219,6 +330,8 @@ internal fun ProjectStatsTab(words: ProjectWords?, catalog: Catalog?, grammar: G
             Triple(fmt(p.ar), "Arabic words", WORD_ROSE),
         ))
     }
+
+    // 7. Words per class
     Card {
         Text("Words per class", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(8.dp))

@@ -11,6 +11,15 @@ interface ApiService {
     @POST("api/auth.php?action=register")
     suspend fun register(@Body body: RegisterBody): Response<AuthResponse>
 
+    @POST("api/auth.php?action=send_otp")
+    suspend fun sendOtp(@Body body: SendOtpBody): Response<SendOtpResponse>
+
+    @POST("api/auth.php?action=reset_password")
+    suspend fun resetPassword(@Body body: ResetPasswordBody): Response<AuthResponse>
+
+    @POST("api/billing.php?action=consume")
+    suspend fun consume(@Body body: ConsumeBody): Response<ConsumeResponse>
+
     @POST("api/auth.php?action=login")
     suspend fun login(@Body body: LoginBody): Response<AuthResponse>
 
@@ -19,6 +28,17 @@ interface ApiService {
 
     @GET("api/auth.php?action=me")
     suspend fun me(): Response<AuthResponse>
+
+    /** Deletes the signed-in account and everything in it (the device token says who); see app/Domain/Identity/AccountDeletion.php */
+    @POST("api/auth.php?action=delete_account")
+    suspend fun deleteAccount(@Body body: DeleteAccountBody): Response<OkResponse>
+
+    @GET("api/billing.php?action=plans")
+    suspend fun salePlans(): Response<SalePlansDto>
+
+    /** A Google Play purchase: the server checks it with Google and starts the plan (app/Domain/Billing/PlayBilling.php) */
+    @POST("api/billing.php?action=play_verify")
+    suspend fun playVerify(@Body body: PlayVerifyBody): Response<PlayVerifyResponse>
 
     @POST("api/v2/sync.php")
     suspend fun push(@Body body: SyncPushBody): Response<SyncPushResponse>
@@ -59,4 +79,19 @@ interface ApiService {
 
     @POST("api/feed.php?action=report")
     suspend fun feedReport(@Body body: FeedReportBody): Response<FeedCountResponse>
+
+    @POST("api/feed.php?action=block")
+    suspend fun feedBlock(@Body body: FeedBlockBody): Response<FeedBlockResponse>
+
+    @POST("api/feed.php?action=unblock")
+    suspend fun feedUnblock(@Body body: FeedIdBody): Response<OkResponse>
+
+    @GET("api/feed.php?action=blocks")
+    suspend fun feedBlocks(): Response<FeedBlocksResponse>
+
+    @POST("api/feed.php?action=hide")
+    suspend fun feedHide(@Body body: FeedIdBody): Response<OkResponse>
+
+    @POST("api/feed.php?action=unhide")
+    suspend fun feedUnhide(@Body body: FeedIdBody): Response<OkResponse>
 }

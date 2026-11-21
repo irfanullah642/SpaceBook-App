@@ -26,6 +26,9 @@ class Endpoint @Inject constructor() {
         private set
     @Volatile var token: String = ""
 
+    /** this install's random id (32 hex), sent as X-SB-Visitor: the server counts the free allowance of a person who has no account by it (api/lib/billing.php) */
+    @Volatile var visitor: String = ""
+
     /** @return false (and keeps the current address) when [raw] is not a usable address. */
     fun override(raw: String): Boolean {
         if (raw.isBlank()) { url = DEFAULT; return true }
@@ -55,6 +58,8 @@ class SiteInterceptor(private val endpoint: Endpoint) : Interceptor {
         val b = req.newBuilder().url(target)
         if (req.header("Accept") == null) b.header("Accept", "application/json")
         if (endpoint.token.isNotEmpty()) b.header("Authorization", "Bearer ${endpoint.token}")
+        b.header("X-SB-Platform", "app")
+        if (endpoint.visitor.isNotEmpty()) b.header("X-SB-Visitor", endpoint.visitor)
         return chain.proceed(b.build())
     }
 }
@@ -90,11 +95,16 @@ suspend fun <T> apiCall(json: Json, block: suspend () -> RetrofitResponse<T>): A
         } else {
             val text = runCatching { r.errorBody()?.string() }.getOrNull().orEmpty()
             val msg = runCatching { json.decodeFromString<OkResponse>(text).error }.getOrNull()
-            ApiResult.Failure(msg ?: "Something went wrong (${r.code()})", r.code())
+            // server faults (5xx) never show their own wording; other answers keep the site's plain message
+            val shown = if (r.code() >= 500) null else msg?.takeIf { it.isNotBlank() }
+            ApiResult.Failure(shown ?: FRIENDLY_ERROR, r.code())
         }
     } catch (e: IOException) {
         ApiResult.Failure("You are offline. Your work is saved on this phone.", 0, offline = true)
     } catch (e: Exception) {
-        ApiResult.Failure(e.message ?: "Something went wrong")
+        ApiResult.Failure(FRIENDLY_ERROR)
     }
 }
+
+/** The one message users see when something fails on our side: no codes, no technical words. */
+const val FRIENDLY_ERROR = "Something went wrong on our side. Please try again in a moment."

@@ -44,7 +44,7 @@ private fun classUri(classId: String) = "file:///android_asset/covers/class-$cla
  * emoji are shown instead, so a tile is never empty.
  */
 @Composable
-fun BookCover(subjectId: String, emoji: String, modifier: Modifier = Modifier, ratio: Float = 0.7f, corner: Dp = 12.dp) {
+fun BookCover(subjectId: String, emoji: String, modifier: Modifier = Modifier, ratio: Float = 0.7f, corner: Dp = 12.dp, label: String = "") {
     Box(
         modifier
             .aspectRatio(ratio)
@@ -52,7 +52,11 @@ fun BookCover(subjectId: String, emoji: String, modifier: Modifier = Modifier, r
             .background(Sb.brushFor(subjectId)),
         contentAlignment = Alignment.Center,
     ) {
-        Text(emoji, fontSize = 36.sp)
+        if (label.isBlank()) Text(emoji, fontSize = 36.sp)
+        else androidx.compose.foundation.layout.Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(emoji, fontSize = 30.sp)
+            Text(label, fontSize = 12.sp, color = androidx.compose.ui.graphics.Color.White, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+        }
         AsyncImage(
             model = coverUri(subjectId),
             contentDescription = null,
@@ -118,7 +122,16 @@ fun ClassStrip(classes: List<ClassDto>, selected: String, onPick: (String) -> Un
     ) {
         items(classes.size, key = { classes[it].id }) { i ->
             val c = classes[i]
-            ClassCardImage(c.id, c.name, selected = c.id == selected, modifier = Modifier.width(cardWidth)) { onPick(c.id) }
+            androidx.compose.material3.FilterChip(
+                selected = c.id == selected, onClick = { onPick(c.id) },
+                label = { Text(c.name, style = MaterialTheme.typography.labelLarge) },
+                shape = RoundedCornerShape(8.dp),
+                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = androidx.compose.ui.graphics.Color.White,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
+            )
         }
     }
 }

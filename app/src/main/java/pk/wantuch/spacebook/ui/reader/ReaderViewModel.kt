@@ -34,12 +34,15 @@ class ReaderViewModel @Inject constructor(
     private val store: SiteStore,
     val offline: OfflineRepository,
     private val play: PlayStore,
+    private val ownerPass: pk.wantuch.spacebook.access.OwnerPass,
+    private val pool: pk.wantuch.spacebook.ui.web.WebPool,
 ) : ViewModel() {
 
     // opening a book counts for today's mission on Home
     init { viewModelScope.launch { play.openLesson() } }
 
-    fun newController() = WebController(context, endpoint, json, store)
+    fun newController() = pool.take()
+    fun recycleController(c: WebController) = pool.recycle(c)
 
     /** (bytes of this book's files still missing from the phone, or null when the book list is unknown) */
     suspend fun missingBytes(subjectId: String): Long? {

@@ -1,6 +1,16 @@
 package pk.wantuch.spacebook.ui.home
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListScope
+import pk.wantuch.spacebook.ui.feed.HomeFeedSlot
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -62,6 +72,14 @@ data class HomeActions(
     val openProfile: () -> Unit = {},
     /** the website's Grammar Stats page on one language: "en" | "ur" | "ps" | "ar" */
     val openGrammar: (lang: String) -> Unit = {},
+    /** a part of the app by the website's page name: "subjects", "tests-preps", "papers", "create-test", "assistant", "study-plan", "games", "grammar-stats", "saved" */
+    val openSection: (key: String) -> Unit = {},
+    /** the list of classes and their subjects */
+    val openClasses: () -> Unit = {},
+    /** one class's subjects */
+    val openClass: (classId: String) -> Unit = {},
+    /** daily practice */
+    val openPractice: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,6 +89,7 @@ fun HomeScreen(app: AppViewModel, actions: HomeActions, vm: HomeViewModel = hilt
     val state by app.state.collectAsStateWithLifecycle()
     val entitlements by app.entitlements.collectAsStateWithLifecycle()
     val prep by vm.prep.collectAsStateWithLifecycle()
+    pk.wantuch.spacebook.ui.components.AskNotificationsOnce()
     val statsRefreshing by vm.refreshing.collectAsStateWithLifecycle()
     val feedVm: FeedViewModel = hiltViewModel()
     val feed by feedVm.state.collectAsStateWithLifecycle()
@@ -78,7 +97,8 @@ fun HomeScreen(app: AppViewModel, actions: HomeActions, vm: HomeViewModel = hilt
     val projectWords = remember { ProjectWords.load(context) }
     val grammar = remember { GrammarSummary.load(context) }
     // the News Feed is the tab Home opens on
-    var tab by rememberSaveable { mutableIntStateOf(TAB_FEED) }
+    // the tab the student last opened while the app is running (the website keeps it for the visit)
+    var tab by remember { mutableIntStateOf(HomeSession.tab) }
     var gate by remember { mutableStateOf(ExpiryGate.forApp(context).check()) }
     // what was practised on the website while Home was away shows the moment the student comes back
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh(); gate = ExpiryGate.forApp(context).check() }
@@ -90,9 +110,9 @@ fun HomeScreen(app: AppViewModel, actions: HomeActions, vm: HomeViewModel = hilt
         modifier = Modifier.fillMaxSize(),
     ) {
         HomeContent(
-            tab, { tab = it }, prep, projectWords, catalog, accountInfo(state.user, state.coins, entitlements.plan, gate), actions,
+            tab, { tab = it; HomeSession.tab = it }, prep, projectWords, catalog, accountInfo(state.user, state.coins, entitlements.plan, gate), actions,
             nowMillis = System.currentTimeMillis(), grammar = grammar,
-            feedContent = { FeedTab(feedVm, state.user, prep, state.coins, catalog, state.classId, actions.signIn) },
+            feedContent = { slot -> FeedTab(feedVm, state.user, prep, state.coins, catalog, state.classId, actions.signIn, home = slot) },
         )
     }
 }
@@ -115,19 +135,77 @@ internal fun HomeContent(
     tab: Int, onTab: (Int) -> Unit,
     prep: PrepSnapshot?, projectWords: ProjectWords?, catalog: Catalog?, account: AccountInfo, actions: HomeActions, nowMillis: Long,
     grammar: GrammarSummary? = null,
-    /** the News Feed tab (it has a view model, so the screenshot tests pass a stand-in) */
-    feedContent: @Composable () -> Unit = {},
+    mineOpenDefault: Boolean = false,
+    /** the News Feed tab (it has a view model, so the screenshot tests pass a stand-in); [HomeFeedSlot] carries Home's parts into its list */
+    feedContent: @Composable (HomeFeedSlot) -> Unit = {},
 ) {
+    val context = LocalContext.current
     var toDelete by remember { mutableStateOf<PlanDto?>(null) }
     var toResetWords by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize()) {
-        HomeTabRow(tab, onTab)
-        when (tab) {
-            TAB_FEED -> Box(Modifier.fillMaxSize()) { feedContent() }
-            TAB_PROJECT -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 24.dp)) { ProjectStatsTab(projectWords, catalog, grammar, actions.openGrammar) }
-            TAB_ACCOUNT -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 24.dp)) { AccountTab(account, prep, actions) }
-            else -> MyStatsTab(prep, projectWords, catalog, actions, nowMillis, onDelete = { toDelete = it }, onResetWords = { toResetWords = true })
+    val likes = remember(context) { PostLikes(context) }
+    var liked by remember { mutableStateOf(likes.all()) }
+    var feedStats by remember { mutableStateOf(HomeSession.feedStats) }
+    var projectOpen by rememberSaveable { mutableStateOf(false) }
+    var mineOpen by remember(mineOpenDefault) { mutableStateOf(mineOpenDefault) }
+    val project = remember(projectWords) { projectPosts(projectWords) }
+    val numbers = remember(prep) { prep?.let { MyNumbers.of(it) } }
+    val mine = remember(numbers, account.name) { numbers?.let { myPosts(it, account.name ?: "You") }.orEmpty() }
+    val onLike: (String) -> Unit = { liked = likes.toggle(it) }
+    val onShare: (StatPost) -> Unit = { shareStatPost(context, it) }
+    val setFeedStats: (Boolean) -> Unit = { on -> feedStats = on; HomeSession.feedStats = on }
+    // as on the website: "Comment" on a SpaceBook post opens the students' posts, where the comments are
+    val commentInFeed = { setFeedStats(false) }
+    val commentFromTab = { setFeedStats(false); onTab(TAB_FEED) }
+    val header: LazyListScope.() -> Unit = {
+        item(key = "stories") { StoriesRow(catalog, actions.openClasses, actions.openClass) }
+        item(key = "home-tabs") { HomeTabRow(tab, onTab) }
+    }
+    // room under the last post for the floating Report button
+    val list = PaddingValues(bottom = 72.dp)
+
+    val center: @Composable (Modifier) -> Unit = { modifier ->
+        Box(modifier) {
+            when (tab) {
+                TAB_FEED -> feedContent(HomeFeedSlot(header, feedStats, setFeedStats) { statPostItems(project, liked, onLike, commentInFeed, onShare) })
+                TAB_PROJECT -> LazyColumn(Modifier.fillMaxSize(), contentPadding = list) {
+                    header()
+                    item(key = "gap") { Spacer(Modifier.height(8.dp)) }
+                    statPostItems(project, liked, onLike, commentFromTab, onShare)
+                    item(key = "more") { MoreStatsButton(projectOpen, "📊 Show the detailed statistics (class tables, top words, grammar)") { projectOpen = !projectOpen } }
+                    if (projectOpen) item(key = "full") { Column(Modifier.fillMaxWidth().padding(top = 8.dp)) { ProjectStatsTab(projectWords, catalog, grammar, actions.openGrammar) } }
+                }
+                TAB_ACCOUNT -> LazyColumn(Modifier.fillMaxSize(), contentPadding = list) {
+                    header()
+                    item(key = "account") { Column(Modifier.fillMaxWidth().padding(top = 6.dp)) { AccountTab(account, prep, actions) } }
+                }
+                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = list) {
+                    header()
+                    item(key = "gap") { Spacer(Modifier.height(8.dp)) }
+                    if (prep == null) item(key = "loading") {
+                        Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                            val pct by rememberTimedPercent(true)
+                            LoadingPanel("Loading your progress…", pct, emoji = "📊")
+                        }
+                    } else {
+                        statPostItems(mine, liked, onLike, commentFromTab, onShare)
+                        item(key = "more") { MoreStatsButton(mineOpen, "📊 Show the detailed statistics (charts, goal, words learnt)") { mineOpen = !mineOpen } }
+                        if (mineOpen) myStatsDetails(prep, projectWords, catalog, actions, nowMillis, onDelete = { toDelete = it }, onResetWords = { toResetWords = true })
+                    }
+                }
+            }
         }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(FbPage)) {
+        if (maxWidth >= 840.dp) {
+            // the website's desktop layout: shortcuts on the left, the feed in the middle, "Your progress" on the right
+            val roomy = maxWidth >= 1100.dp
+            Row(Modifier.fillMaxSize()) {
+                ShortcutsColumn(account.name ?: "Guest student", actions.openProfile, actions.openSection, Modifier.width(if (roomy) 280.dp else 230.dp).fillMaxHeight())
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) { center(Modifier.widthIn(max = 680.dp).fillMaxSize()) }
+                if (numbers != null) ProgressCard(numbers, actions.openPractice, { onTab(TAB_STATS) }, Modifier.padding(12.dp).width(if (roomy) 300.dp else 250.dp))
+            }
+        } else center(Modifier.fillMaxSize())
     }
     if (toResetWords) {
         val marked = prep?.words?.total ?: 0
@@ -150,46 +228,32 @@ internal fun HomeContent(
     }
 }
 
-/** Only what the student has started: every test preparation and every study plan, each with practice and statistics. */
-@Composable
-private fun MyStatsTab(
-    prep: PrepSnapshot?, projectWords: ProjectWords?, catalog: Catalog?, actions: HomeActions, nowMillis: Long, onDelete: (PlanDto) -> Unit,
+/** The old My Stats page, now behind "Show the detailed statistics": every test preparation and study plan, with practice and statistics. */
+private fun LazyListScope.myStatsDetails(
+    prep: PrepSnapshot, projectWords: ProjectWords?, catalog: Catalog?, actions: HomeActions, nowMillis: Long, onDelete: (PlanDto) -> Unit,
     onResetWords: () -> Unit = {},
 ) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp)) {
-        when {
-            prep == null -> item(key = "loading") {
-                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                    val pct by rememberTimedPercent(true)
-                    LoadingPanel("Loading your progress…", pct, emoji = "📊")
-                }
-            }
-            else -> {
-                if (prep.isEmpty) item(key = "empty") { EmptyPrep(actions) }
-                else {
-                    item(key = "overview") { Overview(prep) }
+    item(key = "study-bank") { ReferenceStudyBank(prep) }
+    if (prep.isEmpty) item(key = "empty") { EmptyPrep(actions) }
+    else {
+        item(key = "tests-title") { SectionHeader("Test Preps", "＋ Another test", actions.startTestPrep) }
+        if (prep.tests.tests.isEmpty()) item(key = "tests-none") { NothingYet("📝", "No test started yet", "Pick PST, CT, SST or another test and practise MCQs from your books.", "Start a test prep", actions.startTestPrep) }
+        items(prep.tests.tests, key = { "t-" + it.id }) { t ->
+            TestPrepCard(t, nowMillis, onPractice = { actions.openTestPrep(t.id, "practice") }, onStats = { actions.openTestPrep(t.id, "stats") })
+        }
 
-                    item(key = "tests-title") { SectionHeader("Test Preps", "＋ Another test", actions.startTestPrep) }
-                    if (prep.tests.tests.isEmpty()) item(key = "tests-none") { NothingYet("📝", "No test started yet", "Pick PST, CT, SST or another test and practise MCQs from your books.", "Start a test prep", actions.startTestPrep) }
-                    items(prep.tests.tests, key = { "t-" + it.id }) { t ->
-                        TestPrepCard(t, nowMillis, onPractice = { actions.openTestPrep(t.id, "practice") }, onStats = { actions.openTestPrep(t.id, "stats") })
-                    }
+        item(key = "plans-title") { SectionHeader("Study Plans", "＋ New plan", actions.newPlan) }
+        if (prep.plans.isEmpty()) item(key = "plans-none") { NothingYet("📅", "No study plan yet", "Make a plan for a class, some subjects or a few chapters, and SpaceBook tells you what to study each day.", "Make a plan", actions.newPlan) }
+        items(prep.plans, key = { "p-" + it.id }) { p ->
+            PlanCard(p, planLabel(p, catalog), onOpen = { actions.openPlan(p.id) }, onDelete = { onDelete(p) })
+        }
 
-                    item(key = "plans-title") { SectionHeader("Study Plans", "＋ New plan", actions.newPlan) }
-                    if (prep.plans.isEmpty()) item(key = "plans-none") { NothingYet("📅", "No study plan yet", "Make a plan for a class, some subjects or a few chapters, and SpaceBook tells you what to study each day.", "Make a plan", actions.newPlan) }
-                    items(prep.plans, key = { "p-" + it.id }) { p ->
-                        PlanCard(p, planLabel(p, catalog), onOpen = { actions.openPlan(p.id) }, onDelete = { onDelete(p) })
-                    }
-
-                    if (prep.tests.recent.isNotEmpty()) {
-                        item(key = "recent-title") { SectionHeader("Recent practice", null, {}) }
-                        item(key = "recent") { RecentPractice(prep.tests.recent, nowMillis, onOpen = { actions.openTestPrep(it, "history") }) }
-                    }
-                }
-                item(key = "words") { WordsCard(prep.words, projectWords?.project?.all ?: 0, onReset = onResetWords) }
-            }
+        if (prep.tests.recent.isNotEmpty()) {
+            item(key = "recent-title") { SectionHeader("Recent practice", null, {}) }
+            item(key = "recent") { RecentPractice(prep.tests.recent, nowMillis, onOpen = { actions.openTestPrep(it, "history") }) }
         }
     }
+    item(key = "words") { WordsCard(prep.words, projectWords?.project?.all ?: 0, onReset = onResetWords) }
 }
 
 /** "Class 6 · all subjects" / "Class 6 · Mathematics · 3 chapters" / "Class 9 · 2 subjects", like the website's own label. */

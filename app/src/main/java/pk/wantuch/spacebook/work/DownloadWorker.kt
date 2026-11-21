@@ -1,14 +1,8 @@
 package pk.wantuch.spacebook.work
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Context
-import android.content.pm.ServiceInfo
-import android.os.Build
-import androidx.core.app.NotificationCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
-import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -19,7 +13,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.withContext
 import pk.wantuch.spacebook.data.offline.DownloadProgress
 import pk.wantuch.spacebook.data.offline.OfflineRepository
 import pk.wantuch.spacebook.data.offline.SiteStore
@@ -28,7 +21,8 @@ import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Downloads books onto the phone (the files listed in offline_map.json for the chosen books), three at a time, each checked against
- * its hash. Runs as a foreground job with a progress notification so a big download survives the screen turning off.
+ * its hash. A plain background job (no foreground service, no notification): the progress shows inside the app. If Android stops
+ * it, WorkManager runs it again and the files already on the phone are skipped.
  */
 @HiltWorker
 class DownloadWorker @AssistedInject constructor(
@@ -38,30 +32,10 @@ class DownloadWorker @AssistedInject constructor(
     private val store: SiteStore,
 ) : CoroutineWorker(context, params) {
 
-    override suspend fun getForegroundInfo(): ForegroundInfo = info("Downloading books", 0, 0)
-
-    private fun info(text: String, done: Long, total: Long): ForegroundInfo {
-        val nm = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Book downloads", NotificationManager.IMPORTANCE_LOW))
-        }
-        val n = NotificationCompat.Builder(applicationContext, CHANNEL)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("SpaceBook")
-            .setContentText(text)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setProgress(if (total > 0) 1000 else 0, if (total > 0) (done * 1000 / total).toInt() else 0, total <= 0)
-            .build()
-        return if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        else ForegroundInfo(NOTIFICATION_ID, n)
-    }
-
     override suspend fun doWork(): Result {
         if (pk.wantuch.spacebook.expiry.ExpiryGate.forApp(applicationContext).check() is pk.wantuch.spacebook.expiry.LockState.Locked) return Result.success()
         val label = inputData.getString(KEY_LABEL) ?: "books"
         val ids = inputData.getString(KEY_SUBJECTS).orEmpty().split(',').filter { it.isNotEmpty() }
-        runCatching { setForeground(info("Preparing $label…", 0, 0)) }
 
         val map = offline.map(refresh = true)
         val wanted = offline.items(map, ids)
@@ -107,21 +81,13 @@ class DownloadWorker @AssistedInject constructor(
                 }
             }.awaitAll()
         }
-        setProgressSafe(done.get(), total, label)
         offline.report(DownloadProgress(label, done.get().coerceAtMost(total), total, failed.get(), finished = true))
         offline.touch()
         return if (failed.get() == 0) Result.success() else Result.failure()
     }
 
-    private suspend fun setProgressSafe(done: Long, total: Long, label: String) {
-        runCatching { setForeground(info("$label ready", done, total)) }
-        withContext(Dispatchers.Default) { }
-    }
-
     companion object {
         const val KEY_SUBJECTS = "subjects"
         const val KEY_LABEL = "label"
-        private const val CHANNEL = "downloads"
-        private const val NOTIFICATION_ID = 4101
     }
 }

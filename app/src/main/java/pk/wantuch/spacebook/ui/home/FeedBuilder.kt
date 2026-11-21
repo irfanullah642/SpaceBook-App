@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.home
 
+import pk.wantuch.spacebook.ui.Features
 import pk.wantuch.spacebook.data.local.ReadingPosition
 import pk.wantuch.spacebook.data.remote.Catalog
 import pk.wantuch.spacebook.data.remote.ChapterDto
@@ -41,7 +42,7 @@ fun buildFeed(catalog: Catalog?, classId: String, reading: List<ReadingPosition>
         val idx = ((daySeed + (s.id.hashCode() and 0x7fffffff)) % s.chapters.size)
         FeedPost.Chapter(cls.id, cls.name, s, idx, s.chapters[idx])
     }
-    val extras = listOf(FeedPost.Practice(cls.id), FeedPost.Plan(cls.id), FeedPost.Games(cls.id))
+    val extras = listOfNotNull(FeedPost.Practice(cls.id), FeedPost.Plan(cls.id), FeedPost.Games(cls.id).takeIf { Features.GAMES }) // Games is switched off for now (ui/Features.kt)
     var e = 0
     chapterPosts.forEachIndexed { i, p ->
         out += p

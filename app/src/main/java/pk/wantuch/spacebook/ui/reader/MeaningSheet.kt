@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -88,7 +89,8 @@ fun MeaningSheet(m: MeaningState, speaker: Speaker, onDismiss: () -> Unit, onHig
             Spacer(Modifier.height(10.dp))
             // the original, with the speaker that reads it
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) {
+                // a long original scrolls inside its own box (never taller than a third of the sheet); long unbroken strings wrap by character
+                Box(Modifier.weight(1f).heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
                     Direction(m.src) {
                         Text(
                             m.text,
@@ -103,14 +105,22 @@ fun MeaningSheet(m: MeaningState, speaker: Speaker, onDismiss: () -> Unit, onHig
             }
             Spacer(Modifier.height(12.dp))
             HorizontalDivider()
-            m.rows.filter { it.lang != m.src }.forEach { row ->
+            // a language with no verified line has no row; when none is left, one calm line says so for the whole sheet
+            val shown = m.rows.filter { it.lang != m.src && (it.pending || it.text.isNotBlank()) }
+            shown.forEach { row ->
                 MeaningLine(row, active = playing == row.lang && speaker.speaking) { say(row.text, row.lang, row.lang) }
+            }
+            if (shown.isEmpty()) {
+                Text(
+                    if (m.isWord) "No meaning stored for this word yet." else "Translation for this sentence is not available yet.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 14.dp),
+                )
             }
             note?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
             if (onHighlight != null) androidx.compose.material3.OutlinedButton(onClick = onHighlight, modifier = Modifier.padding(top = 12.dp)) { Text("🖍 Keep as a highlight") }
             if (m.rows.any { it.approx }) {
                 Text(
-                    "≈ is a computer or word-by-word meaning. Check it with your teacher.",
+                    "≈ is an offline automated translation. Check it with your teacher.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp),
                 )
             }

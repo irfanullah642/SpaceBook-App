@@ -9,6 +9,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import pk.wantuch.spacebook.data.remote.ApiResult
 import pk.wantuch.spacebook.data.remote.ApiService
+import pk.wantuch.spacebook.data.remote.FeedBlockBody
 import pk.wantuch.spacebook.data.remote.FeedCommentBody
 import pk.wantuch.spacebook.data.remote.FeedCommentsResponse
 import pk.wantuch.spacebook.data.remote.FeedCreateBody
@@ -57,6 +58,14 @@ class FeedRepository @Inject constructor(
     suspend fun deleteComment(id: Long) = apiCall(json) { api.feedCommentDelete(FeedIdBody(id)) }
 
     suspend fun report(type: String, id: Long, reason: String, note: String = "") = apiCall(json) { api.feedReport(FeedReportBody(type, id, reason, note)) }
+
+    suspend fun block(type: String, id: Long) = apiCall(json) { api.feedBlock(FeedBlockBody(type, id)) }
+
+    suspend fun unblock(blockId: Long) = apiCall(json) { api.feedUnblock(FeedIdBody(blockId)) }
+
+    suspend fun blocks() = apiCall(json) { api.feedBlocks() }
+
+    suspend fun hide(id: Long, on: Boolean = true) = apiCall(json) { if (on) api.feedHide(FeedIdBody(id)) else api.feedUnhide(FeedIdBody(id)) }
 
     // ---- the newest page, kept for offline reading (one file per student: another account on this phone never sees it)
 

@@ -63,10 +63,16 @@ class SiteStore @Inject constructor(
     private val json: Json,
     private val vault: SiteVault,
 ) {
+    init { instance = this }
+
     private val root = File(context.filesDir, "site")
     private val tmp = File(context.filesDir, "site-tmp")
-    private val client: OkHttpClient = http.newBuilder().callTimeout(120, TimeUnit.SECONDS).build()
+    // book files now come from the server on first use: a slow line must not cut a big file off half way
+    private val client: OkHttpClient = http.newBuilder().callTimeout(600, TimeUnit.SECONDS).readTimeout(90, TimeUnit.SECONDS).build()
     private val quick: OkHttpClient = http.newBuilder().callTimeout(3, TimeUnit.SECONDS).connectTimeout(2, TimeUnit.SECONDS).build()
+    // a book file asked for while a page opens: one short try only. A slow or failed try shows the "not on this phone" panel at once, whose
+    // Download button runs DownloadWorker (progress bar and notification) instead of a silent download behind "Opening ... 98%".
+    private val probe: OkHttpClient = http.newBuilder().callTimeout(8, TimeUnit.SECONDS).connectTimeout(4, TimeUnit.SECONDS).build()
 
     /** path -> the ?v= hash the bundled copy belongs to ("" = unversioned) */
     private val bundled: Map<String, String> by lazy {
@@ -126,19 +132,19 @@ class SiteStore @Inject constructor(
     private fun safe(path: String) = path.isNotEmpty() && path.split('/').none { it == ".." || it == "." } && !path.startsWith("/")
 
     fun has(path: String, v: String?): Boolean =
-        safe(path) && (diskFile(path, v).isFile || bundled[path]?.let { v.isNullOrEmpty() || it == v } == true || inBooks(path, v))
+        safe(path) && (runCatching { context.assets.open("site/$path").close(); true }.getOrDefault(false) ||
+                       runCatching { context.assets.open("books/$path").close(); true }.getOrDefault(false) ||
+                       diskFile(path, v).isFile)
 
     /** A stream of the file if the phone has it (downloaded, cached or bundled), otherwise null. */
     fun open(path: String, v: String?): InputStream? {
         if (!safe(path)) return null
         val f = diskFile(path, v)
-        val b = bundled[path]
-        val hasShell = b != null && (v.isNullOrEmpty() || b == v)
-        // a list file (no ?v=) kept from an older visit, from before this app's copy of the site was made, is older than the copy that ships inside the app
-        val older = v.isNullOrEmpty() && books.builtAt > 0 && f.isFile && f.lastModified() < books.builtAt && (hasShell || inBooks(path, v))
-        if (f.isFile && !older) return runCatching { vault.open(f) }.getOrNull()
-        if (hasShell) return runCatching { context.assets.open("site/$path") }.getOrNull()
-        if (inBooks(path, v)) return runCatching { context.assets.open("books/$path") }.getOrNull()
+        if (f.isFile) return runCatching { vault.open(f) }.getOrNull()
+        val shellAsset = runCatching { context.assets.open("site/$path") }.getOrNull()
+        if (shellAsset != null) return shellAsset
+        val bookAsset = runCatching { context.assets.open("books/$path") }.getOrNull()
+        if (bookAsset != null) return bookAsset
         return null
     }
 
@@ -152,18 +158,26 @@ class SiteStore @Inject constructor(
      * @param sha256 when given, the file is kept only if it hashes to this (a half-sent or changed file is rejected)
      * @return true when the file is now on the phone
      */
-    fun download(path: String, v: String?, sha256: String? = null, quickTimeout: Boolean = false, force: Boolean = false, onBytes: (Long) -> Unit = {}): Boolean {
+    fun download(path: String, v: String?, sha256: String? = null, quickTimeout: Boolean = false, force: Boolean = false, shortTry: Boolean = false, onBytes: (Long) -> Unit = {}): Boolean {
         if (!safe(path)) return false
         // a list file (no ?v=) of a website that is older than this app's own copy of the site is not wanted: the app answers from what it carries
         if (v.isNullOrEmpty() && books.builtAt > 0 && !siteIsNewer()) return false
         val dest = diskFile(path, v)
         if (dest.isFile && !force) return true
-        val url = target(path, v) ?: return false
+        val static = target(path, v) ?: return false
+        // book and practice files come through the app's content endpoint (signed-in device or known visitor, rate limited, a signed link
+        // that works for 5 minutes: api/v2/content.php → content-file.php); a server without it yet answers 404 and the plain address is used
+        val viaApp = APP_CONTENT.containsMatchIn(path)
+        val url = if (viaApp) endpoint.url.resolve("api/v2/content.php?path=" + Uri.encode(path, "/")) ?: static else static
         tmp.mkdirs()
         val part = File(tmp, UUID.randomUUID().toString())
         return try {
-            (if (quickTimeout) quick else client).newCall(Request.Builder().url(url).header("Accept", "*/*").build()).execute().use { r ->
+            val http = if (quickTimeout) quick else if (shortTry) probe else client
+            var r = http.newCall(Request.Builder().url(url).header("Accept", "*/*").build()).execute()
+            if (viaApp && r.code == 404 && r.request.url.encodedPath.endsWith("content.php")) { r.close(); r = http.newCall(Request.Builder().url(static).header("Accept", "*/*").build()).execute() }
+            r.use { r ->
                 if (!r.isSuccessful) return false
+                r.header("X-SB-Version")?.let { ver -> meta.edit().putString("v:$path", ver).putLong("t:$path", System.currentTimeMillis()).apply() }
                 val body = r.body
                 val md = if (sha256 != null) MessageDigest.getInstance("SHA-256") else null
                 vault.encrypt(part.outputStream().buffered()).use { out ->
@@ -193,6 +207,52 @@ class SiteStore @Inject constructor(
         }
     }
 
+    /** what version of each content file the phone holds (X-SB-Version of the download) and when it was last compared with the server */
+    private val meta by lazy { context.getSharedPreferences("sb_content_versions", Context.MODE_PRIVATE) }
+    private val contentRefresher by lazy { java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "sb-content").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } } }
+
+    /**
+     * A content file for the app's own screens (Tests Preps papers, class tests, class wise tests, the class MCQ banks): the copy in the app
+     * if it still ships one, else the phone's encrypted copy (shared with the web pages), else downloaded now and kept. A kept copy is
+     * compared with the server's version at most once a day while online and downloaded again only when the server's file changed.
+     * Throws [IOException] when the file is not on the phone and cannot be downloaded (offline): the screen says so and offers Try again.
+     */
+    fun contentText(path: String): String {
+        if (!safe(path)) throw IOException("bad path")
+        runCatching { context.assets.open("site/$path") }.getOrNull()?.use { return it.bufferedReader().readText() }
+        val f = diskFile(path, null)
+        if (f.isFile) {
+            runCatching { vault.open(f).bufferedReader().use { it.readText() } }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { refreshLater(path); return it }
+        }
+        if (!download(path, null, force = true)) throw IOException("Not on this phone yet and could not be downloaded")
+        return vault.open(f).bufferedReader().use { it.readText() }
+    }
+
+    private fun localVersion(path: String): String? = runCatching {
+        val md = MessageDigest.getInstance("SHA-256")
+        vault.open(diskFile(path, null)).use { input -> val buf = ByteArray(64 * 1024); while (true) { val n = input.read(buf); if (n < 0) break; md.update(buf, 0, n) } }
+        md.digest().joinToString("") { "%02x".format(it) }.take(12)
+    }.getOrNull()
+
+    /** true when [path] is on the phone (or in the app), so it opens without internet */
+    fun hasContent(path: String): Boolean = safe(path) && (diskFile(path, null).isFile || runCatching { context.assets.open("site/$path").close(); true }.getOrDefault(false))
+
+    private fun refreshLater(path: String) {
+        if (System.currentTimeMillis() - meta.getLong("t:$path", 0L) < 86_400_000L) return
+        meta.edit().putLong("t:$path", System.currentTimeMillis()).apply()
+        contentRefresher.execute {
+            val url = endpoint.url.resolve("api/v2/content.php?check=1&path=" + Uri.encode(path, "/")) ?: return@execute
+            val now = runCatching {
+                client.newCall(Request.Builder().url(url).build()).execute().use { r ->
+                    if (r.isSuccessful) Regex("\"v\"\\s*:\\s*\"([0-9a-f]{6,})\"").find(r.body.string())?.groupValues?.get(1) else null
+                }
+            }.getOrNull() ?: return@execute
+            // a copy from an older app version has no stored version: its own fingerprint (sha256, 12 hex, as the server makes it) is compared
+            val have = meta.getString("v:$path", null) ?: localVersion(path)?.also { meta.edit().putString("v:$path", it).apply() }
+            if (now != have) download(path, null, force = true)
+        }
+    }
+
     /** Bytes the downloaded books and cached files take on the phone. */
     fun usedBytes(): Long = root.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
@@ -214,6 +274,16 @@ class SiteStore @Inject constructor(
      * Answers a WebView request from the phone's store, or returns null to let the WebView do it itself (the API, ranged media, other sites).
      */
     fun intercept(request: WebResourceRequest): WebResourceResponse? {
+        val t = if (pk.wantuch.spacebook.BuildConfig.DEBUG) android.os.SystemClock.elapsedRealtime() else 0L
+        val r = interceptInner(request)
+        if (t > 0) {
+            val ms = android.os.SystemClock.elapsedRealtime() - t
+            if (ms >= 15) android.util.Log.i("SBPERF", "intercept ${request.url.path} ${ms}ms")
+        }
+        return r
+    }
+
+    private fun interceptInner(request: WebResourceRequest): WebResourceResponse? {
         if (request.method != "GET") return null
         val url = request.url.toString().toHttpUrlOrNull() ?: return null
         val site = endpoint.url
@@ -225,17 +295,28 @@ class SiteStore @Inject constructor(
         // the website's service worker would fight this store: the app is its own offline layer
         if (rel == "sw.js") return notFound()
         if (!safe(rel)) return notFound()
+        // Files the app owns (Google Play only): always the app's own copy, never a downloaded one, whatever ?v= the page asks for.
+        // The website's js/sb_billing.js shows the website's payment window; inside the app plans are bought with Google Play (ui/plans).
+        if (rel in APP_OWNED) runCatching { context.assets.open("site/$rel") }.getOrNull()?.let { return respond(rel, it) }
         val v = url.queryParameter("v")
 
         // the entry page and the list files change when the site is redeployed: ask the site first (briefly) and keep what it says
         val networkFirst = rel == "lazy.html" || (rel.startsWith("content/") && v == null)
         if (networkFirst) {
-            val fresh = if (rel == "lazy.html") refreshEntry() else download(rel, null, quickTimeout = true, force = true)
+            // Start-up speed: when the phone already has this file (downloaded earlier, or shipped in the app) answer from it at once and
+            // look for a newer copy in the background, used from the next start. Waiting for the website here put up to 3 seconds of network
+            // (more on a bad connection) in front of the first screen and again in front of every list file.
+            open(rel, v)?.let { local ->
+                refreshInBackground(rel)
+                return respond(rel, local)
+            }
+            // not on the phone at all (the app no longer carries the books' data): a full download, not the quick check
+            val fresh = if (rel == "lazy.html") refreshEntry() else download(rel, null, force = true)
             if (fresh) diskFile(rel, null).takeIf { it.isFile }?.let { f -> runCatching { vault.open(f) }.getOrNull()?.let { return respond(rel, it) } }
         }
-        open(rel, v)?.let { return respond(rel, it) }
-        if (!networkFirst && download(rel, v)) {
-            open(rel, v)?.let { return respond(rel, it) }
+        open(rel, v)?.let { return respond(rel, it, !v.isNullOrEmpty()) }
+        if (!networkFirst && download(rel, v, shortTry = isBookData(rel))) {
+            open(rel, v)?.let { return respond(rel, it, !v.isNullOrEmpty()) }
         }
         if (isBookData(rel)) onMissing(rel)
         return notFound()
@@ -263,13 +344,31 @@ class SiteStore @Inject constructor(
         return true
     }
 
+    private val refreshing = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val refresher by lazy { java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "sb-refresh").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } } }
+
+    /** Asks the website for a newer [rel] on a background thread (at most once every five minutes per file); the answer is kept for next time. */
+    private fun refreshInBackground(rel: String) {
+        // a content file (no longer inside the app): compared with the server's version once a day, downloaded again only when it changed
+        if (rel != "lazy.html" && APP_CONTENT.containsMatchIn(rel)) { refreshLater(rel); return }
+        val now = System.currentTimeMillis()
+        val last = refreshing[rel]
+        if (last != null && now - last < 300_000L) return
+        refreshing[rel] = now
+        runCatching {
+            refresher.execute {
+                runCatching { if (rel == "lazy.html") refreshEntry() else download(rel, null, quickTimeout = true, force = true) }
+            }
+        }
+    }
+
     private fun isBookData(rel: String) = rel.startsWith("js/") || rel.startsWith("content/")
 
-    private fun respond(rel: String, stream: InputStream): WebResourceResponse {
+    private fun respond(rel: String, stream: InputStream, immutable: Boolean = false): WebResourceResponse {
         val ext = rel.substringAfterLast('.', "").lowercase()
         val mime = MIME[ext] ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
         val text = mime.startsWith("text/") || mime == "application/json" || mime == "image/svg+xml" || mime == "application/manifest+json"
-        return WebResourceResponse(mime, if (text) "utf-8" else null, 200, "OK", mapOf("Cache-Control" to "no-cache"), stream)
+        return WebResourceResponse(mime, if (text) "utf-8" else null, 200, "OK", mapOf("Cache-Control" to if (immutable) "public, max-age=31536000, immutable" else "no-cache"), stream)
     }
 
     private fun notFound() = WebResourceResponse(
@@ -278,6 +377,12 @@ class SiteStore @Inject constructor(
     )
 
     companion object {
+        /** served only from assets/site/ (see interceptInner) */
+        val APP_OWNED = setOf("js/sb_billing.js", "js/sb_tutor.js")
+        /** files the app gets through the content endpoint (the books' data and the practice files) */
+        private val APP_CONTENT = Regex("^(js|content)/")
+        @Volatile var instance: SiteStore? = null
+            private set
         private val ENTRY_REF = Regex("""(?:src|href)="([^"?#]+)\?v=([0-9a-f]{6,})"""")
         private val MIME = mapOf(
             "html" to "text/html", "htm" to "text/html", "js" to "text/javascript", "mjs" to "text/javascript", "css" to "text/css",

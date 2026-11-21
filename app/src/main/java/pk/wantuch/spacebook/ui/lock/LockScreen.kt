@@ -33,16 +33,40 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import pk.wantuch.spacebook.expiry.LockState
 import pk.wantuch.spacebook.expiry.UnlockResult
 import java.text.DateFormat
 import java.util.Date
 
-/** The only screen of an expired preview build. It needs no network: the unlock code is checked on the phone. */
+/** The lock screen shown when the 7-day offline trial ends or when locked remotely by admin. */
 @Composable
-fun LockScreen(expiredAt: Long, onSubmit: (String) -> UnlockResult) {
+fun LockScreen(
+    state: LockState? = null,
+    expiredAt: Long = 0L,
+    onSubmit: (String) -> UnlockResult
+) {
     var code by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
-    val date = remember(expiredAt) { DateFormat.getDateInstance(DateFormat.LONG).format(Date(expiredAt)) }
+
+    val exp = if (state is LockState.Locked) state.expiredAt else expiredAt
+    val date = remember(exp) { if (exp > 0L) DateFormat.getDateInstance(DateFormat.LONG).format(Date(exp)) else "" }
+
+    val (titleText, bodyText) = when (state) {
+        is LockState.RemoteLocked -> {
+            "Access Restricted by Admin" to state.message
+        }
+        is LockState.Locked -> {
+            if (state.isTrial) {
+                "7-Day Free Trial Has Ended" to "Your 1-week offline trial period has expired. Please update to the latest version of SpaceBook from spacebook.pk or enter an unlock code to continue."
+            } else {
+                "This preview of SpaceBook has ended" to "It stopped working on $date. Ask the SpaceBook team for the unlock code and type it below to open the app again."
+            }
+        }
+        else -> {
+            "7-Day Free Trial Has Ended" to "Your 1-week trial period of SpaceBook has expired. Please download the latest update from spacebook.pk or type an unlock code below."
+        }
+    }
+
     fun submit() {
         message = when (val r = onSubmit(code)) {
             UnlockResult.Ok -> ""
@@ -50,6 +74,7 @@ fun LockScreen(expiredAt: Long, onSubmit: (String) -> UnlockResult) {
             is UnlockResult.Blocked -> "Too many wrong tries. Please wait ${r.seconds.coerceAtLeast(1)} seconds."
         }
     }
+
     Box(
         Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0A0630), Color(0xFF2C1478)))).statusBarsPadding().imePadding(),
         contentAlignment = Alignment.Center,
@@ -63,10 +88,10 @@ fun LockScreen(expiredAt: Long, onSubmit: (String) -> UnlockResult) {
                 Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("🔒", style = MaterialTheme.typography.displaySmall)
                     Spacer(Modifier.height(8.dp))
-                    Text("This preview of SpaceBook has ended", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+                    Text(titleText, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "It stopped working on $date. Ask the SpaceBook team for the unlock code and type it below to open the app again.",
+                        bodyText,
                         style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(20.dp))

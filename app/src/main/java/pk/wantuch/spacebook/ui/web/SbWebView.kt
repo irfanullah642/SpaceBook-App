@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.web
 
+import pk.wantuch.spacebook.ui.Features
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -49,6 +50,7 @@ data class WebPageState(
     val tab: String = "",
     val title: String = "",
     val mode: String = "",
+    val rtl: Boolean = false,
     /** the section on screen ("Solved Exercises · Long Questions"); the chapter is one row of pages across all its sections */
     val part: String = "",
     val parts: List<WebPart> = emptyList(),
@@ -62,7 +64,7 @@ data class WebPageState(
 data class WebPart(val label: String = "", val t: Int = 0, val s: Int = -1, val on: Boolean = false, val tool: Boolean = false)
 
 /**
- * One WebView showing the SpaceBook website (the same renderer, books, meanings and animations as wantuch.pk/spacebook),
+ * One WebView showing the SpaceBook website (the same renderer, books, meanings and animations as spacebook.pk),
  * with the website's own header and sidebar removed and one page shown at a time. The Kotlin code reaches the page only
  * through window.SBApp (assets/reader_bridge.js).
  */
@@ -71,13 +73,28 @@ class WebController(
     private val endpoint: Endpoint,
     private val json: Json,
     private val store: SiteStore,
+    private val owner: pk.wantuch.spacebook.access.OwnerPass,
 ) {
     var webView: WebView? = null
         private set
     var ready by mutableStateOf(false)
         private set
-    var loading by mutableStateOf(true)
-        private set
+    private var loadingState by mutableStateOf(true)
+    /** a loading screen is up; it never stays forever: after [LOAD_LIMIT_MS] it turns into a message with Try again ([armLoadWatch]) */
+    var loading: Boolean
+        get() = loadingState
+        private set(v) { loadingState = v; if (v) armLoadWatch() }
+    private var loadingSince = 0L
+    private fun armLoadWatch() {
+        val mark = System.nanoTime()
+        loadingSince = mark
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            if (loadingSince == mark && loadingState && error == null && missing == null) {
+                loadingState = false
+                error = "This is taking too long. Check your internet connection and try again."
+            }
+        }, LOAD_LIMIT_MS)
+    }
     var error by mutableStateOf<String?>(null)
         private set
     var state by mutableStateOf(WebPageState())
@@ -101,20 +118,41 @@ class WebController(
     var onAction: (String, String) -> Unit = { _, _ -> }
 
     private val main = Handler(Looper.getMainLooper())
+
+    /** called once the WebView is destroyed (WebPool then warms the next one) */
+    var onDestroyed: () -> Unit = {}
+    private var ctxWrapper: android.content.MutableContextWrapper? = null
+    private var t0 = android.os.SystemClock.elapsedRealtime()
+    private var openT0 = 0L
+
+    /** debug-only timing lines: adb logcat -s SBPERF */
+    private fun perf(what: String) {
+        if (BuildConfig.DEBUG) android.util.Log.i("SBPERF", "$what +${android.os.SystemClock.elapsedRealtime() - t0}ms" + if (openT0 > 0) " (open +${android.os.SystemClock.elapsedRealtime() - openT0}ms)" else "")
+    }
     private var pendingAfterReady = mutableListOf<String>()
     private val css by lazy { appContext.assets.open("reader_mobile.css").bufferedReader().use { it.readText() } }
     private val bridgeJs by lazy { appContext.assets.open("reader_bridge.js").bufferedReader().use { it.readText() } }
+    // parts of the site switched off for now (Papers, Games): the website's own sb-modules.js, fed the app's switches (ui/Features.kt)
+    private val modulesJs by lazy { "window.SB_FEATURES=" + Features.js + ";" + appContext.assets.open("sb-modules.js").bufferedReader().use { it.readText() } }
 
     inner class Host {
         @JavascriptInterface fun onReady(@Suppress("UNUSED_PARAMETER") unused: String) = main.post {
             ready = true
+            perf("bridge ready")
             pendingAfterReady.forEach { run(it) }
             pendingAfterReady.clear()
         }
 
         @JavascriptInterface fun onState(raw: String) {
             val s = runCatching { json.decodeFromString<WebPageState>(raw) }.getOrNull() ?: return
-            main.post { state = s; loading = false }
+            main.post {
+                state = s
+                val validContent = s.ready && s.pages > 0 && s.title.isNotBlank() && s.title != "SpaceBook - KPK Portal" && s.title != "Subjects"
+                if (loading && validContent) {
+                    perf("first state after open (content visible)")
+                    loading = false
+                }
+            }
         }
 
         /** the page's speechSynthesis.speak (see reader_bridge.js): [lang] is "en" or "ur" */
@@ -122,15 +160,57 @@ class WebController(
 
         @JavascriptInterface fun stopSpeech(@Suppress("UNUSED_PARAMETER") unused: String) { main.post { tts?.stop() } }
 
+        /** this install's visitor id (32 hex): the page sends it as X-SB-Visitor, the same id the app's own requests carry, so the free allowance is counted once */
+        @JavascriptInterface fun visitorId(): String = endpoint.visitor
+
+        /** the owner's pass as the phone remembers it: the page asks it (js/sb_access.js ownerPass), so web and app agree, also after a restart */
+        @JavascriptInterface fun ownerPass(): Boolean = owner.on.value
+
+        /** the page switched the owner's pass on (right key) or off: kept on the phone, the app's own screens follow */
+        @JavascriptInterface fun setOwnerPass(on: Boolean) {
+            owner.set(on)
+            main.post { onAction.invoke("ownerPass", if (on) "1" else "0") }
+        }
+
+        /** the page cannot check the key itself (no secure context, e.g. a developer's http address): the phone checks it. Nothing is logged or kept. */
+        @JavascriptInterface fun checkOwnerKey(key: String): Boolean = pk.wantuch.spacebook.access.OwnerPass.VERIFIER.matches(key)
+
         @JavascriptInterface fun onAction(name: String, detail: String) {
             when (name) {
-                "meaning" -> runCatching { json.decodeFromString<MeaningDto>(detail).toState() }.getOrNull()?.let { m -> main.post { meaning = m } }
+                "meaning" -> runCatching { json.decodeFromString<MeaningDto>(detail).toState() }.getOrNull()?.let { m ->
+                    if (!isMathFormula(m.text)) {
+                        main.post { meaning = m }
+                    }
+                }
                 "meaningUpdate" -> runCatching { json.decodeFromString<MeaningUpdateDto>(detail) }.getOrNull()?.let { u -> main.post { meaning = meaning?.apply(u) } }
                 "haptic" -> main.post { webView?.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) }
                 "print" -> main.post { printPage() }
                 "saveFile" -> runCatching { json.decodeFromString<SaveFileDto>(detail) }.getOrNull()?.let { f -> main.post { shareFile(f) } }
+                // a window over the page (the plans) is open: the loading screen goes
+                "pageShown" -> main.post { windowOpening = false; pageOpening = false; loading = false }
+                // the page asked for the plans (js/sb_billing.js of the app): the app's own Google Play plans screen opens (ui/plans)
+                "openPlans" -> main.post { pk.wantuch.spacebook.billing.PlansRequest.open(detail) }
+                "error" -> main.post {
+                    if (windowOpening) { windowOpening = false; loading = false; error = detail.ifBlank { "The plans did not open. Check your internet and try again." } }
+                    // a section (Ask SpaceBook, Tests Preps ...) did not open: Try again instead of a loading screen that never ends
+                    else if (pageOpening) { pageOpening = false; loading = false; error = detail.ifBlank { "This section did not open. Check your internet and try again." } }
+                    onAction.invoke(name, detail)
+                }
                 else -> main.post { onAction.invoke(name, detail) }
             }
+        }
+
+        private fun isMathFormula(text: String): Boolean {
+            val t = text.trim()
+            if (t.isEmpty()) return true
+            if (t.contains('=') || t.contains("≈") || t.contains("≠") || t.contains("≤") || t.contains("≥") || t.contains("∑") || t.contains("∫") || t.contains("√") || t.contains("ε") || t.contains("π") || t.contains("Δ") || t.contains("λ") || t.contains("μ") || t.contains("Ω") || t.contains("₀") || t.contains("₁") || t.contains("₂") || t.contains("²") || t.contains("³") || t.contains("^") || t.contains("±") || t.contains("÷") || t.contains("×") || t.contains("∝") || t.contains("∞") || t.contains("•") || t.contains("·")) return true
+            if (t.startsWith("\\") || t.contains("\\hat") || t.contains("\\frac") || t.contains("\\vec") || t.contains("\\text") || t.contains("\\sqrt")) return true
+            if (t.matches(Regex("^[A-Za-z0-9_+\\-*/^=()\\[\\]{}.,\\s\\\\|]{1,60}$")) && (!t.contains(" ") || t.contains("=") || t.matches(Regex(".*[0-9].*")))) {
+                val commonWords = setOf("the", "is", "are", "was", "were", "in", "on", "at", "to", "for", "with", "and", "or", "by", "of", "this", "that", "from", "an", "as", "it")
+                val words = t.lowercase().split(Regex("\\s+"))
+                if (words.none { it in commonWords }) return true
+            }
+            return false
         }
     }
 
@@ -216,10 +296,30 @@ class WebController(
 
     fun openChapter(classId: String, subjectId: String, call: String, page: Int, tab: String = "") {
         loading = true; missing = null; meaning = null
+        openT0 = android.os.SystemClock.elapsedRealtime(); perf("openChapter")
         run("SBApp.open(${quote(classId)},${quote(subjectId)},${quote(call)},$page,${quote(tab)})")
     }
 
-    fun openPage(name: String) { loading = true; run("SBApp.openPage(${quote(name)})") }
+    /**
+     * The book's data files are read and run now, while the student looks at its chapter list, as the website does when a book is tapped
+     * (js/sb_prefetch.js + openSubject): the chapter tap that follows only draws the chapter. Nothing on screen changes and no state is reported.
+     */
+    fun prepareSubject(classId: String, subjectId: String) = run("SBApp.prepareSubject&&SBApp.prepareSubject(${quote(classId)},${quote(subjectId)})")
+
+    /** a section of the site: loading until the page reports it on screen ("pageShown"); after 40 s, or on an "error", Try again */
+    private var pageOpening = false
+    private var pageOpenSeq = 0
+    fun openPage(name: String) {
+        loading = true; error = null; pageOpening = true
+        val seq = ++pageOpenSeq
+        run("SBApp.openPage(${quote(name)})")
+        main.postDelayed({
+            if (seq == pageOpenSeq && pageOpening && loading && error == null && missing == null) {
+                pageOpening = false; loading = false
+                error = "This is taking too long. Check your internet and try again."
+            }
+        }, 40_000)
+    }
 
     /** a test (PST, CT ...) on its tab: "practice" | "mock" | "mistakes" | "history" | "stats" */
     fun openTestPrep(testId: String, tab: String) { loading = true; run("SBApp.openTestPrep(${quote(testId)},${quote(tab)})") }
@@ -241,11 +341,28 @@ class WebController(
             p[0] == "study-plan-delete" && p.size >= 2 && p[1].isNotBlank() -> deletePlan(p[1])
             p[0] == "words-reset" -> resetWords()
             p[0] == "account" -> { loading = true; run("SBApp.openAccount()") }
+            // the website's plans window ("plans" or "plans:<class>:<subject>") and "My plans" (js/sb_billing.js): the same prices, payment and account as the website.
+            // The window opens over the page without a book, so nothing else ends the loading screen: the page says when it is open ("pageShown").
+            p[0] == "plans" -> openWindow("SBApp.openPlans(${quote(p.getOrElse(1) { "" })}, ${quote(p.getOrElse(2) { "" })})")
+            p[0] == "my-plans" -> openWindow("SBApp.openMyPlans()")
             // Grammar Stats on one language (Home's Project Stats links to it): "grammar-stats:en|ur|ps|ar"
             p[0] == "grammar-stats" -> { loading = true; run("SBApp.openGrammar(${quote(p.getOrElse(1) { "en" })})") }
             else -> openPage(p[0])
         }
     }
+    /** a window the page opens over itself (the plans): loading until the page reports it open, an error with Try again if it does not open */
+    private var windowOpening = false
+    private fun openWindow(call: String) {
+        loading = true; error = null; windowOpening = true
+        run("Promise.resolve($call).then(function (ok) { if (ok) SBHost.onAction('pageShown', ''); })")
+        main.postDelayed({
+            if (windowOpening && loading && error == null) {
+                windowOpening = false; loading = false
+                error = "The plans did not open. Check your internet and try again."
+            }
+        }, 25_000)
+    }
+
     /** the website's arcade over the page on screen; it reports ("gamesClosed") through [onAction] when it closes itself */
     fun openGames() = run("SBApp.openGames()")
     fun gamesBack() = run("SBApp.gamesBack()")
@@ -281,13 +398,16 @@ class WebController(
     @SuppressLint("SetJavaScriptEnabled")
     fun create(context: Context, textZoom: Int): WebView {
         webView?.let { return it }
-        val wv = WebView(context)
+        val wrapper = android.content.MutableContextWrapper(context)
+        ctxWrapper = wrapper
+        t0 = android.os.SystemClock.elapsedRealtime()
+        val wv = WebView(wrapper)
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         wv.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
-            cacheMode = WebSettings.LOAD_DEFAULT
+            cacheMode = WebSettings.LOAD_CACHE_ELSE_NETWORK
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
@@ -305,16 +425,18 @@ class WebController(
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? = store.intercept(request)
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-                ready = false; pageProgress = 0
+                ready = false; pageProgress = 0; perf("page started")
             }
 
             override fun onPageFinished(view: WebView, url: String) {
                 if (!isSite(url)) return
+                perf("page finished")
                 view.evaluateJavascript(
                     "(function(){if(!document.getElementById('sbapp-css')){var s=document.createElement('style');s.id='sbapp-css';" +
                         "s.textContent=${quote(css)};document.head.appendChild(s);}document.documentElement.classList.add('sbapp');})();",
                     null,
                 )
+                view.evaluateJavascript(modulesJs, null)
                 view.evaluateJavascript(bridgeJs, null)
             }
 
@@ -342,11 +464,43 @@ class WebController(
         return wv
     }
 
+    /** Pre-builds the page (called by WebPool while the app is idle) so that opening a book finds it already loaded. */
+    fun warmUp(context: Context) {
+        val dm = context.resources.displayMetrics
+        val wv = create(context, 100)
+        wv.measure(android.view.View.MeasureSpec.makeMeasureSpec(dm.widthPixels, android.view.View.MeasureSpec.EXACTLY),
+            android.view.View.MeasureSpec.makeMeasureSpec((dm.heightPixels * 0.8).toInt(), android.view.View.MeasureSpec.EXACTLY))
+        wv.layout(0, 0, wv.measuredWidth, wv.measuredHeight)
+    }
+
+    /** Hands the (possibly pre-built) WebView to a screen: the screen's context takes over, and it leaves any old parent. */
+    fun attach(context: Context, textZoom: Int): WebView {
+        val wv = create(context, textZoom)
+        ctxWrapper?.baseContext = context
+        (wv.parent as? android.view.ViewGroup)?.removeView(wv)
+        store.onMissing = { path -> main.post { missing = path; loading = false } }
+        t0 = android.os.SystemClock.elapsedRealtime(); perf("attached (ready=$ready)")
+        return wv
+    }
+
+    fun reset() {
+        loading = true
+        error = null
+        missing = null
+        meaning = null
+        tts?.stop()
+        store.onMissing = {}
+        (webView?.parent as? android.view.ViewGroup)?.removeView(webView)
+        ctxWrapper?.baseContext = appContext
+    }
+
     fun destroy() {
         tts?.stop(); tts?.shutdown(); tts = null; ttsReady = false
         store.onMissing = {}
         webView?.apply { stopLoading(); removeJavascriptInterface("SBHost"); destroy() }
         webView = null
+        ctxWrapper?.baseContext = appContext
+        onDestroyed()
     }
 
     private fun isSite(url: String): Boolean {
@@ -355,13 +509,20 @@ class WebController(
     }
 }
 
+/**
+ * [destroyOnDispose] false for a screen that hands its page back to WebPool when it closes (the reader): the page, with the book it has already
+ * run, is then kept for the next chapter instead of being thrown away and built again from lazy.html (seconds on a phone).
+ */
 @Composable
-fun SbWebView(controller: WebController, textZoom: Int, modifier: Modifier = Modifier) {
-    DisposableEffect(controller) { onDispose { controller.destroy() } }
+fun SbWebView(controller: WebController, textZoom: Int, modifier: Modifier = Modifier, destroyOnDispose: Boolean = true) {
+    DisposableEffect(controller) { onDispose { if (destroyOnDispose) controller.destroy() } }
     var created by remember { mutableStateOf(false) }
     AndroidView(
         modifier = modifier,
-        factory = { ctx -> controller.create(ctx, textZoom).also { created = true } },
+        factory = { ctx -> controller.attach(ctx, textZoom).also { created = true } },
         update = { wv -> if (wv.settings.textZoom != textZoom) wv.settings.textZoom = textZoom },
     )
 }
+
+/** the longest a loading screen of the website inside the app may stay before it says so and offers Try again */
+private const val LOAD_LIMIT_MS = 40_000L

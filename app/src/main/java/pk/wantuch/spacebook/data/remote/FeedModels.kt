@@ -101,5 +101,19 @@ data class FeedCommentBody(val post: Long, val body: String, val parent: Long = 
 @Serializable
 data class FeedIdBody(val id: Long)
 
+/** Block the author of a post ("post") or comment ("comment"). */
+@Serializable
+data class FeedBlockBody(val type: String, val id: Long)
+
+@Serializable
+data class FeedBlockResponse(val ok: Boolean = false, val name: String = "", val error: String? = null)
+
+/** Someone this student blocked; [id] is the id of the block, used to unblock. */
+@Serializable
+data class FeedBlockDto(val id: Long, val author: FeedAuthorDto = FeedAuthorDto(), val at: Long = 0)
+
+@Serializable
+data class FeedBlocksResponse(val ok: Boolean = false, val blocks: List<FeedBlockDto> = emptyList(), val error: String? = null)
+
 @Serializable
 data class FeedReportBody(val type: String, val id: Long, val reason: String, val note: String = "")

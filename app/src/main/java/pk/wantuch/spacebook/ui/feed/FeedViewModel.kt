@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import pk.wantuch.spacebook.data.remote.ApiResult
+import pk.wantuch.spacebook.data.remote.FeedBlockDto
 import pk.wantuch.spacebook.data.remote.FeedCommentDto
 import pk.wantuch.spacebook.data.remote.FeedPostDto
 import pk.wantuch.spacebook.data.repo.FeedFilter
@@ -34,6 +35,8 @@ data class FeedState(
     val needSignIn: Boolean = false,
     /** the feed could not be loaded and there is nothing saved to show */
     val error: String? = null,
+    /** the people this student blocked; null until the list is opened (and while it loads) */
+    val blocked: List<FeedBlockDto>? = null,
 )
 
 /** The comment sheet of one post. [post] is null while the sheet is closed. */
@@ -226,8 +229,53 @@ class FeedViewModel @Inject constructor(
         }
     }
 
-    /** "Hide this post": it leaves this phone's list at once (the report is what the server keeps) */
-    fun hideLocally(post: FeedPostDto) = _state.update { s -> s.copy(posts = s.posts.filter { it.id != post.id }) }
+    /** "Hide post": it leaves the list at once and the server keeps it hidden for this student on every device */
+    fun hide(post: FeedPostDto) {
+        _state.update { s -> s.copy(posts = s.posts.filter { it.id != post.id }) }
+        viewModelScope.launch {
+            when (val r = repo.hide(post.id)) {
+                is ApiResult.Success -> { if (_state.value.filter == FeedFilter.ALL) repo.writeCache(uid, _state.value.posts); _messages.tryEmit("Post hidden") }
+                is ApiResult.Failure -> _messages.tryEmit(friendly(r))
+            }
+        }
+    }
+
+    /** Blocks the author of a post ("post") or a comment ("comment"): their posts and comments leave this student's feed. */
+    fun block(type: String, id: Long, name: String) {
+        viewModelScope.launch {
+            when (val r = repo.block(type, id)) {
+                is ApiResult.Success -> {
+                    _messages.tryEmit("${r.value.name.ifBlank { name }} is blocked")
+                    _comments.value.post?.let { p -> _comments.value = CommentsState(post = p, loading = true); loadComments(p.id, before = 0) }
+                    load(userPull = false)
+                }
+                is ApiResult.Failure -> _messages.tryEmit(friendly(r))
+            }
+        }
+    }
+
+    fun loadBlocked() {
+        _state.update { it.copy(blocked = null) }
+        viewModelScope.launch {
+            when (val r = repo.blocks()) {
+                is ApiResult.Success -> _state.update { it.copy(blocked = r.value.blocks) }
+                is ApiResult.Failure -> { _state.update { it.copy(blocked = emptyList()) }; _messages.tryEmit(friendly(r)) }
+            }
+        }
+    }
+
+    fun unblock(b: FeedBlockDto) {
+        viewModelScope.launch {
+            when (val r = repo.unblock(b.id)) {
+                is ApiResult.Success -> {
+                    _state.update { s -> s.copy(blocked = s.blocked?.filter { it.id != b.id }) }
+                    _messages.tryEmit("${b.author.name} is unblocked")
+                    load(userPull = false)
+                }
+                is ApiResult.Failure -> _messages.tryEmit(friendly(r))
+            }
+        }
+    }
 
     // ---------------------------------------------------------------- comments
 
@@ -336,7 +384,7 @@ class FeedViewModel @Inject constructor(
         f.code == 401 -> "Please sign in to use the News Feed."
         f.code == 429 -> f.message
         // a missing file answers 404 with a web page, not with the feed's own JSON, so the message is the generic one: the server has no News Feed yet
-        f.code == 404 && f.message.startsWith("Something went wrong") -> "The News Feed is not on the server yet. It starts working when the website is updated."
+        f.code == 404 && f.message == pk.wantuch.spacebook.data.remote.FRIENDLY_ERROR -> "The News Feed is not available right now. Please try again later."
         else -> f.message
     }
 

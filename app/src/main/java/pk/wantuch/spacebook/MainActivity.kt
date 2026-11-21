@@ -12,6 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import dagger.hilt.android.AndroidEntryPoint
 import pk.wantuch.spacebook.expiry.ExpiryGate
 import pk.wantuch.spacebook.expiry.LockState
@@ -23,6 +25,7 @@ import pk.wantuch.spacebook.ui.theme.SpaceBookTheme
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val app: AppViewModel by viewModels()
+    private val report: pk.wantuch.spacebook.ui.report.ReportViewModel by viewModels()
     private lateinit var gate: ExpiryGate
     private var lock: LockState by mutableStateOf(LockState.Open)
     /** a notification asked for a screen ("plan"): AppNav goes there once and clears it */
@@ -37,15 +40,28 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         gate = ExpiryGate.forApp(this)
         lock = gate.check()
+        lifecycleScope.launch {
+            app.entitlements.collect {
+                lock = gate.check()
+            }
+        }
         openRequest = intent?.getStringExtra(EXTRA_OPEN)
         setContent {
             val state by app.state.collectAsStateWithLifecycle()
             SpaceBookTheme(themeMode = state.themeMode, fontScalePercent = state.fontScale) {
                 Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
-                    val locked = lock as? LockState.Locked
-                    if (locked != null) LockScreen(locked.expiredAt) { code ->
-                        gate.tryUnlock(code).also { lock = gate.check() }
-                    } else AppNav(app, openRequest = openRequest, onOpenHandled = { openRequest = null })
+                    val isLocked = lock !is LockState.Open && lock !is LockState.Counting
+                    if (isLocked) {
+                        LockScreen(state = lock) { code ->
+                            gate.tryUnlock(code).also { lock = gate.check() }
+                        }
+                    } else {
+                        // the Report button floats over every screen of the unlocked app (ui/report); not over the lock screen
+                        val nav = androidx.navigation.compose.rememberNavController()
+                        pk.wantuch.spacebook.ui.report.ReportHost(app, nav, report) {
+                            AppNav(app, nav, openRequest = openRequest, onOpenHandled = { openRequest = null })
+                        }
+                    }
                 }
             }
         }

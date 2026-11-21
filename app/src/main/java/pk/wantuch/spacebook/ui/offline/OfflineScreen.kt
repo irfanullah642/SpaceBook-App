@@ -109,11 +109,8 @@ fun OfflineScreen(onBack: () -> Unit, vm: OfflineViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val running = ui.progress?.takeIf { !it.finished }
     var confirmAll by remember { mutableStateOf(false) }
-    val askNotification = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    fun start(ids: List<String>, label: String) {
-        if (Build.VERSION.SDK_INT >= 33) askNotification.launch(Manifest.permission.POST_NOTIFICATIONS)
-        vm.download(ids, label)
-    }
+    // a plain background download: its progress shows on this screen (no notification)
+    fun start(ids: List<String>, label: String) = vm.download(ids, label)
 
     Scaffold(
         topBar = {

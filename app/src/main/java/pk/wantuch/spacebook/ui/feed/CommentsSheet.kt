@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Flag
@@ -78,6 +79,7 @@ fun CommentsSheet(
     onDelete: (FeedCommentDto) -> Unit,
     onReport: (FeedCommentDto) -> Unit,
     onMore: () -> Unit,
+    onBlock: (FeedCommentDto) -> Unit = {},
 ) {
     val post = state.post ?: return
     var text by remember(post.id) { mutableStateOf("") }
@@ -111,9 +113,9 @@ fun CommentsSheet(
                     }
                     else -> LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp)) {
                         items(state.comments, key = { it.id }) { c ->
-                            CommentRow(c, now, isReply = false, onReply = { onReply(c) }, onLike = onLike, onDelete = onDelete, onReport = onReport)
+                            CommentRow(c, now, isReply = false, onReply = { onReply(c) }, onLike = onLike, onDelete = onDelete, onReport = onReport, onBlock = onBlock)
                             c.replies.forEach { r ->
-                                CommentRow(r, now, isReply = true, onReply = { onReply(c) }, onLike = onLike, onDelete = onDelete, onReport = onReport)
+                                CommentRow(r, now, isReply = true, onReply = { onReply(c) }, onLike = onLike, onDelete = onDelete, onReport = onReport, onBlock = onBlock)
                             }
                         }
                         if (state.more) item(key = "more") {
@@ -164,6 +166,7 @@ fun CommentsSheet(
 private fun CommentRow(
     c: FeedCommentDto, now: Long, isReply: Boolean,
     onReply: () -> Unit, onLike: (FeedCommentDto) -> Unit, onDelete: (FeedCommentDto) -> Unit, onReport: (FeedCommentDto) -> Unit,
+    onBlock: (FeedCommentDto) -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(start = if (isReply) 56.dp else 12.dp, end = 8.dp, top = 6.dp, bottom = 2.dp)) {
@@ -179,7 +182,10 @@ private fun CommentRow(
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     if (c.mine) DropdownMenuItem(text = { Text("Delete comment", color = MaterialTheme.colorScheme.error) }, leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = MaterialTheme.colorScheme.error) }, onClick = { menu = false; onDelete(c) })
-                    else DropdownMenuItem(text = { Text("Report comment") }, leadingIcon = { Icon(Icons.Rounded.Flag, null) }, onClick = { menu = false; onReport(c) })
+                    else {
+                        DropdownMenuItem(text = { Text("Report comment") }, leadingIcon = { Icon(Icons.Rounded.Flag, null) }, onClick = { menu = false; onReport(c) })
+                        DropdownMenuItem(text = { Text("Block ${c.author.name}", color = MaterialTheme.colorScheme.error) }, leadingIcon = { Icon(Icons.Rounded.Block, null, tint = MaterialTheme.colorScheme.error) }, onClick = { menu = false; onBlock(c) })
+                    }
                 }
             }
             Row(Modifier.padding(start = 12.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {

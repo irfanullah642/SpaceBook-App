@@ -1,11 +1,14 @@
 package pk.wantuch.spacebook.ui.reader
 
+import pk.wantuch.spacebook.ui.Features
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +37,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FormatListNumbered
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.AlertDialog
@@ -61,6 +65,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -116,6 +121,11 @@ fun ReaderScreen(
     val classDto = catalog?.classOf(subjectId)
 
     val controller = remember(vm) { vm.newController() }
+    DisposableEffect(controller) {
+        onDispose {
+            vm.recycleController(controller)
+        }
+    }
     var chapter by remember { mutableIntStateOf(startChapter) }
     var pendingPage by remember { mutableIntStateOf(startPage) }
     var tab by remember { mutableStateOf(ReaderTab.Read) }
@@ -124,10 +134,34 @@ fun ReaderScreen(
     val web = controller.state
     val chapterDto = subject?.chapters?.getOrNull(chapter)
     val title = splitTitle(chapterDto?.t.orEmpty())
+    val isRtlSubject = remember(subjectId, subject?.name, subject?.ur, web.rtl) {
+        val sid = subjectId.lowercase()
+        val sname = (subject?.name ?: "").lowercase()
+        // Explicit English medium subjects are NEVER RTL: Next is ALWAYS on the right (>), Prev on the left (<)
+        if (sid.contains("math") || sid.contains("phy") || sid.contains("chem") || 
+            sid.contains("bio") || sid.contains("comp") || sid.contains("eng") || 
+            sid.contains("stat") || sname.contains("math") || sname.contains("phys") || 
+            sname.contains("chem") || sname.contains("bio") || sname.contains("computer") || 
+            sname.contains("english") || sname.contains("stat")) {
+            return@remember false
+        }
+        if (web.rtl) return@remember true
+        val sur = subject?.ur.orEmpty()
+        sid.contains("urdu") || sid.contains("pashto") || sid.contains("arabic") || 
+        sid.contains("isl") || sid.contains("mutala") || sid.contains("diniat") || sid.contains("quran") ||
+        sid.contains("pak") || sid.contains("civics") || sid.contains("econ") || sid.contains("hpe") ||
+        sname.contains("urdu") || sname.contains("pashto") || sname.contains("arabic") ||
+        sname.contains("islamic") || sname.contains("islamiat") || sname.contains("quran") ||
+        sname.contains("pakistan") || sname.contains("civics") || sname.contains("economics") ||
+        sur.contains("اردو") || sur.contains("پښتو") || sur.contains("عربی") || sur.contains("اسلامیات") ||
+        sur.contains("قرآن") || sur.contains("پاکستان") || sur.contains("معاشیات") || sur.contains("سوکس")
+    }
 
     controller.onAction = { name, detail ->
         when (name) {
             "auth" -> onSignIn()
+            // an older page asking to buy: the app's own Google Play plans screen
+            "purchase" -> pk.wantuch.spacebook.billing.PlansRequest.open(detail)
             "error" -> scope.launch { snackbar.showSnackbar(detail.ifBlank { "Something went wrong" }) }
             "end" -> if (subject != null && chapter < subject.chapters.lastIndex) scope.launch {
                 val r = snackbar.showSnackbar("End of this chapter", "Next chapter", duration = SnackbarDuration.Short)
@@ -141,9 +175,16 @@ fun ReaderScreen(
         }
     }
 
-    // open the chapter as soon as the page's bridge is ready, and again whenever the chapter changes
-    LaunchedEffect(controller.ready, chapter, subject?.id) {
-        if (controller.ready && subject != null && chapterDto != null && classDto != null) {
+    // Before anything opens: is this book on the phone? If not, the "not on this phone" panel (Download / Books on this phone) shows at
+    // once, instead of a loading bar while the page tries to fetch the book. null = still checking (a fraction of a second, no bar).
+    val finishedDownload by vm.offline.progress.collectAsStateWithLifecycle()
+    var preMissing by remember(subjectId) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(subjectId, finishedDownload?.finished) { preMissing = runCatching { vm.missingBytes(subjectId) }.getOrNull() ?: 0L }
+    val notOnPhone = (preMissing ?: 0L) > 0L
+
+    // open the chapter as soon as the page's bridge is ready (and the book is on the phone), and again whenever the chapter changes
+    LaunchedEffect(controller.ready, chapter, subject?.id, preMissing) {
+        if (controller.ready && preMissing == 0L && subject != null && chapterDto != null && classDto != null) {
             val saved = vm.position(subjectId)?.takeIf { it.chapterIndex == chapter }
             val resume = if (pendingPage > 0) pendingPage else if (chapter == startChapter && startPage == 0) (saved?.page ?: 0) else 0
             val tabToOpen = if (chapter == startChapter && startTab.isNotBlank()) startTab else if (chapter == startChapter && startPage == 0) saved?.tab.orEmpty() else ""
@@ -157,7 +198,6 @@ fun ReaderScreen(
         if (controller.ready) { if (u != null && d != null) controller.signIn(u, d, state.syncOn) }
     }
     // the book finished downloading while the "not on this phone" panel was up: open it
-    val finishedDownload by vm.offline.progress.collectAsStateWithLifecycle()
     LaunchedEffect(finishedDownload?.finished, finishedDownload?.failed) {
         val d = finishedDownload
         if (d != null && d.finished && d.failed == 0 && d.label == subject?.name && controller.missing != null) controller.reload()
@@ -189,7 +229,10 @@ fun ReaderScreen(
         bottomBar = {
             Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                 Row(Modifier.fillMaxWidth().navigationBarsPadding().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CornerArrow(left = true) { tab = ReaderTab.Read; controller.prev() }
+                    CornerArrow(left = true, isNext = isRtlSubject) { 
+                        tab = ReaderTab.Read
+                        if (isRtlSubject) controller.next() else controller.prev() 
+                    }
                     Text(
                         "${web.page + 1}/${web.pages.coerceAtLeast(1)}", style = MaterialTheme.typography.labelLarge, maxLines = 1,
                         color = MaterialTheme.colorScheme.primary,
@@ -197,7 +240,7 @@ fun ReaderScreen(
                     )
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                         TabButton(tab == ReaderTab.Read, "Read", Icons.AutoMirrored.Rounded.MenuBook) { tab = ReaderTab.Read }
-                        TabButton(tab == ReaderTab.Games, "Games", Icons.Rounded.SportsEsports) { tab = ReaderTab.Games }
+                        if (Features.GAMES) TabButton(tab == ReaderTab.Games, "Games", Icons.Rounded.SportsEsports) { tab = ReaderTab.Games } // switched off for now (ui/Features.kt)
                         TabButton(tab == ReaderTab.Notes, if (notes.isNotEmpty()) "Notes ${notes.size}" else "Notes", Icons.Rounded.Edit) { tab = ReaderTab.Notes }
                     }
                     Box {
@@ -221,9 +264,21 @@ fun ReaderScreen(
                                 onClick = { menuOpen = false; if (speaker.speaking) speaker.stop() else controller.pageText { speaker.speak(it) } },
                             )
                             DropdownMenuItem(
+                                // the website's chapter Download window (js/sb_chapter_tools.js): Only Book, Book with Answers, Only SLO Based as page-view PDFs
+                                text = { Text("Download chapter PDF") },
+                                leadingIcon = { Icon(Icons.Rounded.PictureAsPdf, null) },
+                                onClick = { menuOpen = false; tab = ReaderTab.Read; controller.run("window.SBOpenChapterDownloadModal&&SBOpenChapterDownloadModal()") },
+                            )
+                            DropdownMenuItem(
                                 text = { Text("Go to page…") },
                                 leadingIcon = { Icon(Icons.Rounded.FormatListNumbered, null) },
                                 onClick = { menuOpen = false; showJump = true },
+                            )
+                            DropdownMenuItem(
+                                // on a book page the floating Report button would cover the text, so it lives here (ui/report/ReportUi.kt)
+                                text = { Text("Report a problem") },
+                                leadingIcon = { Icon(Icons.Rounded.Flag, null) },
+                                onClick = { menuOpen = false; pk.wantuch.spacebook.ui.report.ReportRequests.ask() },
                             )
                             DropdownMenuItem(
                                 text = { Text("Back to the chapters") },
@@ -232,7 +287,10 @@ fun ReaderScreen(
                             )
                         }
                     }
-                    CornerArrow(left = false) { tab = ReaderTab.Read; controller.next() }
+                    CornerArrow(left = false, isNext = !isRtlSubject) { 
+                        tab = ReaderTab.Read
+                        if (isRtlSubject) controller.prev() else controller.next() 
+                    }
                 }
             }
         },
@@ -242,19 +300,26 @@ fun ReaderScreen(
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad).statusBarsPadding()) {
             // the page stays alive under the Games / Notes tabs so nothing reloads when the student comes back
-            SbWebView(controller, textZoom = state.fontScale, modifier = Modifier.fillMaxSize())
-            if (controller.loading || !controller.ready) {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
-                    if (controller.error == null && controller.missing == null) {
+            SbWebView(controller, textZoom = state.fontScale, modifier = Modifier.fillMaxSize(), destroyOnDispose = false)
+            val isBookReady = controller.ready && !controller.loading && web.pages > 0
+            if (!isBookReady) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background)
+                        .pointerInput(Unit) { detectTapGestures { } },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (controller.error == null && controller.missing == null && preMissing == 0L) {
                         val pct by rememberLoadPercent(true, controller.pageProgress, controller.ready)
                         LoadingPanel("Opening your book…", pct)
                     }
                 }
             }
-            if (controller.missing != null && controller.error == null) {
+            if (notOnPhone || (controller.missing != null && controller.error == null)) {
                 val dl by vm.offline.progress.collectAsStateWithLifecycle()
                 var need by remember { mutableStateOf<Long?>(null) }
-                LaunchedEffect(subjectId, controller.missing) { need = vm.missingBytes(subjectId) }
+                LaunchedEffect(subjectId, controller.missing, preMissing) { need = vm.missingBytes(subjectId) }
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     MissingBookPanel(
                         bookName = subject?.name, bytesNeeded = need, progress = dl?.takeIf { it.label == subject?.name },
@@ -294,12 +359,14 @@ fun ReaderScreen(
 
 /** A page-turn button in a corner of the footer. */
 @Composable
-private fun CornerArrow(left: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(48.dp).semantics { contentDescription = if (left) "Previous page" else "Next page" }) {
-        Icon(
-            if (left) Icons.AutoMirrored.Rounded.KeyboardArrowLeft else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-            null, Modifier.size(34.dp), tint = MaterialTheme.colorScheme.primary,
-        )
+private fun CornerArrow(left: Boolean, isNext: Boolean = !left, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp).semantics { contentDescription = if (isNext) "Next page" else "Previous page" }) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+            Icon(
+                if (left) Icons.AutoMirrored.Rounded.KeyboardArrowLeft else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                null, Modifier.size(34.dp), tint = MaterialTheme.colorScheme.primary,
+            )
+        }
     }
 }
 
