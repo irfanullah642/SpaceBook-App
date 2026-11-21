@@ -80,7 +80,7 @@
     '.sbfix-endtabs>h4{grid-column:1/-1;margin:0;font:800 .95rem system-ui,sans-serif;color:#334155}' +
     '@media(max-width:900px){.sbfix-endtabs{grid-template-columns:minmax(0,1fr)}}' +
     'html body .math-nav-tabs{display:flex!important;visibility:visible!important;opacity:1!important}' +
-    '#mathTabContent .sb-pt, #mathTabContent .sb-tp, #subjTabContent .sb-pt, #subjTabContent .sb-tp{display:none!important}' +
+    '#mathTabContent .sb-tp, #subjTabContent .sb-tp{display:none!important}' +   /* the pages' own Exercise Based / SLOs Based tabs (.sb-pt, js/sb_page_tabs.js) stay: Irfan 2026-11-21 */
     '#mathTabContent .topic-sub-tabs-bar, #mathTabContent .topic-sub-tabs-bar-fixed{display:none!important}' +
     '#mathTabContent .math-accordion-card .math-accordion-body{display:block!important;border-top:1px solid #e2e8f0;padding-top:1rem}' +
     '#mathTabContent .math-accordion-card .math-acc-icon{display:none!important}' +
