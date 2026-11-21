@@ -120,13 +120,17 @@ fun ReportHost(app: AppViewModel, nav: NavHostController, vm: ReportViewModel, c
 
     Box(Modifier.fillMaxSize()) {
         content()
-        val asked by ReportRequests.pending.collectAsStateWithLifecycle()
-        androidx.compose.runtime.LaunchedEffect(asked) {
-            if (asked > 0 && activity != null) {
+        // One long-lived collector: resetting the request inside a LaunchedEffect keyed on it restarted the effect and cancelled the
+        // screenshot half way, so "Report" in the bottom bar did nothing. Here the reset does not cancel the work in progress.
+        val latestState by androidx.compose.runtime.rememberUpdatedState(state)
+        androidx.compose.runtime.LaunchedEffect(activity) {
+            if (activity == null) return@LaunchedEffect
+            ReportRequests.pending.collect { asked ->
+                if (asked <= 0) return@collect
                 ReportRequests.handled()
-                withFrameNanos { }; withFrameNanos { }   // the menu has closed
+                withFrameNanos { }; withFrameNanos { }   // a menu that was tapped has closed
                 val bmp = runCatching { captureWindow(activity) }.getOrNull()
-                if (bmp != null) vm.open(bmp, whereAmI(nav, state.classId, state.user?.name))
+                if (bmp != null) vm.open(bmp, whereAmI(nav, latestState.classId, latestState.user?.name))
             }
         }
         shot?.let { ReportScreen(vm, it) }
