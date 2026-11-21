@@ -25,6 +25,7 @@ import pk.wantuch.spacebook.ui.home.AccountInfo
 import pk.wantuch.spacebook.ui.home.HomeActions
 import pk.wantuch.spacebook.ui.home.HomeContent
 import pk.wantuch.spacebook.ui.home.TAB_ACCOUNT
+import pk.wantuch.spacebook.ui.home.TAB_FEED
 import pk.wantuch.spacebook.ui.home.TAB_PROJECT
 import pk.wantuch.spacebook.ui.home.TAB_STATS
 import pk.wantuch.spacebook.ui.theme.SpaceBookTheme
@@ -33,7 +34,7 @@ import java.io.File
 /** Taps on the real Home: the tabs, the buttons of the cards, and the delete question for a plan. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w411dp-h2100dp-xxhdpi")
+@Config(sdk = [35], qualifiers = "w411dp-h6000dp-xxhdpi")
 class HomeInteractionTest {
     @get:Rule val rule = createComposeRule()
 
@@ -42,10 +43,10 @@ class HomeInteractionTest {
     private val sample: PrepSnapshot = json.decodeFromString(File("src/test/resources/prep_sample.json").readText())   // plans: p2 (Weekend revision), then p1
     private val project: ProjectWords = ProjectWords.parse(File("src/main/assets/site/js/word_stats_summary.js").readText())!!
 
-    private fun show(actions: HomeActions, tab: Int = TAB_STATS, onTab: (Int) -> Unit = {}, prep: PrepSnapshot = sample, account: AccountInfo = AccountInfo()) {
+    private fun show(actions: HomeActions, tab: Int = TAB_STATS, onTab: (Int) -> Unit = {}, prep: PrepSnapshot = sample, account: AccountInfo = AccountInfo(), expandDetails: Boolean = true) {
         rule.setContent {
             SpaceBookTheme(themeMode = 1, fontScalePercent = 100) {
-                HomeContent(tab, onTab, prep, project, catalog, account, actions, nowMillis = 1_792_735_000_000L)
+                HomeContent(tab, onTab, prep, project, catalog, account, actions, nowMillis = 1_792_735_000_000L, mineOpenDefault = expandDetails)
             }
         }
     }
@@ -71,7 +72,7 @@ class HomeInteractionTest {
         var reset = 0
         assertTrue("the sample has marked words", sample.words.total > 0)
         show(HomeActions(resetWords = { reset++ }))
-        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("↺ Reset"))        // the vocabulary card is the last item of the list
+        rule.onAllNodes(hasScrollToIndexAction())[0].performScrollToNode(hasText("↺ Reset"))        // the vocabulary card is the last item of the list
         rule.onNodeWithText("↺ Reset").performClick()
         rule.onNodeWithText("Reset your vocabulary?").assertIsDisplayed()
         assertEquals("nothing is cleared before the student says yes", 0, reset)
@@ -110,19 +111,19 @@ class HomeInteractionTest {
     @Test fun cardButtonsOpenThePracticeAndTheStatisticsOfThatTestOrPlan() {
         val opened = mutableListOf<String>()
         show(HomeActions(openTestPrep = { t, tab -> opened += "$t/$tab" }, openPlan = { opened += "plan/$it" }))
-        rule.onAllNodesWithText("Practice")[1].performClick()                      // sst-gen is the most recent test, PST the next
-        rule.onAllNodesWithText("Statistics")[2].performClick()                    // [0] is the heading of the overview, [1] SST General
+        rule.onAllNodesWithText("Practice")[1].performClick()                      // sst-gen is the most recent test [0], PST the next [1]
+        rule.onAllNodesWithText("Statistics")[1].performClick()                    // [0] SST General, [1] PST
         rule.onAllNodesWithText("Practise")[0].performClick()                      // Weekend revision has a task today
         assertEquals(listOf("pst/practice", "pst/stats", "plan/p2"), opened)
     }
 
     @Test fun theTabsTellTheScreenWhichOneWasTapped() {
         val tabs = mutableListOf<Int>()
-        show(HomeActions(), onTab = { tabs += it })
+        show(HomeActions(), onTab = { tabs += it }, expandDetails = false)
         rule.onNodeWithContentDescription("Project Stats").performClick()          // the tabs are icons: each is found by its name
-        rule.onNodeWithContentDescription("My Account").performClick()
+        rule.onNodeWithContentDescription("News Feed").performClick()
         rule.onNodeWithContentDescription("My Stats").performClick()
-        assertEquals(listOf(TAB_PROJECT, TAB_ACCOUNT, TAB_STATS), tabs)
+        assertEquals(listOf(TAB_PROJECT, TAB_FEED, TAB_STATS), tabs)
     }
 
     @Test fun theAccountTabLetsAGuestSignInAndOpenTheProfile() {

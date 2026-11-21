@@ -167,7 +167,10 @@ class SiteStoreTest {
     @Test fun theEntryPageIsRefreshedFromTheSiteWhenEverythingItNamesCanBeHad() {
         files["lazy.html"] = """<html><script src="js/new_shell.js?v=0123456789ab"></script></html>"""
         files["js/new_shell.js"] = "window.NEW=1;"
-        assertTrue(req("lazy.html").text(store)!!.contains("new_shell.js"))
+        // the page on the phone is answered at once (no waiting for the network); the newer one is fetched in the background for the next start
+        assertTrue(req("lazy.html").text(store) != null)
+        val until = System.currentTimeMillis() + 10_000
+        while (System.currentTimeMillis() < until && store.open("js/new_shell.js", "0123456789ab") == null) Thread.sleep(50)
         server.shutdown()
         assertTrue("kept for next time", req("lazy.html").text(store)!!.contains("new_shell.js"))
         assertEquals("window.NEW=1;", req("js/new_shell.js?v=0123456789ab").text(store))
@@ -211,6 +214,9 @@ class SiteStoreTest {
     @Test fun aWebsiteDeployedAfterTheAppWasBuiltIsUsed() {
         booksIndex() ?: return
         files["lazy.html"] = "<html>NEW WEBSITE</html>"; modified["lazy.html"] = FUTURE
+        req("lazy.html").text(store)
+        val until = System.currentTimeMillis() + 5_000
+        while (System.currentTimeMillis() < until && !(req("lazy.html").text(store)?.contains("NEW WEBSITE") ?: false)) Thread.sleep(50)
         assertTrue(req("lazy.html").text(store)!!.contains("NEW WEBSITE"))
     }
 

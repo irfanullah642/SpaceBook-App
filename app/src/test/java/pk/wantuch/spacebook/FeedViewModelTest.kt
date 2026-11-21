@@ -326,7 +326,7 @@ class FeedViewModelTest {
         vm.reportPost(other, "spam")
         until("the report") { seen.any { it.path!!.contains("action=report") } }
         assertTrue("one report does not hide a post", vm.state.value.posts.any { it.id == other.id })
-        vm.hideLocally(other)
+        vm.hide(other)
         assertTrue(vm.state.value.posts.none { it.id == other.id })
     }
 

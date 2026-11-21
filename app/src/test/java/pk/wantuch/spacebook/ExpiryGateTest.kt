@@ -15,6 +15,9 @@ class ExpiryGateTest {
         override var unlockToken = ""
         override var failures = 0
         override var blockedUntil = 0L
+        override var firstRun = 0L
+        override var remoteLocked = false
+        override var remoteLockMessage = ""
     }
 
     private val day = ExpiryGate.DAY
@@ -33,20 +36,22 @@ class ExpiryGateTest {
         assertEquals("ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43", hex(ExpiryGate.pbkdf2("password".toByteArray(), "salt".toByteArray(), 2)))
     }
 
-    @Test fun aBuildWithoutAnEndDateNeverLocks() {
+    @Test fun aBuildWithoutAnEndDateHasSevenDayTrialThenLocks() {
+        val ends = now + 7 * day
+        assertEquals(LockState.Counting(ends, 7), gate(0).check())
         now += 5000 * day
-        assertEquals(LockState.Open, gate(0).check())
+        assertEquals(LockState.Locked(ends, isTrial = true), gate(0).check())
     }
 
     @Test fun countsTheDaysThenLocks() {
-        val ends = now + 30 * day
-        assertEquals(LockState.Counting(ends, 30), gate(ends).check())
-        now += 29 * day + 1
+        val ends = now + 4 * day
+        assertEquals(LockState.Counting(ends, 4), gate(ends).check())
+        now += 3 * day + 1
         assertEquals(LockState.Counting(ends, 1), gate(ends).check())
         now = ends
-        assertEquals(LockState.Locked(ends), gate(ends).check())
+        assertEquals(LockState.Locked(ends, isTrial = true), gate(ends).check())
         now += 400 * day
-        assertEquals(LockState.Locked(ends), gate(ends).check())
+        assertEquals(LockState.Locked(ends, isTrial = true), gate(ends).check())
     }
 
     @Test fun movingTheClockBackDoesNotReopenIt() {

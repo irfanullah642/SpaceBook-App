@@ -80,10 +80,15 @@ class FeedUiTest {
         p(8, "share", "Gone", mine = true, shared = null),
     )
 
-    private fun showHome(tab: Int, onTab: (Int) -> Unit = {}, feed: @androidx.compose.runtime.Composable () -> Unit = {}) {
+    private fun showHome(tab: Int, onTab: (Int) -> Unit = {}, prep: PrepSnapshot? = sample, feed: @androidx.compose.runtime.Composable () -> Unit = {}) {
         rule.setContent {
             SpaceBookTheme(themeMode = 1, fontScalePercent = 100) {
-                HomeContent(tab, onTab, sample, project, catalog, AccountInfo(), HomeActions(), nowMillis = now, feedContent = feed)
+                HomeContent(tab, onTab, prep, project, catalog, AccountInfo(), HomeActions(), nowMillis = now, feedContent = { slot ->
+                    androidx.compose.foundation.lazy.LazyColumn {
+                        slot.header(this)
+                        item { feed() }
+                    }
+                })
             }
         }
     }
@@ -101,16 +106,17 @@ class FeedUiTest {
     // ---------------------------------------------------------------- the four icon tabs
 
     @Test fun homeHasFourIconTabsAndTheNewsFeedIsTheFirstOne() {
-        assertEquals(listOf("News Feed", "My Stats", "Project Stats", "My Account"), HOME_TABS.map { it.label })
+        assertEquals(listOf("News Feed", "My Stats", "Project Stats"), HOME_TABS.map { it.label })
         assertEquals("the News Feed opens first", 0, TAB_FEED)
         assertEquals(listOf(TAB_FEED, TAB_STATS, TAB_PROJECT, TAB_ACCOUNT), listOf(0, 1, 2, 3))
     }
 
     @Test fun theTabsAreIconsOnlyButEveryOneIsNamedForTheScreenReader() {
         showHome(TAB_STATS)
-        HOME_TABS.forEach { rule.onNodeWithContentDescription(it.label).assertIsDisplayed() }
-        val texts = listOf("News Feed", "📰 News Feed", "📊 My Stats", "📚 Project Stats", "👤 My Account", "My Stats", "Project Stats", "My Account")
-        texts.forEach { assertTrue("the tab strip has no text title \"$it\"", rule.onAllNodesWithText(it, substring = false).fetchSemanticsNodes().isEmpty()) }
+        HOME_TABS.forEach {
+            rule.onNodeWithContentDescription(it.label).assertIsDisplayed()
+            rule.onNodeWithText(it.label).assertIsDisplayed()
+        }
     }
 
     @Test fun theOldHeadingIsGone() {
@@ -121,12 +127,11 @@ class FeedUiTest {
 
     @Test fun theOpenTabIsMarkedAndTappingATabReportsIt() {
         val tabs = mutableListOf<Int>()
-        showHome(TAB_ACCOUNT, onTab = { tabs += it })
-        rule.onNodeWithContentDescription("My Account").assertIsSelected()
+        showHome(TAB_STATS, onTab = { tabs += it })
+        rule.onNodeWithContentDescription("My Stats").assertIsSelected()
         rule.onNodeWithContentDescription("News Feed").performClick()
         rule.onNodeWithContentDescription("Project Stats").performClick()
-        rule.onNodeWithContentDescription("My Stats").performClick()
-        assertEquals(listOf(TAB_FEED, TAB_PROJECT, TAB_STATS), tabs)
+        assertEquals(listOf(TAB_FEED, TAB_PROJECT), tabs)
     }
 
     @Test fun theFeedTabShowsTheFeedAndTheOtherTabsDoNot() {

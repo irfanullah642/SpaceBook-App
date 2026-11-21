@@ -24,6 +24,7 @@ import pk.wantuch.spacebook.ui.games.GamesPanel
 import pk.wantuch.spacebook.ui.library.LibraryContent
 import pk.wantuch.spacebook.ui.library.SubjectContent
 import pk.wantuch.spacebook.ui.me.MeContent
+import pk.wantuch.spacebook.ui.practice.PracticeContent
 import pk.wantuch.spacebook.ui.practice.PracticeScreen
 import pk.wantuch.spacebook.ui.theme.SpaceBookTheme
 import java.io.File
@@ -53,7 +54,8 @@ class ScreensScreenshotTest {
 
     @Test fun subject() = shot("subject") { SubjectContent(math5, catalog.cls("cls5"), reading["cls5-math"], {}, {}) }
 
-    @Test fun practice() = shot("practice") { PracticeScreen { _, _ -> } }
+    @Test fun practice() = shot("practice") { PracticeContent(hasTestPrep = true, hasStudyPlan = true) { _, _ -> } }
+    @Test fun practiceEmpty() = shot("practice-empty") { PracticeContent(hasTestPrep = false, hasStudyPlan = false) { _, _ -> } }
 
     @Test fun meSignedIn() = shot("me-signed-in") {
         MeContent(UserDto(3, "Ayesha Khan", "Imran Khan", "student", "03001234567"), 128, catalog.classes, "cls5", {}, {}, {}, {}, {}, {})
