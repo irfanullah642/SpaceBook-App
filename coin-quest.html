@@ -1,0 +1,252 @@
+<title>Coin Quest</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;600&display=swap">
+<style>
+/* Layout: one centered game column; map -> quiz -> coin rain -> result, shop as a drawer section */
+:root{
+  --bg:#14122b; --panel:#1f1c45; --panel2:#2a2660; --fg:#f3f0ff; --muted:#a9a3d6;
+  --coin:#ffc83d; --good:#3ddc97; --bad:#ff5d73; --accent:#7c6cff;
+  --display:'Bricolage Grotesque','Trebuchet MS',sans-serif; --body:'DM Sans',system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:auto}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--body);margin:0;
+  padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--coin);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.pill{background:var(--panel);border-radius:999px;padding:6px 14px;font-weight:600;display:inline-flex;gap:6px;align-items:center;font-variant-numeric:tabular-nums}
+.coin{display:inline-block;width:1em;height:1em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,var(--coin) 55%,#c98d00);box-shadow:inset 0 0 0 2px #c98d00}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.card{background:var(--panel);border-radius:18px;padding:18px}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.lv{background:var(--panel);border:2px solid transparent;border-radius:16px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:112px}
+.lv:not(:disabled):hover{border-color:var(--accent);background:var(--panel2)}
+.lv:disabled{opacity:.45;cursor:not-allowed}
+.lv b{font-family:var(--display);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lv span{font-family:var(--display);font-weight:800;font-size:18px;line-height:1.15}
+.lv small{color:var(--muted)}
+.stars{color:var(--coin);letter-spacing:2px}
+.lead{color:var(--muted);margin:0}
+.bar{height:10px;background:var(--panel2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .25s linear}
+.bar.time i{background:var(--coin)}
+.q{font-family:var(--display);font-size:clamp(22px,5vw,30px);font-weight:800;line-height:1.2;margin:12px 0 4px}
+.opts{display:grid;gap:10px;margin-top:12px}
+.opt{background:var(--panel2);border:2px solid transparent;border-radius:14px;padding:14px 16px;text-align:left;font-weight:600;font-size:17px}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.right{background:#15553c;border-color:var(--good)}
+.opt.wrong{background:#5a1f2c;border-color:var(--bad)}
+.opt.gone{visibility:hidden}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{background:var(--accent);border:0;border-radius:12px;padding:12px 20px;font-weight:700}
+.btn.gold{background:var(--coin);color:#2b2000}
+.btn.ghost{background:var(--panel2)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.note{min-height:44px;padding:10px 12px;border-radius:12px;background:var(--panel2);margin-top:12px}
+.shop{display:grid;gap:10px}
+.item{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.item div{min-width:0}
+canvas{width:100%;max-width:100%;border-radius:16px;background:var(--panel2);touch-action:none;display:block}
+.big{font-family:var(--display);font-size:44px;font-weight:800}
+.hidden-sec{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<main>
+  <div class="top">
+    <h1>Coin Quest</h1>
+    <div class="stats">
+      <span class="pill" id="lives" aria-label="Lives"></span>
+      <span class="pill"><i class="coin"></i><span id="coins">0</span></span>
+    </div>
+  </div>
+
+  <section id="map" class="card">
+    <h2>Pick a level</h2>
+    <p class="lead">Answer 5 questions, then catch falling coins in the bonus round. Earn 2 stars or more to unlock the next level.</p>
+    <div class="levels" id="levels" style="margin-top:14px"></div>
+  </section>
+
+  <section id="quiz" class="card hidden-sec">
+    <div class="row" style="justify-content:space-between">
+      <b id="qinfo"></b><span class="pill" id="streak"></span>
+    </div>
+    <div class="bar time" style="margin-top:10px"><i id="tbar" style="width:100%"></i></div>
+    <div class="q" id="qtext"></div>
+    <div class="opts" id="opts"></div>
+    <div class="note" id="note" aria-live="polite"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn ghost" id="hint">50/50 hint</button>
+      <button class="btn ghost" id="freeze">Freeze time</button>
+      <button class="btn" id="next" hidden>Next</button>
+    </div>
+  </section>
+
+  <section id="rain" class="card hidden-sec">
+    <h2>Coin rain!</h2>
+    <p class="lead">Tap the coins before they fall. Each one is worth 2 coins. <span id="rtime"></span></p>
+    <canvas id="cv" width="560" height="340" aria-label="Coin rain game"></canvas>
+  </section>
+
+  <section id="result" class="card hidden-sec" style="text-align:center">
+    <div class="stars big" id="rstars"></div>
+    <h2 id="rtitle"></h2>
+    <p class="lead" id="rtext"></p>
+    <div class="row" style="justify-content:center;margin-top:14px">
+      <button class="btn gold" id="again">Play again</button>
+      <button class="btn" id="tomap">Level map</button>
+    </div>
+  </section>
+
+  <section class="card" id="shopsec">
+    <h2>Coin shop</h2>
+    <div class="shop" id="shop" style="margin-top:12px"></div>
+  </section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const mc=(q,ans,wrong,why)=>({q,ans:String(ans),opts:shuf([String(ans),...wrong.map(String)]),why});
+function numOpts(ans,spread){const s=new Set();let t=0;while(s.size<3&&t++<50){const d=rnd(1,spread)*(Math.random()<.5?-1:1);if(ans+d!==ans&&ans+d>=0)s.add(ans+d)}return[...s]}
+function fact(q,ans,wrong,why){return ()=>mc(q,ans,wrong,why)}
+
+const LEVELS=[
+ {n:'Number Nest',t:'Addition and subtraction',gen(){const a=rnd(8,49),b=rnd(5,40);return Math.random()<.5?mc(`${a} + ${b} = ?`,a+b,numOpts(a+b,6),`${a} + ${b} = ${a+b}.`):mc(`${a+b} − ${b} = ?`,a,numOpts(a,6),`${a+b} − ${b} = ${a}.`)},time:20},
+ {n:'Times Tower',t:'Multiplication tables',gen(){const a=rnd(3,12),b=rnd(3,12);return mc(`${a} × ${b} = ?`,a*b,numOpts(a*b,9),`${a} × ${b} = ${a*b}. Try ${a} groups of ${b}.`)},time:16},
+ {n:'Word Woods',t:'Vocabulary',bank:[
+  ['Which word means very large?','Enormous',['Tiny','Gentle','Rapid'],'Enormous means extremely big.'],
+  ['What is the opposite of "ancient"?','Modern',['Old','Broken','Quiet'],'Ancient means very old, so modern is its opposite.'],
+  ['"Brave" is closest to…','Courageous',['Nervous','Lazy','Polite'],'Courageous and brave both mean not afraid of danger.'],
+  ['Which word means to look at something carefully?','Examine',['Ignore','Borrow','Whisper'],'To examine is to inspect closely.'],
+  ['"Scarce" means…','Hard to find',['Everywhere','Loud','Sweet'],'Scarce things are in short supply.'],
+  ['Which is a synonym of "rapid"?','Swift',['Heavy','Calm','Dull'],'Rapid and swift both mean fast.'],
+  ['What does "reluctant" mean?','Unwilling',['Excited','Hungry','Certain'],'A reluctant person does not want to do something.']],time:18},
+ {n:'Fraction Forge',t:'Fractions and percent',gen(){const k=rnd(0,2);if(k===0){const d=[2,4,5,10][rnd(0,3)],n=rnd(1,d-1),w=d*rnd(2,6);const r=n*w/d;return mc(`What is ${n}/${d} of ${w}?`,r,numOpts(r,4),`${w} ÷ ${d} × ${n} = ${r}.`)}if(k===1){const p=[10,20,25,50][rnd(0,3)],w=[40,80,120,200][rnd(0,3)];const r=p*w/100;return mc(`What is ${p}% of ${w}?`,r,numOpts(r,8),`${p}% of ${w} = ${r}.`)}const a=rnd(1,3);return mc(`${a}/4 + ${a}/4 = ?`,`${2*a}/4`,[`${a}/8`,`${2*a}/8`,`${a+1}/4`],`Same denominator: add the tops, ${2*a}/4.`)},time:22},
+ {n:'Science Lab',t:'Everyday science',bank:[
+  ['What gas do plants take in for photosynthesis?','Carbon dioxide',['Oxygen','Nitrogen','Helium'],'Plants turn CO₂, water and light into sugar and oxygen.'],
+  ['At what temperature does water boil at sea level?','100 °C',['50 °C','90 °C','150 °C'],'Water boils at 100 °C (212 °F).'],
+  ['Which organ pumps blood around the body?','Heart',['Lung','Liver','Kidney'],'The heart is a muscular pump.'],
+  ['What force pulls objects toward Earth?','Gravity',['Magnetism','Friction','Sound'],'Gravity keeps us on the ground.'],
+  ['Which is a solid at room temperature?','Iron',['Oxygen','Milk','Steam'],'Iron is a metal, solid at room temperature.'],
+  ['How many bones does an adult human have (about)?','206',['106','306','412'],'Adults have 206 bones.'],
+  ['What is the center of an atom called?','Nucleus',['Orbit','Cell','Shell'],'Protons and neutrons live in the nucleus.']],time:18},
+ {n:'Globe Trek',t:'Geography',bank:[
+  ['What is the capital of France?','Paris',['Lyon','Rome','Madrid'],'Paris sits on the River Seine.'],
+  ['Which is the largest ocean?','Pacific',['Atlantic','Indian','Arctic'],'The Pacific covers about a third of Earth.'],
+  ['Which continent is Egypt in?','Africa',['Asia','Europe','South America'],'Egypt is in north-east Africa.'],
+  ['What is the longest river in South America?','Amazon',['Nile','Danube','Mississippi'],'The Amazon carries more water than any other river.'],
+  ['What is the capital of Japan?','Tokyo',['Kyoto','Seoul','Beijing'],'Tokyo is Japan’s capital.'],
+  ['Which country has the Great Barrier Reef?','Australia',['Brazil','India','Spain'],'The reef lies off Queensland.'],
+  ['Mount Everest is part of which mountain range?','Himalayas',['Andes','Alps','Rockies'],'Everest is in the Himalayas.']],time:18},
+ {n:'Equation Peak',t:'Beginner algebra',gen(){const x=rnd(2,15),a=rnd(2,9),b=rnd(1,20);return Math.random()<.5?mc(`Solve: ${a}x + ${b} = ${a*x+b}`,`x = ${x}`,numOpts(x,4).map(v=>`x = ${v}`),`Subtract ${b}, then divide by ${a}: x = ${x}.`):mc(`If x + ${b} = ${x+b}, what is 2x?`,2*x,numOpts(2*x,6),`x = ${x}, so 2x = ${2*x}.`)},time:26},
+ {n:'Star Harbor',t:'Space',bank:[
+  ['Which planet is closest to the Sun?','Mercury',['Venus','Mars','Earth'],'Mercury orbits closest.'],
+  ['Which planet has the most famous rings?','Saturn',['Mars','Mercury','Venus'],'Saturn’s rings are made of ice and rock.'],
+  ['What is the Moon?','Earth’s natural satellite',['A small star','A comet','A planet'],'The Moon orbits Earth.'],
+  ['What is our galaxy called?','Milky Way',['Andromeda','Orion','Sombrero'],'We live in the Milky Way.'],
+  ['About how long does Earth take to orbit the Sun?','365 days',['30 days','100 days','1000 days'],'One year is about 365 days.'],
+  ['Which planet is known as the Red Planet?','Mars',['Jupiter','Neptune','Venus'],'Iron oxide dust gives Mars its red color.'],
+  ['The Sun is a…','Star',['Planet','Moon','Comet'],'The Sun is a star at the center of our system.']],time:18},
+ {n:'Grand Vault',t:'Mixed master test',gen(){const g=[LEVELS[1],LEVELS[3],LEVELS[5],LEVELS[4],LEVELS[6]][rnd(0,4)];return makeQ(g)},time:20}
+];
+function makeQ(L){if(L.gen)return L.gen();const b=L.bank[rnd(0,L.bank.length-1)];return mc(b[0],b[1],b[2],b[3])}
+
+let S;try{S=JSON.parse(localStorage.getItem('cq')||'null')}catch(e){}
+S=S||{coins:0,lives:3,stars:{},hint:1,freeze:1};
+const save=()=>{try{localStorage.setItem('cq',JSON.stringify(S))}catch(e){}};
+const show=id=>['map','quiz','rain','result'].forEach(s=>$(s).classList.toggle('hidden-sec',s!==id));
+function hud(){$('coins').textContent=S.coins;$('lives').textContent='♥'.repeat(S.lives)+'♡'.repeat(Math.max(0,3-S.lives))+(S.lives>3?' +'+(S.lives-3):'')}
+
+function drawMap(){
+  hud();const el=$('levels');el.innerHTML='';
+  LEVELS.forEach((L,i)=>{
+    const open=i===0||(S.stars[i-1]||0)>=2;const st=S.stars[i]||0;
+    const b=document.createElement('button');b.className='lv';b.disabled=!open;
+    b.innerHTML=`<b>Level ${i+1}</b><span>${L.n}</span><small>${open?L.t:'Locked'}</small><div class="stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div>`;
+    b.onclick=()=>start(i);el.appendChild(b);
+  });
+  const shop=$('shop');shop.innerHTML='';
+  [['life','Extra life','Needed to start a level if you have none',40,()=>S.lives++],
+   ['hint','50/50 hint','Removes two wrong answers (you have '+S.hint+')',25,()=>S.hint++],
+   ['freeze','Freeze time','Stops the clock on one question (you have '+S.freeze+')',25,()=>S.freeze++]].forEach(([k,n,d,p,f])=>{
+    const r=document.createElement('div');r.className='item';
+    r.innerHTML=`<div><b>${n}</b><br><small class="lead">${d}</small></div>`;
+    const b=document.createElement('button');b.className='btn gold';b.innerHTML=`Buy · ${p} <i class="coin"></i>`;b.disabled=S.coins<p;
+    b.onclick=()=>{S.coins-=p;f();save();drawMap()};r.appendChild(b);shop.appendChild(r);
+  });
+}
+
+let G;
+function start(i){
+  if(S.lives<1)return noLives()
+  G={i,L:LEVELS[i],n:0,right:0,streak:0,earned:0,seen:new Set()};show('quiz');ask();
+}
+function noLives(){$('levels').insertAdjacentHTML('beforebegin','<p class="note" style="color:var(--bad)">You are out of lives. Buy one in the shop below.</p>');setTimeout(()=>document.querySelector('#map .note')?.remove(),3000)}
+
+let tm,tleft,tmax,frozen;
+function ask(){
+  let q,t=0;do{q=makeQ(G.L)}while(G.seen.has(q.q)&&t++<20);G.seen.add(q.q);G.q=q;G.n++;G.done=false;
+  $('qinfo').textContent=`${G.L.n} · Question ${G.n} of 5`;
+  $('streak').textContent='Streak '+G.streak;
+  $('qtext').textContent=q.q;$('note').textContent='';$('next').hidden=true;
+  const o=$('opts');o.innerHTML='';
+  q.opts.forEach(v=>{const b=document.createElement('button');b.className='opt';b.textContent=v;b.onclick=()=>pick(b,v);o.appendChild(b)});
+  $('hint').textContent=`50/50 hint (${S.hint})`;$('freeze').textContent=`Freeze time (${S.freeze})`;
+  $('hint').disabled=S.hint<1;$('freeze').disabled=S.freeze<1;
+  tmax=tleft=G.L.time;frozen=false;clearInterval(tm);
+  tm=setInterval(()=>{if(frozen)return;tleft-=.1;$('tbar').style.width=Math.max(0,tleft/tmax*100)+'%';if(tleft<=0){clearInterval(tm);pick(null,null)}},100);
+}
+function pick(btn,v){
+  if(G.done)return;G.done=true;clearInterval(tm);
+  const ok=v===G.q.ans;
+  [...$('opts').children].forEach(b=>{b.disabled=true;if(b.textContent===G.q.ans)b.classList.add('right')});
+  if(ok){G.right++;G.streak++;const c=10+Math.min(G.streak-1,4)*3+Math.ceil(tleft/4);G.earned+=c;S.coins+=c;
+    $('note').textContent=`Correct! +${c} coins. ${G.q.why}`}
+  else{G.streak=0;if(btn)btn.classList.add('wrong');
+    $('note').textContent=(v===null?'Time is up. ':'Not quite. ')+G.q.why}
+  $('streak').textContent='Streak '+G.streak;hud();save();
+  $('next').hidden=false;$('next').textContent=G.n>=5?'Coin rain!':'Next';$('next').focus();
+}
+$('next').onclick=()=>G.n>=5?rain():ask();
+$('hint').onclick=()=>{if(G.done||S.hint<1)return;S.hint--;save();
+  [...$('opts').children].filter(b=>b.textContent!==G.q.ans).slice(0,2).forEach(b=>b.classList.add('gone'));$('hint').disabled=true;$('hint').textContent=`50/50 hint (${S.hint})`};
+$('freeze').onclick=()=>{if(G.done||S.freeze<1)return;S.freeze--;save();frozen=true;$('freeze').disabled=true;$('freeze').textContent=`Freeze time (${S.freeze})`};
+
+/* Coin rain mini-game */
+function rain(){
+  show('rain');const cv=$('cv'),c=cv.getContext('2d');let coins=[],caught=0,tl=10,last=performance.now(),spawn=0,run=true;
+  function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]}
+  cv.onpointerdown=e=>{const[x,y]=pos(e);for(let i=coins.length-1;i>=0;i--){const k=coins[i];if(Math.hypot(k.x-x,k.y-y)<k.r+10){coins.splice(i,1);caught++;break}}};
+  function loop(now){
+    if(!run)return;const dt=(now-last)/1000;last=now;tl-=dt;spawn-=dt;
+    if(spawn<=0){spawn=.35;coins.push({x:rnd(25,cv.width-25),y:-20,r:rnd(16,24),v:rnd(90,170)})}
+    coins.forEach(k=>k.y+=k.v*dt);coins=coins.filter(k=>k.y<cv.height+30);
+    c.clearRect(0,0,cv.width,cv.height);
+    coins.forEach(k=>{const g=c.createRadialGradient(k.x-k.r/3,k.y-k.r/3,2,k.x,k.y,k.r);g.addColorStop(0,'#fff3b0');g.addColorStop(.6,'#ffc83d');g.addColorStop(1,'#c98d00');c.fillStyle=g;c.beginPath();c.arc(k.x,k.y,k.r,0,7);c.fill()});
+    c.fillStyle='#f3f0ff';c.font='700 20px sans-serif';c.fillText('Caught: '+caught,12,28);
+    $('rtime').textContent=Math.max(0,Math.ceil(tl))+'s left';
+    if(tl<=0){run=false;cv.onpointerdown=null;finish(caught*2)}else requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(t=>{last=t;loop(t)});
+}
+function finish(bonus){
+  S.coins+=bonus;const stars=G.right>=5?3:G.right>=4?2:G.right>=3?1:0;
+  const prev=S.stars[G.i]||0;if(stars>prev)S.stars[G.i]=stars;
+  let first=0;if(stars>prev&&stars>=1){first=stars*20-prev*20;S.coins+=first}
+  if(stars===0)S.lives=Math.max(0,S.lives-1);
+  save();hud();show('result');
+  $('rstars').textContent='★'.repeat(stars)+'☆'.repeat(3-stars);
+  $('rtitle').textContent=stars>=2?(G.i===LEVELS.length-1?'You cracked the Grand Vault!':'Level cleared!'):stars===1?'Almost there':'Level failed';
+  $('rtext').textContent=`${G.right}/5 correct · ${G.earned} quiz coins · ${bonus} rain coins`+(first?` · ${first} star bonus`:'')+(stars===0?' · lost a life':'')+(stars===1?'. You need 2 stars to unlock the next level.':stars>=2&&G.i<LEVELS.length-1?` Level ${G.i+2} is open.`:'');
+}
+$('again').onclick=()=>start(G.i);
+$('tomap').onclick=()=>{show('map');drawMap()};
+drawMap();show('map');
+</script>
