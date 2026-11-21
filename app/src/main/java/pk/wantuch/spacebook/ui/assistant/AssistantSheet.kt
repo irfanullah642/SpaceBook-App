@@ -57,7 +57,7 @@ import pk.wantuch.spacebook.ui.AppViewModel
 import pk.wantuch.spacebook.ui.web.FeatureScreen
 
 /**
- * Ask SpaceBook in the app: a round button over every main screen, and a sheet from the bottom (90% of the screen, the page stays
+ * Ask SpaceBook in the app: "Ask AI" in the bottom bar (AppNav) and in the reader's bar, and a sheet from the bottom (90% of the screen, the page stays
  * behind it) holding the same assistant as the website (js/sb_tutor.js: answers from the books offline, AI answers through the
  * server when online). The AI key and the rules live only on the server (api/ask.php); the app never holds them.
  */

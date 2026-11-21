@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -242,6 +243,9 @@ fun ReaderScreen(
                         TabButton(tab == ReaderTab.Read, "Read", Icons.AutoMirrored.Rounded.MenuBook) { tab = ReaderTab.Read }
                         if (Features.GAMES) TabButton(tab == ReaderTab.Games, "Games", Icons.Rounded.SportsEsports) { tab = ReaderTab.Games } // switched off for now (ui/Features.kt)
                         TabButton(tab == ReaderTab.Notes, if (notes.isNotEmpty()) "Notes ${notes.size}" else "Notes", Icons.Rounded.Edit) { tab = ReaderTab.Notes }
+                        // Ask SpaceBook and Report live in the bars, as on every screen with a bottom bar (no floating buttons over the page)
+                        TabButton(pk.wantuch.spacebook.ui.assistant.Assistant.open, "Ask AI", Icons.Rounded.AutoAwesome) { pk.wantuch.spacebook.ui.assistant.Assistant.open = true }
+                        TabButton(false, "Report", Icons.Rounded.Flag) { pk.wantuch.spacebook.ui.report.ReportRequests.ask() }
                     }
                     Box {
                         IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(44.dp)) { Icon(Icons.Rounded.MoreVert, "More") }

@@ -15,6 +15,11 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -97,6 +102,11 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
     val route = backStack?.destination?.route
     val profile by app.state.collectAsStateWithLifecycle()
     val showBar = tabs.any { it.route == route }
+    // The bottom bar (with Ask AI and Report) is on every screen except a book being read (its own bar has both), the sign-in screen,
+    // the quiz games, the plans/payment and account pages, the legal pages and the assistant's own page.
+    val webPage = backStack?.arguments?.getString("page").orEmpty()
+    val barHere = showBar || (route != null && route !in setOf(Routes.READER, Routes.AUTH, Routes.QUIZ, Routes.REELS, Routes.PRIVACY, Routes.TERMS, Routes.CONTACT, Routes.PLANS) &&
+        !(route == Routes.WEB && (webPage == "assistant" || webPage.startsWith("plans") || webPage == "my-plans" || webPage == "account")))
 
     fun go(r: String) = nav.navigate(r) { launchSingleTop = true }
     /** Chapter 1 of every subject is free; a later chapter without a plan opens the app's Plans screen (Google Play) instead of the reader. */
@@ -169,29 +179,50 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
             )
         },
         bottomBar = {
-            if (showBar) NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = androidx.compose.ui.unit.Dp(0f)) {
+            if (barHere) NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = androidx.compose.ui.unit.Dp(0f)) {
+                val colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val asking = pk.wantuch.spacebook.ui.assistant.Assistant.open
                 tabs.forEach { t ->
                     NavigationBarItem(
-                        selected = route == t.route,
+                        selected = !asking && route == t.route,
                         onClick = { switchTab(nav, t.route) },
                         icon = { Icon(t.icon, null) },
-                        label = { Text(t.label) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
+                        label = { Text(t.label, maxLines = 1) },
+                        colors = colors,
                     )
+                    // Ask SpaceBook and Report sit between Practice and Me (they were floating buttons that covered the page)
+                    if (t.route == Routes.PRACTICE) {
+                        NavigationBarItem(
+                            selected = asking,
+                            onClick = { pk.wantuch.spacebook.ui.assistant.Assistant.open = true },
+                            icon = { Icon(Icons.Rounded.AutoAwesome, null, tint = if (asking) MaterialTheme.colorScheme.primary else Color(0xFF7C3AED)) },
+                            label = { Text("Ask AI", maxLines = 1) },
+                            colors = colors,
+                        )
+                        NavigationBarItem(
+                            selected = false,
+                            onClick = { pk.wantuch.spacebook.ui.report.ReportRequests.ask() },
+                            icon = { Icon(Icons.Rounded.Flag, null, tint = Color(0xFFE53935)) },
+                            label = { Text("Report", maxLines = 1) },
+                            colors = colors,
+                        )
+                    }
                 }
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { pad ->
-        // the bar's padding applies only to the four main tabs; full-screen pages handle their own insets
+        // the full padding applies only to the four main tabs; other pages handle their own top inset
         // Scaffold's padding already holds the status bar and the bottom bar for the four main tabs
-        Box(Modifier.fillMaxSize().then(if (showBar) Modifier.padding(pad) else Modifier)) {
+        // other screens with the bar get only its height at the bottom (they draw their own top), and the system bar under it is used up
+        val barPad = PaddingValues(bottom = pad.calculateBottomPadding())
+        Box(Modifier.fillMaxSize().then(if (showBar) Modifier.padding(pad) else if (barHere) Modifier.padding(barPad).consumeWindowInsets(barPad) else Modifier)) {
             NavHost(nav, startDestination = Routes.HOME) {
                 composable(Routes.HOME) { HomeScreen(app, actions) }
                 composable(Routes.LIBRARY) { LibraryScreen(app, onOpenSubject = { go(Routes.subject(it)) }, onSearch = { go(Routes.SEARCH) }) }
@@ -252,15 +283,6 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                         FeatureScreen(app, page, title, onBack = { nav.popBackStack() }, onSignIn = { go(Routes.AUTH) }, onOpenOffline = { go(Routes.OFFLINE) })
                     }
                 }
-            }
-            // Ask SpaceBook: the round button on the app's screens (not over a book being read, the sign-in screen or the quiz games)
-            val webPage = backStack?.arguments?.getString("page").orEmpty()
-            val fabHere = route != null && route !in setOf(Routes.READER, Routes.AUTH, Routes.QUIZ, Routes.REELS, Routes.PRIVACY, Routes.TERMS, Routes.CONTACT, Routes.PLANS) &&
-                !(route == Routes.WEB && (webPage == "assistant" || webPage.startsWith("plans") || webPage == "my-plans" || webPage == "account"))
-            if (fabHere && !pk.wantuch.spacebook.ui.assistant.Assistant.open) {
-                pk.wantuch.spacebook.ui.assistant.AssistantFab(
-                    Modifier.align(androidx.compose.ui.Alignment.BottomEnd).then(if (showBar) Modifier else Modifier.navigationBarsPadding()).padding(end = 16.dp, bottom = 16.dp),
-                ) { pk.wantuch.spacebook.ui.assistant.Assistant.open = true }
             }
         }
     }

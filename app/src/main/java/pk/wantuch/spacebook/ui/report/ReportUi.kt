@@ -108,25 +108,18 @@ private val RED = Color(0xFFE53935)
 private val STROKE_DP = 6.dp
 
 /**
- * The Report button for the whole app: put around the app's content once (MainActivity). It floats at the edge of every screen
- * (movable, 48 dp high), takes the screenshot of the current screen first, and opens [ReportScreen] on top of everything.
- * It is not drawn on the lock screen (MainActivity only wraps the unlocked app).
+ * Report for the whole app: put around the app's content once (MainActivity). "Report" in the bottom bar (AppNav) and in the reader's
+ * bar asks for it through [ReportRequests]; this takes the screenshot of the current screen and opens [ReportScreen] on top of everything.
+ * There is no floating button any more (it covered the page and the tabs). Not on the lock screen (MainActivity only wraps the unlocked app).
  */
 @Composable
 fun ReportHost(app: AppViewModel, nav: NavHostController, vm: ReportViewModel, content: @Composable () -> Unit) {
     val activity = LocalContext.current.findActivity()
     val shot by vm.shot.collectAsStateWithLifecycle()
     val state by app.state.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    var hideButton by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
         content()
-        // not over the Privacy Policy, Terms of Service and Contact Us pages
-        val route = nav.currentBackStackEntryAsState().value?.destination?.route
-        val legalPage = route in setOf(pk.wantuch.spacebook.ui.Routes.PRIVACY, pk.wantuch.spacebook.ui.Routes.TERMS, pk.wantuch.spacebook.ui.Routes.CONTACT)
-        // on a book page the floating button would sit over the text: there it is "Report a problem" in the reader's ⋮ menu instead
-        val readerPage = route == pk.wantuch.spacebook.ui.Routes.READER
         val asked by ReportRequests.pending.collectAsStateWithLifecycle()
         androidx.compose.runtime.LaunchedEffect(asked) {
             if (asked > 0 && activity != null) {
@@ -134,19 +127,6 @@ fun ReportHost(app: AppViewModel, nav: NavHostController, vm: ReportViewModel, c
                 withFrameNanos { }; withFrameNanos { }   // the menu has closed
                 val bmp = runCatching { captureWindow(activity) }.getOrNull()
                 if (bmp != null) vm.open(bmp, whereAmI(nav, state.classId, state.user?.name))
-            }
-        }
-        if (shot == null && !legalPage && !readerPage) {
-            ReportButton(hidden = hideButton) {
-                if (activity == null || hideButton) return@ReportButton
-                scope.launch {
-                    // the screenshot is taken first, without the button itself in it
-                    hideButton = true
-                    withFrameNanos { }; withFrameNanos { }
-                    val bmp = runCatching { captureWindow(activity) }.getOrNull()
-                    hideButton = false
-                    if (bmp != null) vm.open(bmp, whereAmI(nav, state.classId, state.user?.name))
-                }
             }
         }
         shot?.let { ReportScreen(vm, it) }
@@ -208,62 +188,6 @@ private fun whereAmI(nav: NavHostController, classId: String, userName: String?)
     m["sentAt"] = Instant.now().toString().take(30)
     if (!userName.isNullOrBlank()) m["userName"] = userName
     return m
-}
-
-/**
- * The small always-visible entry: a 40 dp round flag button. It starts at the bottom end, above the bottom bar, so it does not sit on the
- * posts; it can still be dragged anywhere and settles at the nearest side edge.
- */
-@Composable
-private fun ReportButton(hidden: Boolean, onClick: () -> Unit) {
-    val density = LocalDensity.current
-    val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val maxW = with(density) { maxWidth.toPx() }
-        val maxH = with(density) { maxHeight.toPx() }
-        val btn = with(density) { 40.dp.toPx() }
-        // lined up with the centre of the Ask SpaceBook button (56 dp, 16 dp from the edge): 16 + (56 - 40) / 2
-        val edge = with(density) { 24.dp.toPx() }
-        // never lower than this: the bottom bar (Home, Library, Practice, Me: 80 dp) and the system navigation / gesture bar, plus a gap
-        val lowest = maxH - btn - with(density) { (navBar + 80.dp + 8.dp).toPx() }
-        // it starts above the Ask SpaceBook button (16 dp over the bar, 56 dp high) with a 12 dp gap, so the two never overlap
-        val start = maxH - btn - with(density) { (navBar + 80.dp + 16.dp + 56.dp + 12.dp).toPx() }
-        var x by remember(maxW) { mutableStateOf(maxW - btn - edge) }
-        var y by remember(maxH, navBar) { mutableStateOf(start.coerceAtLeast(0f)) }
-        Box(
-            Modifier
-                .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
-                .alpha(if (hidden) 0f else 0.92f)
-                .size(40.dp)
-                .shadow(3.dp, CircleShape)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, RED, CircleShape)
-                .pointerInput(Unit) { detectTapGestures(onTap = { onClick() }) }
-                .pointerInput(maxW, maxH, navBar) {
-                    detectDragGestures(
-                        onDrag = { change, drag ->
-                            change.consume()
-                            x = (x + drag.x).coerceIn(0f, maxW - btn)
-                            y = (y + drag.y).coerceIn(0f, lowest.coerceAtLeast(0f))
-                        },
-                        onDragEnd = {
-                            x = if (x + btn / 2 < maxW / 2) edge else maxW - btn - edge
-                            // back over the bottom-right corner it would sit on the Ask SpaceBook button: it goes just above it
-                            if (x > maxW / 2 && y > start) y = start.coerceAtLeast(0f)
-                        },
-                    )
-                }
-                .semantics(mergeDescendants = true) {
-                    role = Role.Button
-                    contentDescription = "Report a problem or send a suggestion"
-                    onClick(label = "Report") { onClick(); true }
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Rounded.Flag, contentDescription = null, tint = RED, modifier = Modifier.size(20.dp))
-        }
-    }
 }
 
 private val CATEGORIES = listOf("problem" to "Problem", "suggestion" to "Suggestion", "wrong_answer" to "Wrong answer", "other" to "Other")

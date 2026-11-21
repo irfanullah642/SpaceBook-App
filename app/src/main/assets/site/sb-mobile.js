@@ -60,11 +60,13 @@
   }, true);
   setTimeout(showActiveTab, 2500);
 
-  // App look: a bottom bar like the app's (Home, Library, Practice, Plan, Menu). Each button clicks the site's own menu link, so the
-  // sections open exactly as from the side menu. Hidden while a book is open (the reader has its own page bar) and in the Android app.
+  // App look: a bottom bar like the app's (Home, Library, Practice, Ask AI, Report, Plan, Menu). Each page button clicks the site's own
+  // menu link, so the sections open exactly as from the side menu. Ask AI opens the Ask SpaceBook panel (sb-assistant.js) and Report the
+  // screenshot report (js/sb_feedback.js); their floating buttons are hidden on phones (sb-mobile.css), so nothing covers the page.
+  // The bar stays while a book is open too (the reader is made shorter to sit above it); only full screen hides it. Not in the Android app.
   (function tabbar() {
     if (window.SBHost || /\bwv\b/.test(navigator.userAgent)) return;
-    var items = [['home', '🏠', 'Home'], ['subjects', '📚', 'Library'], ['tests-preps', '📝', 'Practice'], ['study-plan', '📅', 'Plan'], ['menu', '☰', 'Menu']];
+    var items = [['home', '🏠', 'Home'], ['subjects', '📚', 'Library'], ['tests-preps', '📝', 'Practice'], ['ask', '💬', 'Ask AI'], ['report', '🚩', 'Report'], ['study-plan', '📅', 'Plan'], ['menu', '☰', 'Menu']];
     var bar = null;
     function build() {
       if (bar || !document.body) return;
@@ -77,18 +79,27 @@
         var b = e.target.closest('button'); if (!b) return;
         var p = b.getAttribute('data-p');
         if (p === 'menu') { var h = document.getElementById('hamburger'); if (h) h.click(); return; }
+        if (p === 'ask') { if (window.SBAssistant) window.SBAssistant.toggle(); else if (typeof window.renderTutor === 'function') window.renderTutor(); setTimeout(update, 60); return; }
+        if (p === 'report') {
+          if (window.SBFeedback && window.SBFeedback.openScreenshotReport) window.SBFeedback.openScreenshotReport();
+          else { var f = document.getElementById('sbfbFloatBtn'); if (f) f.click(); }
+          return;
+        }
         var a = document.querySelector('.nav-link[data-page="' + p + '"]'); if (a) a.click();
         setTimeout(update, 60);
       });
     }
-    function readerOpen() { var r = document.querySelector('#subjTabContent, #mathTabContent'); return !!(r && r.offsetParent !== null); }
+    // a book in full screen covers the whole phone: no bar over it
+    function fullScreen() { return !!(document.fullscreenElement || document.querySelector('.sb-fs-fallback')); }
     function update() {
       if (!phone()) { document.documentElement.classList.remove('sbm-tabbar'); return; }
       build(); if (!bar) return;
-      document.documentElement.classList.toggle('sbm-tabbar', !readerOpen());
+      document.documentElement.classList.toggle('sbm-tabbar', !fullScreen());
       var act = document.querySelector('.nav-link.active'), page = act && act.getAttribute('data-page');
+      var asking = !!(window.SBAssistant && window.SBAssistant.isOpen);
       Array.prototype.forEach.call(bar.querySelectorAll('button'), function (b) {
-        var on = b.getAttribute('data-p') === page;
+        var p = b.getAttribute('data-p');
+        var on = p === 'ask' ? asking : (!asking && p === page);
         b.classList.toggle('on', on);
         if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
       });
@@ -101,6 +112,10 @@
         for (var i = 0; i < m.length; i++) if (!(bar && bar.contains(m[i].target))) { later(); return; }
       }).observe(document.getElementById('main-wrapper') || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
       window.addEventListener('resize', later);
+      // full screen on and off, and the Ask panel closing (its ✕, the backdrop, Escape, a swipe) re-mark the bar
+      document.addEventListener('fullscreenchange', later);
+      document.addEventListener('sb-fs-change', later);
+      ['click', 'keyup', 'touchend'].forEach(function (ev) { document.addEventListener(ev, later, true); });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   })();
