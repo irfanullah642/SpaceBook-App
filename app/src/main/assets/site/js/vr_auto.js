@@ -6,6 +6,8 @@
  */
 (function (root) {
   'use strict';
+  // a step's maths: one line, or several lines (s.m as a list) and the step's result (s.r) drawn boxed under them (js/sb_solve.js step layout)
+  const stepTex = s => { const a = [].concat(s.m || []).map(String); if (s.r) a.push('\\boxed{' + s.r + '}'); return a.length > 1 ? '\\begin{gathered}' + a.join(' \\\\ ') + '\\end{gathered}' : (a[0] || ''); };
   const FUNCS = ['sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'log', 'ln', 'lim', 'det', 'exp'];
   const SYM = { 'Φ': '\\Phi ', 'ϕ': '\\phi ', 'Ω': '\\Omega ', '−': '-', '–': '-', '×': '\\times ', '÷': '\\div ', '·': '\\cdot ', 'π': '\\pi ', 'θ': '\\theta ', 'α': '\\alpha ', 'β': '\\beta ', 'γ': '\\gamma ', 'Δ': '\\Delta ', 'λ': '\\lambda ', 'μ': '\\mu ', 'σ': '\\sigma ', 'ω': '\\omega ', 'φ': '\\varphi ', 'ε': '\\varepsilon ', 'ρ': '\\rho ', 'δ': '\\delta ', 'ℝ': '\\mathbb{R}', '≠': '\\neq ', '≈': '\\approx ', '≤': '\\le ', '≥': '\\ge ', '±': '\\pm ', '∞': '\\infty ', '°': '^{\\circ}', '∈': '\\in ', '→': '\\to ', '∪': '\\cup ', '∩': '\\cap ', '%': '\\%', '∴': '\\therefore ', '′': "'", '∠': '\\angle ', '∪': '\\cup ', '∩': '\\cap ', '∖': '\\setminus ', '∅': '\\emptyset ', '∈': '\\in ', '∉': '\\notin ', '⊂': '\\subset ', '⊆': '\\subseteq ', '…': '\\ldots ', '\\': '\\setminus ', '{': '\\{', '}': '\\}', '⊥': '\\perp ', '∥': '\\parallel ', '△': '\\triangle ', '≅': '\\cong ', '∼': '\\sim ', '→': '\\to ', '⇒': '\\Rightarrow ', '∑': '\\sum ', 'Σ': '\\sum ', 'σ': '\\sigma ', 'μ': '\\mu ', 'x̄': '\\bar{x}', '√': '\\sqrt', '∫': '\\int ', '∞': '\\infty ' };
   const SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', 'ⁿ': 'n', '⁺': '+', '⁻': '-' };
@@ -511,20 +513,125 @@
       item.steps.map(x => '<li style="margin-bottom:.35rem;white-space:pre-line;">' + esc(x) + '</li>').join('') + '</ol></div>';
   }
 
+
+  /* Walkthrough: for solutions whose written steps carry a figure (division ladder, factor tree, table, diagram), the animated tab replays the
+   * SAME steps in the SAME order: the sentence, then its equation, then the figure drawn line by line (strokes are traced, labels fade in). */
+  function buildWalk(panel, steps, declared, slotsFn) {
+    const host = document.createElement('div'); host.className = 'sbw'; host.setAttribute('data-sbt-host', ''); host.dir = 'ltr';
+    if (!document.getElementById('sbw-css')) {
+      const st = document.createElement('style'); st.id = 'sbw-css';
+      st.textContent = '.sbw{margin:.3rem;border:1px solid #cbd5e1;border-radius:14px;background:#fff;color:#0f172a;overflow:hidden}.sbw-stage{padding:1rem 1.1rem;min-height:260px;max-height:62vh;overflow:auto}.sbw-step{margin:0 0 1.1rem;display:flex;gap:.7rem;align-items:flex-start}.sbw-no{flex:0 0 auto;width:1.7rem;height:1.7rem;border-radius:50%;background:#14b8a6;color:#fff;font:800 .85rem system-ui;display:flex;align-items:center;justify-content:center}.sbw-body{flex:1;min-width:0}.sbw-h{font:800 1rem/1.4 system-ui,sans-serif;color:#0f766e;margin:0 0 .2rem}.sbw-say{font:500 1.02rem/1.6 system-ui,sans-serif}.sbw-m{margin:.4rem 0;overflow-x:auto}.sbw-fig{margin:.4rem 0;overflow-x:auto}.sbw-fig svg{max-width:100%;height:auto}.sbw-bar{display:flex;gap:.4rem;align-items:center;padding:.5rem .7rem;border-top:1px solid #e2e8f0;background:#f8fafc;flex-wrap:wrap}.sbw-bar button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:.3rem .8rem;font:700 .85rem system-ui;cursor:pointer}.sbw-bar .sbw-go{background:#0369a1;color:#fff;border-color:#0369a1}.sbw-bar span{margin-inline-start:auto;font:600 .8rem system-ui;color:#475569}';
+      document.head.appendChild(st);
+    }
+    const items = steps.map(s => {
+      const sl = slotsFn(s, declared) || {}, l = (panel._lang && sl[panel._lang]) ? panel._lang : (sl.en ? 'en' : Object.keys(sl)[0]);
+      const t = l ? s[sl[l]] : '';
+      return { h: String(s.h || ''), t: String(t || ''), rtl: !!l && l !== 'en', m: stepTex(s), svg: s.svg ? String(s.svg) : '' };   // h: the written heading (Given, Step 2: Draw the graph)
+    });
+    const stage = document.createElement('div'); stage.className = 'sbw-stage';
+    const bar = document.createElement('div'); bar.className = 'sbw-bar';
+    bar.innerHTML = '<button type="button" class="sbw-go" data-a="play">⏸ Pause</button><button type="button" data-a="prev">◀ Back</button><button type="button" data-a="next">Next ▶</button><button type="button" data-a="replay">↺ Replay</button><span></span>';
+    host.append(stage, bar);
+    const info = bar.querySelector('span'), goBtn = bar.querySelector('[data-a="play"]');
+    let shown = 0, playing = true, timer = 0;
+    const wait = ms => new Promise(r => { timer = setTimeout(r, ms); });
+    const fade = (el, ms) => { try { el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: ms, fill: 'both', easing: 'ease-out' }); } catch (e) { /* no animation support */ } };
+    // trace every stroke of the figure in drawing order; filled shapes and labels fade in
+    function draw(fig) {
+      const svg = fig.querySelector('svg'); if (!svg) return 0;
+      const els = [...svg.querySelectorAll('path,line,polyline,polygon,circle,ellipse,rect,text')];
+      const per = Math.max(120, Math.min(420, 3200 / Math.max(1, els.length))); let t = 0;
+      els.forEach(el => {
+        const isText = el.tagName.toLowerCase() === 'text';
+        const stroke = el.getAttribute('stroke'), cs = getComputedStyle(el);
+        const hasStroke = !isText && ((stroke && stroke !== 'none') || (cs.stroke && cs.stroke !== 'none'));
+        let len = 0; if (hasStroke && el.getTotalLength) { try { len = el.getTotalLength(); } catch (e) { len = 0; } }
+        el.style.opacity = '0';
+        const start = t; t += per;
+        try {
+          if (len > 0) {
+            el.style.strokeDasharray = len; el.style.strokeDashoffset = len; el.style.opacity = '1';
+            el.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: per * 1.6, delay: start, fill: 'forwards', easing: 'ease-in-out' });
+          } else el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: per, delay: start, fill: 'forwards' });
+        } catch (e) { el.style.opacity = '1'; }
+      });
+      return t + 300;
+    }
+    function addStep(i) {
+      const it = items[i], row = document.createElement('div'); row.className = 'sbw-step';
+      const no = document.createElement('div'); no.className = 'sbw-no'; no.textContent = i + 1;
+      const body = document.createElement('div'); body.className = 'sbw-body'; row.append(no, body);
+      let dur = 0;
+      if (it.h) { const d = document.createElement('div'); d.className = 'sbw-h'; d.innerHTML = (panel._inline ? panel._inline(it.h, false) : it.h); body.appendChild(d); fade(d, 350); dur += 300; }
+      if (it.t) { const d = document.createElement('div'); d.className = 'sbw-say'; d.dir = it.rtl ? 'rtl' : 'ltr'; if (panel._inline) d.innerHTML = panel._inline(it.t, false); else d.textContent = it.t; body.appendChild(d); fade(d, 450); dur += 500; }
+      if (it.m) { const d = document.createElement('div'); d.className = 'sbw-m'; d.innerHTML = (panel._inline ? panel._inline('$$' + it.m + '$$', false) : it.m); body.appendChild(d); fade(d, 500); dur += 600; }
+      if (it.svg) { const d = document.createElement('div'); d.className = 'sbw-fig'; d.innerHTML = it.svg; body.appendChild(d); dur += draw(d); }
+      stage.appendChild(row); row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      info.textContent = 'Step ' + (i + 1) + ' of ' + items.length;
+      return Math.max(dur, 700);
+    }
+    async function run() {
+      while (playing && shown < items.length) { const d = addStep(shown++); await wait(d + 500); }
+      if (shown >= items.length) { playing = false; goBtn.textContent = '▶ Play'; }
+    }
+    function reset() { clearTimeout(timer); stage.innerHTML = ''; shown = 0; }
+    const pauseUi = () => { clearTimeout(timer); playing = false; goBtn.textContent = '▶ Play'; };
+    bar.addEventListener('click', e => {
+      const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+      if (a === 'play') { if (playing) pauseUi(); else { if (shown >= items.length) reset(); playing = true; goBtn.textContent = '⏸ Pause'; run(); } }
+      else if (a === 'next') { pauseUi(); if (shown < items.length) addStep(shown++); }
+      else if (a === 'prev') { pauseUi(); const k = Math.max(0, shown - 1); reset(); for (let i = 0; i < k; i++) addStep(i); shown = k; stage.querySelectorAll('svg *').forEach(x => { x.style.opacity = '1'; x.style.strokeDashoffset = '0'; }); }
+      else if (a === 'replay') { reset(); playing = true; goBtn.textContent = '⏸ Pause'; run(); }
+    });
+    host.sbwStart = () => { reset(); playing = true; goBtn.textContent = '⏸ Pause'; run(); };
+    host.sbwStop = () => { pauseUi(); };
+    return host;
+  }
+
+  /* Owner, 2026-11-04 (Class 11 Maths Ex 1.1 Q7): the animated board must be the written solution. A solution drawn in the board layout
+     (js/sb_solve.js: Given / Required / Step n headings, the ✓ result box) is played as written: one board step per written line, the step's
+     heading and sentence as the caption, each maths line written as it stands and the result box last. Nothing is guessed from the sentences. */
+  function layoutSpec(steps, lang, declared, slotsFn) {
+    const rows = [], out = [];
+    steps.forEach((s, i) => {
+      const sl = slotsFn(s, declared) || {}, k = (lang && sl[lang]) ? sl[lang] : (sl.en || 'en');
+      const txt = String(s[k] || s.en || ''), h = String(s.h || '');
+      const head = /[$\\]/.test(h) ? '' : h, say = esc(head || !h ? txt : h + (txt ? ': ' + txt : ''));   // the written heading (Given, Required, Step 2) is the board step's title (shown as plain text: one with maths stays in the caption)
+      const lines = [].concat(s.m || []).map(String).filter(Boolean).map(t => ({ tex: t }));
+      if (s.r) lines.push({ tex: '\\boxed{' + s.r + '}', final: 1 });
+      if (!lines.length) { out.push({ dot: '', title: '', head, html: say, ops: [{ o: 'wait', t: 0.6 }] }); return; }
+      lines.forEach((L, j) => {
+        const id = 'L' + i + '_' + j, at = out.length;
+        out.push({ dot: '', title: '', head, html: j ? '' : say, ops: [{ o: 'wait', t: 0.2 }, { o: 'write', r: id }, { o: 'wait', t: 0.5 }] });
+        rows.push(Object.assign({ id, first: at, grp: 'g' + id, tex: { [at]: L.tex }, note: '' }, L.final ? { final: 1 } : {}));
+      });
+    });
+    if (!rows.length) return null;
+    if (!rows.some(r => r.final)) rows[rows.length - 1].final = 1;
+    const N = out.length; out.forEach((s, i) => { s.dot = String(i + 1); s.title = s.head || ('Step ' + (i + 1) + ' of ' + N); delete s.head; });
+    return { id: 'lay' + (++seq), q: '', givenText: '', auto: true, acc: true, rows, steps: out };
+  }
+
   /* the books' trilingual answer panel (sb_solve.js): add "Animate" when the English steps hold equation chains */
   function autoFromSolve(panel, steps, declared, slotsFn) {
-    const texts = steps.map(s => {
+    const texts = [].concat(...steps.map(s => {
       const sl = slotsFn(s, declared) || {};
-      const en = sl.en ? s[sl.en] : (typeof s.en === 'string' ? s.en : '');
-      return { text: String(en || ''), m: s.m ? String(s.m) : '' };
-    });
+      const en = String((sl.en ? s[sl.en] : (typeof s.en === 'string' ? s.en : '')) || '');
+      if (!Array.isArray(s.m)) return [{ text: (s.h ? s.h + ': ' : '') + en, m: stepTex(s) }];
+      // a laid-out step: a line that starts with "=" continues the line before it, so the board writes the chain f′ = … = … one link at a time
+      const groups = [];
+      s.m.map(String).forEach(l => { if (/^\s*=/.test(l) && groups.length) groups[groups.length - 1] += ' ' + l; else groups.push(l); });
+      return groups.map((g, k) => ({ text: k ? '' : (s.h ? s.h + ': ' : '') + en, m: g }));
+    }));
     // fraction / BODMAS questions: the arithmetic narrator re-does every operation in small verified steps (js/vr_arith.js); null = not its kind of question
+    const useWalk = steps.some(s => s && s.svg);
     let spec = null;
-    try { spec = (NS.arithSpec && NS.arithSpec(texts, { q: '', given: '' })) || (NS.bookRowsSpec && NS.bookRowsSpec(texts, { q: '', given: '' })) || null; } catch (e) { spec = null; }
-    if (!spec) { const r = autoSpec(texts, { q: '', given: '' }); spec = r.spec; }
-    if (!spec) return;
-    const r = { spec };
-    NS.specs = NS.specs || {}; NS.specs[r.spec.id] = r.spec;
+    if (!useWalk && steps.some(s => s && (s.h || s.r))) { try { spec = layoutSpec(steps, panel._lang, declared, slotsFn); } catch (e) { spec = null; } }
+    if (!spec && !useWalk) try { spec = (NS.arithSpec && NS.arithSpec(texts, { q: '', given: '' })) || (NS.bookRowsSpec && NS.bookRowsSpec(texts, { q: '', given: '' })) || null; } catch (e) { spec = null; }
+    if (!spec && !useWalk) { const r = autoSpec(texts, { q: '', given: '' }); spec = r.spec; }
+    if (!spec && !useWalk) return;
+    const r = { spec: spec || { id: 'walk' } };
+    if (spec) { NS.specs = NS.specs || {}; NS.specs[r.spec.id] = r.spec; }
     const top = panel.querySelector('.sbs-top'); if (!top) return;
     const body = panel.querySelector('.sbs-body'); if (!body) return;
     // two icon tabs in the panel's tool row: the written solution and the animated board (the board is built the first time its tab opens)
@@ -535,11 +642,12 @@
     const show = which => {
       const ani = which === 'animated';
       let host = panel.querySelector('[data-sbt-host]');
+      if (ani && !host && useWalk) { host = buildWalk(panel, steps, declared, slotsFn); top.after(host); }
       if (ani && !host) {
         host = document.createElement('div'); host.setAttribute('data-sbt-host', ''); host.dataset.vr = r.spec.id; host.dir = 'ltr'; host.style.cssText = 'margin:.3rem .3rem;white-space:normal;';
         top.after(host); host.dispatchEvent(new Event('scroll', { bubbles: true })); window.dispatchEvent(new Event('scroll'));
       }
-      if (host) host.hidden = !ani;
+      if (host) { host.hidden = !ani; if (useWalk) { if (ani && host.sbwStart) host.sbwStart(); else if (host.sbwStop) host.sbwStop(); } }
       body.hidden = ani;
       [[tSol, !ani], [tAni, ani]].forEach(([t, on]) => { t.setAttribute('aria-selected', String(on)); });
     };
@@ -551,7 +659,7 @@
   /* hand-written solutions: SBSOL.add({ q: 'the question text (or its first 40+ characters)', steps: [...], board: {...} }) */
   const PACKS = [];
   NS.sol = { add: p => { PACKS.push(p); }, all: () => PACKS, find: q => { const t = String(q || '').replace(/\s+/g, ' ').trim(); if (!t) return null; return PACKS.find(p => p.re ? p.re.test(t) : (t === p.q || (p.q.length >= 30 && t.startsWith(p.q)))) || null; } };   // a pack may carry `re` (a RegExp on the question) and a label in q
-  NS.autoHtml = autoHtml; NS.autoFromSolve = autoFromSolve;
+  NS.autoHtml = autoHtml; NS.autoFromSolve = autoFromSolve; NS.layoutSpec = layoutSpec;
   NS.autoSpec = autoSpec; NS.toTex = toTex; NS.chainsOf = chainsOf; NS.diff = diff;
   if (typeof module !== 'undefined' && module.exports) module.exports = { autoSpec, toTex, chainsOf, diff, atoms, chemOf, reactionOf };
 })(typeof window !== 'undefined' ? window : globalThis);

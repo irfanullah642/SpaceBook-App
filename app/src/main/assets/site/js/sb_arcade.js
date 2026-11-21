@@ -24,6 +24,55 @@
     'في من على إلى عن أن إن كان كانت هذا هذه ذلك التي الذي ثم او أو لا ما هو هي ' +
     'کے کی کا کو میں سے پر اور یہ وہ ہے ہیں تھا تھی تھے ہو ہوتا ہوتی ہوتے کہ بھی نے کر کرنا کیا جو جس ایک اس ان لیے لئے ساتھ بعد پہلے ' +
     'د په او چې کې له سره هم یو دا ده دي وي شي نه ته هغه دغه څخه لپاره وروسته مخکې کله').split(/\s+/));
+
+  /* Guide shown whenever a game is paused (Space bar, the pause button, Escape): how to win, in English, Urdu and Pashto. */
+  const GUIDE = {
+    snake: ['Steer the snake with the arrow keys or by swiping. Eat the food that carries the RIGHT answer to grow; a wrong one costs a life. Fill the goal to win.', 'تیر والی کیز یا انگلی سے سانپ کو چلائیں۔ صحیح جواب والا کھانا کھائیں تو سانپ بڑا ہوگا، غلط پر ایک جان جائے گی۔ ہدف پورا کریں تو جیت۔', 'د غشي کیلي یا ګوتې سره مار حرکت ورکړئ. سم ځواب لرونکې خوراک وخورئ، غلط ځواب ژوند کموي. هدف بشپړ کړئ ترڅو ګټه وکړئ.'],
+    candy: ['Tap two tiles to swap them. Match each clue with its answer. Match them all before you run out of lives.', 'دو ٹائلز پر ٹیپ کر کے بدلیں۔ ہر سراغ کو اس کے جواب سے ملائیں۔ جانیں ختم ہونے سے پہلے سب ملائیں۔', 'دوه ټایلونه ټچ کړئ ترڅو بدل شي. هر ګواښ له خپل ځواب سره جوړ کړئ. مخکې له دې چې ژوند ختم شي ټول جوړ کړئ.'],
+    treasure: ['Solve each clue to open a gate. Pick the right answer to move on; open all gates to reach the treasure.', 'ہر سراغ حل کر کے دروازہ کھولیں۔ صحیح جواب چنیں اور آگے بڑھیں۔ تمام دروازے کھول کر خزانہ حاصل کریں۔', 'هر ګواښ حل کړئ ترڅو دروازه خلاصه شي. سم ځواب وټاکئ او مخکې ولاړ شئ. ټول دروازې خلاصې کړئ ترڅو خزانې ته ورسېږئ.'],
+    subway: ['Switch lanes with Left / Right (or swipe) and run through the RIGHT answer. Jump over nothing else: wrong answers cost a life.', 'بائیں / دائیں (یا سوائپ) سے لین بدلیں اور صحیح جواب میں سے گزریں۔ غلط جواب پر جان جاتی ہے۔', 'کیڼ / ښي (یا سوایپ) سره لاین بدل کړئ او له سم ځواب څخه تیر شئ. غلط ځواب ژوند کموي.'],
+    temple: ['Pick the door that has the right answer: Left / Right keys or swipe. Wrong door = lose a life. Pass all doors to win.', 'صحیح جواب والا دروازہ چنیں: بائیں / دائیں کی یا سوائپ۔ غلط دروازہ = ایک جان کم۔ سب دروازے پار کریں۔', 'هغه دروازه وټاکئ چې سم ځواب لري: کیڼ / ښي کیلي یا سوایپ. غلطه دروازه = یو ژوند کم. ټولې دروازې تیرې کړئ.'],
+    race: ['Steer your car between lanes. Right answers make the car faster; wrong ones slow it down. Cross the finish line first.', 'گاڑی کو لینز میں چلائیں۔ صحیح جواب سے رفتار بڑھتی ہے، غلط سے کم ہوتی ہے۔ سب سے پہلے فنش لائن پار کریں۔', 'موټر په لاینونو کې حرکت ورکړئ. سم ځواب سرعت زیاتوي، غلط یې کموي. لومړی د پای کرښه تیره کړئ.'],
+    flappy: ['Tap / press Up to flap and fly through the gate with the RIGHT answer. Hitting a wrong gate or the ground costs a life.', 'اڑنے کے لیے ٹیپ / اوپر کی دبائیں اور صحیح جواب والے دروازے سے گزریں۔ غلط دروازے یا زمین سے ٹکرانے پر جان جاتی ہے۔', 'د الوتنې لپاره ټچ / پورته کیلي وکړئ او له سم ځواب لرونکې دروازې تیر شئ. غلطې دروازې یا ځمکې سره ټکر ژوند کموي.'],
+    ninja: ['Swipe across the fruit that carries the right answer. Do not slice the wrong ones. Slice enough right fruit to win.', 'جس پھل پر صحیح جواب لکھا ہو اس پر انگلی پھیریں۔ غلط پھل نہ کاٹیں۔ کافی صحیح پھل کاٹ کر جیتیں۔', 'پر هغه میوه ګوتې تېرې کړئ چې سم ځواب لري. غلطې مه پرې کوئ. کافي سمې میوې پرې کړئ ترڅو وګټئ.'],
+    balloon: ['Tap the balloon with the right answer to pop it. Wrong balloons cost a life. Pop enough right ones to win.', 'صحیح جواب والے غبارے پر ٹیپ کریں۔ غلط غبارے پر جان جاتی ہے۔ کافی صحیح غبارے پھوڑ کر جیتیں۔', 'هغه بالون ټچ کړئ چې سم ځواب لري. غلط بالون ژوند کموي. کافي سم بالونونه وچاوئ ترڅو وګټئ.'],
+    bubble: ['Aim and tap to shoot the bubble that holds the right answer into the matching spot. A wrong bubble costs a life.', 'نشانہ لے کر ٹیپ کریں اور صحیح جواب والا بلبلہ درست جگہ پر چلائیں۔ غلط بلبلہ = جان کم۔', 'نښه واخلئ او ټچ کړئ ترڅو سم ځواب لرونکی بلبل په سمه ځای ولګي. غلط بلبل ژوند کموي.'],
+    birds: ['Drag back and release to launch the bird at the crate that carries the right answer. Hit the wrong crate and you lose a life.', 'پیچھے کھینچ کر چھوڑیں اور پرندے کو صحیح جواب والے ڈبے پر ماریں۔ غلط ڈبے پر جان جاتی ہے۔', 'شاته ایستل او خوشې کول ترڅو مرغه هغه بکس ته ولګي چې سم ځواب لري. غلط بکس ژوند کموي.'],
+    penalty: ['Choose the corner with the right answer to shoot. Right answer = goal; wrong = the keeper saves. Score enough goals to win.', 'صحیح جواب والے کونے کا انتخاب کر کے شاٹ ماریں۔ صحیح = گول، غلط = گول کیپر بچا لے گا۔ کافی گول کریں۔', 'هغه کونج وټاکئ چې سم ځواب لري او شاټ وکړئ. سم = ګول، غلط = ګولکیپر یې ساتي. کافي ګولونه وکړئ.'],
+    build: ['Solve each challenge to unlock blocks, then place them to build the house. All blocks placed = level complete.', 'ہر چیلنج حل کر کے بلاکس کھولیں، پھر انہیں رکھ کر گھر بنائیں۔ تمام بلاکس لگ جائیں تو درجہ مکمل۔', 'هر ننګونه حل کړئ ترڅو بلاکونه خلاص شي، بیا یې کېږدئ او کور جوړ کړئ. ټول بلاکونه کېښودل شي نو کچه بشپړه ده.'],
+    hill: ['Answer the question to get fuel, then hold the pedal to drive uphill. No fuel = the car stops. Reach the top.', 'سوال کا جواب دے کر ایندھن لیں، پھر پیڈل دبا کر چڑھائی چڑھیں۔ ایندھن ختم تو گاڑی رک جائے گی۔ چوٹی تک پہنچیں۔', 'پوښتنې ته ځواب ورکړئ ترڅو تیل ترلاسه شي، بیا پیډل ونیسئ او پورته ولاړ شئ. تیل ختم = موټر ودریږي. سر ته ورسېږئ.'],
+    train: ['Control the speed and stop the train exactly at the station. Answer correctly to complete each mission.', 'رفتار قابو کر کے ٹرین کو ٹھیک اسٹیشن پر روکیں۔ ہر مشن صحیح جواب دے کر مکمل کریں۔', 'سرعت کنټرول کړئ او اورګاډی په سم سټېشن کې ودروئ. هر ماموریت په سم ځواب بشپړ کړئ.']
+  };
+  const GUIDE_DEF = ['Answer the questions from this page to win: right answers score, wrong ones cost a life.', 'اس صفحے کے سوالوں کے صحیح جواب دے کر جیتیں: صحیح پر پوائنٹس، غلط پر ایک جان کم۔', 'د دې مخ پوښتنو ته سم ځواب ورکړئ: سم ځواب نمرې، غلط ځواب ژوند کموي.'];
+  // the question on screen and its answer options, so a paused student can read and think (owner, 2026-11-03); the right one is not marked
+  const optsHtml = q => q && q.options && q.options.length ? `<div class="sba-popts"><p>${esc(q.q).replace('_____', '<b>＿＿＿</b>')}</p><div>${q.options.map(o => `<span>${esc(o)}</span>`).join('')}</div></div>` : '';
+  const guideHtml = gm => { const g = GUIDE[gm && gm.id] || GUIDE_DEF; return `<div class="sba-guide"><h3>${esc((gm && gm.name) || '')} — How to win</h3><p lang="en" dir="ltr">${esc(g[0])}</p><p lang="ur" dir="rtl">${esc(g[1])}</p><p lang="ps" dir="rtl">${esc(g[2])}</p></div>`; };
+
+  /* One table of instructions keyed by game id: "How to play" (controls, lives) and "How to win" (what wins / ends the game). Shown by the pause overlay of every game. */
+  const HELP = {
+    snake:    { play: ['Steer the snake with the arrow keys or swipe.', 'Eat the food that holds the RIGHT answer.', 'You have 3 lives; a wrong answer costs one.'], win: ['Eat enough right answers to fill the goal bar.', 'The game ends when your lives run out.'] },
+    candy:    { play: ['Tap one tile, then a tile next to it, to swap them.', 'Make a clue sit next to its answer.', 'A wrong match costs a life (3 lives).'], win: ['Match every clue with its answer.', 'The game ends when your lives run out.'] },
+    treasure: { play: ['Walk the map with the arrow keys, or tap where to go.', 'Each locked gate shows a clue: pick the right answer.', 'A wrong answer costs a life (3 lives).'], win: ['Open every gate to reach the treasure.', 'The game ends when your lives run out.'] },
+    subway:   { play: ['Move Left or Right (arrow keys or swipe) to change lane.', 'Run through the lane that holds the RIGHT answer.', 'A wrong lane costs a life (3 lives).'], win: ['Run through enough right answers to finish the track.', 'The game ends when your lives run out.'] },
+    temple:   { play: ['Move Left or Right (arrow keys or swipe).', 'Go through the door that holds the RIGHT answer.', 'A wrong door costs a life (3 lives).'], win: ['Pass all the doors with right answers.', 'The game ends when your lives run out.'] },
+    race:     { play: ['Steer between the lanes (arrow keys or swipe).', 'Drive through the RIGHT answer to go faster; a wrong one slows you.', 'Wrong answers cost a life (3 lives).'], win: ['Cross the finish line first.', 'The game ends when your lives run out.'] },
+    flappy:   { play: ['Tap, click or press Up / Space to flap.', 'Fly through the gate that holds the RIGHT answer.', 'A wrong gate, a pipe or the ground costs a life (3 lives).'], win: ['Pass enough right gates to reach the goal.', 'The game ends when your lives run out.'] },
+    ninja:    { play: ['Swipe your finger (or mouse) across a fruit to slice it.', 'Slice only the fruit that holds the RIGHT answer.', 'Slicing a wrong one costs a life (3 lives).'], win: ['Slice enough right fruit to fill the goal bar.', 'The game ends when your lives run out.'] },
+    balloon:  { play: ['Tap a balloon to pop it.', 'Pop only the balloon with the RIGHT answer.', 'Popping a wrong one costs a life (3 lives).'], win: ['Pop enough right balloons to fill the goal bar.', 'The game ends when your lives run out.'] },
+    bubble:   { play: ['Aim by moving your finger or mouse, then tap to shoot.', 'Shoot the bubble that holds the RIGHT answer.', 'A wrong bubble costs a life (3 lives).'], win: ['Clear enough right bubbles to reach the goal.', 'The game ends when your lives run out.'] },
+    birds:    { play: ['Drag the bird back, then let go to launch it.', 'Hit the crate that holds the RIGHT answer.', 'Hitting a wrong crate costs a life (3 lives).'], win: ['Smash enough right crates to reach the goal.', 'The game ends when your lives run out.'] },
+    penalty:  { play: ['Tap one of the three corners of the goal to shoot.', 'Each corner holds an answer.', 'A wrong answer is saved by the keeper and costs a life (3 lives).'], win: ['Score enough goals with right answers.', 'The game ends when your lives run out.'] },
+    build:    { play: ['Answer the challenge to win a block.', 'Tap the build area to place the blocks you won.', 'A wrong answer costs a life (3 lives).'], win: ['Place every block to finish the house.', 'The game ends when your lives run out.'] },
+    hill:     { play: ['Hold the gas pedal (or Right arrow) to drive uphill; hold the brake to slow.', 'When the tank is low a question appears: the right answer refuels the car.', 'A wrong answer costs a life (3 lives); no fuel and the car stops.'], win: ['Drive all the way to the top of the hill.', 'The game ends when your lives run out.'] },
+    train:    { play: ['Use the speed lever or Up / Down keys to speed up and brake.', 'Stop the train inside the marked zone at the station.', 'Then answer the mission question; a wrong answer costs a life (3 lives).'], win: ['Complete every station mission.', 'The game ends when your lives run out.'] },
+  };
+  const HELP_DEF = { play: ['Tap or press keys as the game shows.', 'Right answers score points.', 'A wrong answer costs a life (3 lives).'], win: ['Answer enough questions from this page to fill the goal bar.', 'The game ends when your lives run out.'] };
+  const HL = { en: { play: 'How to play', win: 'How to win', restart: 'Restart', quit: 'Quit' }, ur: { win: 'کیسے جیتیں' }, ps: { win: 'څنګه ګټئ' } };
+  const helpHtml = gm => {
+    const h = (gm && (gm.help || HELP[gm.id])) || HELP_DEF, g = GUIDE[gm && gm.id] || GUIDE_DEF, li = a => a.map(x => `<li>${esc(x)}</li>`).join('');
+    return `<div class="sba-guide" data-help="${esc((gm && gm.id) || '')}"><h3>${esc((gm && gm.name) || '')}</h3><h4>${HL.en.play}</h4><ul lang="en" dir="ltr">${li(h.play)}</ul><h4>${HL.en.win}</h4><ul lang="en" dir="ltr">${li(h.win)}</ul>` +
+      `<details><summary>${HL.ur.win} · ${HL.ps.win}</summary><p lang="ur" dir="rtl">${esc(g[1])}</p><p lang="ps" dir="rtl">${esc(g[2])}</p></details></div>`;
+  };
   const ARABIC = /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/;
   const MARKS = /[\p{M}ـ]/gu;                                   // vowel signs and tatweel: not part of a word's identity
   const key = w => w.toLowerCase().replace(MARKS, '');
@@ -180,6 +229,8 @@
 .sba-msg{margin:auto;max-width:420px;text-align:center}
 .sba-msg h2{margin:.3rem 0;font-size:1.25rem}.sba-msg p{color:#b7c6e6;margin:.3rem 0 .8rem}
 .sba-msg .big{font-size:3rem;line-height:1.1}
+.sba-popts{background:#13244d;border:1px solid #3b5aa8;border-radius:12px;padding:.6rem .8rem;margin:.5rem 0;text-align:start}.sba-popts p{margin:0 0 .45rem;color:#fff;font-weight:700;line-height:1.5}.sba-popts div{display:flex;flex-wrap:wrap;gap:.4rem}.sba-popts span{background:#1e3a8a;border:1px solid #60a5fa;border-radius:999px;padding:.25rem .75rem;color:#fff;font-weight:700}
+.sba-guide{background:#0f1b3a;border:1px solid #2b3f73;border-radius:12px;padding:.6rem .8rem;margin:.5rem 0 .8rem;text-align:start}.sba-guide h3{margin:0 0 .3rem;font-size:.95rem;color:#fde68a}.sba-guide h4{margin:.4rem 0 .1rem;font-size:.85rem;color:#93c5fd}.sba-guide ul{margin:.1rem 0;padding-inline-start:1.2rem;font-size:.9rem;line-height:1.55;color:#e2e8f0}.sba-guide summary{cursor:pointer;color:#93c5fd;font-size:.85rem;margin-top:.3rem}.sba-guide p{margin:.25rem 0;font-size:.9rem;line-height:1.7;color:#dbe6ff}
 .sba-row{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-top:.6rem}
 .sba-btn{border:0;border-radius:999px;padding:.6rem 1.2rem;font:800 .95rem system-ui,sans-serif;background:#22c55e;color:#04210f;cursor:pointer;min-height:2.6rem}
 .sba-btn.alt{background:#1d2c4d;color:#fff;border:1px solid #334a73}
@@ -248,12 +299,28 @@ html.sba-lock,html.sba-lock body{overflow:hidden!important}
    * --------------------------------------------------------------------------------------------------- */
   let current = null;
 
+  // shown instead of the arcade when the page on screen holds sacred names or text (js/sb_sacred.js)
+  function sacredNotice() {
+    addCss();
+    const d = document.createElement('div'); d.className = 'sba sba-sacred'; d.setAttribute('role', 'dialog');
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:#0b1530;color:#fff;text-align:center;padding:1.5rem';
+    d.innerHTML = '<div><div style="font-size:3rem">📖</div><h2>No games on this page</h2><p dir="auto" style="max-width:24rem;margin:.5rem auto 1rem;line-height:1.6">This page has sacred names or text, so we keep it for reading and learning only. Games are on the other pages.</p><button type="button" class="sba-btn" data-x>OK</button></div>';
+    d.querySelector('[data-x]').onclick = () => { d.remove(); try { root.SBHost && root.SBHost.onAction && root.SBHost.onAction('gamesClosed', ''); } catch (e) { /* not in the app */ } };
+    document.body.appendChild(d);
+  }
+
   function open(src, opt) {
     opt = opt || {};
     if (current) current.destroy();
     addCss();
-    const text = typeof src === 'string' ? src : (src && src.text != null && !src.nodeType ? src.text : unitText(src));
+    const SAC = root.SBSacred;
+    const raw = typeof src === 'string' ? src : (src && src.text != null && !src.nodeType ? src.text : unitText(src));
     const meta = identify(src && src.nodeType ? src : null, typeof src === 'object' && !src.nodeType ? src : opt);
+    // Islamiat, Arabic and the Quran books have no games; elsewhere a sentence naming something sacred never enters a game (js/sb_sacred.js)
+    let subjNow = ''; try { subjNow = (root.SBPageTabs && root.SBPageTabs.chapterNow ? root.SBPageTabs.chapterNow().subj : '') || ''; } catch (e) { /* no chapter open */ }
+    if (SAC && SAC.noGames(subjNow)) return null;
+    if (SAC && SAC.isSacredPage(raw)) { sacredNotice(); return null; }      // a page with sacred names or text gets no game (the app's Games tab shows this note)
+    const text = SAC ? SAC.stripSacred(raw) : raw;
     const L = LANG[opt.lang || uiLang()] || LANG.en;
     const pack = extract(text);
     const rtlPage = langOf(text) === 'ar';
@@ -507,17 +574,21 @@ html.sba-lock,html.sba-lock body{overflow:hidden!important}
     const keys = e => {
       if (!current || current !== api) return;
       if (e.key === 'Escape') { e.stopPropagation(); if (E.state === 'play') togglePause(); else close(); return; }
+      if (e.key === ' ' || e.code === 'Space') { if (E.state === 'play' || E.state === 'paused') { e.preventDefault(); e.stopPropagation(); togglePause(); } return; }
       if (E.state !== 'play' || E.paused || !E.inst) return;
       const m = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down', ' ': 'action' }[e.key];
       if (m && E.inst.key) { e.preventDefault(); E.inst.key(m); }
     };
     document.addEventListener('keydown', keys, true);
+    const vis = () => { if (document.hidden && E.state === 'play') togglePause(); };      // a hidden tab or the app in the background pauses the game
+    document.addEventListener('visibilitychange', vis);
 
     function togglePause() {
       if (E.state !== 'play' && E.state !== 'paused') return;
       E.paused = !E.paused; E.state = E.paused ? 'paused' : 'play';
       pauseBtn.innerHTML = ico(E.paused ? 'play' : 'pause');
-      if (E.paused) show(`<div class="sba-msg"><div class="big">⏸</div><h2>${esc(L.paused)}</h2><div class="sba-row"><button type="button" class="sba-btn" data-a="resume">${esc(L.resume)}</button><button type="button" class="sba-btn alt" data-a="hub">${esc(L.hub)}</button></div></div>`);
+      try { if (actx) { if (E.paused) actx.suspend(); else actx.resume(); } } catch (e) { /* no audio */ }
+      if (E.paused) show(`<div class="sba-msg"><div class="big">⏸</div><h2>${esc(L.paused)}</h2>${optsHtml(E.q)}${helpHtml(E.game)}<div class="sba-row"><button type="button" class="sba-btn" data-a="resume">${esc(L.resume)}</button><button type="button" class="sba-btn alt" data-a="restart">${HL.en.restart}</button><button type="button" class="sba-btn alt" data-a="hub">${HL.en.quit}</button></div></div>`);
       else hideLayer();
       paintStats();
     }
@@ -530,6 +601,7 @@ html.sba-lock,html.sba-lock body{overflow:hidden!important}
       const act = a.dataset.a;
       if (act === 'back') { if (E.state === 'play' || E.state === 'paused' || E.state === 'won' || E.state === 'lost') showHub(); else close(); }
       else if (act === 'hub') showHub();
+      else if (act === 'restart') { const gm = E.game; try { if (actx) actx.resume(); } catch (e2) { /* no audio */ } if (gm) start(gm); }
       else if (act === 'go') start(E.pendingGame);
       else if (act === 'pause' || act === 'resume') togglePause();
       else if (act === 'mute') { const m = !store.get('sb_arcade_mute', false); store.set('sb_arcade_mute', m); a.innerHTML = ico(m ? 'mute' : 'vol'); }
@@ -541,7 +613,7 @@ html.sba-lock,html.sba-lock body{overflow:hidden!important}
       destroy() {
         if (raf) cancelAnimationFrame(raf); raf = 0;
         try { E.inst && E.inst.destroy && E.inst.destroy(); } catch (e) { /* closing */ }
-        document.removeEventListener('keydown', keys, true); try { ro && ro.disconnect(); } catch (e) { /* ok */ } root.removeEventListener('resize', resize);
+        document.removeEventListener('keydown', keys, true); document.removeEventListener('visibilitychange', vis); try { ro && ro.disconnect(); } catch (e) { /* ok */ } root.removeEventListener('resize', resize);
         el.remove(); document.documentElement.classList.remove('sba-lock'); if (current === api) current = null;
       },
     };

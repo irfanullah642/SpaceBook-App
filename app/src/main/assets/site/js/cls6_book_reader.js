@@ -3,6 +3,7 @@
  * this file renders it in the generic subject workspace with the same paragraph-translation, word-meaning and step-by-step solution UI as Class 6. */
 (function () {
   'use strict';
+  const INVENT_ANSWERS = false;          // true would bring back the made-up "nearest paragraph" answers (see attachSol)
   const R = window.MATH6_READER;
   if (!R || typeof window.switchSubjectTab !== 'function') return;
   const {blocks, card, root, withBook, esc, sentence} = R;
@@ -148,6 +149,10 @@
       // 3. Ensure every question/part in sections and exercises has a step-by-step solution (solId)
       const attachSol = (qObj, parentPrompt) => {
         if (qObj.solId && window.CLS6_SOLUTIONS[qObj.solId]) return;
+        // No answer is made up any more (owner, 2026-11-03): the "nearest textbook paragraph" put under a question read as its
+        // answer and was often about something else (a true/false statement answered with another question). A question
+        // without a written answer shows no Ans button until a real one is added.
+        if (!INVENT_ANSWERS) return;
         const qEn = qObj.en || (parentPrompt && parentPrompt.en) || '';
         const qUr = qObj.ur || (parentPrompt && parentPrompt.ur) || qEn;
         const qPs = qObj.ps || (parentPrompt && parentPrompt.ps) || qEn;
@@ -261,7 +266,15 @@
   function render(B, ch, i, tab) {
     if (tab === 'lesson') return lesson(B, ch, i);
     if (tab === 'exercise') return exercises(B, ch);
-    if (tab === 'slos') return slos(B, ch);
+    if (tab === 'slos') {
+      // Classes 10-12: the printed outcomes, then the chapter's Board MCQs, short and long questions (js/app.js renderSubjectSLOsTab)
+      const printed = slos(B, ch);
+      const cn = +String((typeof state !== 'undefined' && state.selectedClass) || '').replace(/\D/g, '');
+      if (cn >= 10 && typeof window.sbChapterBankCount === 'function' && typeof window.renderSubjectSLOsTab === 'function' && window.sbChapterBankCount(ch) > 0) {
+        try { return printed + window.renderSubjectSLOsTab(state.activeSubject, ch); } catch (e) { return printed; }
+      }
+      return printed;
+    }
     if (tab === 'concepts' && !ch.sections.some(s => (s.tabs || []).includes('concepts'))) {
       if (!ch.sections.length) return pending(B, ch);
       if (!ch.workedExamples || !ch.workedExamples.length) return tagged(B, ch, tab);

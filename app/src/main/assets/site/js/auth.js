@@ -16,10 +16,15 @@
     } catch (e) {
       return { ok: false, error: 'Cannot reach server. Check your connection.' };
     }
+    const text = await res.text().catch(() => '');
     try {
-      return await res.json();
+      return JSON.parse(text);
     } catch (e) {
-      return { ok: false, error: 'Server error (is PHP running?)' };
+      // A reply that is not JSON is usually the hosting firewall's "blocked" page (it answers every request from a blocked address).
+      if (/firewall|blocking your connection|blocked ip address/i.test(text)) {
+        return { ok: false, error: "The server's firewall has blocked your internet connection. Open spacebook.pk in your browser, use the Unblock button there, then try again." };
+      }
+      return { ok: false, error: `The server answered with an error (${res.status}). Please try again.` };
     }
   }
 
@@ -155,9 +160,10 @@
     }
     return r;
   }
-  async function deleteAccount(password) {
+  // body: { password } or, for accounts made with Google / Facebook, { confirm: true, confirm_text: 'DELETE' }; a plain string is a password
+  async function deleteAccount(body) {
     const uid = currentUser && currentUser.id;
-    const r = await call('delete_account', { password });
+    const r = await call('delete_account', typeof body === 'string' ? { password: body } : (body || {}), window.SBSync && window.SBSync.bearerHeaders ? window.SBSync.bearerHeaders() : {});
     if (r.ok) {
       if (window.SBSync && uid != null) { try { await window.SBSync.clearDevice(uid); } catch (e) { /* fine */ } }
       setUser(null);
@@ -205,8 +211,10 @@
         </details>
         <details><summary><b>Delete my account</b></summary>
           <form class="auth-form" data-acc="delete" novalidate>
-            <p style="margin:0;font-size:.85rem;color:#b91c1c">This removes your account and everything saved in it after 30 days. Enter your password to confirm.</p>
-            <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+            <p style="margin:0;font-size:.85rem;color:#b91c1c">This deletes your account for good, at once: your name, number, email, progress, study plans, results, feed posts and comments, and signs you out everywhere. It cannot be undone.</p>
+            ${currentUser.has_password === false
+              ? '<label>Type DELETE to confirm <input name="confirm_text" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>'
+              : '<label>Your password <input name="password" type="password" autocomplete="current-password" required></label>'}
             <p class="auth-error" aria-live="polite"></p>
             <button class="auth-submit" type="submit" style="background:#b91c1c">Delete my account</button>
           </form>
@@ -226,14 +234,20 @@
         case 'profile': r = await updateProfile(f.name, f.father_name); break;
         case 'password': r = await changePassword(f.current_password, f.new_password); break;
         case 'export': r = await exportData(); r = r && r.schema ? { ok: true } : r; break;
-        case 'delete':
-          if (!confirm('Delete your account? This cannot be undone after 30 days.')) { btn.disabled = false; return; }
-          r = await deleteAccount(f.password); break;
+        case 'delete': {
+          const word = f.confirm_text !== undefined;
+          if (word ? String(f.confirm_text).trim().toUpperCase() !== 'DELETE' : !f.password) {
+            btn.disabled = false; err.textContent = word ? 'Type DELETE to confirm.' : 'Enter your password.'; return;
+          }
+          if (!confirm('Delete your SpaceBook account and all its data now? This cannot be undone.')) { btn.disabled = false; return; }
+          r = await deleteAccount(word ? { confirm: true, confirm_text: 'DELETE' } : { password: f.password });
+          break;
+        }
       }
       btn.disabled = false;
       if (!r || r.ok === false) { err.textContent = (r && r.error) || 'Something went wrong'; return; }
       if (form.dataset.acc === 'password') form.reset();
-      err.style.color = '#15803d'; err.textContent = form.dataset.acc === 'delete' ? 'Your account was deleted.' : 'Done.';
+      err.style.color = '#15803d'; err.textContent = form.dataset.acc === 'delete' ? 'Your account and its data were deleted. You are signed out.' : 'Done.';
       if (form.dataset.acc === 'delete') setTimeout(closeAccount, 1200);
     }));
   }

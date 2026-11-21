@@ -15,10 +15,14 @@
   let LANGS = ['en', 'ur', 'ps'];
   const RTL_PRIMARY = () => LANG_INFO[LANGS[0]].dir === 'rtl';
   // Other Class 6 books reuse this renderer with their own word list and answer key.
-  function withBook(words, book, fn) {
-    const w = WORDS, b = BOOK, l = LANGS;
-    WORDS = words || {}; BOOK = book || {answers: {}}; LANGS = (book && book.langs) || ['en', 'ur', 'ps'];
-    try { return fn(); } finally { WORDS = w; BOOK = b; LANGS = l; }
+  // cls: the Maths class (5, 7, 8, 11) when the open-book view (js/sb_book_spread.js) draws that class's own book with this renderer. The SpaceBook solution
+  // ids of the Maths books ("s814") repeat from class to class, so what is drawn while cls is set carries its class (Ans button, multiple-choice widget) and
+  // reads that class's MATH_<cls>_SOLUTIONS, never Class 6's. Class 6 itself and the books with their own inline answers (ids with a dash) pass nothing.
+  let SOLCLS = '';
+  function withBook(words, book, fn, cls) {
+    const w = WORDS, b = BOOK, l = LANGS, c = SOLCLS;
+    WORDS = words || {}; BOOK = book || {answers: {}}; LANGS = (book && book.langs) || ['en', 'ur', 'ps']; SOLCLS = cls && String(cls) !== '6' ? String(cls) : '';
+    try { return fn(); } finally { WORDS = w; BOOK = b; LANGS = l; SOLCLS = c; }
   }
 
   const css = `
@@ -82,7 +86,7 @@
   .m6-example{border:1px solid #e2e8f0;border-inline-start:4px solid #16a34a;border-radius:8px;padding:.6rem .9rem;margin:.9rem 0;background:#fff}
   .m6-example-t{font-weight:750;color:#15803d}
   .m6-exercise{border:1px solid #e2e8f0;border-inline-start:4px solid #7c3aed;border-radius:8px;padding:.6rem .9rem;margin:.9rem 0;background:#fff}
-  .m6-exercise-t{font-weight:800;color:#6d28d9;font-size:1.02rem}
+  .m6-exercise-t{font-weight:800;color:#6d28d9;font-size:1.02rem;min-width:0;max-width:100%;overflow-wrap:anywhere}
   .m6-q{margin:.55rem 0}
   .m6-qno{font-weight:750;color:#6d28d9;margin-inline-end:.35rem}
   .m6-parts{display:flex;flex-wrap:wrap;gap:.2rem 1.6rem;margin:.2rem 0 .2rem 1.6rem}
@@ -153,9 +157,19 @@
     }
     return sentenceWhole(rec, tag, cls);
   }
+  // English text the book data gives no translation for (the Class 11 and 12 Maths page books): each sentence still opens its meaning
+  // when clicked, looked up then from the translations stored on the device (js/universal_translate.js, js/sent_data_N.js)
+  const AUTO_OK = s => typeof s === 'string' && !RTL_PRIMARY() && /[A-Za-z]{3,}.*\s.*[A-Za-z]{3,}/.test(s) && s.replace(/\$[^$]*\$/g, '').split(/\s+/).length >= 3;
+  const autoOne = (en, tag, cls) => `<${tag} class="m6-s m6-auto ${cls || ''}" tabindex="0" onclick="m6Toggle(this,event)" onkeydown="if(event.key==='Enter'||event.key===' '){m6Toggle(this,event)}">${inline(en, true)}</${tag}>`;
+  function autoSentences(en, tag, cls) {
+    const parts = en.indexOf('$') < 0 ? en.split(SB_SPLIT) : [en];
+    if (parts.length < 2) return autoOne(en, tag, cls);
+    const w = tag === 'span' ? 'span' : tag;
+    return `<${w} class="m6-para ${cls || ''}">` + parts.map(x => autoOne(x, 'span', 'm6-sent')).join(' ') + `</${w}>`;
+  }
   function sentenceWhole(rec, tag, cls) {
     tag = tag || 'p';
-    if (!rec.ur) return `<${tag} class="${cls || ''}"${primaryAttrs()}>${inline(rec.en, true)}</${tag}>`;
+    if (!rec.ur) return AUTO_OK(rec.en) ? autoSentences(rec.en, tag, cls) : `<${tag} class="${cls || ''}"${primaryAttrs()}>${inline(rec.en, true)}</${tag}>`;
     // A sentence holds word buttons (m6-w) and a Listen button, and a button may not hold controls: so the sentence has no role, like the
     // sentences of the Class 9 renderer (js/core/a11y.js). It stays one Tab stop; Enter or Space opens its translation.
     return `<${tag} class="m6-s ${cls || ''}"${primaryAttrs()} tabindex="0" onclick="m6Toggle(this,event)" onkeydown="if(event.key==='Enter'||event.key===' '){m6Toggle(this,event)}">${inline(rec.en, true)}</${tag}>${translations(rec)}`;
@@ -164,10 +178,32 @@
   window.m6Toggle = function (el, event) {
     if (event && event.target && event.target.closest('.m6-w')) return;
     if (event && event.type === 'keydown') event.preventDefault();
-    const panel = el.nextElementSibling;
+    let panel = el.classList.contains('m6-auto') ? (el._m6p && el._m6p.isConnected ? el._m6p : (el._m6p = autoPanel(el))) : el.nextElementSibling;
     if (!panel || !panel.classList.contains('m6-tr')) return;
     panel.hidden = !panel.hidden;
   };
+  // the meaning of a sentence the book gives no translation for: Urdu and Pashto from the device's stored translations (a computer or word-by-word translation is never shown)
+  function autoPanel(el) {
+    const c = el.cloneNode(true);
+    c.querySelectorAll('.katex-mathml, .m6-ans, .sb-ans, button').forEach(x => x.remove());
+    const en = c.textContent.replace(/\s+/g, ' ').trim();
+    const panel = document.createElement('div');
+    panel.className = 'm6-tr'; panel.hidden = true;
+    const line = (l, text, k) => `<p class="${k}" lang="${l}" dir="${LANG_INFO[l] ? LANG_INFO[l].dir : 'rtl'}"${l === 'en' ? ' style="text-align:left"' : ''}><span class="m6-lang">${LANG_INFO[l] ? LANG_INFO[l].label : l}</span>${text}</p>`;
+    panel.innerHTML = line('en', esc(en), 'm6-en') + line('ur', '…', 'm6-ur') + line('ps', '…', 'm6-ps');
+    el.after(panel);              // just below the clicked sentence, even inside a paragraph (owner, 2026-11-03: not after the whole paragraph)
+    const T = window.SBTranslate;
+    // only verified (book / curated) lines are shown; a language without one has no row, and one calm line says so (owner, 2026-11-11)
+    const none = () => { if (!panel.querySelector('p.m6-ur, p.m6-ps') && !panel.querySelector('.m6-none')) { const n = document.createElement('p'); n.className = 'm6-none'; n.textContent = 'Translation for this sentence is not available yet.'; panel.appendChild(n); } };
+    ['ur', 'ps'].forEach((l, i) => {
+      const p = panel.children[i + 1];
+      if (!T || !T.translate) { p.remove(); none(); return; }
+      T.translate(en, 'en', l).then(r => {
+        if (r && r.text && (r.source === 'curated' || r.source === 'book' || r.source === 'dictionary')) p.lastChild.textContent = r.text; else { p.remove(); none(); }
+      }, () => { p.remove(); none(); });
+    });
+    return panel;
+  }
   window.m6Word = function (el, event) {
     event.preventDefault(); event.stopPropagation();
     const key = el.dataset.w, m = el.dataset.ur ? [el.dataset.ur, el.dataset.ps] : WORDS[key];
@@ -206,7 +242,7 @@
   // ---- SpaceBook answers: the Ans button opens the shared step-by-step panel (js/sb_solve.js) ----
   function solButton(sid) {
     if (!sid) return '';
-    return `<button type="button" class="sb-ans" data-langs="${LANGS.join(',')}" aria-expanded="false" title="Answer and step-by-step explanation" onclick="event.stopPropagation();m6SolOpen(this,'${esc(sid)}')">Ans</button><div class="sb-solve" hidden></div>`;
+    return `<button type="button" class="sb-ans" data-langs="${LANGS.join(',')}" aria-expanded="false" title="Answer and step-by-step explanation" onclick="event.stopPropagation();m6SolOpen(this,'${esc(sid)}'${SOLCLS ? `,'${SOLCLS}'` : ''})">Ans</button><div class="sb-solve" hidden></div>`;
   }
 
   // ---- the printed answer key (and answers written for what the key leaves out) as Ans records ----
@@ -243,15 +279,23 @@
     const hit = k ? keyParts(a).find(x => x.k === k) : null;
     return hit ? hit.t : '';
   }
+  // fully worked solutions of the page books (js/math10_solutions_detail.js, js/math9_solutions_detail.js), same keys; they come first
+  const DETAIL_OF = {
+    'Mathematics 10 (KPTBB)': () => (typeof MATH10_DETAIL === 'object' ? MATH10_DETAIL : null),
+    'A Textbook of Mathematics Grade IX (KPTBB, English medium)': () => (typeof MATH9_DETAIL === 'object' ? MATH9_DETAIL : null)};
   const extraRec = (exId, qNo, partNo) => {
-    const E = window.SB_EXTRA_ANSWERS && window.SB_EXTRA_ANSWERS[(BOOK && BOOK.title) || ''];
-    return E ? E[exId + '|' + qNo + '|' + partKey(partNo)] || null : null;
+    const title = (BOOK && BOOK.title) || '', key = exId + '|' + qNo + '|' + partKey(partNo);
+    let D = null; try { D = DETAIL_OF[title] ? DETAIL_OF[title]() : null; } catch (e) { D = null; }
+    if (D && D[key]) return D[key];
+    const E = window.SB_EXTRA_ANSWERS && window.SB_EXTRA_ANSWERS[title];
+    return E ? E[key] || null : null;
   };
   const keyRec = (answer, hit, note) => KEYTAG.test(String(hit.a || ''))
     ? {answer, steps: [{en: 'SpaceBook answer: worked out and checked' + (note || '')}]}                         // not printed in the textbook
     : {answer, steps: [{en: 'Textbook answer key, page ' + hit.printed + (note || '')}], src: 'book'};
   // the record behind one Ans button: the printed line of that part, else an answer written for it, else the printed line of the whole question
   // An answer written and checked for a part comes first: where it differs from the printed key (the key has misprints) it is the one shown.
+  const TF_HEAD = /true\s*(?:or|\/|and)\s*false|\bT\s*(?:or|\/)\s*F\b|T for true|(?:correct|right)\s*(?:or|\/)\s*(?:wrong|incorrect)|درست.{0,12}غلط|صحیح.{0,12}غلط|سم.{0,8}ناسم|ټیک.{0,12}غلط/i;
   function leafRec(exId, q, hit, partNo, optText) {
     const ex = extraRec(exId, q.no, partNo);
     if (ex) return ex;
@@ -259,6 +303,8 @@
     let own = whole && partNo ? partAnswer(whole, partNo) : '';
     if (own && optText) { const k = partKey(own); if (/^[a-e]$/.test(k) && optText[k]) own = k + ') ' + optText[k]; }   // "c" → "c) the text of option c"
     if (own) return keyRec(own, hit);
+    // a true / false statement never shows the key line of the whole question (the other statements' answers)
+    if (partNo && TF_HEAD.test([q.en, q.ur, q.ps].filter(Boolean).join(' '))) return null;
     return whole ? keyRec(whole.replace(KEYTAG, ''), hit, partNo ? ' (one line for the whole question)' : '') : null;
   }
   function keyButton(rec) {
@@ -284,24 +330,77 @@
     return solLoad;
   }
   const plain = text => String(text || '').replace(/\$([^$]*)\$/g, (_, m) => m.replace(/\\times/g, '×').replace(/\\div/g, '÷').replace(/\^\{([^}]*)\}/g, '^$1').replace(/\\text\{([^}]*)\}/g, '$1').replace(/[{}\\]/g, ''));
-  window.m6SolOpen = function (btn, id) {
+  // The solutions file of another Maths class (5, 7, 8, 11) for the open-book view; loaded like Class 6's, with the version of that class's reader.
+  const solLoads = {}, DETAILED = {11: true};
+  function loadSolutionsFor(cls) {
+    const key = 'MATH_' + cls + '_SOLUTIONS';
+    if (window[key]) return Promise.resolve(window[key]);
+    if (!solLoads[cls]) {
+      solLoads[cls] = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        const own = [...document.scripts].find(x => new RegExp('math' + cls + '_reader\\.js').test(x.src)) || [...document.scripts].find(x => /math6_reader\.js/.test(x.src));
+        const v = own && own.src.includes('?') ? own.src.slice(own.src.indexOf('?')) : '';
+        s.src = 'js/math_' + cls + '_solutions.js' + v;
+        // a class with rewritten, detailed solutions (js/math11_solutions_detail.js) loads them right after its own file
+        s.onload = () => {
+          if (!DETAILED[cls]) { resolve(window[key]); return; }
+          const d = document.createElement('script');
+          d.src = 'js/math' + cls + '_solutions_detail.js' + v;
+          d.onload = d.onerror = () => resolve(window[key]);
+          document.head.appendChild(d);
+        };
+        s.onerror = () => { delete solLoads[cls]; reject(new Error('Solutions could not be loaded')); };
+        document.head.appendChild(s);
+      });
+    }
+    return solLoads[cls];
+  }
+  // the answers the books ship inline: the page books of Class 5 keep theirs in CLS5_SOLUTIONS (js/*_5_*.js), every other book in CLS6_SOLUTIONS
+  const otherSols = id => { const a = window.CLS6_SOLUTIONS || {}; if (a[id]) return a; const b = window.CLS5_SOLUTIONS || {}; return b[id] ? b : a; };
+  window.m6SolOpen = function (btn, id, cls) {
+    // the book printed this answer under the question: Ans shows / hides that text in place (one copy, not a second box)
+    const root = btn.closest('[class*="-root"]') || document;
+    const printed = [...root.querySelectorAll('.m6-pans')].filter(d => d.dataset.for === String(id));
+    if (printed.length) {
+      const open = printed[0].hidden;
+      printed.forEach(d => { d.hidden = !open; });
+      btn.setAttribute('aria-expanded', String(open));
+      btn.classList.toggle('m6-pans-on', open);
+      return;
+    }
     if (KEYREC[id]) { SBSolve.toggle(btn, KEYREC[id], {inline, plain}); return; }
-    const other = id.includes('-');   // other Class 6 books ship their answers inline (CLS6_SOLUTIONS)
+    const other = id.includes('-');   // other books ship their answers inline (CLS6_SOLUTIONS, CLS5_SOLUTIONS)
+    if (!other && cls && String(cls) !== '6') {   // drawn by the open-book view for another Maths class: that class's own solutions
+      const key = 'MATH_' + cls + '_SOLUTIONS';
+      if (!window[key]) {
+        const panel = SBSolve.loading(btn, 'Loading the solution…');
+        loadSolutionsFor(cls).then(() => { panel.hidden = true; m6SolOpen(btn, id, cls); }).catch(() => { panel.innerHTML = '<p class="sbs-help">The solution could not be loaded. Please check your connection and try again.</p>'; });
+        return;
+      }
+      SBSolve.toggle(btn, window[key][id], {inline, plain});
+      return;
+    }
     if (!other && !window.MATH_6_SOLUTIONS) {
       const panel = SBSolve.loading(btn, 'Loading the solution…');
       loadSolutions().then(() => { panel.hidden = true; m6SolOpen(btn, id); }).catch(() => { panel.innerHTML = '<p class="sbs-help">The solution could not be loaded. Please check your connection and try again.</p>'; });
       return;
     }
-    SBSolve.toggle(btn, (other ? window.CLS6_SOLUTIONS || {} : window.MATH_6_SOLUTIONS)[id], {inline, plain});
+    SBSolve.toggle(btn, (other ? otherSols(id) : window.MATH_6_SOLUTIONS)[id], {inline, plain});
   };
   // Inline-option MCQs ("Stem? a. … b. … c. …") become the shared radio widget (js/sb_mcq.js).
-  const solMap = id => String(id).includes('-') ? (window.CLS6_SOLUTIONS || {}) : window.MATH_6_SOLUTIONS;
+  const solMap = id => String(id).includes('-') ? otherSols(String(id)) : window.MATH_6_SOLUTIONS;
   if (window.SBMcq) SBMcq.register('m6', {
     inline,
     sols: id => { const m = solMap(id); return m ? m[id] : undefined; },
     get: id => { const m = solMap(id); return m ? Promise.resolve(m[id]) : loadSolutions().then(x => x && x[id]); }
   });
-  const mcqHtml = (b, key, after, partNo) => window.SBMcq ? SBMcq.book(b, {src: 'm6', inline, sentence, after, textbook: key && key.a, partNo}) : '';
+  // the same widget for the books of the other Maths classes drawn by the open-book view: one source per class ('m6c5', 'm6c7', 'm6c8', 'm6c11')
+  if (window.SBMcq) ['5', '7', '8', '11'].forEach(c => SBMcq.register('m6c' + c, {
+    inline,
+    sols: id => { const m = window['MATH_' + c + '_SOLUTIONS']; return m ? m[id] : undefined; },
+    get: id => { const m = window['MATH_' + c + '_SOLUTIONS']; return m ? Promise.resolve(m[id]) : loadSolutionsFor(c).then(x => x && x[id]); }
+  }));
+  const mcqHtml = (b, key, after, partNo) => window.SBMcq ? SBMcq.book(b, {src: SOLCLS ? 'm6c' + SOLCLS : 'm6', inline, sentence, after, textbook: key && key.a, partNo}) : '';
 
 
   // The labels of the parts of one question, with a repeated label read as the next one ("i, ii, ii, iv" is a misprint for "i, ii, iii, iv"), so a part never
@@ -317,7 +416,113 @@
     });
   }
   // owner: for a "parts" block, the question that came before it (its parts are answered by that question's printed line)
+  // A part written as "(الف) … (ب) … (ج) … (د) …" (or "(a) … (b) …") on one line is several questions: each goes on its own line
+  // with its own Ans (owner, 2026-11-03). A stored answer marked the same way is shared out; an answer that covers all the
+  // sub-questions (its text names each marker) is kept by each; an answer for the first one only stays with the first.
+  const SUB_RX = /\((الف|ا|ب|ج|د|ہ|و|ز|[a-h])\)/g;
+  // Roman-numbered sub-questions on one line ("Round off … (i) 8.675 (ii) 23.72558 …", Statistics / Chemistry 11): tried when the letters do not fit
+  const SUB_RX_ROMAN = /\((viii|vii|vi|iv|ix|iii|ii|v|x|i)\)/g;
+  const ROMAN_SUB = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
+  const SUB_ORDER = [['الف', 'ب', 'ج', 'د', 'ہ', 'و', 'ز'], ['ا', 'ب', 'ج', 'د', 'ہ', 'و', 'ز'], 'abcdefgh'.split(''), ROMAN_SUB];
+  // a stem followed by lettered sub-questions, not an MCQ's options: the stem gives an instruction, or the parts are questions themselves
+  const SUBQ_STEM = /(لکھیں|لکھئے|لکھیے|تحریر کریں|تحریر کیجیے|بیان کریں|بیان کیجیے|واضح کریں|واضح کیجیے|وضاحت کریں|جوابات? دیں|ولیکئ|وکړئ)[\s۔:؛]*$|^(\d+\s+)?(?:\(?[a-h]\)\s*|[a-h]\.\s*)?(answer|define|explain|write|discuss|describe|indicate|find|show|calculate|compute|determine|prove|evaluate|solve|state|draw|construct|classify|round|consider|briefly|differentiate|distinguish|compare|name|list|give|arrange)\b/i;
+  const MCQ_STEM = /_{2,}|\.{3}|…|choose|correct option|\bthe correct\b|\boptions?\b|درست جواب|صحیح جواب|سم ځواب|\b(is|are|was|were|of|by|for|to|called|known as|the)\s*$/i;
+  function looksLikeSubQuestions(stem, segs, roman) {
+    // "Find the coefficient of (i) … (ii) …", "… whose nth term is (i) …": a Roman list after "of" / "is" is still parts, not a fill-in MCQ
+    if (roman && !/[?؟]\s*$|_{2,}|\.{3}|…|choose|correct option|\bthe correct\b|\boptions?\b/i.test(stem)) return true;
+    if (MCQ_STEM.test(stem)) return false;
+    if (segs.every((x, i) => new RegExp('^' + 'abcdefgh'[i] + '[.)]\\s', 'i').test(x.text))) return false;   // "(a) a. … (b) b. …": an MCQ's options
+    const asks = segs.filter(x => /[?؟]\s*$/.test(x.text)).length;
+    if (asks >= 2) return true;
+    if (/[?؟]\s*$/.test(stem)) return false;                                 // "What is …? (a) … (d) …" is an MCQ
+    // a Roman-numbered list after a statement is its parts ("Sum the following series up to n terms (i) … (ii) …", "If A = …, then verify that
+    // (i) … (ii) …", Maths 11): (i)–(iv) choices of an MCQ were already set aside by segmentsOf
+    if (roman) return true;
+    return SUBQ_STEM.test(stem);                                            // "Construct: (a) … (b) …" only when the stem gives an instruction
+  }
+  // "(الف) … (ب) …" or "stem (a) … (b) …" printed on one line: the markers must run in order from the first letter
+  function segmentsWith(t, lead, rx) {
+    const out = []; let m, last = null;
+    rx.lastIndex = 0;
+    while ((m = rx.exec(t))) {
+      // Roman numbers must come in order: "f(x)" or "g(v)" inside a part is not the tenth or fifth part
+      if (rx === SUB_RX_ROMAN && m[1] !== ROMAN_SUB[out.length]) continue;
+      if (last) last.text = t.slice(last.end, m.index).trim(); last = {mk: m[1], at: m.index, end: m.index + m[0].length}; out.push(last);
+    }
+    if (last) last.text = t.slice(last.end).trim();
+    if (!out.length) return [];
+    const seq = SUB_ORDER.find(o => o[0] === out[0].mk);
+    if (!seq || out.some((s, i) => s.mk !== seq[i])) return [];
+    // one sentence with numbered words in it ("Find all possible (i) permutations and (ii) combinations of …") is not two questions
+    if (seq === ROMAN_SUB && out.length === 2 && /\b(?:and|or|of|the|to|by)\s*$/i.test(out[0].text)) return [];
+    const stem = t.slice(0, out[0].at).trim();
+    if (stem && !lead) return [];
+    if (stem && !looksLikeSubQuestions(stem, out, seq === ROMAN_SUB)) return [];
+    if (lead) out.stem = stem;
+    return out;
+  }
+  function segmentsOf(t, lead) {
+    t = String(t || '');
+    const letters = segmentsWith(t, lead, SUB_RX);
+    if (letters.length >= 2 || !/\((?:i|ii)\)/.test(t)) return letters;
+    if (window.SBMcq && SBMcq.splitInline && SBMcq.splitInline(t)) return letters;    // "(i) … (iv)" choices of an MCQ stay one question
+    return segmentsWith(t, lead, SUB_RX_ROMAN);
+  }
+  function splitInline(parts) {
+    const S = window.CLS6_SOLUTIONS || {};
+    const out = [];
+    parts.forEach(p => {
+      const en = segmentsOf(p.en);
+      if (en.length < 2 || en.some(s => !s.text)) { out.push(p); return; }
+      const ur = segmentsOf(p.ur), ps = segmentsOf(p.ps), sol = p.solId && S[p.solId];
+      const solText = sol ? [sol.answer].concat((sol.steps || []).map(s => typeof s === 'string' ? s : [s.en, s.ur, s.ps].filter(Boolean).join(' '))).join(' ') : '';
+      const ansSegs = sol ? segmentsOf(sol.answer) : [];
+      const alt = mk => mk === 'ا' ? ['ا', 'الف'] : mk === 'الف' ? ['الف', 'ا'] : [mk];      // "(ا)" and "(الف)" are the same letter
+      const names = (t, mk) => alt(mk).some(m => t.indexOf('(' + m + ')') >= 0);
+      const coversAll = sol && en.every(s => names(solText, s.mk));
+      // a step that starts with the part's own marker is that part's answer
+      const stepOf = mk => sol && (sol.steps || []).find(st => { const t = String(typeof st === 'string' ? st : st.en || '').trim(); return alt(mk).some(m => t.indexOf('(' + m + ')') === 0); });
+      const ownSteps = sol && en.every(s => stepOf(s.mk));
+      en.forEach((s, i) => {
+        const np = {no: s.mk, en: s.text};
+        if (ur.length === en.length) np.ur = ur[i].text;
+        if (ps.length === en.length) np.ps = ps[i].text;
+        const own = p.solId && S[p.solId + '~' + i];                       // a written answer for this sub-question (js/sub_answers_*.js)
+        if (own) np.solId = p.solId + '~' + i;
+        else if (sol) {
+          if (ownSteps) { const id = p.solId + '~' + i, st = stepOf(s.mk); if (!S[id]) S[id] = {steps: [], answer: String(typeof st === 'string' ? st : st.en).replace(/^\s*\([^)]{1,4}\)\s*/, '')}; np.solId = id; }
+          else if (ansSegs.length === en.length) { const id = p.solId + '~' + i; if (!S[id]) S[id] = {steps: [], answer: ansSegs[i].text}; np.solId = id; }
+          // a Roman-numbered line whose piece cannot be cut out of the stored answer opens the whole answer, never no Ans at all
+          else if (coversAll || i === 0 || ROMAN_SUB.includes(s.mk)) np.solId = p.solId;
+        }
+        out.push(np);
+      });
+    });
+    return out;
+  }
+  // a stem with lettered sub-questions; when the question already has parts, they must go on with the next letter ("(ہ) …")
+  function stemSplitOk(q) {
+    const se = segmentsOf(q.en, true);
+    if (se.length < 2) return false;
+    const rest = q.parts || [];
+    if (!rest.length) return true;
+    const nextMk = (SUB_ORDER.find(o => o[0] === se[0].mk) || [])[se.length];
+    return !!nextMk && String(rest[0].en || '').trim().indexOf('(' + nextMk + ')') === 0;
+  }
   function question(q, ans, showAns, exId, owner) {
+    if (q.parts && q.parts.length && q.parts.some(p => segmentsOf(p.en).length >= 2)) q = Object.assign({}, q, {parts: splitInline(q.parts)});
+    else if (!(q.parts && q.parts.length) && segmentsOf(q.en).length >= 2) q = Object.assign({}, q, {en: '', ur: '', ps: '', solId: undefined, parts: splitInline([{no: '', en: q.en, ur: q.ur, ps: q.ps, solId: q.solId}])});
+    else if (stemSplitOk(q)) {                                             // "stem (ا) … (ب) …": the stem stays, each lettered question goes on its own line
+      const se = segmentsOf(q.en, true), su = segmentsOf(q.ur, true), sp = segmentsOf(q.ps, true);
+      const strip = t => String(t || '').replace(/^\s*\([^()\s]{1,4}\)\s*/, '');
+      const rest = (q.parts || []).map(p => {                              // "5 | (ہ) …" printed after the line: labelled ہ like the others
+        const m = /^\s*\((الف|ا|ب|ج|د|ہ|و|ز|[a-h]|viii|vii|vi|iv|ix|iii|ii|v|x|i)\)\s*/.exec(p.en || '');
+        return m ? Object.assign({}, p, {no: m[1], en: strip(p.en), ur: p.ur && strip(p.ur), ps: p.ps && strip(p.ps)}) : p;
+      });
+      const body = s => s.map(x => '(' + x.mk + ') ' + x.text).join(' ');
+      const split = splitInline([{no: '', en: body(se), ur: su.length === se.length ? body(su) : '', ps: sp.length === se.length ? body(sp) : '', solId: q.solId || (rest[0] && rest[0].solId ? rest[0].solId + '~pre' : undefined)}]);
+      q = Object.assign({}, q, {en: se.stem, ur: su.length === se.length ? su.stem : q.ur, ps: sp.length === se.length ? sp.stem : q.ps, solId: undefined, parts: split.concat(rest)});
+    }
     const own = owner || q;
     const hit = ans[own.no];
     const parts = q.parts || [];
@@ -348,7 +553,7 @@
     const partsHtml = parts.length ? `<div class="m6-parts${partMcq.some(Boolean) || hasSol || parts.some(p => p.ur || (p.en || '').length > 28) ? ' block' : ''}">${parts.map((p, pi) => `<div class="m6-part">${p.no ? `<strong>${esc(p.no)})</strong> ` : ''}${partMcq[pi] || `${p.ur ? sentence(p, 'span') : inline(p.en, true)}${pb[pi]}`}</div>`).join('')}</div>` : '';
     let a = '';
     if (showAns && !fromKey) {
-      a = hit ? `<div class="m6-ans"><strong>Textbook answer:</strong> ${inline(hit.a, false)} <span style="color:#64748b">(p. ${esc(hit.printed)})</span></div>` : '';
+      a = '';   // the printed textbook answer line is not shown; the solved answer (Ans) is
     }
     if (mcq) a = '';
     const head = mcq || (q.en ? (q.ur ? sentence(q, 'span') : inline(q.en, true)) : '');
@@ -385,10 +590,112 @@
     return svg.replace(/<svg(?![^>]*\swidth=)([^>]*\sviewBox="[\d.\-]+ [\d.\-]+ ([\d.]+) [\d.]+")/, (m, attrs, w) => `<svg width="${Math.round(w * 1.3)}"${attrs}`);
   }
 
+  const FREE_RX = /free\s+from\s+government|not\s+for\s+sale/i, FREE_RX_G = /free\s+from\s+government|not\s+for\s+sale|free/gi;
+  // A book that prints the answer right under its question ("سوال1: … / جواب: …", "Q. … / Ans: …") showed it twice: printed,
+  // and again in the Ans box (owner, 2026-11-03). The printed answer now stays hidden and the question's Ans shows it in place.
+  // (not a bare "a." / "A:": in English books those are MCQ options and dialogue lines, not answers)
+  const ANS_LEAD = /^\s*(?:جواب|ځواب|الجواب|ans(?:wer)?)\s*[:：.\-–]/i;
+  const NEW_ITEM = /^\s*(?:سوال|پوښتنه|q(?:uestion)?\s*\.?\s*\d|\d+\s*[.)]|[(（][^)）]{1,4}[)）])/i;
+  const solIdsOf = b => b ? [b.solId].concat((b.parts || []).map(p => p.solId)).filter(Boolean) : [];
+  // An MCQ printed with its options as separate lines after the question ("الف: انفاق کا", "ب: …", "ج: …", "د: …"; "a. …") was left as plain
+  // lines (owner, 2026-11-03: every MCQ is the interactive A–D widget). The option lines are folded into the question as "(الف) … (ب) …",
+  // the form js/sb_mcq.js reads, and the widget takes over: right option green, wrong red, the alert, the answer.
+  // Also "(الف) …" / "(a) …", across a page break (the options printed on the next page), and into the question's last part when the
+  // question has parts and that part has no options of its own (Civics 11: "… ________ سازی …" then "(الف) فیصلہ" on the next page).
+  const OPT_LINE = /^\s*[(（]?\s*(الف|ب|ج|د|[a-d])\s*(?:[)）]\s*[:.۔\-–]?|[:.۔)\-–])\s*(\S[\s\S]*)$/i;
+  const UR_OPTS = ['الف', 'ب', 'ج', 'د'];
+  const HAS_OPTS = /[(（](?:الف|a)[)）][\s\S]*[(（](?:ب|b)[)）]/i;
+  function foldOptions(list) {
+    if (!Array.isArray(list) || !list.some(b => b && b.t === 'q')) return list;
+    const out = [];
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      out.push(b);
+      if (!b || b.t !== 'q') continue;
+      const parts = b.parts || [];
+      const target = parts.length ? parts[parts.length - 1] : b;           // the stem the options belong to
+      if (!target || typeof target.en !== 'string' || HAS_OPTS.test(target.en)) continue;
+      const opts = [], pages = [];
+      let j = i + 1;
+      for (; j < list.length && opts.length < 4; j++) {
+        const o = list[j];
+        if (o && o.t === 'page' && opts.length === 0 && pages.length === 0) { pages.push(o); continue; }   // the options start on the next page
+        const m = o && o.t === 'p' && OPT_LINE.exec(String(o.en || ''));
+        if (!m) break;
+        const want = UR_OPTS[opts.length], abc = 'abcd'[opts.length];
+        if (m[1] !== want && m[1].toLowerCase() !== abc) break;
+        opts.push({mark: m[1], text: m[2].trim(), rec: o});
+      }
+      if (opts.length < 3) continue;
+      // not a list of sub-questions under a heading ("درج ذیل سوالات کے مختصر جواب … الف) … ؟ ب) … ہ) …", Urdu 11): no fifth line, no line
+      // that asks, and a stored answer must name one of the options
+      const fifth = list[j] && list[j].t === 'p' && OPT_LINE.exec(String(list[j].en || ''));
+      if (fifth || opts.some(o => /[?؟]\s*$/.test(o.text))) continue;
+      const sid = target.solId || b.solId, sol = sid && ((window.CLS6_SOLUTIONS || {})[sid] || (window.CLS5_SOLUTIONS || {})[sid]);
+      if (sol && window.SBMcq && SBMcq.resolve && SBMcq.resolve(sol.answer, opts.map(o => o.text)) < 0) continue;
+      const ur = opts[0].mark === 'الف';
+      const join = (stem, pick) => stem + ' ' + opts.map((o, k) => '(' + (ur ? UR_OPTS[k] : 'abcd'[k]) + ') ' + pick(o)).join(' ');
+      const strip = t => String(t || '').replace(OPT_LINE, '$2').trim();
+      const folded = Object.assign({}, target, {en: join(target.en, o => o.text),
+        ur: target.ur ? join(target.ur, o => strip(o.rec.ur)) : target.ur, ps: target.ps ? join(target.ps, o => strip(o.rec.ps)) : target.ps});
+      out[out.length - 1] = parts.length ? Object.assign({}, b, {parts: parts.slice(0, -1).concat(folded)}) : folded;
+      out.push(...pages);                         // the page marker stays, after the question
+      i += pages.length + opts.length;
+    }
+    return out;
+  }
+  // A heading question followed by its small questions as plain lines ("درج ذیل سوالات کے مختصر جواب تحریر کریں۔" then "الف) … ؟", "ب) …",
+  // Urdu 11): the lines become its parts, one per line with its own Ans (written answers "<heading id>~<n>", js/sub_answers_cls11.js), and the
+  // heading's placeholder answer ("یہ سوال … کا عنوان ہے") is not offered as an answer (owner, 2026-11-03: every question has its Ans).
+  const SUB_LINE = /^\s*[(（]?\s*(الف|ب|ج|د|ہ|و|ز|ح|ط|ی|ک|[a-j])\s*(?:[)）]\s*[:.۔\-–]?|[:.۔)\-–])\s*(\S[\s\S]*)$/i;
+  const SUB_SEQ = [['الف', 'ب', 'ج', 'د', 'ہ', 'و', 'ز', 'ح', 'ط', 'ی', 'ک'], 'abcdefghij'.split('')];
+  const PLACEHOLDER = /کا عنوان ہے|اسی کے نیچے|is a heading|heading of/i;
+  function subLines(list) {
+    if (!Array.isArray(list) || !list.some(b => b && b.t === 'q')) return list;
+    const S = window.CLS6_SOLUTIONS || {};
+    const out = [];
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i];
+      out.push(b);
+      if (!b || b.t !== 'q' || (b.parts && b.parts.length) || !b.solId || !S[b.solId] || !PLACEHOLDER.test(String(S[b.solId].answer || ''))) continue;
+      const lines = [], pages = [];
+      let seq = null, j = i + 1;
+      for (; j < list.length; j++) {
+        const o = list[j];
+        if (o && o.t === 'page') { pages.push(o); continue; }
+        const m = o && o.t === 'p' && SUB_LINE.exec(String(o.en || ''));
+        if (!m) break;
+        seq = seq || SUB_SEQ.find(s => s[0] === m[1]);
+        if (!seq || m[1] !== seq[lines.length]) break;
+        lines.push({mark: m[1], text: m[2].trim(), rec: o});
+      }
+      if (lines.length < 2) continue;
+      const strip = t => String(t || '').replace(SUB_LINE, '$2').trim();
+      out[out.length - 1] = Object.assign({}, b, {solId: undefined, parts: lines.map((l, k) => ({no: l.mark, en: l.text,
+        ur: l.rec.ur ? strip(l.rec.ur) : undefined, ps: l.rec.ps ? strip(l.rec.ps) : undefined, solId: S[b.solId + '~' + k] ? b.solId + '~' + k : undefined}))});
+      out.push(...pages.filter(p => list.indexOf(p) < j));
+      i = j - 1;
+    }
+    return out;
+  }
+  const foldAll = list => subLines(foldOptions(list));
+  window.M6FoldOptions = foldAll;     // js/sb_book_spread.js folds before it cuts the book into pages
   function blocks(list, ctx) {
     ctx = ctx || {};
+    list = foldAll(list);
     let lastQ = null;       // a "parts" block continues the question before it
+    let ansFor = null, inAns = false;   // the one Ans a printed answer belongs to, and whether we are inside that answer
     return (list || []).map(b => {
+      // the cover notice "Free From Government — NOT FOR SALE" is not shown in any book (owner, 2026-11-03)
+      if (b && (b.t === 'p' || b.t === 'h') && FREE_RX.test(String(b.en || b.text || '')) && String(b.en || b.text || '').replace(FREE_RX_G, '').replace(/[^\p{L}\p{N}]+/gu, '').length < 4) return '';
+      if (b && ansFor && !ctx.showAnswers) {
+        const t = String(b.en || b.text || '');
+        if (b.t === 'p' && !inAns && ANS_LEAD.test(t)) inAns = true;
+        else if (inAns && (b.t === 'p' && (NEW_ITEM.test(t) || t.length < 40) || !/^(?:p|ul|page)$/.test(b.t))) { inAns = false; ansFor = null; }
+        else if (!inAns && b.t !== 'page') ansFor = null;
+        if (inAns && b.t !== 'page') return `<div class="m6-pans" data-for="${esc(ansFor)}" hidden>${b.t === 'p' ? sentence(b, 'p') : `<ul class="m6-ul">${b.items.map(i => `<li class="lv${i.lv || 1}">${sentence(i, 'span')}</li>`).join('')}</ul>`}</div>`;
+      }
+      if (b && (b.t === 'q' || b.t === 'parts')) { const ids = solIdsOf(b); ansFor = ids.length === 1 ? ids[0] : null; inAns = false; }
       switch (b.t) {
         case 'page': return ctx.noPages ? '' : `<div class="m6-page" aria-label="Source page">${b.printed != null ? `Textbook page ${esc(b.printed)}` : 'Unnumbered page'} · PDF page ${esc(b.pdf)}</div>`;
         case 'h': return heading(b);
@@ -399,15 +706,21 @@
         case 'box': {
           const label = b.title ? b.title : (BOX_LABEL[b.kind] ? {en: BOX_LABEL[b.kind]} : null);
           const fk = fillKeyOfBox(b), fb = hasFill(fk) ? `<button type="button" class="sb-fill-btn" aria-expanded="false" onclick="SBFill.work(this)">Show the work</button>` : '';
-          return `<aside class="m6-box ${esc(b.kind)}"${fb ? ` data-fkey="${fk}"` : ''}>${label || fb ? `<div class="m6-box-t">${label ? (label.ur ? sentence(label, 'span') : esc(label.en)) : ''}${fb}</div>` : ''}${blocks(b.blocks, ctx)}</aside>`;
+          return `<div role="note" class="m6-box ${esc(b.kind)}"${fb ? ` data-fkey="${fk}"` : ''}>${label || fb ? `<div class="m6-box-t">${label ? (label.ur ? sentence(label, 'span') : esc(label.en)) : ''}${fb}</div>` : ''}${blocks(b.blocks, ctx)}</div>`;
         }
         case 'example': return `<section class="m6-example"><div class="m6-example-t">${/^\d/.test(b.no) ? 'Example ' + esc(b.no) : esc(b.no)}${b.title ? ': ' : ''}${b.title ? (b.title.ur ? sentence(b.title, 'span') : inline(b.title.en, true)) : ''}</div>${blocks(b.blocks, ctx)}</section>`;
         case 'exercise': {
           const ans = answersFor(b.id);
-          return `<section class="m6-exercise"><div class="m6-exercise-t">${/^\d/.test(b.id) ? 'Exercise ' : ''}${esc(b.id)}</div>${blocks(b.blocks, Object.assign({}, ctx, {ans, exId: b.id}))}</section>`;
+          return `<section class="m6-exercise"><div class="m6-exercise-t">${/^\d/.test(b.id) ? 'Exercise ' : ''}${String(b.id).split(/\s*\|\|\s*/).filter(Boolean).map(esc).join('<br>')}</div>${blocks(b.blocks, Object.assign({}, ctx, {ans, exId: b.id}))}</section>`;
         }
         case 'q': lastQ = b; return question(b, ctx.ans || {}, !!ctx.showAnswers, ctx.exId);
-        case 'parts': return question({no: '', parts: b.parts}, ctx.ans || {}, !!ctx.showAnswers, ctx.exId, lastQ).replace('<span class="m6-qno">.</span>', '');
+        case 'parts': {
+          // a question kept as one numbered part ("1) سوال1: …") shows its number in the question badge, which was left empty
+          // (a blank green square, owner 2026-11-03); several parts keep their own (a) (b) labels and no badge
+          const one = b.parts && b.parts.length === 1 && String(b.parts[0].no || '').replace(/[.)\s]/g, '');
+          const q = one ? {no: one, parts: [Object.assign({}, b.parts[0], {no: ''})]} : {no: '', parts: b.parts};
+          return question(q, ctx.ans || {}, !!ctx.showAnswers, ctx.exId, lastQ).replace(/<span class="m6-qno">\.?<\/span>/, '');
+        }
         case 'svg': return `<figure class="m6-fig">${natural(b.svg)}${b.cap ? `<figcaption>${b.cap.ur ? sentence(b.cap, 'span') : inline(b.cap.en, true)}</figcaption>` : ''}</figure>`;
         case 'table': {
           const head = b.rows.slice(0, b.head), body = b.rows.slice(b.head);
@@ -463,7 +776,7 @@
     if (!ch.exercises.length) return pending(ch);
     const reviewedAnswers = (BOOK.answerPdfPages || []).length > 0;
     return ch.exercises.map(ex => card('ex-' + ex.id, /^\d/.test(ex.id) ? `Exercise ${ex.id}` : ex.id, `Textbook page ${ex.printed}`,
-      root((reviewedAnswers ? '' : '<p class="m6-help">Textbook answers (printed from page 238) are attached as their pages are reviewed.</p>') + blocks([ex], {showAnswers: true, noPages: true})), false)).join('');
+      root('' + blocks([ex], {showAnswers: true, noPages: true})), false)).join('');
   }
   function slos(ch) {
     if (!ch.slos.length) return pending(ch);

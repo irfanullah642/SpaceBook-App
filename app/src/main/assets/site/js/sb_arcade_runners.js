@@ -21,12 +21,12 @@
       let lane = 1, lx = 1, scroll = 0, wave = null, gap = 0.5, stumble = 0;
       const proj = d => { const p = Math.pow(d, 1.7); return { p, y: E.H * 0.2 + E.H * 0.62 * p, s: 0.1 + 0.9 * p }; };
       const laneX = (l, s) => E.W / 2 + (l - 1) * E.W * 0.3 * s;
-      const travel = () => Math.max(1.9, 3.4 - 0.16 * E.right);
+      const travel = () => Math.max(3.2, 5 - 0.12 * E.right);      // seconds a wave takes to reach the runner: slower, so the answers can be read (owner, 2026-11-03)
       const spawn = () => { const q = E.newQuestion(3), t = three(E, q); wave = { q, d: 0, labels: t.labels, correct: t.correct, done: false, hit: -1 }; };
       const move = dir => { lane = E.clamp(lane + dir, 0, 2); };
       return {
         update(dt) {
-          scroll = (scroll + dt * (0.8 + E.right * 0.06)) % 1; stumble = Math.max(0, stumble - dt);
+          scroll = (scroll + dt * (0.55 + E.right * 0.04)) % 1; stumble = Math.max(0, stumble - dt);
           lx += (lane - lx) * Math.min(1, dt * 14);
           if (!wave) { gap -= dt; if (gap <= 0) spawn(); return; }
           if (E.auto && wave.d > 0.18 && !wave.done) lane = E.auto === 'wrong' ? (wave.correct + 1) % 3 : wave.correct;
@@ -36,7 +36,7 @@
             const x = laneX(lane, 1), y = proj(0.93).y;
             if (lane === wave.correct) E.rightAnswer(x, y); else { stumble = 0.5; E.wrongAnswer(x, y); }
           }
-          if (wave.d >= 1.12) { wave = null; gap = 0.35; }
+          if (wave.d >= 1.12) { wave = null; gap = 0.6; }
         },
         swipe(dir) { if (dir === 'left') move(-1); else if (dir === 'right') move(1); },
         tap(x) { move(x < E.W / 2 ? -1 : 1); },

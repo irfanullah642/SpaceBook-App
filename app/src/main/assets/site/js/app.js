@@ -61,6 +61,8 @@ const DEFAULT_STUDY_STATS = {
 };
 
 function getStudyStats() {
+  // the real numbers, from what the student did (js/sb_study_log.js); the made-up start below is only the fallback of a page without it
+  if (window.SBStudyLog) { try { return window.SBStudyLog.stats(); } catch (e) { console.error("Study log", e); } }
   try {
     const saved = localStorage.getItem("tuition_hub_study_stats");
     if (saved) {
@@ -96,6 +98,12 @@ function updateHeaderStats() {
 }
 
 function recordQuestionAnswer(isCorrect) {
+  if (window.SBStudyLog) {
+    window.SBStudyLog.answer(!!isCorrect);
+    updateHeaderStats();
+    if (state.page === "home") renderHome();
+    return;
+  }
   const stats = getStudyStats();
   stats.studiedQuestions += 1;
   stats.todayQuestions = (stats.todayQuestions || 0) + 1;
@@ -122,6 +130,7 @@ function recordQuestionAnswer(isCorrect) {
 
 function resetStudyStats() {
   if (confirm("Reset your study statistics to default baseline?")) {
+    if (window.SBStudyLog) { window.SBStudyLog.reset(); updateHeaderStats(); renderHome(); return; }
     const defaults = JSON.parse(JSON.stringify(DEFAULT_STUDY_STATS));
     saveStudyStats(defaults);
     renderHome();
@@ -172,10 +181,7 @@ function setActiveNav(page) {
   const statH = document.getElementById("paperStatisticalHeader");
   if (statH) {
     if (page === "papers") {
-      statH.style.display = "flex";
-      if (typeof renderPaperStatisticalHeader === "function") {
-        renderPaperStatisticalHeader();
-      }
+      statH.style.display = "block";   // the step bar, painted by renderPapersView (js/sb_paper.js)
     } else {
       statH.style.display = "none";
     }
@@ -262,7 +268,7 @@ function renderHome() {
   const stats = getStudyStats();
   updateHeaderStats();
 
-  const maxWeeklyQ = Math.max(...stats.weeklyActivity.map(d => d.questions), 35);
+  const maxWeeklyQ = Math.max(...stats.weeklyActivity.map(d => d.questions), 5);
   const weeklyBarsHtml = stats.weeklyActivity.map(d => {
     const heightPercent = Math.max(8, Math.round((d.questions / maxWeeklyQ) * 100));
     return `
@@ -276,7 +282,7 @@ function renderHome() {
     `;
   }).join("");
 
-  const todayPercent = Math.min(100, Math.round(((stats.todayQuestions || 16) / stats.dailyGoal) * 100));
+  const todayPercent = Math.min(100, Math.round(((stats.todayQuestions || 0) / stats.dailyGoal) * 100));
 
   // Performance Rating Badge
   let accuracyGrade = "🌟 Distinction";
@@ -291,7 +297,7 @@ function renderHome() {
 
   // Class selection tiles
   const classCardsHtml = DATA.classes.map(c => `
-    <div class="class-portal-card" onclick="goToSubjects('${c.id}')">
+    <div class="class-portal-card" onclick="window.SBPrivate ? SBPrivate.entry('${c.id}') : goToSubjects('${c.id}')">
       <div class="class-portal-emoji">${c.emoji}</div>
       <div class="class-portal-name">${c.name}</div>
       <div class="class-portal-meta">KPK Textbook Board</div>
@@ -360,7 +366,7 @@ function renderHome() {
           <div class="cac-icon-wrap" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;">🔥</div>
           <div class="cac-content">
             <div class="cac-label">Streak</div>
-            <div class="cac-val" style="color: #f59e0b;">${stats.streak} <span class="cac-unit">Days</span></div>
+            <div class="cac-val" style="color: #f59e0b;">${stats.streak} <span class="cac-unit">${stats.streak === 1 ? 'Day' : 'Days'}</span></div>
             <div class="cac-sub">Keep Momentum</div>
           </div>
         </div>
@@ -370,7 +376,7 @@ function renderHome() {
           <div class="cac-icon-wrap" style="background: rgba(99, 102, 241, 0.1); color: #6366f1;">⏱️</div>
           <div class="cac-content">
             <div class="cac-label">Study Time</div>
-            <div class="cac-val" style="color: #6366f1;">${stats.todayMinutes} <span class="cac-unit">mins</span></div>
+            <div class="cac-val" id="statTimeVal" style="color: #6366f1;">${stats.todayMinutes} <span class="cac-unit">mins</span></div>
             <div class="cac-sub">Recorded Today</div>
           </div>
         </div>
@@ -402,7 +408,7 @@ function renderHome() {
             <div class="cgc-progress-wrap">
               <div class="cgc-stat-row">
                 <span>Completed Today</span>
-                <span class="cgc-stat-val">${stats.todayQuestions || 16} / ${stats.dailyGoal} Qs (${todayPercent}%)</span>
+                <span class="cgc-stat-val">${stats.todayQuestions || 0} / ${stats.dailyGoal} Qs (${todayPercent}%)</span>
               </div>
               <div class="cgc-bar-bg">
                 <div class="cgc-bar-fill" style="width:${todayPercent}%"></div>
@@ -656,27 +662,27 @@ function renderClasses() {
       <div class="classes-jewel-grid">
         ${(() => {
           const clsCardCoverMap = {
-            'cls-pg': 'PG.png',
-            'cls-nur': 'Nursery.png',
-            'cls-kg': 'KG.png',
-            'cls1': '1.png',
-            'cls2': '2.png',
-            'cls3': '3.png',
-            'cls4': '4.png',
-            'cls5': '5.png',
-            'cls6': '6.png',
-            'cls7': '7.png',
-            'cls8': '8.png',
-            'cls9': '9.png',
-            'cls10': '10.png',
-            'cls11': '11.png',
-            'cls12': '12.png'
+            'cls-pg': 'PG.webp',
+            'cls-nur': 'Nursery.webp',
+            'cls-kg': 'KG.webp',
+            'cls1': '1.webp',
+            'cls2': '2.webp',
+            'cls3': '3.webp',
+            'cls4': '4.webp',
+            'cls5': '5.webp',
+            'cls6': '6.webp',
+            'cls7': '7.webp',
+            'cls8': '8.webp',
+            'cls9': '9.webp',
+            'cls10': '10.webp',
+            'cls11': '11.webp',
+            'cls12': '12.webp'
           };
           return DATA.classes.map(c => {
             const clsCoverFile = clsCardCoverMap[c.id];
             if (!clsCoverFile) return '';
             return `
-            <button type="button" class="class-jewel-card" onclick="goToSubjects('${c.id}')" aria-label="Open ${c.name}">
+            <button type="button" class="class-jewel-card" onclick="window.SBPrivate ? SBPrivate.entry('${c.id}') : goToSubjects('${c.id}')" aria-label="Open ${c.name}">
               <img class="cjc-cover-bg" src="covers/Classes Cards/Another-Look/${clsCoverFile}" alt="${c.name} textbook cover" loading="lazy">
             </button>`;
           }).join("");
@@ -687,19 +693,41 @@ function renderClasses() {
 
 
 // ─── SUBJECTS ────────────────────────────
-function goToSubjects(classId) {
+function goToSubjects(classId, series) {
+  // series: '' = the Government books, 'munawar' = that private series, omitted = the choice already made for this class (js/sb_private_books.js)
+  if (window.SBPrivate) SBPrivate.setSeries(classId, series);
   state.page = "subjects";
   state.selectedClass = classId;
   state.activeView = "subjects";
   setActiveNav("subjects");
+  if (window.SBLazy && typeof SBLazy.preloadClass === 'function') {
+    SBLazy.preloadClass(classId);
+  }
   const cls  = DATA.classes.find(c => c.id === classId) || { id: classId, name: "Class " + classId.replace("cls","") };
-  const subs = DATA.subjects[classId] || [];
+  const subs = window.SBPrivate ? SBPrivate.subjectsFor(classId) : (DATA.subjects[classId] || []);
+  if (window.SBPrivate && SBPrivate.isEmpty(classId)) {
+    const subNavBarEmpty = $("subpage-nav-bar");
+    if (subNavBarEmpty) subNavBarEmpty.style.display = "none";
+    currentNavCrumbs = [
+      { label: "Home",     onclick: () => { setActiveNav("home"); renderHome(); } },
+      { label: "Subjects", onclick: () => renderClasses() },
+      { label: cls.name,   active: true }
+    ];
+    pageContent().innerHTML = SBPrivate.emptyHtml(classId);
+    return;
+  }
 
   // Hide separate multi-line subpage bar to avoid duplicated stacked elements
   const subNavBar = $("subpage-nav-bar");
   if (subNavBar) subNavBar.style.display = "none";
 
-  currentNavCrumbs = [
+  const seriesNow = window.SBPrivate ? SBPrivate.current(classId) : "";
+  currentNavCrumbs = seriesNow ? [
+    { label: "Home",     onclick: () => { setActiveNav("home"); renderHome(); } },
+    { label: "Subjects", onclick: () => renderClasses() },
+    { label: cls.name,   onclick: () => SBPrivate.entry(classId) },
+    { label: (DATA.series && DATA.series[seriesNow] ? DATA.series[seriesNow].name : "Private"), active: true }
+  ] : [
     { label: "Home",     onclick: () => { setActiveNav("home"); renderHome(); } },
     { label: "Subjects", onclick: () => renderClasses() },
     { label: cls.name,   active: true }
@@ -1839,7 +1867,50 @@ function goToSubjects(classId) {
     "cls11-isl": "Books/11th/kptb_cls11_isl.webp",
     "cls11-mq": "Books/11th/kptb_cls11_mq.webp",
     "cls11-ishist": "Books/11th/kptb_cls11_ishist.webp",
-    "cls11-civics": "Books/11th/kptb_cls11_civics.webp"
+    "cls11-civics": "Books/11th/kptb_cls11_civics.webp",
+    // Munawar (Kanz) series, Classes 1-4: covers made by docs/source-verification/private/munawar/tools/make_covers.py
+    "cls1-mun-comp": "Munawar/cls1-mun-comp.webp",
+    "cls1-mun-compbl": "Munawar/cls1-mun-compbl.webp",
+    "cls1-mun-eng": "Munawar/cls1-mun-eng.webp",
+    "cls1-mun-gram": "Munawar/cls1-mun-gram.webp",
+    "cls1-mun-gk": "Munawar/cls1-mun-gk.webp",
+    "cls1-mun-isl": "Munawar/cls1-mun-isl.webp",
+    "cls1-mun-math": "Munawar/cls1-mun-math.webp",
+    "cls1-mun-prel": "Munawar/cls1-mun-prel.webp",
+    "cls1-mun-urdu": "Munawar/cls1-mun-urdu.webp",
+    "cls1-mun-ugram": "Munawar/cls1-mun-ugram.webp",
+    "cls1-mun-waqf": "Munawar/cls1-mun-waqf.webp",
+    "cls2-mun-comp": "Munawar/cls2-mun-comp.webp",
+    "cls2-mun-compbl": "Munawar/cls2-mun-compbl.webp",
+    "cls2-mun-eng": "Munawar/cls2-mun-eng.webp",
+    "cls2-mun-gram": "Munawar/cls2-mun-gram.webp",
+    "cls2-mun-gk": "Munawar/cls2-mun-gk.webp",
+    "cls2-mun-isl": "Munawar/cls2-mun-isl.webp",
+    "cls2-mun-math": "Munawar/cls2-mun-math.webp",
+    "cls2-mun-prel": "Munawar/cls2-mun-prel.webp",
+    "cls2-mun-ugram": "Munawar/cls2-mun-ugram.webp",
+    "cls2-mun-waqf": "Munawar/cls2-mun-waqf.webp",
+    "cls3-mun-comp": "Munawar/cls3-mun-comp.webp",
+    "cls3-mun-compbl": "Munawar/cls3-mun-compbl.webp",
+    "cls3-mun-eng": "Munawar/cls3-mun-eng.webp",
+    "cls3-mun-gram": "Munawar/cls3-mun-gram.webp",
+    "cls3-mun-gk": "Munawar/cls3-mun-gk.webp",
+    "cls3-mun-isl": "Munawar/cls3-mun-isl.webp",
+    "cls3-mun-math": "Munawar/cls3-mun-math.webp",
+    "cls3-mun-prel": "Munawar/cls3-mun-prel.webp",
+    "cls3-mun-urdu": "Munawar/cls3-mun-urdu.webp",
+    "cls3-mun-ugram": "Munawar/cls3-mun-ugram.webp",
+    "cls3-mun-waqf": "Munawar/cls3-mun-waqf.webp",
+    "cls4-mun-comp": "Munawar/cls4-mun-comp.webp",
+    "cls4-mun-compbl": "Munawar/cls4-mun-compbl.webp",
+    "cls4-mun-eng": "Munawar/cls4-mun-eng.webp",
+    "cls4-mun-gram": "Munawar/cls4-mun-gram.webp",
+    "cls4-mun-isl": "Munawar/cls4-mun-isl.webp",
+    "cls4-mun-math": "Munawar/cls4-mun-math.webp",
+    "cls4-mun-sci": "Munawar/cls4-mun-sci.webp",
+    "cls4-mun-sst": "Munawar/cls4-mun-sst.webp",
+    "cls4-mun-urdu": "Munawar/cls4-mun-urdu.webp",
+    "cls4-mun-ugram": "Munawar/cls4-mun-ugram.webp"
   };
 
   const getCoverPage = (subjId) => {
@@ -1847,6 +1918,7 @@ function goToSubjects(classId) {
     if (!filename) return null;
     return `covers/${filename}`;
   };
+  const seriesBar = window.SBPrivate ? SBPrivate.bar(classId) : '';
 
   const getGridColsClass = (count) => {
     if (count <= 6) return 'cols-3';
@@ -1861,6 +1933,7 @@ function goToSubjects(classId) {
 
 if (['cls1', 'cls2', 'cls3', 'cls4', 'cls5'].includes(classId)) {
     pageContent().innerHTML = `
+      ${seriesBar}
       <div class="cls1-cover-stage-grid">
         ${displaySubs.map(s => {
           const coverSrc = getCoverPage(s.id);
@@ -1875,6 +1948,7 @@ if (['cls1', 'cls2', 'cls3', 'cls4', 'cls5'].includes(classId)) {
   }
 
 pageContent().innerHTML = `
+    ${seriesBar}
     <div class="subjects-compact-grid ${gridColsClass}">
       ${displaySubs.map(s => {
         const meta = getSubjectMeta(s);
@@ -3539,11 +3613,12 @@ function renderNumericals(ch) {
             <span style="color:#7c3aed;font-size:1rem;flex-shrink:0;">▼</span>
           </div>
           <div style="display:none;padding:1rem;background:#fff;">
+            ${window.SBCalc9 && SBCalc9.has(n) ? SBCalc9.html(n) : `
             ${n.given ? `<div style="margin-bottom:0.65rem;"><span style="font-size:0.72rem;font-weight:700;color:#7c3aed;text-transform:uppercase;letter-spacing:0.04em;">Given:</span><div style="margin-top:0.3rem;font-size:0.875rem;color:var(--navy);font-family:monospace;background:#f5f3ff;padding:0.5rem 0.75rem;border-radius:4px;">${n.given}</div></div>` : ""}
             ${n.required ? `<div style="margin-bottom:0.65rem;"><span style="font-size:0.72rem;font-weight:700;color:#0284c7;text-transform:uppercase;letter-spacing:0.04em;">Required:</span><div style="margin-top:0.3rem;font-size:0.875rem;color:var(--navy);background:#eff6ff;padding:0.5rem 0.75rem;border-radius:4px;">${n.required}</div></div>` : ""}
             ${n.formula ? `<div style="margin-bottom:0.65rem;"><span style="font-size:0.72rem;font-weight:700;color:#15803d;text-transform:uppercase;letter-spacing:0.04em;">Formula:</span><div style="margin-top:0.3rem;font-size:0.95rem;color:#14532d;font-weight:700;font-family:monospace;background:#f0fdf4;padding:0.5rem 0.75rem;border-radius:4px;">${n.formula}</div></div>` : ""}
             ${n.solution ? `<div style="margin-bottom:0.65rem;"><span style="font-size:0.72rem;font-weight:700;color:#b45309;text-transform:uppercase;letter-spacing:0.04em;">Solution:</span><div style="margin-top:0.3rem;font-size:0.875rem;color:var(--navy);background:#fffbeb;padding:0.5rem 0.75rem;border-radius:4px;line-height:1.65;">${n.solution}</div></div>` : ""}
-            ${n.answer ? `<div style="background:#dcfce7;border:1px solid #bbf7d0;border-radius:6px;padding:0.6rem 0.85rem;margin-top:0.5rem;"><span style="font-size:0.72rem;font-weight:700;color:#15803d;text-transform:uppercase;">Final Answer:</span> <span style="font-weight:700;color:#14532d;font-size:0.95rem;">${n.answer}</span></div>` : ""}
+            ${n.answer ? `<div style="background:#dcfce7;border:1px solid #bbf7d0;border-radius:6px;padding:0.6rem 0.85rem;margin-top:0.5rem;"><span style="font-size:0.72rem;font-weight:700;color:#15803d;text-transform:uppercase;">Final Answer:</span> <span style="font-weight:700;color:#14532d;font-size:0.95rem;">${n.answer}</span></div>` : ""}`}
           </div>
         </div>`).join("")}
     </div>`;
@@ -9297,7 +9372,7 @@ function handleGlobalSearch(query) {
         badge: "🏫 Class",
         title: c.name,
         sub: `Contains ${c.subjects} subjects · KPK Board`,
-        action: () => { clearGlobalSearch(); goToSubjects(c.id); }
+        action: () => { clearGlobalSearch(); if (window.SBPrivate) SBPrivate.entry(c.id); else goToSubjects(c.id); }
       });
     }
   });
@@ -10030,7 +10105,6 @@ function renderTestsPreps() {
             <span class="psb-sub">ETEA · NTS · KPPSC · PMDC · FPSC · Verified Syllabus &amp; Model MCQs</span>
           </div>
         </div>
-        <span class="psb-pill">${COMPETITIVE_TESTS_DATA.length} Competitive Test Tracks · Click Card to Launch Prep</span>
       </div>
 
       <!-- 2. One-Look 5 Columns x 3 Rows Jewel Cards Grid (No Scrolling Down) -->
@@ -10170,1742 +10244,11 @@ function checkTestPrepMcq(testId, qIndex, selectedOpt, correctAns, expEncoded) {
 //  FOR EACH CLASS IN EACH SUBJECT
 // ═════════════════════════════════════════════════
 // ═════════════════════════════════════════════════
-//  STEP-BY-STEP QUESTION PAPER GENERATOR WIZARD
-//  FOR ALL CLASSES & SUBJECTS (KPK OFFICIAL PATTERN)
 function getClassName(classId) {
   const c = (typeof DATA !== 'undefined' && DATA && DATA.classes ? DATA.classes : []).find(x => x.id === classId);
   return c ? c.name : 'Class 9';
 }
 
-function getSelectedSubjectObj() {
-  const list = (typeof DATA !== 'undefined' && DATA && DATA.subjects ? DATA.subjects[paperCreationState.classId] : []) || [];
-  return list.find(s => s.id === paperCreationState.subjectId) || list[0] || { id: 'cls9-math', name: 'Mathematics', emoji: '📐' };
-}
-
-function generateOfficialExamPaper(showNotification) {
-  paperCreationState.seed = (paperCreationState.seed || 1) + 1;
-  updatePaperPreview();
-  if (showNotification) {
-    alert('✅ Generated official exam paper for ' + getClassName(paperCreationState.classId) + ' — ' + getSelectedSubjectObj().name + '!');
-  }
-}
-
-let paperCreationState = {
-  workflowStage: "selection", // "selection" | "review"
-  classId: "cls9",
-  subjectId: "cls9-math",
-  paperType: "annual",
-  version: "A",
-  seed: 1,
-  shuffle: 0,          // how often "Shuffle" was pressed on this set; with Set A and 0 the paper is as picked (sbPaperApplyVersion)
-  showAnswerKey: false,
-  totalMarks: 75,
-  totalMarksOverride: "",
-
-  // User-selected categories in exact custom order
-  categoriesOrder: ["mcqs", "sqs", "lqs"],
-  activeCategoryIndex: 0, // Points to index in categoriesOrder
-
-  // Per-category allocations
-  categoryAllocations: {
-    mcqs: { count: 15, attempt: 15, marksPerQ: 1, totalMarks: 15, manuallyEdited: false },
-    sqs: { count: 9, attempt: 9, marksPerQ: 4, totalMarks: 36, manuallyEdited: false },
-    lqs: { count: 3, attempt: 3, marksPerQ: 8, totalMarks: 24, manuallyEdited: false },
-    wordsMeanings: { count: 10, attempt: 10, marksPerQ: 1, totalMarks: 10, manuallyEdited: false },
-    wordsOpposites: { count: 5, attempt: 5, marksPerQ: 1, totalMarks: 5, manuallyEdited: false },
-    wordsSimilars: { count: 5, attempt: 5, marksPerQ: 1, totalMarks: 5, manuallyEdited: false },
-    wordsUse: { count: 5, attempt: 5, marksPerQ: 1, totalMarks: 5, manuallyEdited: false },
-    grammar: { count: 5, attempt: 5, marksPerQ: 2, totalMarks: 10, manuallyEdited: false },
-    translation: { count: 1, attempt: 1, marksPerQ: 8, totalMarks: 8, manuallyEdited: false },
-    comprehension: { count: 1, attempt: 1, marksPerQ: 10, totalMarks: 10, manuallyEdited: false },
-    applications: { count: 1, attempt: 1, marksPerQ: 8, totalMarks: 8, manuallyEdited: false },
-    stories: { count: 1, attempt: 1, marksPerQ: 8, totalMarks: 8, manuallyEdited: false },
-    essays: { count: 1, attempt: 1, marksPerQ: 10, totalMarks: 10, manuallyEdited: false },
-    letters: { count: 1, attempt: 1, marksPerQ: 8, totalMarks: 8, manuallyEdited: false },
-    numericals: { count: 4, attempt: 3, marksPerQ: 4, totalMarks: 12, manuallyEdited: false },
-    theorems: { count: 2, attempt: 1, marksPerQ: 8, totalMarks: 8, manuallyEdited: false },
-    definitions: { count: 5, attempt: 5, marksPerQ: 2, totalMarks: 10, manuallyEdited: false },
-    derivations: { count: 2, attempt: 2, marksPerQ: 6, totalMarks: 12, manuallyEdited: false },
-    diagrams: { count: 2, attempt: 2, marksPerQ: 4, totalMarks: 8, manuallyEdited: false },
-    reactions: { count: 3, attempt: 2, marksPerQ: 4, totalMarks: 8, manuallyEdited: false },
-    programming: { count: 3, attempt: 2, marksPerQ: 6, totalMarks: 12, manuallyEdited: false },
-    algorithms: { count: 2, attempt: 2, marksPerQ: 5, totalMarks: 10, manuallyEdited: false },
-    codeOutput: { count: 3, attempt: 3, marksPerQ: 3, totalMarks: 9, manuallyEdited: false }
-  },
-
-  // Hand-picked question IDs per category: { [catId]: [qId1, qId2, ...] }
-  selectedQuestionsByCategory: {},
-
-  // Filters for Category Question Selector
-  qPickerSearch: "",
-  qPickerChapter: "all",
-  qPickerTopic: "all",
-  qPickerSource: "all", // "all", "exercise", "slo"
-  expandedChapters: {}, // Accordion state
-
-  // MCQ Configuration
-  mcqSettings: {
-    samePage: true,
-    omrBased: true,
-    omrQuestionAbove: true,
-    omrShowOptionWords: true,
-    columns: 1,
-    count: 15,
-    optionsLayout: "horizontal",
-    marksPerMcq: 1,
-    shuffleQuestions: false,
-    shuffleOptions: false
-  },
-
-  // Header & General Information
-  institutionName: "KPK BOARD MODEL HIGH SCHOOL & COLLEGE, PESHAWAR",
-  examTitle: "ANNUAL EXAMINATION 2026",
-  subTitle: "KHYBER PAKHTUNKHWA TEXTBOOK BOARD SYLLABUS · OFFICIAL PATTERN",
-  academicYear: "SESSION 2025–2026",
-  paperCode: "SET-A-26",
-  date: "15 / 04 / 2026",
-  duration: "2:30 Hours",
-  numberingStyle: "Q1", // "Q1", "1", "i"
-  generalInstructions: [
-    "Attempt all sections according to the given instructions.",
-    "Overwriting, erasing, or cutting in Section A (MCQs) is strictly prohibited.",
-    "Show complete step-by-step mathematical working and formulas where required."
-  ],
-
-  // Print & Layout Settings
-  printSettings: {
-    paperSize: "A4",
-    orientation: "portrait",
-    margins: "normal",
-    fontSize: "medium"
-  }
-};
-
-// ─── SUBJECT CATEGORIES DISCOVERY ────────────────────────
-function getSubjectCategories(subjectId, classId) {
-  const sid = (subjectId || "").toLowerCase();
-  
-  if (sid.includes("eng")) {
-    return [
-      { id: "mcqs", name: "MCQs", icon: "🎯", desc: "Textbook & grammar multiple choice" },
-      { id: "wordsMeanings", name: "Words — Meanings / Vocabulary & Glossary", icon: "📖", desc: "Vocabulary & contextual glossary definitions" },
-      { id: "wordsOpposites", name: "Words — Opposites", icon: "↔️", desc: "Antonyms & opposite pairs" },
-      { id: "wordsSimilars", name: "Words — Similars / مترادف", icon: "🔄", desc: "Synonyms & similar meaning words" },
-      { id: "wordsUse", name: "Words — Use in Sentences", icon: "✍️", desc: "Sentence formation exercises" },
-      { id: "sqs", name: "Short Questions", icon: "📝", desc: "Reading comprehension questions" },
-      { id: "lqs", name: "Long Questions / Summary", icon: "📚", desc: "Themes, stanzas & chapter summaries" },
-      { id: "applications", name: "Applications", icon: "📨", desc: "Formal school/college applications" },
-      { id: "stories", name: "Moral Stories", icon: "📜", desc: "Narrative stories with moral lesson" },
-      { id: "essays", name: "Essays", icon: "🖋️", desc: "Descriptive essays & compositions" },
-      { id: "letters", name: "Letters", icon: "✉️", desc: "Informal letters & correspondence" },
-      { id: "grammar", name: "Grammar & Tenses", icon: "🔍", desc: "Direct/indirect, voice, parts of speech" },
-      { id: "translation", name: "Translation (English → Urdu)", icon: "🌐", desc: "Textbook paragraph translation" },
-      { id: "comprehension", name: "Comprehension Passage", icon: "📋", desc: "Seen / unseen reading passage with questions" }
-    ];
-  }
-
-  if (sid.includes("urdu")) {
-    return [
-      { id: "mcqs", name: "MCQs (کثیر الانتخابی سوالات)", icon: "🎯", desc: "متن اور قواعد سے معروضی سوالات" },
-      { id: "wordsMeanings", name: "الفاظ — معانی / فرہنگ", icon: "📖", desc: "فرہنگ اور الفاظ کے مفاہیم" },
-      { id: "wordsOpposites", name: "الفاظ — متضاد", icon: "↔️", desc: "متضاد الفاظ کے جوڑے" },
-      { id: "wordsSimilars", name: "الفاظ — مترادف", icon: "🔄", desc: "ہم معنی الفاظ کے جوڑے" },
-      { id: "wordsUse", name: "الفاظ — جملوں میں استعمال", icon: "✍️", desc: "بامعنی جملے بنانا" },
-      { id: "sqs", name: "مختصر سوالات و جوابات", icon: "📝", desc: "اسباق و نظم و غزل کے سوالات" },
-      { id: "lqs", name: "تفصیلی سوالات و خلاصہ", icon: "📚", desc: "اسباق کا خلاصہ و مرکزی خیال" },
-      { id: "theorems", name: "اشعار کی تشریح", icon: "📜", desc: "نظم و غزل کے اشعار کی تشریح" },
-      { id: "applications", name: "درخواستیں", icon: "📨", desc: "پرنسپل کے نام باضابطہ درخواست" },
-      { id: "stories", name: "کہانیاں", icon: "📜", desc: "نتیجہ خیز کہانیاں" },
-      { id: "essays", name: "مضامین", icon: "🖋️", desc: "جامع ادبی مضامین" },
-      { id: "letters", name: "خطوط", icon: "✉️", desc: "خطوط نویسی" },
-      { id: "grammar", name: "قواعد و انشاء", icon: "🔍", desc: "اسم، فعل، تذکیر و تانیث، محاورات" },
-      { id: "comprehension", name: "عبارت فہمی / تفہیم عبارت", icon: "📋", desc: "پیراگراف پڑھ کر سوالات کے جوابات" }
-    ];
-  }
-
-  if (sid.includes("math")) {
-    return [
-      { id: "mcqs", name: "MCQs", icon: "🎯", desc: "Concept, identity & calculation MCQs" },
-      { id: "sqs", name: "Short Questions", icon: "📝", desc: "Short conceptual & numerical drills" },
-      { id: "lqs", name: "Long Questions", icon: "📚", desc: "Detailed problems & multi-step equations" },
-      { id: "numericals", name: "Numerical Problems", icon: "🔢", desc: "Word problems and computational exercises" },
-      { id: "theorems", name: "Theorems & Geometric Proofs", icon: "📐", desc: "Euclidean geometric theorems & proofs" },
-      { id: "definitions", name: "Definitions & Rules", icon: "📖", desc: "Mathematical terms, properties & axioms" },
-      { id: "grammar", name: "Formula-based Questions", icon: "🧮", desc: "Application of algebraic formulas" }
-    ];
-  }
-
-  if (sid.includes("phy")) {
-    return [
-      { id: "mcqs", name: "MCQs", icon: "🎯", desc: "Units, laws & concept MCQs" },
-      { id: "sqs", name: "Short Questions", icon: "📝", desc: "Conceptual, law & reasoning questions" },
-      { id: "lqs", name: "Long Questions", icon: "📚", desc: "Comprehensive theory questions" },
-      { id: "numericals", name: "Numerical Problems", icon: "🔢", desc: "Physics equations & formula calculations" },
-      { id: "derivations", name: "Derivations", icon: "📐", desc: "Derivation of physics laws & formulas" },
-      { id: "definitions", name: "Definitions & Units", icon: "📖", desc: "SI units, dimensions & law statements" },
-      { id: "diagrams", name: "Diagrams & Graphical Analysis", icon: "📊", desc: "Speed-time graphs, ray diagrams, circuits" }
-    ];
-  }
-
-  if (sid.includes("chem")) {
-    return [
-      { id: "mcqs", name: "MCQs", icon: "🎯", desc: "Atomic models, bonding & periodic MCQs" },
-      { id: "sqs", name: "Short Questions", icon: "📝", desc: "Short theoretical & reasoning questions" },
-      { id: "lqs", name: "Long Questions", icon: "📚", desc: "In-depth chemical theories & mechanisms" },
-      { id: "reactions", name: "Chemical Reactions & Equations", icon: "🧪", desc: "Balancing equations & chemical properties" },
-      { id: "numericals", name: "Mole & Stoichiometry Numericals", icon: "🔢", desc: "Mole, molar mass & concentration math" },
-      { id: "definitions", name: "Definitions & Laws", icon: "📖", desc: "Chemical laws, states & bonding types" }
-    ];
-  }
-
-  if (sid.includes("bio")) {
-    return [
-      { id: "mcqs", name: "MCQs", icon: "🎯", desc: "Organelles, genetics & physiology MCQs" },
-      { id: "sqs", name: "Short Questions", icon: "📝", desc: "Short biological comparisons & functions" },
-      { id: "lqs", name: "Long Questions", icon: "📚", desc: "Comprehensive system & process accounts" },
-      { id: "diagrams", name: "Diagrams & Labeling", icon: "🔬", desc: "Anatomical diagrams, cell models, cycles" },
-      { id: "definitions", name: "Definitions & Terms", icon: "📖", desc: "Biological terminology & classifications" }
-    ];
-  }
-
-  if (sid.includes("comp")) {
-    return [
-      { id: "mcqs", name: "MCQs", icon: "🎯", desc: "Hardware, software, coding & logic MCQs" },
-      { id: "sqs", name: "Short Questions", icon: "📝", desc: "Brief concepts, terms & architecture" },
-      { id: "lqs", name: "Long Questions", icon: "📚", desc: "In-depth systems, memory & programming" },
-      { id: "programming", name: "Programming & Code", icon: "💻", desc: "C / Python code writing & debugging" },
-      { id: "algorithms", name: "Algorithms & Flowcharts", icon: "🔀", desc: "Step-by-step algorithms & diagrams" },
-      { id: "codeOutput", name: "Code Output Tracing", icon: "🖥️", desc: "Predict output of given code snippets" },
-      { id: "definitions", name: "Definitions & Acronyms", icon: "📖", desc: "IT definitions, protocols & specifications" }
-    ];
-  }
-
-  if (sid.includes("isl") || sid.includes("pak")) {
-    return [
-      { id: "mcqs", name: "MCQs (معروضی سوالات)", icon: "🎯", desc: "تاریخ، واقعات اور احکامات کے معروضی سوالات" },
-      { id: "sqs", name: "Short Questions (مختصر سوالات)", icon: "📝", desc: "اہم تاریخی و دینی سوالات کے جوابات" },
-      { id: "lqs", name: "Long Questions (تفصیلی سوالات)", icon: "📚", desc: "جامع مقالہ جاتی و تفصیلی سوالات" },
-      { id: "translation", name: "آیات و احادیث کا ترجمہ و تشریح", icon: "📜", desc: "قرآنی آیات اور نبوی احادیث کا ترجمہ" },
-      { id: "definitions", name: "اصطلاحات و اہم تصورات", icon: "📖", desc: "دینی و جغرافیائی اصطلاحات" }
-    ];
-  }
-
-  return [
-    { id: "mcqs", name: "MCQs (Objective)", icon: "🎯", desc: "Multiple choice questions" },
-    { id: "sqs", name: "Short Answer Questions", icon: "📝", desc: "Concise conceptual questions" },
-    { id: "lqs", name: "Long / Detailed Questions", icon: "📚", desc: "Descriptive & analytical questions" },
-    { id: "definitions", name: "Definitions & Concepts", icon: "📖", desc: "Core terminology & definitions" }
-  ];
-}
-
-// ─── PAPERS MASTER RENDERER ──────────────────────────────
-function renderPapersView() {
-  state.page = "papers";
-  state.activeView = "papers";
-  setActiveNav("papers");
-
-  const subNavBar = $("subpage-nav-bar");
-  if (subNavBar) subNavBar.style.display = "none";
-  const dashHeader = $("dash-header");
-  if (dashHeader) dashHeader.style.display = "none";
-
-  // Validate Class & Subject
-  const allClasses = DATA.classes || [];
-  if (!allClasses.find(c => c.id === paperCreationState.classId)) {
-    paperCreationState.classId = "cls9";
-  }
-  const currentClassSubjects = DATA.subjects[paperCreationState.classId] || [];
-  if (!currentClassSubjects.find(s => s.id === paperCreationState.subjectId)) {
-    paperCreationState.subjectId = currentClassSubjects[0] ? currentClassSubjects[0].id : "cls9-math";
-  }
-
-  // Ensure default categories order if empty
-  if (!paperCreationState.categoriesOrder || paperCreationState.categoriesOrder.length === 0) {
-    const cats = getSubjectCategories(paperCreationState.subjectId, paperCreationState.classId);
-    paperCreationState.categoriesOrder = cats.slice(0, 3).map(c => c.id);
-    distributeBlueprintMarks(paperCreationState.totalMarks || 75, paperCreationState.categoriesOrder);
-  }
-
-  // Ensure active category index is valid
-  if (paperCreationState.activeCategoryIndex >= paperCreationState.categoriesOrder.length) {
-    paperCreationState.activeCategoryIndex = Math.max(0, paperCreationState.categoriesOrder.length - 1);
-  }
-
-  pageContent().innerHTML = `
-    <div class="papers-universe-wrapper papers-creator-view">
-      <!-- 1. Left Wizard Controller Panel -->
-      <aside class="paper-creator-sidebar" id="paperCreatorSidebar" style="position:relative;height:calc(100vh - 128px);overflow-y:auto;display:block;padding:0.85rem;box-sizing:border-box;">
-        ${renderPaperGeneratorLeftPanel()}
-      </aside>
-
-      <!-- 2. Right Canvas: Authentic Board Exam Paper Live Preview -->
-      <main class="paper-preview-canvas" id="paperPreviewCanvas" style="height:calc(100vh - 128px);overflow-y:auto;">
-        ${renderLiveExamPaperHtml()}
-      </main>
-    </div>
-
-    <!-- Modals Container -->
-    <div id="paperBlueprintModalContainer"></div>
-    <div id="qBankModalContainer"></div>
-  `;
-
-  renderPaperStatisticalHeader();
-}
-
-// ─── LEFT PANEL GENERATOR RENDERER ─────────────────────────
-// ─── LEFT PANEL GENERATOR RENDERER ─────────────────────────
-function renderPaperGeneratorLeftPanel() {
-  return `
-    <div style="display:block;">
-      ${paperCreationState.workflowStage === 'review' ? renderPaperReviewWorkArea() : renderActiveCategoryWorkArea()}
-    </div>
-  `;
-}
-
-// ─── LIVE PAPER STATS BOX ──────────────────────────────────
-function renderPaperLiveStatsBox() {
-  const totalM = Number(paperCreationState.totalMarks) || 75;
-  let selectedM = 0;
-  let completedCatsCount = 0;
-
-  const rows = paperCreationState.categoriesOrder.map(catId => {
-    const meta = getCategoryMeta(catId);
-    const alloc = paperCreationState.categoryAllocations[catId] || { count: 10, marksPerQ: 1, totalMarks: 10 };
-    const selList = paperCreationState.selectedQuestionsByCategory[catId] || [];
-    const count = selList.length;
-    const catMarks = Math.min(count, alloc.count) * (alloc.marksPerQ || 1);
-    selectedM += catMarks;
-
-    const isDone = count >= alloc.count;
-    if (isDone) completedCatsCount++;
-
-    return {
-      catId,
-      name: meta.name,
-      icon: meta.icon,
-      count,
-      required: alloc.count,
-      catMarks,
-      totalCategoryMarks: alloc.totalMarks,
-      isDone
-    };
-  });
-
-  const remainingM = Math.max(0, totalM - selectedM);
-  const totalCats = paperCreationState.categoriesOrder.length || 1;
-  const pct = Math.round((completedCatsCount / totalCats) * 100);
-
-  return `
-    <div class="paper-live-stats-box">
-      <div class="pls-header">
-        <span>📊 PAPER STATS</span>
-        <span>${completedCatsCount} / ${totalCats} Categories Complete (${pct}%)</span>
-      </div>
-
-      <div class="pls-metrics-grid">
-        <div class="pls-metric-item">
-          <div class="pls-metric-label">Total Marks</div>
-          <div class="pls-metric-val" style="color:#0f172a;">${totalM}</div>
-        </div>
-        <div class="pls-metric-item">
-          <div class="pls-metric-label">Selected Marks</div>
-          <div class="pls-metric-val" style="color:#16a34a;">${selectedM}</div>
-        </div>
-        <div class="pls-metric-item">
-          <div class="pls-metric-label">Remaining Marks</div>
-          <div class="pls-metric-val" style="color:${remainingM > 0 ? '#b91c1c' : '#15803d'};">${remainingM}</div>
-        </div>
-      </div>
-
-      <div style="display:flex;flex-direction:column;gap:0.15rem;margin-top:0.2rem;">
-        ${rows.map(r => `
-          <div class="pls-cat-row ${r.isDone ? 'completed' : ''}">
-            <div style="display:flex;align-items:center;gap:0.3rem;">
-              <span>${r.isDone ? '✓' : '⏳'}</span>
-              <span>${r.icon} ${r.name}:</span>
-            </div>
-            <span>
-              <strong>${r.count}</strong> / ${r.required} Qs 
-              (${r.catMarks} / ${r.totalCategoryMarks}M)
-            </span>
-          </div>
-        `).join('')}
-      </div>
-    </div>
-  `;
-}
-
-// ─── PAPERS SECONDARY STATISTICAL HEADER (FULL-WIDTH SINGLE LINE) ──────
-function togglePaperMcqSamePage() {
-  if (!paperCreationState.mcqSettings) {
-    paperCreationState.mcqSettings = {};
-  }
-  const isSame = (paperCreationState.mcqSettings.samePage !== false);
-  paperCreationState.mcqSettings.samePage = !isSame;
-  updatePaperPreview();
-  renderPaperStatisticalHeader();
-}
-window.togglePaperMcqSamePage = togglePaperMcqSamePage;
-
-function cyclePaperMcqColumns() {
-  if (!paperCreationState.mcqSettings) {
-    paperCreationState.mcqSettings = {};
-  }
-  const cols = [1, 2, 3, 4];
-  const cur = paperCreationState.mcqSettings.columns || 1;
-  const nextIdx = (cols.indexOf(cur) + 1) % cols.length;
-  paperCreationState.mcqSettings.columns = cols[nextIdx];
-  updatePaperPreview();
-  renderPaperStatisticalHeader();
-}
-window.cyclePaperMcqColumns = cyclePaperMcqColumns;
-
-function togglePaperMcqOptionStyle() {
-  if (!paperCreationState.mcqSettings) {
-    paperCreationState.mcqSettings = {};
-  }
-  const isOmr = (paperCreationState.mcqSettings.omrBased !== false);
-  paperCreationState.mcqSettings.omrBased = !isOmr;
-  updatePaperPreview();
-  renderPaperStatisticalHeader();
-}
-window.togglePaperMcqOptionStyle = togglePaperMcqOptionStyle;
-
-function togglePaperPrintDropdown(e) {
-  if (e) e.stopPropagation();
-  const m = document.getElementById('pshPrintMenu');
-  if (m) m.classList.toggle('show');
-}
-window.togglePaperPrintDropdown = togglePaperPrintDropdown;
-
-function closePaperPrintDropdown() {
-  const m = document.getElementById('pshPrintMenu');
-  if (m) m.classList.remove('show');
-}
-window.closePaperPrintDropdown = closePaperPrintDropdown;
-
-if (!window._pshPrintDismissBound) {
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('.psh-print-group')) {
-      closePaperPrintDropdown();
-    }
-  });
-  window._pshPrintDismissBound = true;
-}
-
-function renderPaperStatisticalHeader() {
-  const headerEl = $("paperStatisticalHeader");
-  if (!headerEl) return;
-
-  if (state.page !== "papers" && state.activeView !== "papers") {
-    headerEl.style.display = "none";
-    return;
-  }
-
-  headerEl.style.display = "flex";
-
-  const allClasses = DATA.classes || [];
-  const subjects = DATA.subjects[paperCreationState.classId] || [];
-  const clsName = getClassName(paperCreationState.classId);
-  const subj = getSelectedSubjectObj();
-  const isSame = (paperCreationState.mcqSettings.samePage !== false);
-  const currentCols = paperCreationState.mcqSettings.columns || 1;
-  const isOmr = (paperCreationState.mcqSettings.omrBased !== false);
-
-  const totalM = Number(paperCreationState.totalMarks) || 75;
-  let selectedM = 0;
-  let completedCatsCount = 0;
-
-  const rows = (paperCreationState.categoriesOrder || []).map((catId, catIdx) => {
-    const meta = getCategoryMeta(catId);
-    const alloc = paperCreationState.categoryAllocations[catId] || { count: 10, marksPerQ: 1, totalMarks: 10 };
-    const selList = paperCreationState.selectedQuestionsByCategory[catId] || [];
-    const count = selList.length;
-    const catMarks = Math.min(count, alloc.count) * (alloc.marksPerQ || 1);
-    selectedM += catMarks;
-
-    const isDone = count >= alloc.count;
-    if (isDone) completedCatsCount++;
-
-    return {
-      catId,
-      catIdx,
-      name: meta.name,
-      icon: meta.icon,
-      count,
-      required: alloc.count,
-      catMarks,
-      totalCategoryMarks: alloc.totalMarks,
-      isDone
-    };
-  });
-
-  const remainingM = Math.max(0, totalM - selectedM);
-  const activeIdx = paperCreationState.activeCategoryIndex || 0;
-
-  headerEl.innerHTML = `
-    <!-- 1. Class Dropdown -->
-    <span class="psh-item psh-select-wrapper" title="Select Class / Grade">
-      <span style="font-size:0.92rem;">🎓</span>
-      <select class="psh-inline-select" onchange="onPaperClassSelect(this.value)">
-        ${allClasses.map(c => `<option value="${c.id}" ${c.id === paperCreationState.classId ? 'selected' : ''}>${c.name}</option>`).join('')}
-      </select>
-    </span>
-
-    <!-- 2. Subject Dropdown -->
-    <span class="psh-item psh-select-wrapper" title="Select Subject">
-      <span style="font-size:0.92rem;">${subj.emoji || '📖'}</span>
-      <select class="psh-inline-select" onchange="onPaperSubjectSelect(this.value)">
-        ${subjects.map(s => `<option value="${s.id}" ${s.id === paperCreationState.subjectId ? 'selected' : ''}>${s.emoji || '📖'} ${s.name}</option>`).join('')}
-      </select>
-    </span>
-
-    <!-- 3. MCQs Paper Mode -->
-    <span class="psh-item clickable" onclick="togglePaperMcqSamePage()" title="MCQs Paper Mode: ${isSame ? 'Same Paper' : 'Separated'} (Click to toggle)">
-      <span>${isSame ? '📄' : '📑'}</span>
-      <span>${isSame ? 'Same Paper' : 'Separated'}</span>
-    </span>
-
-    <!-- 4. MCQ Columns -->
-    <span class="psh-item clickable" onclick="cyclePaperMcqColumns()" title="MCQ Columns: ${currentCols} Col${currentCols > 1 ? 's' : ''} (Click to cycle 1-4 columns)">
-      <span>⊞</span>
-      <span>${currentCols} Col${currentCols > 1 ? 's' : ''}</span>
-    </span>
-
-    <!-- 5. Option Style -->
-    <span class="psh-item clickable" onclick="togglePaperMcqOptionStyle()" title="Option Style: ${isOmr ? 'OMR Bubbles' : 'Standard (A-D)'} (Click to toggle)">
-      <span>${isOmr ? '🔘' : '🔤'}</span>
-      <span>${isOmr ? 'OMR Bubbles' : 'Standard'}</span>
-    </span>
-
-    <span class="psh-sep"></span>
-
-    <!-- 6. Total Marks -->
-    <span class="psh-item clickable psh-badge-total" onclick="openPaperBlueprintModal()" title="Total Marks: ${totalM} Marks (Click to customize Blueprint &amp; Marks)">
-      <span>💯</span>
-      <span>${totalM}M</span>
-    </span>
-
-    <!-- 7. Selected Marks -->
-    <span class="psh-item psh-badge-selected" title="Selected Marks: ${selectedM} of ${totalM} Marks">
-      <span>✍️</span>
-      <span>${selectedM}M</span>
-    </span>
-
-    <!-- 8. Remaining Marks -->
-    <span class="psh-item ${remainingM === 0 ? 'psh-badge-done' : 'psh-badge-pending'}" title="Remaining Marks: ${remainingM} Marks">
-      <span>${remainingM === 0 ? '✅' : '⏳'}</span>
-      <span>${remainingM}M</span>
-    </span>
-
-    <span class="psh-sep"></span>
-
-    <!-- 9. Categories Stats (No titles, with icons, horizontally in single line: "X/Y MCQs", "X/Y SQs", "X/Y LQs") -->
-    ${rows.map(r => {
-      const isCurrentActive = (paperCreationState.workflowStage === 'selection' && activeIdx === r.catIdx);
-      let shortCode = "MCQs";
-      if (r.catId === "sqs" || r.catId.includes("short")) shortCode = "SQs";
-      else if (r.catId === "lqs" || r.catId.includes("long")) shortCode = "LQs";
-      else if (r.catId === "mcqs") shortCode = "MCQs";
-      else shortCode = (r.name || "").replace(/[^a-zA-Z]/g, '').slice(0, 4).toUpperCase() || "Qs";
-
-      return `
-        <span class="psh-item clickable ${r.isDone ? 'psh-badge-done' : ''} ${isCurrentActive ? 'active' : ''}" 
-              onclick="jumpToCategoryStep(${r.catIdx})" 
-              title="${r.name}: ${r.count} of ${r.required} questions selected (${r.catMarks} of ${r.totalCategoryMarks}M) — Click to jump to this category">
-          <span>${r.isDone ? '✅' : '⏳'}</span>
-          <span>${r.icon}</span>
-          <span>${r.count}/${r.required} ${shortCode}</span>
-        </span>
-      `;
-    }).join('')}
-
-    <!-- 10. Quick Action Settings, Blueprint & Print Dropdown on Far Right -->
-    <div style="margin-left:auto;display:inline-flex;align-items:center;gap:0.35rem;flex-shrink:0;">
-      <button class="psh-item clickable" onclick="openExamSettingsModal()" title="⚙️ Paper credentials, duration, date &amp; institute">
-        <span>⚙️</span>
-        <span>Info</span>
-      </button>
-      <button class="psh-item clickable" onclick="openPaperBlueprintModal()" title="✨ Customize Paper Blueprint &amp; Marks Allocation">
-        <span>✨</span>
-        <span>Blueprint</span>
-      </button>
-      <div class="psh-print-group" style="position:relative;display:inline-flex;align-items:center;">
-        <button class="psh-item clickable psh-btn-print" onclick="togglePaperPrintDropdown(event)" title="Print Examination Paper">
-          <span>🖨️</span>
-          <span>Print ▾</span>
-        </button>
-        <div id="pshPrintMenu" class="psh-dropdown-menu">
-          <button class="psh-menu-item" onclick="printOfficialExamPaper('all'); closePaperPrintDropdown();">
-            <span>🖨️</span> <span>Print Complete Paper</span>
-          </button>
-          <button class="psh-menu-item" onclick="printOfficialExamPaper('mcqs'); closePaperPrintDropdown();">
-            <span>📄</span> <span>Print Section A (MCQs Only)</span>
-          </button>
-          <button class="psh-menu-item" onclick="printOfficialExamPaper('subjective'); closePaperPrintDropdown();">
-            <span>📑</span> <span>Print Question Book (Subjective)</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  `;
-}
-window.renderPaperStatisticalHeader = renderPaperStatisticalHeader;
-
-// ─── ACTIVE CATEGORY QUESTION WORK AREA ─────────────────────
-function renderActiveCategoryWorkArea() {
-  const catIdx = paperCreationState.activeCategoryIndex || 0;
-  const catId = paperCreationState.categoriesOrder[catIdx] || "mcqs";
-  const catMeta = getCategoryMeta(catId);
-  const alloc = paperCreationState.categoryAllocations[catId] || { count: 10, marksPerQ: 1, totalMarks: 10 };
-  const allCategoryQuestions = getCurriculumQuestionsForCategory(paperCreationState.classId, paperCreationState.subjectId, catId);
-
-  const selectedList = paperCreationState.selectedQuestionsByCategory[catId] || [];
-  const selectedCount = selectedList.length;
-  const requiredCount = alloc.count || 1;
-  const remainingCount = Math.max(0, requiredCount - selectedCount);
-
-  // Filter questions based on search, chapter, source
-  const searchLower = (paperCreationState.qPickerSearch || "").toLowerCase().trim();
-  const filterCh = paperCreationState.qPickerChapter || "all";
-  const filterSrc = paperCreationState.qPickerSource || "all";
-
-  const filteredQuestions = allCategoryQuestions.filter(q => {
-    if (filterCh !== "all" && q.chapter !== filterCh) return false;
-    if (filterSrc !== "all" && q.source !== filterSrc) return false;
-    if (searchLower) {
-      const matchQ = (q.q || "").toLowerCase().includes(searchLower);
-      const matchOpts = (q.opts || []).some(o => o.toLowerCase().includes(searchLower));
-      const matchCh = (q.chapter || "").toLowerCase().includes(searchLower);
-      if (!matchQ && !matchOpts && !matchCh) return false;
-    }
-    return true;
-  });
-
-  // Unique chapters in this category
-  const chaptersList = [...new Set(allCategoryQuestions.map(q => q.chapter))].filter(Boolean);
-
-  // Group filtered questions by Chapter
-  const groupedByChapter = {};
-  filteredQuestions.forEach(q => {
-    const ch = q.chapter || "General Curriculum";
-    if (!groupedByChapter[ch]) groupedByChapter[ch] = [];
-    groupedByChapter[ch].push(q);
-  });
-
-  // Shortage warning
-  const shortageWarning = allCategoryQuestions.length < requiredCount;
-
-  return `
-    ${selectedCount > requiredCount ? `
-      <div style="margin-bottom:0.5rem;padding:0.45rem 0.65rem;background:#fef2f2;border:1.5px solid #f87171;border-radius:8px;font-size:0.72rem;color:#991b1b;display:flex;align-items:center;gap:0.4rem;font-weight:700;">
-        <span style="font-size:0.95rem;">⚠️</span>
-        <span>Question Limit Exceeded! You have selected ${selectedCount} questions (allocated limit is ${requiredCount} for ${catMeta.name}). Please remove ${selectedCount - requiredCount} question(s) before final printing.</span>
-      </div>
-    ` : ''}
-
-    ${shortageWarning && !sbPaperPoolBelongsTo(paperCreationState.classId, paperCreationState.subjectId) ? `
-      <div style="margin-bottom:0.5rem;padding:0.45rem 0.65rem;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;font-size:0.7rem;color:#991b1b;">
-        <span>⚠️ There is no question bank for this class and subject yet, so no questions can be chosen here. Questions of another class are not offered in its place.</span>
-      </div>
-    ` : shortageWarning ? `
-      <div style="margin-bottom:0.5rem;padding:0.45rem 0.65rem;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;font-size:0.7rem;color:#991b1b;display:flex;align-items:center;justify-content:space-between;">
-        <span>⚠️ Only <strong>${allCategoryQuestions.length}</strong> questions available in bank, but <strong>${requiredCount}</strong> required.</span>
-        <button onclick="reduceRequiredQuestionsToAvailable('${catId}', ${allCategoryQuestions.length})" style="background:#fee2e2;border:1px solid #f87171;color:#b91c1c;padding:0.15rem 0.45rem;border-radius:4px;font-size:0.66rem;font-weight:700;cursor:pointer;">
-          Use ${allCategoryQuestions.length} Qs
-        </button>
-      </div>
-    ` : ''}
-
-    <!-- Filter & Search Toolbar -->
-    <div class="q-picker-toolbar">
-      <div class="q-picker-row">
-        <input type="text" class="pcs-input" placeholder="🔍 Search ${catMeta.name} questions or topics..." 
-               value="${paperCreationState.qPickerSearch || ''}" 
-               oninput="paperCreationState.qPickerSearch = this.value; refreshLeftPanelBody();"
-               style="flex:1;min-width:160px;font-size:0.75rem;padding:0.3rem 0.55rem;">
-        
-        <select class="pcs-select" style="font-size:0.72rem;padding:0.3rem 0.45rem;max-width:140px;"
-                onchange="paperCreationState.qPickerChapter = this.value; refreshLeftPanelBody();">
-          <option value="all" ${filterCh === 'all' ? 'selected' : ''}>All Units (${chaptersList.length})</option>
-          ${chaptersList.map(ch => `<option value="${ch}" ${filterCh === ch ? 'selected' : ''}>${ch.length > 22 ? ch.slice(0, 22) + '...' : ch}</option>`).join('')}
-        </select>
-      </div>
-
-      <div class="q-picker-row" style="display:flex;align-items:center;justify-content:space-between;gap:0.3rem;flex-wrap:nowrap;overflow-x:auto;">
-        <!-- Source Filter: Exercise vs SLO -->
-        <div style="display:inline-flex;align-items:center;gap:0.25rem;flex-shrink:0;">
-          <button class="q-source-pill ${filterSrc === 'all' ? 'active' : ''}" onclick="setQuestionSourceFilter('all')">All Sources</button>
-          <button class="q-source-pill ${filterSrc === 'exercise' ? 'active' : ''}" onclick="setQuestionSourceFilter('exercise')">📘 Exercise-Based</button>
-          <button class="q-source-pill ${filterSrc === 'slo' ? 'active' : ''}" onclick="setQuestionSourceFilter('slo')">🎯 SLO-Based</button>
-        </div>
-
-        <!-- Single Line Actions: ◻️ Clear & 🎲 Auto-Fill next to filters -->
-        <div style="display:inline-flex;align-items:center;gap:0.3rem;flex-shrink:0;margin-left:auto;">
-          <button onclick="clearCategoryQuestions('${catId}')" title="Clear questions for this category" style="background:#f1f5f9;border:1px solid #cbd5e1;padding:0.24rem 0.55rem;border-radius:5px;font-size:0.68rem;font-weight:700;cursor:pointer;white-space:nowrap;color:#475569;">
-            ◻️ Clear
-          </button>
-          <button onclick="autoFillPaperQuestions('${catId}')" title="Randomly select questions from the whole book according to blueprint" style="background:#e0f2fe;border:1px solid #7dd3fc;color:#0369a1;padding:0.24rem 0.6rem;border-radius:5px;font-size:0.68rem;font-weight:800;cursor:pointer;white-space:nowrap;">
-            🎲 Auto-Fill
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Question Bank Compact Accordions -->
-    <div class="q-bank-accordion-scroll" style="display:block;padding-right:2px;margin-bottom:0.75rem;">
-      ${Object.keys(groupedByChapter).length === 0 ? `
-        <div style="text-align:center;padding:1.5rem;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;font-size:0.78rem;color:#64748b;">
-          No questions matching your filters. <button onclick="resetQuestionFilters()" style="color:#0284c7;background:none;border:none;cursor:pointer;font-weight:700;">Reset Filters</button>
-        </div>
-      ` : Object.keys(groupedByChapter).map((chTitle, chIdx) => {
-        const chQuestions = groupedByChapter[chTitle];
-        const selectedInCh = chQuestions.filter(q => selectedList.includes(q.id)).length;
-        const isExpanded = (paperCreationState.expandedChapters[chTitle] !== undefined) 
-          ? paperCreationState.expandedChapters[chTitle] 
-          : (chIdx === 0 || filterCh !== "all");
-
-        return `
-          <div class="q-chapter-accordion" style="display:block;margin-bottom:0.55rem;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.03);">
-            <div class="q-chapter-header" onclick="toggleChapterAccordion('${encodeURIComponent(chTitle)}', ${isExpanded})" style="min-height:44px;padding:0.65rem 0.85rem;display:flex;align-items:center;justify-content:space-between;cursor:pointer;background:#f8fafc;user-select:none;font-weight:700;font-size:0.78rem;color:#0f172a;border-bottom:${isExpanded ? '1px solid #e2e8f0' : 'none'};">
-              <div style="display:flex;align-items:center;gap:0.45rem;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-                <span style="font-size:0.75rem;color:#64748b;flex-shrink:0;">${isExpanded ? '▼' : '▶'}</span>
-                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${chTitle}">${chTitle}</span>
-              </div>
-              <div style="display:flex;align-items:center;gap:0.4rem;flex-shrink:0;margin-left:0.5rem;">
-                ${selectedInCh > 0 ? `
-                  <span style="background:#dcfce7;color:#15803d;font-size:0.64rem;font-weight:800;padding:0.12rem 0.45rem;border-radius:99px;">
-                    ${selectedInCh} Selected
-                  </span>
-                ` : ''}
-                <span style="background:#f1f5f9;border:1px solid #cbd5e1;color:#475569;font-size:0.66rem;font-weight:700;padding:0.12rem 0.45rem;border-radius:99px;">
-                  ${chQuestions.length} Qs
-                </span>
-              </div>
-            </div>
-
-            ${isExpanded ? `
-              <div class="q-chapter-body" style="display:block;padding:0.65rem;background:#ffffff;">
-                ${chQuestions.map((q, qIdx) => {
-                  const isChecked = selectedList.includes(q.id);
-                  return `
-                    <div class="q-item-card ${isChecked ? 'selected' : ''}" onclick="toggleQuestionChoice('${catId}', '${q.id}')" style="display:block;margin-bottom:0.55rem;border:1.5px solid ${isChecked ? '#0284c7' : '#cbd5e1'};border-radius:8px;padding:0.65rem 0.75rem;background:${isChecked ? '#f0f9ff' : '#ffffff'};cursor:pointer;box-sizing:border-box;">
-                      <div class="q-item-top" style="display:flex;align-items:flex-start;gap:0.5rem;">
-                        <input type="checkbox" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation(); toggleQuestionChoice('${catId}', '${q.id}')" style="cursor:pointer;margin-top:2px;width:15px;height:15px;accent-color:#0284c7;">
-                        <div class="q-item-text" style="flex:1;min-width:0;font-size:0.77rem;color:#0f172a;line-height:1.45;">
-                          ${q.q}
-                          ${q.opts ? (() => {
-                            const maxOptL = Math.max(...q.opts.map(o => String(o || '').length));
-                            const optGridCols = maxOptL > 22 ? '1fr' : '1fr 1fr';
-                            return `
-                              <div style="display:grid;grid-template-columns:${optGridCols};gap:0.35rem 0.65rem;margin-top:0.45rem;font-size:0.72rem;color:#334155;background:#f8fafc;padding:0.45rem 0.55rem;border-radius:6px;border:1px solid #f1f5f9;">
-                                ${q.opts.map((opt, oi) => `
-                                  <span style="display:inline-flex;gap:0.25rem;"><strong>(${String.fromCharCode(65 + oi)})</strong> <span>${opt}</span></span>
-                                `).join('')}
-                              </div>
-                            `;
-                          })() : ''}
-                          ${q.subA ? `
-                            <div style="margin-top:0.35rem;font-size:0.72rem;color:#334155;background:#f8fafc;padding:0.4rem 0.55rem;border-radius:6px;">
-                              <div><strong>(a)</strong> ${q.subA}</div>
-                              ${q.subB ? `<div><strong>(b)</strong> ${q.subB}</div>` : ''}
-                            </div>
-                          ` : ''}
-                        </div>
-                      </div>
-
-                      <div class="q-item-badges" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.35rem;margin-top:0.45rem;padding-left:1.45rem;">
-                        <span class="q-badge ${q.source === 'slo' ? 'q-badge-slo' : 'q-badge-ex'}">
-                          ${q.source === 'slo' ? '🎯 SLO Based' : '📘 Exercise Based'}
-                        </span>
-                        ${q.topic ? `<span class="q-badge q-badge-topic">${q.topic}</span>` : ''}
-                        <span class="q-badge q-badge-marks">${q.marks || alloc.marksPerQ || 1}M</span>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            ` : ''}
-          </div>
-        `;
-      }).join('')}
-    </div>
-
-    <div style="height:10px;"></div>
-
-    <!-- Sticky Navigation Bar in Left Panel -->
-    <div class="paper-sticky-bottom-bar">
-      <button class="paper-nav-btn paper-nav-btn-back" onclick="goToPrevCategoryStep()">
-        ← Back
-      </button>
-
-      <span style="font-size:0.72rem;font-weight:700;color:${selectedCount >= requiredCount ? '#16a34a' : '#0284c7'};">
-        ${selectedCount} / ${requiredCount} Selected ${selectedCount >= requiredCount ? '✓' : ''}
-      </span>
-
-      <button class="paper-nav-btn paper-nav-btn-next" onclick="saveAndNextCategoryStep()">
-        ${catIdx === paperCreationState.categoriesOrder.length - 1 ? 'Save &amp; Review Paper 📄 →' : 'Save &amp; Next Category →'}
-      </button>
-    </div>
-  `;
-}
-
-// ─── FINAL REVIEW WORK AREA ────────────────────────────────
-function renderPaperReviewWorkArea() {
-  const clsName = getClassName(paperCreationState.classId);
-  const subj = getSelectedSubjectObj();
-  const totalM = Number(paperCreationState.totalMarks) || 75;
-  let selectedM = 0;
-  let completedCatsCount = 0;
-
-  paperCreationState.categoriesOrder.forEach(catId => {
-    const alloc = paperCreationState.categoryAllocations[catId] || { count: 10, totalMarks: 10 };
-    const sel = (paperCreationState.selectedQuestionsByCategory[catId] || []).length;
-    if (sel >= alloc.count) completedCatsCount++;
-    selectedM += Math.min(sel, alloc.count) * (alloc.marksPerQ || 1);
-  });
-
-  const totalCats = paperCreationState.categoriesOrder.length;
-  const isFullyComplete = (selectedM >= totalM) && (completedCatsCount >= totalCats);
-
-  return `
-    <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;padding:0.85rem;display:flex;flex-direction:column;gap:0.75rem;">
-      <div style="display:flex;align-items:center;gap:0.5rem;padding-bottom:0.5rem;border-bottom:1.5px solid #e2e8f0;">
-        <span style="font-size:1.6rem;">${isFullyComplete ? '🎉' : '📋'}</span>
-        <div>
-          <div style="font-weight:900;font-size:0.92rem;color:${isFullyComplete ? '#166534' : '#0369a1'};">
-            ${isFullyComplete ? 'Examination Paper Complete!' : 'Paper Review &amp; Actions'}
-          </div>
-          <div style="font-size:0.68rem;color:#64748b;">${clsName} · ${subj.name} · KPK Board Standard</div>
-        </div>
-      </div>
-
-      ${!isFullyComplete ? `
-        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:0.45rem 0.6rem;font-size:0.72rem;color:#92400e;line-height:1.45;">
-          ⚠️ <b>Paper Incomplete (${completedCatsCount}/${totalCats} Categories · ${selectedM}/${totalM} Marks):</b>
-          <div style="margin-top:0.25rem;">
-            Click on any category step above (e.g. <b>MCQs</b>, <b>Words</b>) to pick and customize questions, or print/export the current draft below.
-          </div>
-        </div>
-      ` : ''}
-
-      <div style="display:flex;flex-direction:column;gap:0.4rem;">
-        <button class="btn btn-primary" onclick="printOfficialExamPaper('all')" style="font-size:0.84rem;padding:0.6rem;font-weight:800;">
-          🖨️ Print Complete Paper (All Sections)
-        </button>
-
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.35rem;">
-          <button class="btn" onclick="printOfficialExamPaper('mcqs')" style="background:#027cba;color:#fff;border:none;font-size:0.75rem;padding:0.45rem;font-weight:700;border-radius:6px;cursor:pointer;">
-            📄 Section A (MCQs Only)
-          </button>
-          <button class="btn" onclick="printOfficialExamPaper('subjective')" style="background:#7c3aed;color:#fff;border:none;font-size:0.75rem;padding:0.45rem;font-weight:700;border-radius:6px;cursor:pointer;">
-            📑 Question Book (Subjective)
-          </button>
-        </div>
-
-        <button class="pcs-key-btn" onclick="togglePaperAnswerKey()" style="font-size:0.8rem;padding:0.5rem;font-weight:800;">
-          🔑 ${paperCreationState.showAnswerKey ? 'Hide Solved Marking Scheme' : 'Show Solved Marking Scheme & Key'}
-        </button>
-
-        <button class="pcs-print-btn" onclick="printOfficialExamPaper('all')" style="font-size:0.8rem;padding:0.5rem;font-weight:800;">
-          📥 Download / Save as PDF
-        </button>
-
-        <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:0.3rem;">
-          <button class="pcs-type-btn ${paperCreationState.version === 'A' ? 'active' : ''}" onclick="switchPaperVersion('A')">Set A</button>
-          <button class="pcs-type-btn ${paperCreationState.version === 'B' ? 'active' : ''}" onclick="switchPaperVersion('B')">Set B</button>
-          <button class="pcs-type-btn ${paperCreationState.version === 'C' ? 'active' : ''}" onclick="switchPaperVersion('C')">Set C</button>
-        </div>
-
-        <button class="pcs-shuffle-btn" onclick="jumpToCategoryStep(0)" style="margin-top:0.4rem;">
-          ✏️ Pick &amp; Edit Questions
-        </button>
-
-        <button class="pcs-shuffle-btn" onclick="openPaperBlueprintModal()">
-          ⚙️ Change Categories &amp; Blueprint
-        </button>
-      </div>
-    </div>
-  `;
-}
-
-// ─── STEPPER & NAVIGATION CONTROLS ─────────────────────────
-function jumpToCategoryStep(stepIdx) {
-  paperCreationState.workflowStage = "selection";
-  paperCreationState.activeCategoryIndex = stepIdx;
-  refreshLeftPanelBody();
-  updatePaperPreview();
-}
-
-function jumpToReviewStage() {
-  paperCreationState.workflowStage = "review";
-  refreshLeftPanelBody();
-  updatePaperPreview();
-}
-
-function saveAndNextCategoryStep() {
-  const catIdx = paperCreationState.activeCategoryIndex || 0;
-  if (catIdx < paperCreationState.categoriesOrder.length - 1) {
-    paperCreationState.activeCategoryIndex++;
-    paperCreationState.workflowStage = "selection";
-    refreshLeftPanelBody();
-    updatePaperPreview();
-  } else {
-    paperCreationState.workflowStage = "review";
-    refreshLeftPanelBody();
-    updatePaperPreview();
-  }
-}
-
-function goToPrevCategoryStep() {
-  const catIdx = paperCreationState.activeCategoryIndex || 0;
-  if (catIdx > 0) {
-    paperCreationState.activeCategoryIndex--;
-    paperCreationState.workflowStage = "selection";
-    refreshLeftPanelBody();
-    updatePaperPreview();
-  } else {
-    openPaperBlueprintModal();
-  }
-}
-
-function refreshLeftPanelBody() {
-  const sideEl = document.getElementById('paperCreatorSidebar');
-  if (sideEl) {
-    sideEl.innerHTML = renderPaperGeneratorLeftPanel();
-  }
-  if (typeof renderPaperStatisticalHeader === 'function') {
-    renderPaperStatisticalHeader();
-  }
-}
-
-// ─── QUESTION SELECTION CONTROLS ───────────────────────────
-function showQuestionLimitWarning(catName, limit, currentCount) {
-  let toastEl = document.getElementById('paperLimitWarningToast');
-  if (!toastEl) {
-    toastEl = document.createElement('div');
-    toastEl.id = 'paperLimitWarningToast';
-    toastEl.style.cssText = `
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      z-index: 100000;
-      background: #991b1b;
-      color: #ffffff;
-      padding: 0.75rem 1.25rem;
-      border-radius: 8px;
-      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.35);
-      font-size: 0.85rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      border: 1.5px solid #f87171;
-    `;
-    document.body.appendChild(toastEl);
-  }
-  toastEl.innerHTML = `
-    <span style="font-size:1.3rem;">⚠️</span>
-    <div>
-      <div>Question Limit Exceeded for ${catName}!</div>
-      <div style="font-size:0.74rem;font-weight:400;color:#fecaca;margin-top:2px;">
-        Allocated limit is <strong>${limit} Qs</strong> (you have now selected <strong>${currentCount}</strong>).
-      </div>
-    </div>
-  `;
-  toastEl.style.display = 'flex';
-  if (window._paperLimitToastTimer) clearTimeout(window._paperLimitToastTimer);
-  window._paperLimitToastTimer = setTimeout(() => {
-    if (toastEl) toastEl.style.display = 'none';
-  }, 4500);
-}
-
-function toggleQuestionChoice(catId, qId) {
-  if (!paperCreationState.selectedQuestionsByCategory[catId]) {
-    paperCreationState.selectedQuestionsByCategory[catId] = [];
-  }
-  const list = paperCreationState.selectedQuestionsByCategory[catId];
-  const idx = list.indexOf(qId);
-  const alloc = paperCreationState.categoryAllocations[catId] || { count: 10 };
-  const catMeta = getCategoryMeta(catId);
-
-  if (idx >= 0) {
-    list.splice(idx, 1);
-  } else {
-    if (list.length >= alloc.count) {
-      showQuestionLimitWarning(catMeta.name, alloc.count, list.length + 1);
-    }
-    list.push(qId);
-  }
-  refreshLeftPanelBody();
-  updatePaperPreview();
-}
-
-function toggleSelectAllFiltered(catId, selectAll) {
-  if (!paperCreationState.selectedQuestionsByCategory[catId]) {
-    paperCreationState.selectedQuestionsByCategory[catId] = [];
-  }
-  const allQs = getCurriculumQuestionsForCategory(paperCreationState.classId, paperCreationState.subjectId, catId);
-  const searchLower = (paperCreationState.qPickerSearch || "").toLowerCase().trim();
-  const filterCh = paperCreationState.qPickerChapter || "all";
-  const filterSrc = paperCreationState.qPickerSource || "all";
-
-  const matchingIds = allQs.filter(q => {
-    if (filterCh !== "all" && q.chapter !== filterCh) return false;
-    if (filterSrc !== "all" && q.source !== filterSrc) return false;
-    if (searchLower) {
-      const matchQ = (q.q || "").toLowerCase().includes(searchLower);
-      const matchOpts = (q.opts || []).some(o => o.toLowerCase().includes(searchLower));
-      if (!matchQ && !matchOpts) return false;
-    }
-    return true;
-  }).map(q => q.id);
-
-  if (selectAll) {
-    matchingIds.forEach(id => {
-      if (!paperCreationState.selectedQuestionsByCategory[catId].includes(id)) {
-        paperCreationState.selectedQuestionsByCategory[catId].push(id);
-      }
-    });
-    const currentCount = paperCreationState.selectedQuestionsByCategory[catId].length;
-    const alloc = paperCreationState.categoryAllocations[catId] || { count: 10 };
-    if (currentCount > alloc.count) {
-      const catMeta = getCategoryMeta(catId);
-      showQuestionLimitWarning(catMeta.name, alloc.count, currentCount);
-    }
-  } else {
-    paperCreationState.selectedQuestionsByCategory[catId] = paperCreationState.selectedQuestionsByCategory[catId].filter(id => !matchingIds.includes(id));
-  }
-
-  refreshLeftPanelBody();
-  updatePaperPreview();
-}
-
-function autoFillPaperQuestions(targetCatId) {
-  // Randomly select questions across the whole book according to the "What do you want in this paper?" modal blueprint
-  const cats = (paperCreationState.categoriesOrder && paperCreationState.categoriesOrder.length > 0)
-    ? paperCreationState.categoriesOrder
-    : [targetCatId || "mcqs"];
-
-  // Shuffle seed to ensure variants and question randomization
-  paperCreationState.seed = (paperCreationState.seed || 1) + 1;
-
-  cats.forEach(catId => {
-    const alloc = paperCreationState.categoryAllocations[catId] || { count: 10 };
-    const reqCount = alloc.count || 10;
-    const allQs = getCurriculumQuestionsForCategory(paperCreationState.classId, paperCreationState.subjectId, catId);
-    if (!allQs || allQs.length === 0) {
-      paperCreationState.selectedQuestionsByCategory[catId] = [];
-      return;
-    }
-
-    // Group questions by chapter to guarantee uniform distribution across the whole book
-    const chapterMap = {};
-    allQs.forEach(q => {
-      const ch = q.chapter || "General Curriculum";
-      if (!chapterMap[ch]) chapterMap[ch] = [];
-      chapterMap[ch].push(q.id);
-    });
-
-    // Shuffle questions within each chapter
-    Object.keys(chapterMap).forEach(ch => {
-      chapterMap[ch].sort(() => Math.random() - 0.5);
-    });
-
-    // Round-robin selection across all chapters in random order
-    const chKeys = Object.keys(chapterMap).sort(() => Math.random() - 0.5);
-    const picked = [];
-    let chIdx = 0;
-    let attempts = 0;
-    const maxAttempts = allQs.length * 3;
-
-    while (picked.length < reqCount && attempts < maxAttempts) {
-      attempts++;
-      const ch = chKeys[chIdx % chKeys.length];
-      const pool = chapterMap[ch];
-      if (pool && pool.length > 0) {
-        const qId = pool.pop();
-        if (!picked.includes(qId)) {
-          picked.push(qId);
-        }
-      }
-      chIdx++;
-      if (chKeys.every(k => !chapterMap[k] || chapterMap[k].length === 0)) {
-        break;
-      }
-    }
-
-    // If still need more questions, pick from remaining allQs
-    if (picked.length < reqCount) {
-      const remainingQs = allQs.filter(q => !picked.includes(q.id)).sort(() => Math.random() - 0.5);
-      for (const q of remainingQs) {
-        if (picked.length >= reqCount) break;
-        picked.push(q.id);
-      }
-    }
-
-    paperCreationState.selectedQuestionsByCategory[catId] = picked;
-  });
-
-  refreshLeftPanelBody();
-  updatePaperPreview();
-  renderPaperStatisticalHeader();
-}
-window.autoFillPaperQuestions = autoFillPaperQuestions;
-window.autoFillRemainingQuestions = autoFillPaperQuestions;
-window.autoFillQuestions = autoFillPaperQuestions;
-
-function clearCategoryQuestions(catId) {
-  if (catId) {
-    paperCreationState.selectedQuestionsByCategory[catId] = [];
-  } else {
-    paperCreationState.selectedQuestionsByCategory = {};
-  }
-  refreshLeftPanelBody();
-  updatePaperPreview();
-  renderPaperStatisticalHeader();
-}
-window.clearCategoryQuestions = clearCategoryQuestions;
-
-function reduceRequiredQuestionsToAvailable(catId, availCount) {
-  if (!paperCreationState.categoryAllocations[catId]) return;
-  paperCreationState.categoryAllocations[catId].count = availCount;
-  paperCreationState.categoryAllocations[catId].attempt = Math.min(paperCreationState.categoryAllocations[catId].attempt, availCount);
-  paperCreationState.categoryAllocations[catId].totalMarks = paperCreationState.categoryAllocations[catId].attempt * paperCreationState.categoryAllocations[catId].marksPerQ;
-  refreshLeftPanelBody();
-  updatePaperPreview();
-}
-
-function setQuestionSourceFilter(src) {
-  paperCreationState.qPickerSource = src;
-  refreshLeftPanelBody();
-}
-
-function resetQuestionFilters() {
-  paperCreationState.qPickerSearch = "";
-  paperCreationState.qPickerChapter = "all";
-  paperCreationState.qPickerSource = "all";
-  refreshLeftPanelBody();
-}
-
-function toggleChapterAccordion(encodedChTitle, currentlyExpanded) {
-  const chTitle = decodeURIComponent(encodedChTitle);
-  if (typeof currentlyExpanded === 'boolean') {
-    paperCreationState.expandedChapters[chTitle] = !currentlyExpanded;
-  } else {
-    const current = (paperCreationState.expandedChapters[chTitle] !== undefined) 
-      ? paperCreationState.expandedChapters[chTitle] 
-      : false;
-    paperCreationState.expandedChapters[chTitle] = !current;
-  }
-  refreshLeftPanelBody();
-}
-
-// ─── CLASS & SUBJECT SELECTION TRIGGERS ─────────────────────
-function onPaperClassSelect(classId) {
-  paperCreationState.classId = classId;
-  const subjects = DATA.subjects[classId] || [];
-  paperCreationState.subjectId = subjects[0] ? subjects[0].id : "";
-  paperCreationState.selectedQuestionsByCategory = {};
-  
-  // Re-sync categories
-  const cats = getSubjectCategories(paperCreationState.subjectId, classId);
-  paperCreationState.categoriesOrder = cats.slice(0, 3).map(c => c.id);
-  distributeBlueprintMarks(paperCreationState.totalMarks || 75, paperCreationState.categoriesOrder);
-  paperCreationState.activeCategoryIndex = 0;
-  paperCreationState.workflowStage = "selection";
-
-  refreshLeftPanelBody();
-  updatePaperPreview();
-  renderPaperStatisticalHeader();
-}
-
-function onPaperSubjectSelect(subjId) {
-  paperCreationState.subjectId = subjId;
-  paperCreationState.selectedQuestionsByCategory = {};
-
-  const cats = getSubjectCategories(subjId, paperCreationState.classId);
-  paperCreationState.categoriesOrder = cats.slice(0, 3).map(c => c.id);
-  distributeBlueprintMarks(paperCreationState.totalMarks || 75, paperCreationState.categoriesOrder);
-  paperCreationState.activeCategoryIndex = 0;
-  paperCreationState.workflowStage = "selection";
-
-  refreshLeftPanelBody();
-  updatePaperPreview();
-  renderPaperStatisticalHeader();
-}
-
-// ─── BLUEPRINT MODAL: "WHAT DO YOU WANT IN THIS PAPER?" ────
-let blueprintDraft = null;
-
-function openPaperBlueprintModal() {
-  const container = document.getElementById('paperBlueprintModalContainer') || document.body;
-  const availableCats = getSubjectCategories(paperCreationState.subjectId, paperCreationState.classId);
-
-  // Initialize draft state from paperCreationState
-  blueprintDraft = {
-    classId: paperCreationState.classId,
-    subjectId: paperCreationState.subjectId,
-    totalMarks: paperCreationState.totalMarks || 75,
-    categoriesOrder: [...paperCreationState.categoriesOrder],
-    allocations: JSON.parse(JSON.stringify(paperCreationState.categoryAllocations)),
-    manuallyEdited: new Set()
-  };
-
-  // Ensure every available category has an allocation record
-  availableCats.forEach(c => {
-    if (!blueprintDraft.allocations[c.id]) {
-      blueprintDraft.allocations[c.id] = { count: 10, attempt: 8, marksPerQ: 2, totalMarks: 16, manuallyEdited: false };
-    }
-  });
-
-  renderBlueprintModalContent();
-}
-
-function renderBlueprintModalContent() {
-  const container = document.getElementById('paperBlueprintModalContainer');
-  if (!container) return;
-
-  const clsName = getClassName(blueprintDraft.classId);
-  const subj = getSelectedSubjectObj();
-  const availableCats = getSubjectCategories(blueprintDraft.subjectId, blueprintDraft.classId);
-
-  // Calculate allocated marks
-  let allocatedTotal = 0;
-  blueprintDraft.categoriesOrder.forEach(catId => {
-    const a = blueprintDraft.allocations[catId] || { totalMarks: 10 };
-    allocatedTotal += Number(a.totalMarks) || 0;
-  });
-
-  const diff = (blueprintDraft.totalMarks || 75) - allocatedTotal;
-
-  container.innerHTML = `
-    <div class="paper-blueprint-modal-overlay" onclick="closePaperBlueprintModal()">
-      <div class="paper-blueprint-modal" onclick="event.stopPropagation()">
-        <!-- Header -->
-        <div class="paper-blueprint-header">
-          <div style="display:flex;align-items:center;gap:0.55rem;">
-            <span style="font-size:1.4rem;">🎯</span>
-            <div>
-              <div style="font-weight:900;font-size:1.05rem;letter-spacing:-0.2px;">What do you want in this paper?</div>
-              <div style="font-size:0.7rem;opacity:0.85;">Choose question categories, set total marks, and arrange question paper order for ${clsName} ${subj.name}</div>
-            </div>
-          </div>
-          <button onclick="closePaperBlueprintModal()" style="background:transparent;border:none;color:#fff;font-size:1.35rem;cursor:pointer;">✕</button>
-        </div>
-
-        <!-- Body -->
-        <div class="paper-blueprint-body">
-          <!-- 1. Question Categories Selection -->
-          <div>
-            <div class="pbm-section-title">
-              <span>1. Select Question Categories for ${subj.name}</span>
-              <div style="display:flex;gap:0.25rem;">
-                <button class="paper-preset-chip" onclick="applyDraftPreset('board')">🏆 Official Board Set</button>
-                <button class="paper-preset-chip" onclick="applyDraftPreset('obj')">🎯 Objective Only</button>
-                <button class="paper-preset-chip" onclick="applyDraftPreset('subj')">📝 Subjective Only</button>
-                <button class="paper-preset-chip" onclick="applyDraftPreset('all')">📑 Select All</button>
-                <button class="paper-preset-chip" onclick="applyDraftPreset('clear')" style="color:#b91c1c;">✕ Clear All</button>
-              </div>
-            </div>
-
-            <div class="paper-category-grid-modal">
-              ${availableCats.map(cat => {
-                const isSelected = blueprintDraft.categoriesOrder.includes(cat.id);
-                const alloc = (blueprintDraft.allocations && blueprintDraft.allocations[cat.id]) || { count: 10, attempt: 10 };
-                const qCount = alloc.count || alloc.attempt || 10;
-                return `
-                  <div class="paper-cat-item-card ${isSelected ? 'selected' : ''}" onclick="toggleDraftCategory('${cat.id}')">
-                    <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
-                      <div style="display:flex;align-items:center;gap:0.45rem;">
-                        <input type="checkbox" ${isSelected ? 'checked' : ''} onclick="event.stopPropagation(); toggleDraftCategory('${cat.id}')">
-                        <span style="font-size:1.15rem;">${cat.icon}</span>
-                        <div>
-                          <div style="font-weight:700;font-size:0.78rem;color:#0f172a;">${cat.name}</div>
-                          <div style="font-size:0.64rem;color:#64748b;">${cat.desc}</div>
-                        </div>
-                      </div>
-                      <span style="font-size:0.74rem;font-weight:800;color:${isSelected ? '#16a34a' : '#94a3b8'};">
-                        ${isSelected ? '✓ In Paper' : '+ Add'}
-                      </span>
-                    </div>
-                    ${isSelected ? `
-                      <div style="display:flex;align-items:center;justify-content:space-between;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:5px;padding:0.25rem 0.5rem;margin-top:0.35rem;width:100%;box-sizing:border-box;" onclick="event.stopPropagation();">
-                        <span style="font-size:0.7rem;font-weight:700;color:#166534;">Number of Questions:</span>
-                        <div style="display:flex;align-items:center;gap:0.35rem;">
-                          <input type="number" min="1" max="100" class="pcs-input" 
-                                 value="${qCount}" 
-                                 onchange="updateDraftCategoryAlloc('${cat.id}', 'count', parseInt(this.value) || 1)"
-                                 onclick="event.stopPropagation();"
-                                 style="width:58px;height:24px;text-align:center;font-weight:800;font-size:0.78rem;padding:0.1rem;border:1.5px solid #16a34a;border-radius:4px;background:#ffffff;color:#0f172a;">
-                          <span style="font-size:0.68rem;color:#64748b;font-weight:600;">Qs</span>
-                        </div>
-                      </div>
-                    ` : ''}
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-
-          <!-- 2. Total Paper Marks & Auto-Distribution -->
-          <div>
-            <div class="pbm-section-title">
-              <span>2. Total Paper Marks &amp; Marks Distribution</span>
-              <div style="display:flex;align-items:center;gap:0.4rem;">
-                <span style="font-size:0.74rem;font-weight:700;color:#334155;">Set Total:</span>
-                ${[25, 50, 75, 100].map(tm => `
-                  <button class="paper-preset-chip ${blueprintDraft.totalMarks === tm ? 'active' : ''}" 
-                          onclick="updateDraftTotalMarks(${tm})">${tm}M</button>
-                `).join('')}
-                <input type="number" class="pcs-input" value="${blueprintDraft.totalMarks}" 
-                       onchange="updateDraftTotalMarks(parseInt(this.value) || 75)" 
-                       style="width:55px;text-align:center;font-weight:800;font-size:0.76rem;padding:0.2rem;">
-              </div>
-            </div>
-
-            <!-- Distribution Table -->
-            <div class="paper-marks-summary-strip">
-              <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.78rem;font-weight:800;padding-bottom:0.35rem;border-bottom:1px solid #e2e8f0;">
-                <span>Category → Questions → Marks Distribution:</span>
-                <span style="color:${diff === 0 ? '#16a34a' : '#b91c1c'};">
-                  ${diff === 0 ? '✓ Balanced (Total: ' + blueprintDraft.totalMarks + 'M)' : '⚠️ Allocated: ' + allocatedTotal + 'M / ' + blueprintDraft.totalMarks + 'M (' + (diff > 0 ? '+' + diff + 'M unallocated' : diff + 'M excess') + ')'}
-                </span>
-              </div>
-
-              <table class="paper-dist-table">
-                <thead>
-                  <tr>
-                    <th>Category</th>
-                    <th style="width:110px;">Questions to Attempt</th>
-                    <th style="width:90px;">Marks per Q</th>
-                    <th style="width:110px;">Category Marks</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${blueprintDraft.categoriesOrder.map(catId => {
-                    const meta = getCategoryMeta(catId);
-                    const alloc = blueprintDraft.allocations[catId] || { count: 10, attempt: 8, marksPerQ: 2, totalMarks: 16 };
-                    return `
-                      <tr>
-                        <td>
-                          <div style="display:flex;align-items:center;gap:0.35rem;font-weight:700;">
-                            <span>${meta.icon}</span>
-                            <span>${meta.name}</span>
-                          </div>
-                        </td>
-                        <td>
-                          <div class="paper-stepper-control">
-                            <button class="paper-stepper-btn" onclick="changeDraftQty('${catId}', 'attempt', -1)">-</button>
-                            <input class="paper-stepper-input" type="number" value="${alloc.attempt}" 
-                                   onchange="updateDraftCategoryAlloc('${catId}', 'attempt', parseInt(this.value) || 1)">
-                            <button class="paper-stepper-btn" onclick="changeDraftQty('${catId}', 'attempt', 1)">+</button>
-                          </div>
-                        </td>
-                        <td>
-                          <input type="number" class="pcs-input" value="${alloc.marksPerQ}" 
-                                 onchange="updateDraftCategoryAlloc('${catId}', 'marksPerQ', parseInt(this.value) || 1)"
-                                 style="width:50px;text-align:center;font-weight:800;">
-                        </td>
-                        <td>
-                          <input type="number" class="pcs-input" value="${alloc.totalMarks}" 
-                                 onchange="updateDraftCategoryTotalMarks('${catId}', parseInt(this.value) || 0)"
-                                 style="width:70px;text-align:center;font-weight:800;color:#0284c7;">
-                        </td>
-                      </tr>
-                    `;
-                  }).join('')}
-                </tbody>
-              </table>
-
-              <!-- Live Summary Line -->
-              <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.74rem;background:#ffffff;padding:0.4rem 0.6rem;border-radius:6px;border:1px solid #e2e8f0;">
-                <div>
-                  <strong>Live Summary:</strong>
-                  ${blueprintDraft.categoriesOrder.map(cid => {
-                    const m = getCategoryMeta(cid);
-                    const a = blueprintDraft.allocations[cid] || { totalMarks: 0 };
-                    return `<span style="margin-left:0.5rem;color:#475569;">${m.name.split(' ')[0]}: <strong>${a.totalMarks}M</strong></span>`;
-                  }).join(' · ')}
-                </div>
-                ${diff !== 0 ? `
-                  <button onclick="autoBalanceDraftMarks()" style="background:#027cba;color:#fff;border:none;padding:0.2rem 0.55rem;border-radius:4px;font-size:0.68rem;font-weight:800;cursor:pointer;">
-                    Auto-Balance Remainder
-                  </button>
-                ` : ''}
-              </div>
-            </div>
-          </div>
-
-          <!-- 3. Arrange Question Paper Order -->
-          <div>
-            <div class="pbm-section-title">
-              <span>3. Arrange Question Paper Order</span>
-              <span style="font-size:0.68rem;color:#64748b;font-weight:600;">The exact order here determines Section A, Section B, Section C...</span>
-            </div>
-
-            <div class="paper-reorder-list">
-              ${blueprintDraft.categoriesOrder.map((catId, idx) => {
-                const meta = getCategoryMeta(catId);
-                const alloc = blueprintDraft.allocations[catId] || { attempt: 10, totalMarks: 10 };
-                return `
-                  <div class="paper-reorder-item">
-                    <div style="display:flex;align-items:center;gap:0.5rem;">
-                      <span style="background:#027cba;color:#fff;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:0.68rem;font-weight:800;">
-                        ${idx + 1}
-                      </span>
-                      <span>${meta.icon} ${meta.name}</span>
-                      <span style="font-size:0.68rem;color:#64748b;font-weight:600;">
-                        (${alloc.attempt} Questions · ${alloc.totalMarks} Marks)
-                      </span>
-                    </div>
-
-                    <div class="paper-reorder-btns">
-                      <button class="paper-reorder-btn" onclick="moveDraftCategoryOrder(${idx}, -1)" ${idx === 0 ? 'disabled style="opacity:0.3;cursor:not-allowed;"' : ''} title="Move Up">▲</button>
-                      <button class="paper-reorder-btn" onclick="moveDraftCategoryOrder(${idx}, 1)" ${idx === blueprintDraft.categoriesOrder.length - 1 ? 'disabled style="opacity:0.3;cursor:not-allowed;"' : ''} title="Move Down">▼</button>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        </div>
-
-        <!-- Footer -->
-        <div class="paper-blueprint-footer">
-          <button class="paper-nav-btn paper-nav-btn-back" onclick="closePaperBlueprintModal()">
-            ✕ Cancel
-          </button>
-          
-          <div style="display:flex;align-items:center;gap:0.75rem;">
-            <span style="font-size:0.75rem;font-weight:800;color:#0f172a;">
-              Total: ${blueprintDraft.totalMarks} Marks · ${blueprintDraft.categoriesOrder.length} Categories
-            </span>
-            <button class="btn btn-primary" onclick="confirmPaperBlueprintModal()" style="font-weight:800;font-size:0.82rem;padding:0.45rem 1rem;">
-              Start Selecting Questions →
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function closePaperBlueprintModal() {
-  const container = document.getElementById('paperBlueprintModalContainer');
-  if (container) container.innerHTML = '';
-}
-
-function confirmPaperBlueprintModal() {
-  if (!blueprintDraft) return;
-
-  // Save to paperCreationState
-  paperCreationState.totalMarks = blueprintDraft.totalMarks;
-  paperCreationState.categoriesOrder = [...blueprintDraft.categoriesOrder];
-  paperCreationState.categoryAllocations = JSON.parse(JSON.stringify(blueprintDraft.allocations));
-  paperCreationState.activeCategoryIndex = 0;
-  paperCreationState.workflowStage = "selection";
-
-  // Sync Part A MCQ settings if present
-  if (paperCreationState.categoryAllocations.mcqs) {
-    paperCreationState.mcqSettings.count = paperCreationState.categoryAllocations.mcqs.count;
-    paperCreationState.mcqSettings.marksPerMcq = paperCreationState.categoryAllocations.mcqs.marksPerQ;
-  }
-
-  closePaperBlueprintModal();
-  renderPapersView();
-}
-
-function toggleDraftCategory(catId) {
-  if (!blueprintDraft) return;
-  const idx = blueprintDraft.categoriesOrder.indexOf(catId);
-  if (idx >= 0) {
-    blueprintDraft.categoriesOrder.splice(idx, 1);
-  } else {
-    blueprintDraft.categoriesOrder.push(catId);
-  }
-  // Auto-distribute marks across newly selected categories
-  distributeDraftMarks();
-  renderBlueprintModalContent();
-}
-
-function applyDraftPreset(presetKey) {
-  if (!blueprintDraft) return;
-  const availableCats = getSubjectCategories(blueprintDraft.subjectId, blueprintDraft.classId);
-
-  if (presetKey === 'board') {
-    blueprintDraft.categoriesOrder = availableCats.filter(c => ['mcqs', 'sqs', 'lqs'].includes(c.id)).map(c => c.id);
-  } else if (presetKey === 'obj') {
-    blueprintDraft.categoriesOrder = availableCats.filter(c => ['mcqs', 'wordsMeanings', 'definitions'].includes(c.id)).map(c => c.id);
-  } else if (presetKey === 'subj') {
-    blueprintDraft.categoriesOrder = availableCats.filter(c => c.id !== 'mcqs').slice(0, 3).map(c => c.id);
-  } else if (presetKey === 'all') {
-    blueprintDraft.categoriesOrder = availableCats.map(c => c.id);
-  } else if (presetKey === 'clear') {
-    blueprintDraft.categoriesOrder = [];
-  }
-
-  distributeDraftMarks();
-  renderBlueprintModalContent();
-}
-
-function updateDraftTotalMarks(newTotal) {
-  if (!blueprintDraft) return;
-  blueprintDraft.totalMarks = Math.max(10, newTotal);
-  distributeDraftMarks();
-  renderBlueprintModalContent();
-}
-
-function changeDraftQty(catId, field, delta) {
-  if (!blueprintDraft || !blueprintDraft.allocations[catId]) return;
-  const cur = blueprintDraft.allocations[catId][field] || 1;
-  const next = Math.max(1, cur + delta);
-  updateDraftCategoryAlloc(catId, field, next);
-}
-
-function updateDraftCategoryAlloc(catId, field, val) {
-  if (!blueprintDraft || !blueprintDraft.allocations[catId]) return;
-  val = Math.max(1, parseInt(val) || 1);
-  blueprintDraft.allocations[catId][field] = val;
-  if (field === 'count') {
-    blueprintDraft.allocations[catId].attempt = val;
-  }
-  if (field === 'attempt') {
-    blueprintDraft.allocations[catId].count = Math.max(val, blueprintDraft.allocations[catId].count || val);
-  }
-  const attempt = blueprintDraft.allocations[catId].attempt || 1;
-  const marksPerQ = blueprintDraft.allocations[catId].marksPerQ || 1;
-  blueprintDraft.allocations[catId].totalMarks = attempt * marksPerQ;
-  blueprintDraft.manuallyEdited.add(catId);
-
-  // Recalculate other unedited categories
-  rebalanceDraftMarksExcluding(catId);
-  renderBlueprintModalContent();
-}
-
-function updateDraftCategoryTotalMarks(catId, val) {
-  if (!blueprintDraft || !blueprintDraft.allocations[catId]) return;
-  const marksPerQ = blueprintDraft.allocations[catId].marksPerQ || 1;
-  blueprintDraft.allocations[catId].totalMarks = val;
-  blueprintDraft.allocations[catId].attempt = Math.max(1, Math.round(val / marksPerQ));
-  blueprintDraft.allocations[catId].count = Math.max(blueprintDraft.allocations[catId].attempt, blueprintDraft.allocations[catId].count);
-  blueprintDraft.manuallyEdited.add(catId);
-
-  rebalanceDraftMarksExcluding(catId);
-  renderBlueprintModalContent();
-}
-
-function moveDraftCategoryOrder(idx, delta) {
-  if (!blueprintDraft) return;
-  const target = idx + delta;
-  if (target < 0 || target >= blueprintDraft.categoriesOrder.length) return;
-  const temp = blueprintDraft.categoriesOrder[idx];
-  blueprintDraft.categoriesOrder[idx] = blueprintDraft.categoriesOrder[target];
-  blueprintDraft.categoriesOrder[target] = temp;
-  renderBlueprintModalContent();
-}
-
-// ─── MARKS DISTRIBUTION ENGINE ─────────────────────────────
-function distributeDraftMarks() {
-  if (!blueprintDraft) return;
-  const total = blueprintDraft.totalMarks || 75;
-  const cats = blueprintDraft.categoriesOrder || [];
-  if (cats.length === 0) return;
-
-  distributeBlueprintMarks(total, cats, blueprintDraft.allocations);
-}
-
-function rebalanceDraftMarksExcluding(changedCatId) {
-  if (!blueprintDraft) return;
-  const total = blueprintDraft.totalMarks || 75;
-  const cats = blueprintDraft.categoriesOrder || [];
-  const lockedCats = Array.from(blueprintDraft.manuallyEdited);
-
-  let lockedSum = 0;
-  lockedCats.forEach(cid => {
-    if (cats.includes(cid) && blueprintDraft.allocations[cid]) {
-      lockedSum += Number(blueprintDraft.allocations[cid].totalMarks) || 0;
-    }
-  });
-
-  const remainingMarks = Math.max(0, total - lockedSum);
-  const unlockedCats = cats.filter(cid => !lockedCats.includes(cid));
-
-  if (unlockedCats.length > 0) {
-    distributeBlueprintMarks(remainingMarks, unlockedCats, blueprintDraft.allocations);
-  }
-}
-
-function autoBalanceDraftMarks() {
-  if (!blueprintDraft) return;
-  blueprintDraft.manuallyEdited.clear();
-  distributeDraftMarks();
-  renderBlueprintModalContent();
-}
-
-function distributeBlueprintMarks(targetTotal, cats, allocationsMap) {
-  if (!cats || cats.length === 0) return;
-  const alloc = allocationsMap || paperCreationState.categoryAllocations;
-
-  // Standard category weights
-  const weights = {
-    mcqs: 20,
-    sqs: 48,
-    lqs: 32,
-    wordsMeanings: 12,
-    wordsOpposites: 8,
-    wordsSimilars: 8,
-    wordsUse: 8,
-    grammar: 12,
-    translation: 12,
-    comprehension: 15,
-    applications: 12,
-    stories: 12,
-    essays: 15,
-    letters: 12,
-    numericals: 20,
-    theorems: 15,
-    definitions: 12,
-    derivations: 15,
-    diagrams: 12,
-    reactions: 12,
-    programming: 15,
-    algorithms: 12,
-    codeOutput: 10
-  };
-
-  const defaultMarksPerQ = {
-    mcqs: 1,
-    sqs: (targetTotal <= 30 ? 2 : 4),
-    lqs: 8,
-    wordsMeanings: 1,
-    wordsOpposites: 1,
-    wordsSimilars: 1,
-    wordsUse: 1,
-    grammar: 2,
-    translation: 8,
-    comprehension: 10,
-    applications: 8,
-    stories: 8,
-    essays: 10,
-    letters: 8,
-    numericals: 4,
-    theorems: 8,
-    definitions: 2,
-    derivations: 6,
-    diagrams: 4,
-    reactions: 4,
-    programming: 6,
-    algorithms: 5,
-    codeOutput: 3
-  };
-
-  // 1. Check for standard KPK Board pattern (MCQs, SQs, LQs)
-  if (cats.length === 3 && cats.includes('mcqs') && cats.includes('sqs') && cats.includes('lqs')) {
-    if (targetTotal === 75) {
-      alloc.mcqs = { count: 15, attempt: 15, marksPerQ: 1, totalMarks: 15, manuallyEdited: false };
-      alloc.sqs = { count: 12, attempt: 9, marksPerQ: 4, totalMarks: 36, manuallyEdited: false };
-      alloc.lqs = { count: 4, attempt: 3, marksPerQ: 8, totalMarks: 24, manuallyEdited: false };
-      return;
-    }
-    if (targetTotal === 50) {
-      alloc.mcqs = { count: 10, attempt: 10, marksPerQ: 1, totalMarks: 10, manuallyEdited: false };
-      alloc.sqs = { count: 8, attempt: 6, marksPerQ: 4, totalMarks: 24, manuallyEdited: false };
-      alloc.lqs = { count: 3, attempt: 2, marksPerQ: 8, totalMarks: 16, manuallyEdited: false };
-      return;
-    }
-    if (targetTotal === 100) {
-      alloc.mcqs = { count: 20, attempt: 20, marksPerQ: 1, totalMarks: 20, manuallyEdited: false };
-      alloc.sqs = { count: 15, attempt: 12, marksPerQ: 4, totalMarks: 48, manuallyEdited: false };
-      alloc.lqs = { count: 5, attempt: 4, marksPerQ: 8, totalMarks: 32, manuallyEdited: false };
-      return;
-    }
-  }
-
-  // 2. General dynamic allocation
-  let totalWeight = 0;
-  cats.forEach(c => totalWeight += (weights[c] || 15));
-
-  let currentAssigned = 0;
-  cats.forEach((catId, idx) => {
-    const w = weights[catId] || 15;
-    const mpq = defaultMarksPerQ[catId] || 1;
-    let shareMarks = 0;
-
-    if (idx === cats.length - 1) {
-      shareMarks = Math.max(mpq, targetTotal - currentAssigned);
-    } else {
-      shareMarks = Math.max(mpq, Math.round((targetTotal * (w / totalWeight)) / mpq) * mpq);
-      const remainingSlots = (cats.length - 1 - idx);
-      if (currentAssigned + shareMarks + remainingSlots > targetTotal) {
-        shareMarks = Math.max(mpq, targetTotal - currentAssigned - remainingSlots);
-      }
-    }
-
-    const attempt = Math.max(1, Math.round(shareMarks / mpq));
-    const actualMarks = attempt * mpq;
-    currentAssigned += actualMarks;
-    const count = (catId === 'mcqs' || catId.startsWith('words')) ? attempt : Math.ceil(attempt * 1.33);
-
-    alloc[catId] = {
-      count,
-      attempt,
-      marksPerQ: mpq,
-      totalMarks: actualMarks,
-      manuallyEdited: false
-    };
-  });
-
-  // Final exact balancing step: if currentAssigned !== targetTotal, adjust the category with the smallest marksPerQ
-  let diff = targetTotal - currentAssigned;
-  if (diff !== 0) {
-    let adjustableCat = cats.find(c => (alloc[c] && alloc[c].marksPerQ === 1)) || cats[0];
-    if (adjustableCat && alloc[adjustableCat]) {
-      const mpq = alloc[adjustableCat].marksPerQ || 1;
-      const adjustQs = Math.round(diff / mpq);
-      if (alloc[adjustableCat].attempt + adjustQs >= 1) {
-        alloc[adjustableCat].attempt += adjustQs;
-        alloc[adjustableCat].count = Math.max(alloc[adjustableCat].count, alloc[adjustableCat].attempt);
-        alloc[adjustableCat].totalMarks = alloc[adjustableCat].attempt * mpq;
-      }
-    }
-  }
-}
-
-function getCategoryMeta(catId) {
-  const cats = getSubjectCategories(paperCreationState.subjectId, paperCreationState.classId);
-  return cats.find(c => c.id === catId) || { id: catId, name: catId, icon: "📝", desc: "" };
-}
-
-function getCategoryShortLabel(catId, catMeta) {
-  if (!catMeta) catMeta = getCategoryMeta(catId);
-  const id = (catId || "").toLowerCase();
-  if (id === 'mcqs') return 'MCQs';
-  if (id === 'wordsmeanings' || id === 'words_meanings') return 'Words: Meanings';
-  if (id === 'wordsopposites' || id === 'words_opposites') return 'Words: Opposites';
-  if (id === 'wordssimilars' || id === 'words_similars') return 'Words: Similars';
-  if (id === 'wordsuse' || id === 'words_use') return 'Words: Sentences';
-  if (id === 'sqs' || id === 'short_questions') return 'Short Questions';
-  if (id === 'lqs' || id === 'long_questions') return 'Long Questions';
-  if (id === 'applications') return 'Applications';
-  if (id === 'stories' || id === 'moral_stories') return 'Moral Stories';
-  if (id === 'essays') return 'Essays';
-  if (id === 'letters') return 'Letters';
-  if (id === 'grammar') return 'Grammar & Tenses';
-  if (id === 'translation') return 'Translation';
-  if (id === 'comprehension') return 'Comprehension';
-
-  if (catMeta && catMeta.name) {
-    if (catMeta.name.includes('—')) {
-      const parts = catMeta.name.split('—').map(s => s.trim());
-      return parts[1] ? `${parts[0]}: ${parts[1].split('/')[0].trim()}` : parts[0];
-    }
-    return catMeta.name;
-  }
-  return catId;
-}
-
-// ─── UNIFIED CURRICULUM QUESTIONS BANK EXTRACTOR ───────────
 // Which option of a multiple-choice item is the right one, as 0-3, or null when the item has no key. Items spell it differently
 // (correctIndex, answerIndex, correct, ans, or the answer as a letter or as the option text); a missing key must never become "A".
 function sbMcqKey(m) {
@@ -11926,34 +10269,7 @@ function sbMcqKey(m) {
   return null;
 }
 
-// ─── PAPER SETS A / B / C ───────────────────────────────────
-// Set A is the paper as picked. Set B and C (and every press of "Shuffle") are the SAME questions in another order, and each multiple-choice
-// question with its options in another order and its key moved with them, so the answer key and the OMR sheet stay right. The order is
-// derived from the set and the shuffle count (no randomness): the same set prints the same paper every time. A question whose options point at
-// each other ("All of the above", "Both A and B", "None of these", the same in Urdu) keeps its options in place; its position still moves.
-const SB_PAPER_SET_SEED = { A: 0, B: 42, C: 99 };
-const SB_POSITIONAL_OPTION = /above|none of|all of|both|neither|^\s*(?:none|all)\b|\(?\b[a-d]\)?\s*(?:and|&|,)\s*\(?[a-d]\b\)?|مذکورہ|درج بالا|سب|تمام|کوئی نہیں|الف\s*اور\s*ب/i;
-function sbPaperRandom(seed) {                 // mulberry32
-  let a = seed | 0;
-  return function () { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
-function sbPaperPermutation(n, rnd) {
-  const p = Array.from({ length: n }, (_, i) => i);
-  for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
-  return p;
-}
-function sbPaperApplyVersion(list, catId, version, shuffle) {
-  const base = SB_PAPER_SET_SEED[version] || 0, n = shuffle || 0;
-  if (!list || list.length < 2 && !(list && list[0] && catId === 'mcqs') || (!base && !n)) return list;
-  let h = 0; for (const ch of String(catId)) h = (h * 31 + ch.charCodeAt(0)) | 0;
-  const rnd = sbPaperRandom(base * 1000 + n * 17 + h);
-  return sbPaperPermutation(list.length, rnd).map(i => {
-    const q = list[i];
-    if (catId !== 'mcqs' || !Array.isArray(q.opts) || q.opts.length < 2 || q.opts.some(o => SB_POSITIONAL_OPTION.test(String(o)))) return q;
-    const perm = sbPaperPermutation(q.opts.length, rnd);
-    return Object.assign({}, q, { opts: perm.map(k => q.opts[k]), ans: q.ans == null ? q.ans : perm.indexOf(q.ans) });
-  });
-}
+// ─── Question-pool extractor (content audits only: tests/content/integrity.js, tools/content_lint.js). The Papers tab is js/sb_paper.js and reads content/testbank/. ───
 
 // Which classes the question pool of each kind of subject really belongs to. The pool of a subject is the textbook data of ONE class (Class 9
 // for chemistry, physics, Urdu and computer science; Class 7, 8, 9 or 10 for Maths ...). Before this, every other class was served the Class 9
@@ -12740,549 +11056,6 @@ function getCurriculumQuestionsForCategoryAll(classId, subjectId, catId) {
   }
 
   return result;
-}
-
-// ─── LIVE EXAM PAPER TEMPLATE GENERATOR ──────────────────
-function renderLiveExamPaperHtml() {
-  const clsName = getClassName(paperCreationState.classId);
-  const subj = getSelectedSubjectObj();
-  const catsOrder = paperCreationState.categoriesOrder || ["mcqs", "sqs", "lqs"];
-  const isSamePage = (paperCreationState.mcqSettings.samePage !== false);
-  const mcqCols = paperCreationState.mcqSettings.columns || 1;
-  const isOmr = (paperCreationState.mcqSettings.omrBased !== false);
-
-  return `
-    <div class="printable-exam-paper" id="printableExamPaper">
-      <!-- Official KPK Header -->
-      <div class="pep-official-header">
-        <div class="pep-board-logo">🏛️</div>
-        <div class="pep-header-center">
-          <div class="pep-inst-name" id="previewInstName">${paperCreationState.institutionName.toUpperCase()}</div>
-          <div class="pep-exam-title">${paperCreationState.examTitle} · ${paperCreationState.academicYear}</div>
-          <div class="pep-sub-title">${paperCreationState.subTitle}</div>
-        </div>
-        <div class="pep-board-seal">
-          <div class="pep-seal-box">KPK<br>DCTE</div>
-        </div>
-      </div>
-
-      <!-- Credentials & Meta Grid -->
-      <div class="pep-meta-strip">
-        <div class="pep-meta-left">
-          <span><strong>Class:</strong> ${clsName}</span>
-          <span><strong>Subject:</strong> ${subj.emoji || ''} ${subj.name} ${subj.nameUrdu ? `(${subj.nameUrdu})` : ''}</span>
-          <span><strong>Paper Code:</strong> ${paperCreationState.paperCode}</span>
-        </div>
-        <div class="pep-meta-right">
-          <span><strong>Time Allowed:</strong> ${paperCreationState.duration}</span>
-          <span><strong>Total Marks:</strong> ${paperCreationState.totalMarksOverride || paperCreationState.totalMarks}</span>
-        </div>
-      </div>
-
-      <!-- Student Credentials Box -->
-      <div class="pep-student-box">
-        <div class="pep-sfield"><strong>Roll No:</strong> ___________________</div>
-        <div class="pep-sfield"><strong>Student Name:</strong> ____________________________________</div>
-        <div class="pep-sfield"><strong>Section:</strong> ________</div>
-        <div class="pep-sfield"><strong>Date:</strong> ${paperCreationState.date || '___ / ___ / 2026'}</div>
-      </div>
-
-      <!-- Dynamic Sections rendered in exact user-defined order -->
-      ${catsOrder.map((catId, catIdx) => {
-        const catMeta = getCategoryMeta(catId);
-        const alloc = paperCreationState.categoryAllocations[catId] || { count: 10, attempt: 8, marksPerQ: 2, totalMarks: 16 };
-        const reqCount = alloc.count || 10;
-        const attemptCount = alloc.attempt || reqCount;
-        const sectionLetter = String.fromCharCode(65 + catIdx);
-
-        // Fetch questions: strictly user hand-picked! Do NOT auto-fill unselected questions!
-        const allBankQs = getCurriculumQuestionsForCategory(paperCreationState.classId, paperCreationState.subjectId, catId);
-        const pickedIds = paperCreationState.selectedQuestionsByCategory[catId] || [];
-        
-        let displayQuestions = [];
-        if (pickedIds.length > 0) {
-          pickedIds.forEach(id => {
-            const found = allBankQs.find(q => q.id === id);
-            if (found) displayQuestions.push(found);
-          });
-        }
-        displayQuestions = sbPaperApplyVersion(displayQuestions, catId, paperCreationState.version, paperCreationState.shuffle);
-
-        // Section Title & Instructions
-        let secTitle = `SECTION — ${sectionLetter} (${catMeta.name.toUpperCase()})`;
-        let secInstructions = `Note: Attempt any ${attemptCount} questions from this section. Each question carries ${alloc.marksPerQ} marks.`;
-
-        if (catId === 'mcqs') {
-          secTitle = `SECTION — A (OBJECTIVE TYPE / MULTIPLE CHOICE QUESTIONS)`;
-          secInstructions = `Note: Attempt all ${attemptCount} questions. Each question carries ${alloc.marksPerQ} mark. Fill the corresponding bubble or encircle the correct option (A, B, C, D, or E).`;
-        }
-
-        // 1. MCQs Section
-        if (catId === 'mcqs') {
-          let omrImage2SheetHtml = '';
-          if (!isSamePage && isOmr && displayQuestions.length > 0) {
-            const colCount = Math.min(4, Math.max(2, Math.ceil(displayQuestions.length / 5)));
-            const totalQ = displayQuestions.length;
-            const perCol = Math.ceil(totalQ / colCount);
-
-            let columnsHtml = [];
-            for (let c = 0; c < colCount; c++) {
-              const startIdx = c * perCol;
-              const endIdx = Math.min(startIdx + perCol, totalQ);
-              let colRows = [];
-              for (let i = startIdx; i < endIdx; i++) {
-                const qNum = formatQNum(i + 1, paperCreationState.numberingStyle);
-                const m = displayQuestions[i];
-                const correctAns = m && m.ans != null ? m.ans : -1;
-                colRows.push(`
-                  <div class="pep-omr-img2-row" style="display:flex;align-items:center;gap:6px;padding:2px 0;">
-                    <span style="font-weight:700;font-size:0.78rem;min-width:24px;text-align:right;font-family:Arial,sans-serif;color:#0f172a;">${qNum}.</span>
-                    <div style="display:inline-flex;align-items:center;gap:3px;">
-                      ${['A', 'B', 'C', 'D', 'E'].map((letter, oi) => `
-                        <span class="omr-bubble-circle ${paperCreationState.showAnswerKey && oi === correctAns ? 'pep-bubble-filled' : ''}" 
-                              title="Q${i + 1}: (${letter})" 
-                              style="width:16px;height:16px;font-size:0.6rem;font-weight:800;border:1.5px solid #000;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;">${letter}</span>
-                      `).join('')}
-                    </div>
-                  </div>
-                `);
-              }
-              columnsHtml.push(`
-                <div class="pep-omr-img2-col" style="display:flex;flex-direction:column;">
-                  ${colRows.join('')}
-                </div>
-              `);
-            }
-
-            omrImage2SheetHtml = `
-              <div class="pep-omr-sheet-box" style="margin:0.6rem 0 1rem 0;background:#ffffff;border:1.5px solid #000;border-radius:6px;padding:0.6rem 0.8rem;">
-                <div style="font-weight:800;font-size:0.82rem;text-align:center;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:0.5rem;border-bottom:1px solid #cbd5e1;padding-bottom:0.3rem;">
-                  OFFICIAL OMR ANSWER BUBBLE SHEET · SECTION A
-                </div>
-                <div class="pep-omr-img2-columns" style="display:grid;grid-template-columns:repeat(${colCount}, 1fr);gap:0.4rem 1.25rem;">
-                  ${columnsHtml.join('')}
-                </div>
-              </div>
-            `;
-          }
-
-          return `
-            <div class="pep-section pep-section-mcqs" style="${catIdx > 0 && !isSamePage ? 'page-break-before:always;break-before:page;' : ''}">
-              <div class="pep-sec-header">
-                <span class="pep-sec-title">${secTitle}</span>
-                <span class="pep-sec-marks">Marks: ${alloc.totalMarks} (${attemptCount} × ${alloc.marksPerQ})</span>
-              </div>
-              <div class="pep-sec-instruction">${secInstructions}</div>
-
-              ${displayQuestions.length === 0 ? `
-                <div class="pep-empty-section-notice" style="margin:1.25rem 0;padding:1.5rem 1rem;border:2px dashed #cbd5e1;border-radius:8px;text-align:center;background:#f8fafc;color:#64748b;">
-                  <div style="font-size:1.4rem;margin-bottom:0.35rem;">🎯</div>
-                  <div style="font-weight:700;font-size:0.85rem;color:#334155;margin-bottom:0.2rem;">No MCQs Selected Yet</div>
-                  <div style="font-size:0.75rem;color:#64748b;">
-                    Select MCQs in the left panel (0 / ${reqCount} chosen) or click <strong>🎲 Auto-Fill</strong> to automatically pick questions.
-                  </div>
-                </div>
-              ` : `
-                ${omrImage2SheetHtml}
-
-                <div class="pep-mcqs-grid" data-cols="${mcqCols}" style="display:grid;grid-template-columns:repeat(${mcqCols}, 1fr);gap:0.75rem 1.25rem;width:100%;">
-                  ${displayQuestions.map((m, idx) => {
-                    const opts = m.opts || ["A", "B", "C", "D"];
-                    const optLetters = ['A', 'B', 'C', 'D', 'E'];
-                    const activeOpts = opts.slice(0, Math.max(opts.length, 4));
-                    const maxOptLen = Math.max(...activeOpts.map(o => String(o || '').length));
-                    const qLen = String(m.q || '').length;
-
-                    // Automatically expand to fullwidth single-column row across grid so Q3 and conceptual KPK Board MCQs span horizontally
-                    const isFullWidth = (mcqCols === 1) || (maxOptLen > 6) || (qLen > 25);
-
-                    // Options horizontal distribution across that full column width
-                    let optGridCols = '1fr';
-                    if (maxOptLen <= 16) {
-                      optGridCols = 'repeat(4, 1fr)';
-                    } else if (maxOptLen <= 42) {
-                      optGridCols = 'repeat(2, 1fr)';
-                    } else {
-                      optGridCols = '1fr';
-                    }
-
-                    if (!isFullWidth && mcqCols > 1) {
-                      optGridCols = (maxOptLen <= 10) ? 'repeat(2, 1fr)' : '1fr';
-                    }
-
-                    return `
-                      <div class="pep-mcq-item ${isFullWidth ? 'pep-mcq-item-fullwidth' : ''}" 
-                           style="break-inside:avoid;page-break-inside:avoid;font-size:0.83rem;line-height:1.45;margin-bottom:0.45rem;width:100%;${isFullWidth ? 'grid-column:1 / -1;' : ''}">
-                        <div class="pep-mcq-q" style="font-weight:700;margin-bottom:0.25rem;color:#0f172a;">
-                          <strong>${formatQNum(idx + 1, paperCreationState.numberingStyle)}.</strong> ${m.q}
-                        </div>
-                        <div class="pep-mcq-options pep-mcq-options-horizontal" 
-                             style="display:grid;grid-template-columns:${optGridCols};gap:0.35rem 1.25rem;padding-left:1rem;width:100%;box-sizing:border-box;">
-                          ${activeOpts.map((opt, oi) => {
-                            const letter = optLetters[oi] || String.fromCharCode(65 + oi);
-                            return `
-                              <span class="pep-mcq-opt ${paperCreationState.showAnswerKey && oi === m.ans ? 'pep-key-correct' : ''}" 
-                                    style="display:inline-flex;align-items:flex-start;gap:0.35rem;font-size:0.82rem;color:#1e293b;line-height:1.35;word-break:break-word;">
-                                ${isOmr ? `
-                                  <span class="omr-bubble-circle" style="width:17px;height:17px;font-size:0.65rem;border:1.5px solid #000;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800;margin-top:1px;">${letter}</span>
-                                ` : `
-                                  <strong style="color:#0f172a;flex-shrink:0;">(${letter})</strong>
-                                `}
-                                <span style="flex:1;">${opt}</span>
-                              </span>
-                            `;
-                          }).join('')}
-                        </div>
-                        ${paperCreationState.showAnswerKey ? `
-                          <div class="pep-key-note" style="margin-top:0.25rem;padding-left:1rem;font-size:0.75rem;color:#16a34a;font-weight:600;">
-                            ${m.ans == null ? '💡 Key not available for this question' : `💡 Key: (${optLetters[m.ans] || String.fromCharCode(65 + m.ans)}) — ${m.exp || 'Standard syllabus definition'}`}
-                          </div>
-                        ` : ''}
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
-
-                ${displayQuestions.length < reqCount ? `
-                  <div class="pep-empty-section-notice" style="margin-top:0.85rem;padding:0.45rem 0.65rem;border:1px dashed #cbd5e1;border-radius:6px;font-size:0.72rem;color:#64748b;text-align:center;background:#f8fafc;">
-                    (${displayQuestions.length} of ${reqCount} MCQs selected · select ${reqCount - displayQuestions.length} more in the left panel)
-                  </div>
-                ` : ''}
-              `}
-            </div>
-          `;
-        }
-
-        // 2. Long Questions Section
-        if (catId === 'lqs' || catId === 'theorems' || catId === 'essays') {
-          return `
-            <div class="pep-section pep-section-subjective" style="${!isSamePage && catIdx === 1 ? 'page-break-before:always;break-before:page;margin-top:1.5rem;' : 'margin-top:1.25rem;'}">
-              <div class="pep-sec-header">
-                <span class="pep-sec-title">${secTitle}</span>
-                <span class="pep-sec-marks">Marks: ${alloc.totalMarks} (${attemptCount} × ${alloc.marksPerQ})</span>
-              </div>
-              <div class="pep-sec-instruction">${secInstructions}</div>
-
-              ${displayQuestions.length === 0 ? `
-                <div class="pep-empty-section-notice" style="margin:1.25rem 0;padding:1.5rem 1rem;border:2px dashed #cbd5e1;border-radius:8px;text-align:center;background:#f8fafc;color:#64748b;">
-                  <div style="font-size:1.4rem;margin-bottom:0.35rem;">📚</div>
-                  <div style="font-weight:700;font-size:0.85rem;color:#334155;margin-bottom:0.2rem;">No Questions Selected Yet</div>
-                  <div style="font-size:0.75rem;color:#64748b;">
-                    Select questions in the left panel (0 / ${reqCount} chosen) or click <strong>🎲 Auto-Fill</strong>.
-                  </div>
-                </div>
-              ` : `
-                <div class="pep-lqs-list">
-                  ${displayQuestions.map((lq, idx) => `
-                    <div class="pep-lq-item">
-                      <div class="pep-lq-q">
-                        <span><strong>${formatQNum(idx + 1, paperCreationState.numberingStyle)}.</strong> ${lq.q}</span>
-                        <span class="pep-q-marks">(${alloc.marksPerQ})</span>
-                      </div>
-                      ${lq.subA ? `
-                        <div class="pep-lq-sub">
-                          <span>(a) ${lq.subA}</span>
-                          <span class="pep-q-marks">(${Math.round(alloc.marksPerQ / 2)})</span>
-                        </div>
-                      ` : ''}
-                      ${lq.subB ? `
-                        <div class="pep-lq-sub">
-                          <span>(b) ${lq.subB}</span>
-                          <span class="pep-q-marks">(${Math.round(alloc.marksPerQ / 2)})</span>
-                        </div>
-                      ` : ''}
-                      ${paperCreationState.showAnswerKey ? `
-                        <div class="pep-key-note">
-                          <strong>Examiner Marking Key:</strong> Comprehensive conceptual explanation, step-by-step mathematical working or derivation, neat labeled diagrams, and conclusive findings.
-                        </div>
-                      ` : ''}
-                    </div>
-                  `).join('')}
-                </div>
-
-                ${displayQuestions.length < reqCount ? `
-                  <div class="pep-empty-section-notice" style="margin-top:0.85rem;padding:0.45rem 0.65rem;border:1px dashed #cbd5e1;border-radius:6px;font-size:0.72rem;color:#64748b;text-align:center;background:#f8fafc;">
-                    (${displayQuestions.length} of ${reqCount} questions selected · select ${reqCount - displayQuestions.length} more in the left panel)
-                  </div>
-                ` : ''}
-              `}
-            </div>
-          `;
-        }
-
-        // 3. Short Questions / Words / Definitions / Numericals / Grammar
-        return `
-          <div class="pep-section pep-section-subjective" style="${!isSamePage && catIdx === 1 ? 'page-break-before:always;break-before:page;margin-top:1.5rem;' : 'margin-top:1.25rem;'}">
-            <div class="pep-sec-header">
-              <span class="pep-sec-title">${secTitle}</span>
-              <span class="pep-sec-marks">Marks: ${alloc.totalMarks} (${attemptCount} × ${alloc.marksPerQ})</span>
-            </div>
-            <div class="pep-sec-instruction">${secInstructions}</div>
-
-            ${displayQuestions.length === 0 ? `
-              <div class="pep-empty-section-notice" style="margin:1.25rem 0;padding:1.5rem 1rem;border:2px dashed #cbd5e1;border-radius:8px;text-align:center;background:#f8fafc;color:#64748b;">
-                <div style="font-size:1.4rem;margin-bottom:0.35rem;">📝</div>
-                <div style="font-weight:700;font-size:0.85rem;color:#334155;margin-bottom:0.2rem;">No ${catMeta.name} Selected Yet</div>
-                <div style="font-size:0.75rem;color:#64748b;">
-                  Select questions in the left panel (0 / ${reqCount} chosen) or click <strong>🎲 Auto-Fill</strong>.
-                </div>
-              </div>
-            ` : `
-              <div class="pep-sqs-list">
-                ${displayQuestions.map((sq, idx) => `
-                  <div class="pep-sq-item">
-                    <div class="pep-sq-q">
-                      <span><strong>${formatQNum(idx + 1, paperCreationState.numberingStyle)}.</strong> ${sq.q}</span>
-                      <span class="pep-q-marks">(${alloc.marksPerQ})</span>
-                    </div>
-                    ${paperCreationState.showAnswerKey && sq.key ? `
-                      <div class="pep-key-note">
-                        <strong>Model Solution / Rubric:</strong> ${sq.key}
-                      </div>
-                    ` : ''}
-                  </div>
-                `).join('')}
-              </div>
-
-              ${displayQuestions.length < reqCount ? `
-                <div class="pep-empty-section-notice" style="margin-top:0.85rem;padding:0.45rem 0.65rem;border:1px dashed #cbd5e1;border-radius:6px;font-size:0.72rem;color:#64748b;text-align:center;background:#f8fafc;">
-                  (${displayQuestions.length} of ${reqCount} questions selected · select ${reqCount - displayQuestions.length} more in the left panel)
-                </div>
-              ` : ''}
-            `}
-          </div>
-        `;
-      }).join('')}
-
-      <!-- Verification Signatures Footer -->
-      <div class="pep-footer-sign-strip">
-        <div>Signature of Invigilator: ______________________</div>
-        <div>Examiner Marks: [ ______ / ${paperCreationState.totalMarks} ]</div>
-        <div>Signature of Head Examiner: ______________________</div>
-      </div>
-    </div>
-  `;
-}
-
-function updatePaperPreview() {
-  const canvas = $("paperPreviewCanvas");
-  if (canvas) {
-    canvas.innerHTML = renderLiveExamPaperHtml();
-  }
-  if (typeof renderPaperStatisticalHeader === 'function') {
-    renderPaperStatisticalHeader();
-  }
-}
-
-function shufflePaperQuestions() {
-  paperCreationState.seed = (paperCreationState.seed || 1) + 1;
-  paperCreationState.shuffle = (paperCreationState.shuffle || 0) + 1;
-  updatePaperPreview();
-  refreshLeftPanelBody();
-}
-
-function switchPaperVersion(versionLetter) {
-  paperCreationState.version = versionLetter;
-  paperCreationState.shuffle = 0;
-  paperCreationState.paperCode = `SET-${versionLetter}-26`;
-  const seedOffsets = { 'A': 1, 'B': 42, 'C': 99 };
-  paperCreationState.seed = seedOffsets[versionLetter] || 1;
-  updatePaperPreview();
-  refreshLeftPanelBody();
-}
-
-function togglePaperAnswerKey() {
-  paperCreationState.showAnswerKey = !paperCreationState.showAnswerKey;
-  updatePaperPreview();
-  refreshLeftPanelBody();
-}
-
-function printOfficialExamPaper(printMode = 'all') {
-  const incompleteCats = [];
-  const exceededCats = [];
-
-  (paperCreationState.categoriesOrder || []).forEach(catId => {
-    if (printMode === 'mcqs' && catId !== 'mcqs') return;
-    if (printMode === 'subjective' && catId === 'mcqs') return;
-
-    const alloc = paperCreationState.categoryAllocations[catId] || { count: 10 };
-    const selectedList = paperCreationState.selectedQuestionsByCategory[catId] || [];
-    const meta = getCategoryMeta(catId);
-    if (selectedList.length < alloc.count) {
-      incompleteCats.push({
-        name: meta.name,
-        selected: selectedList.length,
-        required: alloc.count,
-        missing: alloc.count - selectedList.length
-      });
-    } else if (selectedList.length > alloc.count) {
-      exceededCats.push({
-        name: meta.name,
-        selected: selectedList.length,
-        required: alloc.count,
-        excess: selectedList.length - alloc.count
-      });
-    }
-  });
-
-  if (incompleteCats.length > 0 || exceededCats.length > 0) {
-    let msg = "⚠️ Official Examination Paper Alert:\n\n";
-    if (incompleteCats.length > 0) {
-      msg += "INCOMPLETE QUESTION SELECTION (FEWER QUESTIONS THAN REQUIRED):\n";
-      incompleteCats.forEach(c => {
-        msg += `• ${c.name}: Only ${c.selected} of ${c.required} questions selected (${c.missing} missing)\n`;
-      });
-      msg += "\n";
-    }
-    if (exceededCats.length > 0) {
-      msg += "EXCEEDED QUESTION LIMITS:\n";
-      exceededCats.forEach(c => {
-        msg += `• ${c.name}: ${c.selected} questions selected (limit is ${c.required}, +${c.excess} extra)\n`;
-      });
-      msg += "\n";
-    }
-    msg += "Do you want to proceed and print anyway?\n\n[Click OK to Print anyway | Click Cancel to go back and complete selection]";
-    if (!confirm(msg)) {
-      return;
-    }
-  }
-
-  // Remove existing print mode classes
-  document.body.classList.remove('print-mcqs-only', 'print-subjective-only');
-  if (printMode === 'mcqs') {
-    document.body.classList.add('print-mcqs-only');
-  } else if (printMode === 'subjective') {
-    document.body.classList.add('print-subjective-only');
-  }
-
-  window.print();
-}
-window.printOfficialExamPaper = printOfficialExamPaper;
-window.printPaperNow = printOfficialExamPaper;
-
-function setPaperMcqSamePage(isSame) {
-  if (!paperCreationState.mcqSettings) {
-    paperCreationState.mcqSettings = {};
-  }
-  paperCreationState.mcqSettings.samePage = isSame;
-  if (isSame) {
-    paperCreationState.mcqSettings.columns = 1;
-    paperCreationState.mcqSettings.optionsLayout = 'horizontal';
-  } else {
-    paperCreationState.mcqSettings.columns = 1;
-    paperCreationState.mcqSettings.optionsLayout = 'horizontal';
-    paperCreationState.mcqSettings.omrBased = true;
-  }
-  updatePaperPreview();
-  openExamSettingsModal();
-}
-window.setPaperMcqSamePage = setPaperMcqSamePage;
-
-function openExamSettingsModal() {
-  const container = document.getElementById('paperBlueprintModalContainer');
-  if (!container) return;
-
-  const isSame = (paperCreationState.mcqSettings.samePage !== false);
-  const currentCols = paperCreationState.mcqSettings.columns || 1;
-  const isOmr = (paperCreationState.mcqSettings.omrBased !== false);
-
-  container.innerHTML = `
-    <div class="paper-blueprint-modal-overlay" onclick="closePaperBlueprintModal()">
-      <div class="paper-blueprint-modal" style="max-width:620px;" onclick="event.stopPropagation()">
-        <div class="paper-blueprint-header">
-          <div style="font-weight:900;font-size:1rem;">⚙️ Paper Credentials &amp; Layout Settings</div>
-          <button onclick="closePaperBlueprintModal()" style="background:transparent;border:none;color:#fff;font-size:1.35rem;cursor:pointer;">✕</button>
-        </div>
-
-        <div class="paper-blueprint-body">
-          <div>
-            <label class="pcs-label">Institution / College Name:</label>
-            <input type="text" class="pcs-input" value="${paperCreationState.institutionName}" 
-                   oninput="paperCreationState.institutionName = this.value; updatePaperPreview();">
-          </div>
-
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.45rem;">
-            <div>
-              <label class="pcs-label">Exam Title:</label>
-              <input type="text" class="pcs-input" value="${paperCreationState.examTitle}" 
-                     oninput="paperCreationState.examTitle = this.value; updatePaperPreview();">
-            </div>
-            <div>
-              <label class="pcs-label">Academic Session:</label>
-              <input type="text" class="pcs-input" value="${paperCreationState.academicYear}" 
-                     oninput="paperCreationState.academicYear = this.value; updatePaperPreview();">
-            </div>
-          </div>
-
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.45rem;">
-            <div>
-              <label class="pcs-label">Paper Code:</label>
-              <input type="text" class="pcs-input" value="${paperCreationState.paperCode}" 
-                     oninput="paperCreationState.paperCode = this.value; updatePaperPreview();">
-            </div>
-            <div>
-              <label class="pcs-label">Time Allowed:</label>
-              <input type="text" class="pcs-input" value="${paperCreationState.duration}" 
-                     oninput="paperCreationState.duration = this.value; updatePaperPreview();">
-            </div>
-            <div>
-              <label class="pcs-label">Exam Date:</label>
-              <input type="text" class="pcs-input" value="${paperCreationState.date}" 
-                     oninput="paperCreationState.date = this.value; updatePaperPreview();">
-            </div>
-          </div>
-
-          <!-- MCQ Layout & Paper Placement Options -->
-          <div style="background:#f8fafc;padding:0.75rem;border-radius:8px;border:1px solid #e2e8f0;margin-top:0.75rem;">
-            <div style="font-weight:800;font-size:0.82rem;margin-bottom:0.55rem;color:#0f172a;display:flex;align-items:center;gap:0.35rem;">
-              <span>🎯</span> <span>MCQ Layout &amp; Paper Placement:</span>
-            </div>
-
-            <!-- Paper Mode Selection: Same Paper vs Separated -->
-            <div style="margin-bottom:0.65rem;">
-              <div style="font-size:0.72rem;font-weight:700;color:#64748b;margin-bottom:0.3rem;text-transform:uppercase;letter-spacing:0.04em;">MCQs Paper Mode:</div>
-              <div class="paper-segmented-btn-group" style="display:grid;grid-template-columns:1fr 1fr;gap:0.45rem;width:100%;">
-                <button type="button" class="paper-seg-btn ${isSame ? 'active' : ''}" 
-                        style="padding:0.5rem 0.6rem;font-size:0.75rem;font-weight:700;text-align:center;display:flex;align-items:center;justify-content:center;gap:0.35rem;"
-                        onclick="setPaperMcqSamePage(true)">
-                  <span>📄</span> <span>MCQs Questions on the same paper</span>
-                </button>
-                <button type="button" class="paper-seg-btn ${!isSame ? 'active' : ''}" 
-                        style="padding:0.5rem 0.6rem;font-size:0.75rem;font-weight:700;text-align:center;display:flex;align-items:center;justify-content:center;gap:0.35rem;"
-                        onclick="setPaperMcqSamePage(false)">
-                  <span>📑</span> <span>MCQs Questions Separated</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="paper-row-field" style="display:flex;align-items:center;justify-content:space-between;margin-top:0.5rem;">
-              <span style="font-size:0.75rem;font-weight:700;color:#334155;">MCQ Columns:</span>
-              <div class="paper-segmented-btn-group">
-                ${[1, 2, 3, 4].map(c => `
-                  <button type="button" class="paper-seg-btn ${currentCols === c ? 'active' : ''}" 
-                          onclick="paperCreationState.mcqSettings.columns = ${c}; updatePaperPreview(); openExamSettingsModal();">${c} Col${c > 1 ? 's' : ''}</button>
-                `).join('')}
-              </div>
-            </div>
-
-            <div class="paper-row-field" style="display:flex;align-items:center;justify-content:space-between;margin-top:0.5rem;">
-              <span style="font-size:0.75rem;font-weight:700;color:#334155;">Option Style:</span>
-              <div class="paper-segmented-btn-group">
-                <button type="button" class="paper-seg-btn ${isOmr ? 'active' : ''}" 
-                        onclick="paperCreationState.mcqSettings.omrBased = true; updatePaperPreview(); openExamSettingsModal();">OMR Bubbles (A, B, C, D, E)</button>
-                <button type="button" class="paper-seg-btn ${!isOmr ? 'active' : ''}" 
-                        onclick="paperCreationState.mcqSettings.omrBased = false; updatePaperPreview(); openExamSettingsModal();">Standard (A, B, C, D)</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="paper-blueprint-footer" style="justify-content:flex-end;">
-          <button class="btn btn-primary" onclick="closePaperBlueprintModal()">✓ Save &amp; Close</button>
-        </div>
-      </div>
-    </div>
-  `;
 }
 
 function formatQNum(num, style) {
@@ -14926,6 +12699,7 @@ function openMathView(classId, subj) {
       </span>
     </button>`).join('');
 
+  const curCh = chList[state.selectedMathChapter || 0] || {};
   pageContent().innerHTML = `
     <div class="math-unified-view" data-math-class="${sanitize(classId)}">
       <div class="math-ch-sidebar">
@@ -14941,10 +12715,29 @@ function openMathView(classId, subj) {
           ? ''      // these books have no PDF link; the footer only said "Interactive lessons with typeset math", so there is no footer
           : (sbPdf(pdfFile) ? `<div class="math-sidebar-footer"><a href="${sbPdf(pdfFile)}" target="_blank" class="math-pdf-btn"><span>📥</span> Official Math Book PDF${classId === 'cls3' ? ' · Part 1 of 5' : ''}</a></div>` : '')}
       </div>
-      <div class="math-topic-area" id="mathTopicArea"></div>
+      <div class="math-topic-area" id="mathTopicArea">
+        <div class="math-compact-header-bar">
+          <div class="mch-left" style="width:100%;min-width:0;">
+            ${sbClassPill()}
+            <span class="mch-unit-pill">Unit ${curCh.number || 1}</span>
+            <div class="mch-titles" style="flex-wrap:nowrap;white-space:nowrap;overflow:hidden;">
+              <span class="mch-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${curCh.title || ''}</span>
+              ${curCh.titleUrdu ? `<span class="mch-urdu" style="white-space:nowrap;">${curCh.titleUrdu}</span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="math-tab-placeholder" style="padding: 2.5rem 1rem; text-align: center; color: #64748b;">
+          <div style="font-size: 2.2rem; margin-bottom: 0.5rem;">📑</div>
+          <div style="font-size: 1.1rem; font-weight: 700; color: #1e293b; margin-bottom: 0.35rem;">Loading Chapter...</div>
+        </div>
+      </div>
     </div>`;
 
-  renderMathChapter(state.selectedMathChapter);
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      renderMathChapter(state.selectedMathChapter);
+    }, 0);
+  });
 }
 
 function selectMathChapter(index) {
@@ -14956,7 +12749,31 @@ function selectMathChapter(index) {
   if (ch && ch.exercises && ch.exercises.length > 0) {
     state.activeMathEx = state.selectedClass === 'cls12' ? '0' : ch.exercises[0].exercise;
   }
-  renderMathChapter(index);
+  const area = $("mathTopicArea");
+  if (area && ch) {
+    area.innerHTML = `
+      <div class="math-compact-header-bar">
+        <div class="mch-left" style="width:100%;min-width:0;">
+          ${sbClassPill()}
+          <span class="mch-unit-pill">Unit ${ch.number || (index + 1)}</span>
+          <div class="mch-titles" style="flex-wrap:nowrap;white-space:nowrap;overflow:hidden;">
+            <span class="mch-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ch.title || ''}</span>
+            ${ch.titleUrdu ? `<span class="mch-urdu" style="white-space:nowrap;">${ch.titleUrdu}</span>` : ''}
+          </div>
+        </div>
+      </div>
+      <div id="mathTabContent" class="math-tab-content-scroll">
+        <div class="math-tab-placeholder" style="padding: 2.5rem 1rem; text-align: center; color: #64748b;">
+          <div style="font-size: 2.2rem; margin-bottom: 0.5rem;">📑</div>
+          <div style="font-size: 1.1rem; font-weight: 700; color: #1e293b; margin-bottom: 0.35rem;">Loading Unit...</div>
+        </div>
+      </div>`;
+  }
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      renderMathChapter(index);
+    }, 0);
+  });
 }
 
 function appendMathInlineText(fragment, text) {
@@ -15191,6 +13008,8 @@ function readMathMatrix(text, start) {
 }
 
 function typesetMathTextNode(node) {
+  // a text node the MutationObserver reports can already be gone (an answer panel closed or re-rendered in the same batch): nothing to typeset
+  if (!node || !node.parentNode) return;
   // Word transcriptions commonly flatten superscripts (for example x2 for
   // x²). Restore the textbook exponent form when a letter or closing
   // parenthesis is immediately followed by digits in an expression.
@@ -17360,23 +15179,36 @@ function switchMathTab(tabName, skipScroll) {
   const container = $('mathTabContent');
   if (!container || !ch) return;
 
-  if (tabName === 'lesson') {
-    container.innerHTML = renderMathLesson(ch);
-  } else if (tabName === 'examples') {
-    container.innerHTML = renderMathExamples(ch);
-  } else if (tabName === 'exercises') {
-    container.innerHTML = renderMathExercises(ch);
-  } else if (tabName === 'slos') {
-    container.innerHTML = renderMathSLOs(ch);
-  } else if (tabName === 'formulas') {
-    container.innerHTML = renderMathFormulaSheet(ch);
-  } else if (tabName === 'textbook') {
-    container.innerHTML = renderMath3Textbook(ch);
-  }
+  container.innerHTML = `
+    <div style="padding: 2.5rem 1rem; text-align: center; color: #64748b;">
+      <div style="font-size: 2rem; margin-bottom: 0.5rem;">⏳</div>
+      <div style="font-size: 1rem; font-weight: 600; color: #1e293b;">Loading Content...</div>
+    </div>`;
 
-  typesetChapterMath(container);
-  container.classList.toggle('math-grid-layout', state.mathTopicLayout === 'grid');
-  container.scrollTop = 0;
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      if (tabName === 'lesson') {
+        container.innerHTML = renderMathLesson(ch);
+      } else if (tabName === 'examples') {
+        container.innerHTML = renderMathExamples(ch);
+      } else if (tabName === 'exercises') {
+        container.innerHTML = renderMathExercises(ch);
+      } else if (tabName === 'slos') {
+        container.innerHTML = renderMathSLOs(ch);
+      } else if (tabName === 'formulas') {
+        container.innerHTML = renderMathFormulaSheet(ch);
+      } else if (tabName === 'textbook') {
+        container.innerHTML = renderMath3Textbook(ch);
+      }
+
+      typesetChapterMath(container);
+      container.classList.toggle('math-grid-layout', state.mathTopicLayout === 'grid');
+      container.scrollTop = 0;
+      if (window.SBApp && typeof window.SBApp.refresh === 'function') {
+        setTimeout(function () { try { window.SBApp.refresh(); } catch (e) {} }, 50);
+      }
+    }, 0);
+  });
 }
 
 function setMathTopicLayout(mode) {
@@ -17449,22 +15281,21 @@ function renderMathChapter(index) {
   const totalSLOs = ((comprehensiveSLOs.mcqs ? comprehensiveSLOs.mcqs.length : 0) +
                      (comprehensiveSLOs.shortQuestions ? comprehensiveSLOs.shortQuestions.length : 0) +
                      (comprehensiveSLOs.longQuestions ? comprehensiveSLOs.longQuestions.length : 0)) || ((state.selectedClass === 'cls12' || state.selectedClass === 'cls7' || state.selectedClass === 'cls11') ? 0 : 63);
-  if (state.selectedClass === 'cls12' && !['lesson', 'examples', 'exercises', 'slos', 'formulas'].includes(state.activeMathTab)) {
-    state.activeMathTab = 'lesson';
-  }
+  const explicitMathTab = state._pendingMathTab;
+  state._pendingMathTab = null;
+
   const mathTabs = `
-      <button class="math-top-tab math-tab-btn bio-tab-btn ${state.activeMathTab === 'lesson' ? 'active' : ''}" data-tab="lesson" onclick="switchMathTab('lesson')">📖 1. Lessons (${totalSections})</button>
-      <button class="math-top-tab math-tab-btn bio-tab-btn ${state.activeMathTab === 'examples' ? 'active' : ''}" data-tab="examples" onclick="switchMathTab('examples')">💡 2. Examples (${totalExamples})</button>
-      <button class="math-top-tab math-tab-btn bio-tab-btn ${state.activeMathTab === 'exercises' ? 'active' : ''}" data-tab="exercises" onclick="switchMathTab('exercises')">✍️ 3. Exercises (${totalExercises})</button>
-      <button class="math-top-tab math-tab-btn bio-tab-btn ${state.activeMathTab === 'slos' ? 'active' : ''}" data-tab="slos" onclick="switchMathTab('slos')">🎯 4. Board SLO Based &amp; MCQs, SQs and LQs (${totalSLOs})</button>
-      <button class="math-top-tab math-tab-btn bio-tab-btn ${state.activeMathTab === 'formulas' ? 'active' : ''}" data-tab="formulas" onclick="switchMathTab('formulas')">📐 5. Formulas &amp; Summary</button>
-      ${state.selectedClass === 'cls3' ? `<button class="math-top-tab math-tab-btn bio-tab-btn ${state.activeMathTab === 'textbook' ? 'active' : ''}" data-tab="textbook" onclick="switchMathTab('textbook')">📚 Complete Book Text</button>` : ''}
+      <button class="math-top-tab math-tab-btn bio-tab-btn ${explicitMathTab === 'lesson' ? 'active' : ''}" data-tab="lesson" onclick="switchMathTab('lesson')">📖 1. Lessons (${totalSections})</button>
+      <button class="math-top-tab math-tab-btn bio-tab-btn ${explicitMathTab === 'exercises' ? 'active' : ''}" data-tab="exercises" onclick="switchMathTab('exercises')">✍️ 2. Exercises (${totalExercises})</button>
+      <button class="math-top-tab math-tab-btn bio-tab-btn ${explicitMathTab === 'slos' ? 'active' : ''}" data-tab="slos" onclick="switchMathTab('slos')">🎯 3. Board SLO Based &amp; MCQs, SQs and LQs (${totalSLOs})</button>
+      ${state.selectedClass === 'cls3' ? `<button class="math-top-tab math-tab-btn bio-tab-btn ${explicitMathTab === 'textbook' ? 'active' : ''}" data-tab="textbook" onclick="switchMathTab('textbook')">📚 Complete Book Text</button>` : ''}
     `;
 
   area.innerHTML = `
     <!-- Sleek Chapter Header Bar with Unit, Chapter Name, Urdu Meaning -->
     <div class="math-compact-header-bar">
       <div class="mch-left" style="width:100%;min-width:0;">
+        ${sbClassPill()}
         <span class="mch-unit-pill">Unit ${ch.number}</span>
         <div class="mch-titles" style="flex-wrap:nowrap;white-space:nowrap;overflow:hidden;">
           <span class="mch-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ch.title}</span>
@@ -17477,10 +15308,18 @@ function renderMathChapter(index) {
     <div class="math-nav-tabs">${mathTabs}</div>
 
     <!-- Main Dynamic Tab Content (with internal smooth scrollbar) -->
-    <div id="mathTabContent" class="math-tab-content-scroll"></div>
+    <div id="mathTabContent" class="math-tab-content-scroll">
+      <div class="math-tab-placeholder" style="padding: 2.5rem 1rem; text-align: center; color: #64748b;">
+        <div style="font-size: 2.2rem; margin-bottom: 0.5rem;">📑</div>
+        <div style="font-size: 1.1rem; font-weight: 700; color: #1e293b; margin-bottom: 0.35rem;">Select a Tab to View Content</div>
+        <div style="font-size: 0.88rem; color: #64748b;">Tap any tab above (Lessons, Exercises, SLOs...) to load its contents.</div>
+      </div>
+    </div>
   `;
 
-  switchMathTab(state.activeMathTab || 'lesson', true);
+  if (explicitMathTab) {
+    switchMathTab(explicitMathTab, true);
+  }
 }
 
 function renderMathSourceBlocks(blocks) {
@@ -17769,7 +15608,7 @@ function switchMathEx(exKey, activeCat) {
     </div>
     ${catTabsHtml}
     <div id="mathProblemsList" class="math-problems-list" style="margin-top:0.85rem;">
-      ${displayProblems.map((p, pIdx) => `
+      ${(state.selectedClass === 'cls12' && typeof window.math12WithDetail === 'function' ? displayProblems.map(window.math12WithDetail) : displayProblems).map((p, pIdx) => `
         <div class="math-topic-card math-accordion-card" id="math-prob-${pIdx}" style="margin-bottom:1rem;">
           <div class="math-acc-header" onclick="toggleMathAccordion(this)">
             <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
@@ -19612,6 +17451,7 @@ function openSubjectWorkspace(classId, subjKey, subjObj) {
       </span>
     </button>`).join('');
 
+  const curCh = chList[state.selectedSubjChapter || 0] || {};
   pageContent().innerHTML = `
     <div class="math-unified-view">
       <div class="math-ch-sidebar">
@@ -19629,21 +17469,81 @@ function openSubjectWorkspace(classId, subjKey, subjObj) {
           </a>` : ''}
         </div>
       </div>
-      <div class="math-topic-area" id="subjectTopicArea"></div>
+      <div class="math-topic-area" id="subjectTopicArea">
+        <div class="math-compact-header-bar" style="background:${theme.gradient};">
+          <div class="mch-left" style="width:100%;min-width:0;">
+            ${sbClassPill()}
+            <span class="mch-unit-pill" style="background:${theme.pillBg};color:${theme.pillColor};">
+              ${theme.tag} ${curCh.number || curCh.num || ((state.selectedSubjChapter || 0) + 1)}
+            </span>
+            <div class="mch-titles" style="flex-wrap:nowrap;white-space:nowrap;overflow:hidden;">
+              <span class="mch-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${curCh.title || curCh.name || ''}</span>
+              ${(curCh.titleUrdu || curCh.titleUr || curCh.nameUr) ? `<span class="mch-urdu" style="white-space:nowrap;">${curCh.titleUrdu || curCh.titleUr || curCh.nameUr}</span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="math-tab-placeholder" style="padding: 2.5rem 1rem; text-align: center; color: #64748b;">
+          <div style="font-size: 2.2rem; margin-bottom: 0.5rem;">📑</div>
+          <div style="font-size: 1.1rem; font-weight: 700; color: #1e293b; margin-bottom: 0.35rem;">Loading Chapter...</div>
+        </div>
+      </div>
     </div>`;
 
-  renderSubjectChapterView(subjKey, state.selectedSubjChapter || 0, classId, subjObj);
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      renderSubjectChapterView(subjKey, state.selectedSubjChapter || 0, classId, subjObj);
+    }, 0);
+  });
 }
 
 function selectSubjectChapter(subjKey, index, classId) {
   state.selectedSubjChapter = index;
   document.querySelectorAll(".bio-ch-btn, .math-ch-btn").forEach((btn, i) =>
     btn.classList.toggle("active", i === index));
+  const chList = getSubjectChapterList(subjKey, classId);
+  const ch = chList[index] || chList[0];
+  const theme = SUBJECT_THEMES[subjKey] || SUBJECT_THEMES.math;
+  const area = $("subjectTopicArea");
+  if (area && ch) {
+    area.innerHTML = `
+      <div class="math-compact-header-bar" style="background:${theme.gradient};">
+        <div class="mch-left" style="width:100%;min-width:0;">
+          ${sbClassPill()}
+          <span class="mch-unit-pill" style="background:${theme.pillBg};color:${theme.pillColor};">
+            ${theme.tag} ${ch.number || ch.num || (index + 1)}
+          </span>
+          <div class="mch-titles" style="flex-wrap:nowrap;white-space:nowrap;overflow:hidden;">
+            <span class="mch-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ch.title || ch.name || ''}</span>
+            ${(ch.titleUrdu || ch.titleUr || ch.nameUr) ? `<span class="mch-urdu" style="white-space:nowrap;">${ch.titleUrdu || ch.titleUr || ch.nameUr}</span>` : ''}
+          </div>
+        </div>
+      </div>
+      <div id="subjTabContent" class="math-tab-content-scroll">
+        <div class="math-tab-placeholder" style="padding: 2.5rem 1rem; text-align: center; color: #64748b;">
+          <div style="font-size: 2.2rem; margin-bottom: 0.5rem;">📑</div>
+          <div style="font-size: 1.1rem; font-weight: 700; color: #1e293b; margin-bottom: 0.35rem;">Loading Unit...</div>
+        </div>
+      </div>`;
+  }
   const subs = DATA.subjects[classId] || [];
   const subjObj = subs.find(s => (classId === 'cls11' && subjKey === 'phys' && s.id === 'cls11-phy') || (classId === 'cls11' && subjKey === 'bio' && s.id === 'cls11-bio') || (classId === 'cls11' && subjKey === 'stat' && s.id === 'cls11-stat') || (classId === 'cls11' && subjKey === 'eng' && s.id === 'cls11-eng') || s.id === state.activeSubject || s.id === 'cls12-' + subjKey || (subjKey === 'pakstudy' && (s.id === 'cls12-pak' || s.id === 'cls12-pakstudy')) || (subjKey === 'phys' && s.id === 'cls12-phy') || s.hasEng || s.hasUrdu || s.hasBio || s.hasChem || s.hasPhys || s.hasPakStudy || s.hasIsl || s.hasNazira || s.hasPashto || s.hasStat || s.hasComp || s.hasCivics || s.hasEcon || s.hasHpe || s.hasIslopt || s.hasIslhist || s.hasQuran);
-  renderSubjectChapterView(subjKey, index, classId, subjObj);
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      renderSubjectChapterView(subjKey, index, classId, subjObj);
+    }, 0);
+  });
 }
 
+// which book this is (owner, 2026-11-02: "no one knows that this is the book of which class"): "Class 12 · Mathematics" in every chapter header
+function sbClassPill() {
+  const cls = state.selectedClass || '', n = String(cls).replace(/\D/g, '');
+  if (!n) return '';
+  const subs = (typeof DATA !== 'undefined' && DATA.subjects && DATA.subjects[cls]) || [];
+  const key = state.activeSubject || 'math';
+  const s = subs.find(x => x.id === cls + '-' + key || x.id === key) || subs.find(x => { const k = String(x.id).replace(/^cls\d+-/, ''); return k === key || (k.length >= 3 && key.indexOf(k) === 0) || (key.length >= 3 && k.indexOf(key) === 0); });   // the workspace key can be longer than the subject id ('phys' for cls11-phy)
+  const name = s ? String(s.name || '').replace(/\s*\(.*$/, '') : (key === 'math' ? 'Mathematics' : '');
+  return `<span class="mch-class-pill" style="flex:0 0 auto;white-space:nowrap;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:.12rem .6rem;font-weight:800;font-size:.8rem;margin-inline-end:.4rem">Class ${n}${name ? ' · ' + name.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])) : ''}</span>`;
+}
 function renderSubjectChapterView(subjKey, chIdx, classId, subjObj) {
   const chList = getSubjectChapterList(subjKey, classId);
   const ch = chList[chIdx] || chList[0];
@@ -19690,10 +17590,8 @@ function renderSubjectChapterView(subjKey, chIdx, classId, subjObj) {
   } else if (isScience) {
     tabs = [
       { id: 'lesson', label: '📖 Lessons' },
-      { id: 'concepts', label: '💡 Concepts & Examples' },
       { id: 'exercise', label: '✍️ Solved Exercises' },
       { id: 'slos', label: '🎯 Board SLO Based & MCQs, SQs, LQs' },
-      { id: 'formulas', label: subjKey === 'bio' ? '🔬 Diagrams & Summary' : '📐 Summary & Formulas' },
       ...((ch.glossary && ch.glossary.length > 0) ? [{ id: 'glossary', label: '📚 Glossary' }] : []),
       ...(classId === 'cls12' ? [{ id: 'booktext', label: '📚 Complete Book Text' }] : [])
     ];
@@ -19701,22 +17599,21 @@ function renderSubjectChapterView(subjKey, chIdx, classId, subjObj) {
     // Humanities (Pak Studies, Islamiat, etc.)
     tabs = [
       { id: 'lesson', label: '📖 Lessons' },
-      { id: 'concepts', label: '💡 Important Concepts' },
       { id: 'exercise', label: '✍️ Solved Exercises' },
       { id: 'slos', label: '🎯 Board SLO Based & MCQs, SQs, LQs' },
-      { id: 'formulas', label: '📋 Summary & Key Points' },
       ...((ch.glossary && ch.glossary.length > 0) ? [{ id: 'glossary', label: '📚 Glossary' }] : [])
     ];
   }
 
   if (classId === 'cls12' && typeof getClass12SubjectTabs === 'function') tabs = getClass12SubjectTabs(subjKey, tabs);
 
-  const activeTab = state.activeSubjTab || tabs[0].id;
-  state.activeSubjTab = activeTab;
+  const explicitTab = state._pendingSubjTab;
+  state._pendingSubjTab = null;
 
   area.innerHTML = `
     <div class="math-compact-header-bar" style="background:${theme.gradient};">
       <div class="mch-left" style="width:100%;min-width:0;">
+        ${sbClassPill()}
         <span class="mch-unit-pill" style="background:${theme.pillBg};color:${theme.pillColor};">
           ${theme.tag} ${ch.number || ch.num || (chIdx + 1)}
         </span>
@@ -19729,7 +17626,7 @@ function renderSubjectChapterView(subjKey, chIdx, classId, subjObj) {
 
     <div class="math-nav-tabs">
       ${tabs.map(t => `
-        <button class="math-top-tab math-tab-btn bio-tab-btn ${t.id === activeTab ? 'active' : ''}" data-tab="${t.id}" onclick="switchSubjectTab('${subjKey}', '${t.id}', ${chIdx}, '${classId}')">
+        <button class="math-top-tab math-tab-btn bio-tab-btn ${t.id === explicitTab ? 'active' : ''}" data-tab="${t.id}" onclick="switchSubjectTab('${subjKey}', '${t.id}', ${chIdx}, '${classId}')">
           ${t.label}
         </button>
       `).join('')}
@@ -19738,10 +17635,18 @@ function renderSubjectChapterView(subjKey, chIdx, classId, subjObj) {
     <!-- Fixed Sub-Tabs Bar: directly touching the line below math-nav-tabs and never hiding when scrolling down -->
     <div id="subjSubTabsBar" class="topic-sub-tabs-bar-fixed" style="display:none;"></div>
 
-    <div id="subjTabContent" class="math-tab-content-scroll ${state.subjectTopicLayout === 'grid' ? 'math-grid-layout' : ''}"></div>
+    <div id="subjTabContent" class="math-tab-content-scroll ${state.subjectTopicLayout === 'grid' ? 'math-grid-layout' : ''}">
+      <div class="math-tab-placeholder" style="padding: 2.5rem 1rem; text-align: center; color: #64748b;">
+        <div style="font-size: 2.2rem; margin-bottom: 0.5rem;">📑</div>
+        <div style="font-size: 1.1rem; font-weight: 700; color: #1e293b; margin-bottom: 0.35rem;">Select a Tab to View Content</div>
+        <div style="font-size: 0.88rem; color: #64748b;">Tap any tab above (Lessons, Solved Exercises, SLOs...) to load its contents.</div>
+      </div>
+    </div>
   `;
 
-  switchSubjectTab(subjKey, activeTab, chIdx, classId);
+  if (explicitTab) {
+    switchSubjectTab(subjKey, explicitTab, chIdx, classId);
+  }
 }
 
 function setSubjectTopicLayout(mode) {
@@ -19922,6 +17827,9 @@ function switchSubjectTab(subjKey, tabId, chIdx, classId) {
   }
 
   container.scrollTop = 0;
+  if (window.SBApp && typeof window.SBApp.refresh === 'function') {
+    setTimeout(function () { try { window.SBApp.refresh(); } catch (e) {} }, 50);
+  }
 }
 
 // ─── LANGUAGE (ENGLISH & URDU) TAB RENDERERS ─────────────────────
@@ -21241,9 +19149,9 @@ function renderSubjectExProblems(subjKey, ch, catKey) {
               <div class="math-accordion-body" style="display:none;margin-top:0.85rem;border-top:1px solid #e2e8f0;padding-top:0.85rem;">
                 <div style="font-weight:600;color:#0f172a;margin-bottom:0.6rem;font-size:0.92rem;">${class9Chemistry && num.sourceQuestionPair ? renderInteractiveParagraphHtml(num.sourceQuestionPair.text,num.sourceQuestionPair.urdu,num.sourceQuestionPair.pashto,'chem9-numerical-question-'+idx,true) : (num.problem || num.q)}</div>
                 ${class9Chemistry && num.sourceFinalAnswerPair ? renderInteractiveParagraphHtml(num.sourceFinalAnswerPair.text,num.sourceFinalAnswerPair.urdu,num.sourceFinalAnswerPair.pashto,'chem9-numerical-printed-answer-'+idx,true)+'<small style="display:block;margin:.5rem 0;">'+sanitize(num.answerOrigin || '')+'</small>' : ''}
-                <div class="math-step-box" style="white-space:pre-line;line-height:1.75;font-size:0.9rem;color:#1e293b;">
+                ${window.SBCalc9 && SBCalc9.has(num) ? SBCalc9.html(num) : `<div class="math-step-box" style="white-space:pre-line;line-height:1.75;font-size:0.9rem;color:#1e293b;">
                   ${num.solution || num.sol || 'Numerical step-by-step solution verified.'}
-                </div>
+                </div>`}
               </div>
             </div>
           `).join('')}
@@ -21291,6 +19199,34 @@ function switchSubjectSloCategory(subjKey, cat) {
     container.innerHTML = renderSubjectSLOsTab(subjKey, ch);
     container.scrollTop = prevScroll;
   }
+}
+
+// the subject id of the open workspace ('cls11-phy' for the key 'phys'): the same match as sbClassPill
+function sbActiveSubjectId() {
+  const cls = state.selectedClass || '', key = state.activeSubject || '';
+  const subs = (typeof DATA !== 'undefined' && DATA.subjects && DATA.subjects[cls]) || [];
+  const s = subs.find(x => x.id === cls + '-' + key || x.id === key) || subs.find(x => { const k = String(x.id).replace(/^cls\d+-/, ''); return k === key || (k.length >= 3 && key.indexOf(k) === 0) || (key.length >= 3 && k.indexOf(key) === 0); });
+  return s ? s.id : null;
+}
+
+// which chapter of the bank this is: by number, else by title, else by its place when both lists are as long
+function sbBankChapterIndex(info, ch) {
+  const list = (info && info.chapters) || [];
+  const no = String(ch.number != null ? ch.number : (ch.num != null ? ch.num : ''));
+  let u = list.findIndex(c => String(c).split(' ')[0] === no);
+  const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g, ' ').trim();
+  const title = norm(ch.title || ch.name);
+  if (u < 0 && title.length > 3) u = list.findIndex(c => norm(c).indexOf(title) >= 0);
+  if (u < 0) { const all = getSubjectChapterList(state.activeSubject, state.selectedClass) || [], i = all.indexOf(ch); if (i >= 0 && all.length === list.length) u = i; }
+  return u;
+}
+// how many questions the books' bank holds for this chapter (Classes 10-12; the page books add the Board questions under their printed SLOs)
+function sbChapterBankCount(ch) {
+  const n = String(state.selectedClass || '').replace(/\D/g, ''), sh = window.SB_TB && window.SB_TB[n];
+  const sid = sh && sbActiveSubjectId(), info = sid && sh.subjects[sid];
+  if (!info || !ch) return 0;
+  const u = sbBankChapterIndex(info, ch);
+  return u < 0 ? 0 : sh.items.filter(it => it.s === sid && it.u === u && (it.y === 'mcq' || it.y === 'short' || it.y === 'long')).length;
 }
 
 function renderSubjectSLOsTab(subjKey, ch) {
@@ -21348,27 +19284,27 @@ function renderSubjectSLOsTab(subjKey, ch) {
   if (allMcqs.length === 0 && ch.sloMcqs) allMcqs.push(...ch.sloMcqs);
   if (allSqs.length === 0 && ch.sloSq) allSqs.push(...ch.sloSq);
 
+  // the chapter's questions in the books' question bank (content/testbank, loaded with the book by js/sb_loading.js): every Class 10-12
+  // subject gets its MCQs, short and long questions here, not only the ones whose chapter data carries a bank of its own
+  try {
+    const n = String(state.selectedClass || '').replace(/\D/g, ''), sh = window.SB_TB && window.SB_TB[n];
+    const sid = sh && sbActiveSubjectId(), info = sid && sh.subjects[sid];
+    if (info) {
+      const u = sbBankChapterIndex(info, ch);
+      const pick = (y, f) => u < 0 ? [] : sh.items.filter(it => it.s === sid && it.u === u && it.y === y).map(f);
+      const enQ = it => (it.q2 && /[A-Za-z]{3}/.test(it.q2) && !/[A-Za-z]{3}/.test(it.q) && (window.SBMedium && window.SBMedium.mediumNow ? window.SBMedium.mediumNow() : 'en') === 'en') ? it.q2 : it.q;
+      pick('mcq', it => ({q: enQ(it), options: it.o, correct: it.a, exp: it.e || ''})).forEach(m => { if (m.options && !allMcqs.some(x => x.q === m.q)) allMcqs.push(m); });
+      pick('short', it => ({q: enQ(it), ans: it.a || it.e || ''})).forEach(s => { if (!allSqs.some(x => (x.q || x.question) === s.q)) allSqs.push(s); });
+      pick('long', it => ({q: enQ(it), sol: it.a || it.e || '', marks: 8})).forEach(l => { if (!allLqs.some(x => (x.q || x.question) === l.q)) allLqs.push(l); });
+    }
+  } catch (e) { /* the chapter's own banks still show */ }
+
   if (allLqs.length === 0) {
     let physLqs = ch.sloLq || (ch.textbookExercise && ch.textbookExercise.erqs) || [];
     if (physLqs.length > 0) {
       allLqs.push(...physLqs);
-    } else {
-      const unitTitle = ch.name || ch.title || 'this Unit';
-      allLqs = [
-        {
-          q: `Comprehensive analytical investigation and theoretical derivation of core principles in ${unitTitle}.`,
-          marks: 8,
-          rubric: 'Principle Statement (2 Marks) + Mathematical Derivation (4 Marks) + Standard Units and Applications (2 Marks)',
-          sol: `💡 Comprehensive Step-by-Step Solution:\n1. Principle Statement: Clearly state the governing physical law, definition, or axiom.\n2. Mathematical Derivation: Derive the standard formula step-by-step with complete mathematical and dimensional consistency.\n3. Practical Applications: Detail real-world engineering and laboratory applications under KPK Board criteria.`
-        },
-        {
-          q: `Multi-step board numerical calculation and conceptual deduction based on ${unitTitle}.`,
-          marks: 8,
-          rubric: 'Given Data (2 Marks) + Formula Selection (2 Marks) + Calculation Steps (3 Marks) + Verified Answer with Units (1 Mark)',
-          sol: `💡 Comprehensive Step-by-Step Solution:\n1. Given Parameters: Tabulate all known and unknown physical quantities with standard SI units.\n2. Formula Selection: Identify the governing physical equation and rearrange for the target variable.\n3. Step-by-Step Calculation: Substitute values carefully and calculate systematically.\n4. Final Result: State the verified final numerical answer with appropriate SI unit.`
-        }
-      ];
     }
+    // no made-up long questions: a chapter without real ones shows none (owner, 2026-11-03)
   }
 
   const mcqs = allMcqs;
@@ -21779,6 +19715,9 @@ function switchIslLessonSubTab(subjKey, subTab) {
     container.innerHTML = renderIslLesson(ch);
   }
   container.scrollTop = 0;
+  if (window.SBApp && typeof window.SBApp.refresh === 'function') {
+    setTimeout(function () { try { window.SBApp.refresh(); } catch (e) {} }, 50);
+  }
 }
 
 function renderScienceSourceLayout(sec, paras, lang, sectionIndex) {
@@ -21919,6 +19858,14 @@ function renderClass10PhysicsFrontMatter(ch) {
 function renderScienceLessonSubContent(subjKey, ch, subTab) {
   if (subTab === 'translations') {
     const sections = state.selectedClass === 'cls9' && subjKey === 'chem' && Array.isArray(ch.topics) ? ch.topics.flatMap(topic => (topic.subtopics || []).map(sub => ({...sub, sectionNum: sub.num, title: sub.name, content: sub.desc || sub.content || '', sourceClass9Chemistry: true}))) : ch.sections || ch.topics || [];
+    // a unit with no pages at all (its scans are missing, e.g. Class 11 Statistics Units 8-9 and the back matter): say so instead of an
+    // empty "Textbook Lesson" heading (owner, 2026-11-04: "8, 9 units and above there is nothing shows")
+    if (!sections.length && !(ch.sourceFrontMatter || []).length && !ch.sourceOpening) {
+      return `<div class="bk-missing" style="max-width:720px;margin:2rem auto;padding:1.4rem 1.6rem;border:2px dashed #f59e0b;border-radius:14px;background:#fffbeb;font:500 1.05rem/1.6 system-ui,sans-serif;color:#78350f">
+        <div style="font-weight:800;font-size:1.2rem;margin-bottom:.4rem">📄 ${sanitize(ch.title || ch.name || 'This unit')}: pages not added yet</div>
+        The scanned copy of this book we have ends before this part, so its pages are not in SpaceBook yet. They will appear here as soon as the printed pages are added.
+        <div dir="rtl" style="margin-top:.6rem;font-family:'Noto Nastaliq Urdu',serif">اس حصے کے صفحات ابھی شامل نہیں ہوئے۔ کتاب کے صفحات ملتے ہی یہاں نظر آئیں گے۔</div></div>`;
+    }
     return `
       <div>
         ${subjKey === 'phys' ? renderClass9PhysicsFrontMatter(ch) : ''}

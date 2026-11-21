@@ -1,6 +1,7 @@
 /* Class 12 uses the shared mathematics cards with its own source-backed content. */
 (function () {
-  const safe = value => sanitize(String(value == null ? '' : value));
+  const extractText = v => typeof v === 'object' && v !== null ? (v.en || v.text || v.step || v.statement || v.q || v.val || Object.values(v)[0] || '') : String(v ?? '');
+  const safe = value => sanitize(extractText(value));
   const context = () => getMathChapterList('cls12')[state.selectedMathChapter || 0];
   const chapterBank = (chapter, section) => typeof getMath12StudyBank === 'function'
     ? getMath12StudyBank(chapter, section) : (chapter.slos || {});
@@ -57,7 +58,28 @@
     return `${pending ? `<p class="math12-study-note">${translated ? `${label} translations are available for ${translated} passages. ` : ''}Remaining passages are shown in English while their ${label} translations are completed.</p>` : ''}${body || renderTextbookLessonBody(section.theory || '')}${section.unreviewedTheory ? `<details class="math12-study-note"><summary>English continuation awaiting source review</summary>${renderTextbookLessonBody(section.unreviewedTheory)}</details>` : ''}`;
   }
 
+  // the detailed solution of a bank problem (js/math12_solutions_detail.js), where one is written: it replaces the short bank steps;
+  // a question with parts shows them one after another
+  function detailFor(problem) {
+    let all = null;
+    try { if (typeof MATH12_DETAIL === 'object') all = MATH12_DETAIL; } catch (e) { all = null; }
+    const det = all && problem && problem.id ? all[problem.id] : null;
+    if (!det) return null;
+    if (det.steps) return {steps: det.steps.map(extractText), answer: det.answer};
+    if (!det.parts) return null;
+    const ks = Object.keys(det.parts);
+    return {steps: [].concat(...ks.map(k => (det.parts[k].steps || []).map((s, i) => (i ? '' : '(' + k + ') ') + extractText(s)))),
+      answer: ks.map(k => '(' + k + ') ' + extractText(det.parts[k].answer || '')).join('; ')};
+  }
+
+  // the same problem with its detailed steps (also used by the exercise cards in js/app.js)
+  window.math12WithDetail = function (problem) {
+    const det = detailFor(problem);
+    return det ? {...problem, steps: det.steps, answer: det.answer || problem.answer, solution: det.steps.join('\n'), stepRows: undefined, progressiveSolution: false} : problem;
+  };
+
   function workedContent(problem) {
+    problem = window.math12WithDetail(problem);
     const solution = problem.solution || problem.sol || problem.exp || '';
     const steps = Array.isArray(problem.steps) ? problem.steps : [];
     const answer = problem.answer;
@@ -79,15 +101,23 @@
     return `<article class="math-topic-card math12-study-question" id="${safe(uid)}">
       <div class="math-badge">${isMcq ? 'MCQ' : 'Question'} ${safe(problem.qNo || index+1)}</div>
       ${item.origin === 'SpaceBook supplementary practice' ? '<p class="math12-study-note">SpaceBook supplementary practice</p>' : ''}
-      <div class="math12-question-text">${safe(question)}</div>
+      <div class="math12-question-text">${safe(question)}<button type="button" class="sb-ans" aria-expanded="false" title="Answer and working" onclick="event.stopPropagation();window.sbDetailsAns&&sbDetailsAns(this)">Ans</button></div>
       ${languageDetails(problem.qUrdu || problem.questionUrdu,problem.qPashto || problem.questionPashto,'Question in Urdu / Pashto')}
       ${renderMathDiagram(problem,context().number)}${options}
-      <details class="math12-worked-answer"><summary>Show answer and working</summary>
+      <details class="math12-worked-answer"><summary style="display:none">Show answer and working</summary>
         ${isMcq ? `<p><strong>Correct answer: ${String.fromCharCode(65+item.correct)}. ${safe(item.options[item.correct])}</strong></p>` : ''}
         ${workedContent({...problem,sol:problem.sol || item.sol || item.exp,answer:problem.answer || item.answer})}
         ${isMcq && problem.optionExplanations ? `<ol type="A">${problem.optionExplanations.map(reason=>`<li>${safe(reason)}</li>`).join('')}</ol>` : ''}
       </details></article>`;
   }
+  // the Ans button beside a bank question opens its answer box (also defined by class12_study_views.js; whichever loads first)
+  if (!window.sbDetailsAns) window.sbDetailsAns = function (btn) {
+    const card = btn.closest('article');
+    const d = card && card.querySelector('details.class12-answer, details.math12-worked-answer');
+    if (!d) return;
+    d.open = !d.open;
+    btn.setAttribute('aria-expanded', String(d.open));
+  };
   window.math12CheckStudyAnswer = function (button) {
     const card = button.closest('.math12-study-question');
     const correct = Number(button.dataset.correct), chosen = Number(button.dataset.option);
@@ -142,7 +172,11 @@
     const visible=chapter.exercises.map((exercise,index)=>({exercise,index})).filter(({exercise})=>exercise.problems?.length || exercise.sourceContextBlocks?.length);
     if (!visible.length) return oldExercises(chapter);
     const selected=visible.find(item=>String(item.index)===String(state.activeMathEx)) || visible[0];
-    const html=`<div class="math-sub-tabs">${visible.map(({exercise,index})=>`<button type="button" class="math-sub-tab-btn ${index===selected.index?'active':''}" data-ex="${index}" onclick="switchMathEx('${index}')">${safe(exercise.title || exercise.exercise)}</button>`).join('')}</div><div id="mathExerciseContent"></div>`;
+    const html=`<div class="math-sub-tabs">${visible.map(({exercise,index})=>{
+      const rawTitle = exercise.title || exercise.exercise || ('Exercise ' + (index + 1));
+      const displayTitle = rawTitle.startsWith('Exercise ') ? ('Ex ' + rawTitle.slice(9)) : rawTitle;
+      return `<button type="button" class="math-sub-tab-btn ${index===selected.index?'active':''}" data-ex="${index}" onclick="switchMathEx('${index}')">${safe(displayTitle)}</button>`;
+    }).join('')}</div><div id="mathExerciseContent"></div>`;
     setTimeout(()=>{if(state.activeMathTab==='exercises' && context()===chapter)switchMathEx(String(selected.index));},10);
     return html;
   }; });

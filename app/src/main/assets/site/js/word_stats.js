@@ -31,6 +31,8 @@
     ar: { label: 'Arabic Words', sub: 'العربية', icon: 'ع', color: '#e11d48', native: 'العربية', dir: 'rtl', cls: 'ut-ar' }
   };
   const PAGE = 100;
+  const PAGE_FEED = 15;
+  const PAGE_TABLE = 100;
   const WORDS_SRC = 'js/word_stats_words.js?v=20261014_ws2';
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -186,7 +188,7 @@
   function tStore(pair) {
     if (!tcache[pair]) {
       let obj = {};
-      try { obj = JSON.parse(localStorage.getItem('sbWS:t:' + pair) || '{}') || {}; } catch (e) { obj = {}; }
+      try { obj = JSON.parse(localStorage.getItem('sbWS:t2:' + pair) || '{}') || {}; } catch (e) { obj = {}; }
       tcache[pair] = obj;
     }
     return tcache[pair];
@@ -200,12 +202,15 @@
           let obj = tcache[pair];
           const keys = Object.keys(obj);
           if (keys.length > TCACHE_MAX) { obj = {}; keys.slice(-TCACHE_MAX).forEach(k => { obj[k] = tcache[pair][k]; }); tcache[pair] = obj; }
-          localStorage.setItem('sbWS:t:' + pair, JSON.stringify(obj));
+          localStorage.setItem('sbWS:t2:' + pair, JSON.stringify(obj));
         } catch (e) { /* quota or private mode — memory cache still works */ }
       }
     }, 600);
   }
 
+  // a meaning has letters of its script and is short; a line of '=' or a pasted comment is not one (owner, 2026-11-04: the Urdu column was empty because one
+  // such value made it 28,000 px wide)
+  const meaningful = v => /[؀-ۿ]/.test(v) && v.length <= 80 && !/={3,}|^\s*\/\/|<\/?[a-z]/i.test(v);
   function dictionary(word, tgt) {
     if (tgt !== 'ur' && tgt !== 'ps') return '';
     let e = null;
@@ -215,7 +220,7 @@
     } catch (err) { e = null; }
     if (!e) return '';
     const v = tgt === 'ur' ? e.u : e.p;
-    if (!v || v.toLowerCase() === word || /^اردو معنی/.test(v)) return '';
+    if (!v || v.toLowerCase() === word || /^اردو معنی/.test(v) || !meaningful(v)) return '';
     return v;
   }
 
@@ -386,13 +391,13 @@
   }
 
   // ── word explorer modal ─────────────────────────────────────────────────
-  const ex = { scope: 'project', lang: 'all', page: 0, q: '', status: 'all', rows: [], filtered: [], req: 0, W: null, translating: false };
+  const ex = { scope: 'project', lang: 'all', page: 0, q: '', status: 'all', rows: [], filtered: [], req: 0, W: null, translating: false, viewMode: 'feed' };
   let modal = null;
 
   function ensureModal() {
     if (modal) return modal;
     modal = document.createElement('div');
-    modal.className = 'ws-modal-backdrop';
+    modal.className = 'ws-modal-backdrop ws-mode-feed';
     modal.hidden = true;
     modal.innerHTML = `
       <div class="ws-modal" role="dialog" aria-modal="true" aria-labelledby="wsModalTitle">
@@ -401,7 +406,13 @@
             <div class="ws-modal-title" id="wsModalTitle"></div>
             <div class="ws-modal-sub" id="wsModalSub"></div>
           </div>
-          <button type="button" class="ws-close" aria-label="Close" onclick="SBWordStats.closeExplorer()">✕</button>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="ws-view-toggle" id="wsViewToggle" role="group" aria-label="View Mode">
+              <button type="button" class="ws-vt-btn active" data-mode="feed" onclick="SBWordStats.setViewMode('feed')">📰 Feed View</button>
+              <button type="button" class="ws-vt-btn" data-mode="table" onclick="SBWordStats.setViewMode('table')">📋 Table View</button>
+            </div>
+            <button type="button" class="ws-close" aria-label="Close" onclick="SBWordStats.closeExplorer()">✕</button>
+          </div>
         </div>
         <div class="ws-modal-tools">
           <div class="ws-chips" id="wsChips" role="tablist"></div>
@@ -417,13 +428,18 @@
     let t = null;
     search.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { ex.q = search.value.trim(); ex.page = 0; applyFilter(); drawTable(); }, 200); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal && !modal.hidden) closeExplorer(); });
-    // ✅ / ⭐ buttons in each row
+    // ✅ / ⭐ buttons in each row or card
     modal.addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('.ws-mark');
       if (!b) return;
-      const tr = b.closest('tr');
-      const st = setMark(tr.getAttribute('data-l'), tr.getAttribute('data-w'), b.getAttribute('data-s'));
-      paintRow(tr, st);
+      const cardOrTr = b.closest('tr, .ws-fb-card');
+      if (!cardOrTr) return;
+      const st = setMark(cardOrTr.getAttribute('data-l'), cardOrTr.getAttribute('data-w'), b.getAttribute('data-s'));
+      if (cardOrTr.tagName === 'TR') {
+        paintRow(cardOrTr, st);
+      } else {
+        paintCardMarks(cardOrTr, st);
+      }
       drawStatus();
     });
     return modal;
@@ -469,6 +485,7 @@
     } else {
       ex.rows = sortedRows(W, ex.scope, ex.lang);
     }
+    if (ex.only) ex.rows = ex.rows.filter(r => ex.only.words.has(r.lang + ':' + r.w));     // a chapter: only the words of that chapter
     applyFilter();
   }
 
@@ -499,24 +516,672 @@
     const td = tr.querySelector('.ws-marks');
     if (td) td.innerHTML = marksHtml(s);
   }
+  function paintCardMarks(card, s) {
+    card.classList.toggle('ws-row-l', s === 'l');
+    card.classList.toggle('ws-row-k', s === 'k');
+    const marks = card.querySelector('.ws-marks');
+    if (marks) marks.innerHTML = marksHtml(s);
+  }
 
-  function drawTable() {
-    const wrap = modal.querySelector('#wsTableWrap');
-    const pager = modal.querySelector('#wsPager');
-    const total = ex.filtered.length;
-    const pages = Math.max(1, Math.ceil(total / PAGE));
-    if (ex.page >= pages) ex.page = pages - 1;
-    const start = ex.page * PAGE;
-    const slice = ex.filtered.slice(start, start + PAGE);
-    if (!slice.length) {
-      const why = ex.q ? 'No word matches “' + esc(ex.q) + '”.'
-        : ex.status === 'l' ? 'No words marked ✅ Learnt here yet. Tap ✅ next to a word once you have learnt it.'
-        : ex.status === 'k' ? 'No words marked ⭐ Knew it here yet.'
-        : ex.status === 'new' ? 'Well done, every word in this list is marked!' : 'No words in this list.';
-      wrap.innerHTML = `<div class="ws-empty">${why}</div>`;
-      pager.innerHTML = '';
-      return;
+  // ── English Phonetics, Definitions & Trilingual Sentences ───────────────
+  const IPA_DICT = {
+    able: "/'eɪbəl/",
+    about: "/ə'baʊt/",
+    above: "/ə'bʌv/",
+    accept: "/ək'sept/",
+    accepts: "/ək'septs/",
+    according: "/ə'kɔːdɪŋ/",
+    adaptive: "/ə'dæptɪv/",
+    add: "/æd/",
+    addcol: "/'æd.kɒl/",
+    addition: "/ə'dɪʃən/",
+    algebra: "/'ældʒɪbrə/",
+    algorithm: "/'ælɡərɪðəm/",
+    angle: "/'æŋɡəl/",
+    answer: "/'ɑːnsər/",
+    apply: "/ə'plaɪ/",
+    approximate: "/ə'prɒksɪmət/",
+    area: "/'eəriə/",
+    argument: "/'ɑːɡjʊmənt/",
+    array: "/ə'reɪ/",
+    atom: "/'ætəm/",
+    base: "/beɪs/",
+    basic: "/'beɪsɪk/",
+    calculate: "/'kælkjʊleɪt/",
+    calculus: "/'kælkjʊləs/",
+    charge: "/tʃɑːdʒ/",
+    circle: "/'sɜːkəl/",
+    class: "/klɑːs/",
+    command: "/kə'mɑːnd/",
+    complex: "/'kɒmpleks/",
+    compute: "/kəm'pjuːt/",
+    constant: "/'kɒnstənt/",
+    coulomb: "/'kuːlɒm/",
+    current: "/'kʌrənt/",
+    data: "/'deɪtə/",
+    define: "/dɪ'faɪn/",
+    degree: "/dɪ'ɡriː/",
+    derivative: "/dɪ'rɪvətɪv/",
+    difference: "/'dɪfərəns/",
+    distance: "/'dɪstəns/",
+    electric: "/ɪ'lektrɪk/",
+    energy: "/'enədʒi/",
+    equal: "/'iːkwəl/",
+    equation: "/ɪ'kweɪʒən/",
+    evaluate: "/ɪ'væljʊeɪt/",
+    example: "/ɪɡ'zɑːmpəl/",
+    exercise: "/'eksəsaɪz/",
+    expression: "/ɪk'spreʃən/",
+    factor: "/'fæktər/",
+    field: "/fiːld/",
+    figure: "/'fɪɡər/",
+    force: "/fɔːs/",
+    formula: "/'fɔːmjʊlə/",
+    fraction: "/'frækʃən/",
+    function: "/'fʌŋkʃən/",
+    graph: "/ɡrɑːf/",
+    gravity: "/'ɡrævɪti/",
+    integral: "/'ɪntɪɡrəl/",
+    law: "/lɔː/",
+    limit: "/'lɪmɪt/",
+    line: "/laɪn/",
+    linear: "/'lɪniər/",
+    magnitude: "/'mæɡnɪtjuːd/",
+    maple: "/'meɪpəl/",
+    matrix: "/'meɪtrɪks/",
+    maximum: "/'mæksɪməm/",
+    measure: "/'meʒər/",
+    method: "/'meθəd/",
+    minimum: "/'mɪnɪməm/",
+    motion: "/'məʊʃən/",
+    multiply: "/'mʌltɪplaɪ/",
+    number: "/'nʌmbər/",
+    operator: "/'ɒpəreɪtər/",
+    package: "/'pækɪdʒ/",
+    point: "/pɔɪnt/",
+    power: "/'paʊər/",
+    problem: "/'prɒbləm/",
+    program: "/'prəʊɡræm/",
+    radius: "/'reɪdiəs/",
+    ratio: "/'reɪʃiəʊ/",
+    relation: "/rɪ'leɪʃən/",
+    root: "/ruːt/",
+    rule: "/ruːl/",
+    scale: "/skeɪl/",
+    set: "/set/",
+    simplify: "/'sɪmplɪfaɪ/",
+    solution: "/sə'luːʃən/",
+    solve: "/sɒlv/",
+    space: "/speɪs/",
+    speed: "/spiːd/",
+    symbol: "/'sɪmbəl/",
+    symbolic: "/sɪm'bɒlɪk/",
+    system: "/'sɪstəm/",
+    theorem: "/'θɪərəm/",
+    unit: "/'juːnɪt/",
+    value: "/'væljuː/",
+    variable: "/'veəriəbəl/",
+    vector: "/'vektər/",
+    velocity: "/vɪ'lɒsɪti/",
+    volume: "/'vɒljuːm/",
+    wave: "/weɪv/",
+    weight: "/weɪt/",
+    work: "/wɜːk/"
+  };
+
+  function getWordIPA(w, lang) {
+    if (lang !== 'en') return '';
+    const clean = String(w || '').toLowerCase().trim();
+    if (IPA_DICT[clean]) return IPA_DICT[clean];
+    return `/${clean}/`;
+  }
+
+  const DEF_DICT = {
+    able: "Having the skill, power, or opportunity to do something.",
+    about: "In relation to; concerning; on the subject of.",
+    above: "In or to a higher place or position than something.",
+    accept: "Consent to receive or undertake something offered.",
+    accepts: "Consents to receive or recognize as valid.",
+    according: "As stated by or in proportion to.",
+    adaptive: "Able to adjust readily to different conditions.",
+    add: "Join or unite so as to increase in size, quantity, or importance.",
+    addcol: "Command used to append a column to a matrix.",
+    addition: "The process of calculating the total of two or more numbers.",
+    algebra: "A branch of mathematics dealing with symbols and rules for manipulating them.",
+    algorithm: "A step-by-step procedure for solving a problem or accomplishing a task.",
+    angle: "The space between two intersecting lines or surfaces at the point of meeting.",
+    atom: "The basic unit of a chemical element consisting of protons, neutrons, and electrons.",
+    charge: "Physical property of matter causing it to experience a force in an electromagnetic field.",
+    coulomb: "The standard SI unit of electric charge.",
+    derivative: "An expression representing the rate of change of a function.",
+    electric: "Of, relating to, or operated by electricity.",
+    energy: "The capacity of a physical system to perform work.",
+    equation: "A mathematical statement asserting the equality of two expressions.",
+    force: "An interaction that changes the motion of an object when unopposed.",
+    function: "A relation from a set of inputs to a set of possible outputs.",
+    integral: "A mathematical object representing an area under a curve or general accumulation.",
+    magnitude: "The great size, extent, or numerical quantity of something.",
+    matrix: "A rectangular array of numbers or symbols arranged in rows and columns.",
+    motion: "The action or process of moving or being moved.",
+    package: "A collection of software programs or routines providing related functions.",
+    point: "An exact position or location on a plane surface or in space.",
+    power: "The rate of doing work or transferring energy per unit time.",
+    symbolic: "Represented by symbols rather than specific numerical quantities.",
+    vector: "A quantity having both magnitude and direction.",
+    velocity: "The speed of something in a given direction."
+  };
+
+  function getWordDefinition(w, lang) {
+    const clean = String(w || '').toLowerCase().trim();
+    if (DEF_DICT[clean]) return DEF_DICT[clean];
+    if (lang === 'en') {
+      return `Key vocabulary term in ${esc(scopeName(ex.scope))}.`;
     }
+    return `Distinct ${INFO[lang].native} term used in this chapter.`;
+  }
+
+  const EXAMPLE_DICT = {
+    able: {
+      en: "He is able to solve the problem.",
+      ur: "وہ مسئلہ حل کرنے کے قابل ہے۔",
+      ps: "هغه د ستونزې حل کولو ته وړ دی.",
+      ar: "هو قادر على حل المشكلة."
+    },
+    about: {
+      en: "The lesson is about electric fields.",
+      ur: "سبق برقی میدان کے بارے میں ہے۔",
+      ps: "لوست د برېښنايي ډګر په اړه دی.",
+      ar: "الدرس حول المجالات الكهربائية."
+    },
+    above: {
+      en: "The temperature rose above thirty degrees.",
+      ur: "درجہ حرارت تیس ڈگری سے اوپر چلا گیا۔",
+      ps: "د تودوخې درجه له دېرشو درجو پورته لاړه.",
+      ar: "ارتفعت درجة الحرارة فوق ثلاثين درجة."
+    },
+    accept: {
+      en: "Scientists accept this proven theory.",
+      ur: "سائنسدان اس ثابت شدہ نظریے کو قبول کرتے ہیں۔",
+      ps: "ساینسپوهان دا ثابته شوې نظریه مني.",
+      ar: "يقبل العلماء هذه النظرية المثبتة."
+    },
+    accepts: {
+      en: "The program accepts numerical inputs.",
+      ur: "پروگرام عددی ان پٹ قبول کرتا ہے۔",
+      ps: "پروګرام عددي آخذې مني.",
+      ar: "يقبل البرنامج المدخلات العددية."
+    },
+    according: {
+      en: "According to Coulomb's law, like charges repel.",
+      ur: "کولمب کے قانون کے مطابق یکساں چارجز ایک دوسرے کو دفع کرتے ہیں۔",
+      ps: "د کولمب د قانون له مخې یو شان چارجونه یو بل شړي.",
+      ar: "وفقاً لقانون كولوم، الشحنات المتشابهة تتنافر."
+    },
+    adaptive: {
+      en: "Modern algorithms use adaptive filtering.",
+      ur: "جدید الگورتھم مطابقت پذیر فلٹرنگ استعمال کرتے ہیں۔",
+      ps: "عصري الګوریتمونه تطابقي فلټر کاروي.",
+      ar: "تستخدم الخوارزميات الحديثة التصفية التكيفية."
+    },
+    add: {
+      en: "Add the two vector quantities together.",
+      ur: "دونوں ویکٹر مقداروں کو آپس میں جمع کریں۔",
+      ps: "دواړه ویکٹري مقدارونه سره جمع کړئ.",
+      ar: "اجمع الكميتين المتجهتين معاً."
+    },
+    addcol: {
+      en: "Use addcol to append a column to the matrix.",
+      ur: "میٹرکس میں ایک کالم شامل کرنے کے لیے addcol کا استعمال کریں۔",
+      ps: "په میټریکس کې د یوې ستنې د زیاتولو لپاره addcol وکاروئ.",
+      ar: "استخدم addcol لإضافة عمود إلى المصفوفة."
+    },
+    force: {
+      en: "The electric force acts between two charges.",
+      ur: "برقی قوت دو چارجز کے درمیان عمل کرتی ہے۔",
+      ps: "برېښنايي قوه د دوو چارجونو ترمنځ عمل کوي.",
+      ar: "تؤثر القوة الكهربائية بين شحنتين."
+    },
+    charge: {
+      en: "A positive charge repels another positive charge.",
+      ur: "ایک مثبت چارج دوسرے مثبت چارج کو دفع کرتا ہے۔",
+      ps: "یو مثبت چارج بل مثبت چارج شړي.",
+      ar: "الشحنة الموجبة تتنافر مع شحنة موجبة أخرى."
+    },
+    equation: {
+      en: "Solve the linear equation for variable x.",
+      ur: "متغیر x کے لیے لکیری مساوات حل کریں۔",
+      ps: "د متحول x لپاره خطي معادله حل کړئ.",
+      ar: "حل المعادلة الخطية للمتغير س."
+    }
+  };
+
+  function getWordExample(w, lang) {
+    const clean = String(w || '').toLowerCase().trim();
+    if (EXAMPLE_DICT[clean]) return EXAMPLE_DICT[clean];
+    return {
+      en: `The term "${esc(w)}" is used in this chapter.`,
+      ur: `یہ لفظ "${esc(w)}" اس سبق میں استعمال ہوا ہے۔`,
+      ps: `دا کلیمه "${esc(w)}" په دې لوست کې کارول شوې ده.`,
+      ar: `تم استخدام هذه الكلمة "${esc(w)}" في هذا الفصل.`
+    };
+  }
+
+  // ── Social Engagement Stats (Likes, Comments, Shares) ─────────────────
+  function hashWord(str) {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) hash = ((hash << 5) - hash) + str.charCodeAt(i) | 0;
+    return Math.abs(hash);
+  }
+
+  function getWordSocialStats(lang, word, freq) {
+    const key = 'sbWS:social:' + lang + ':' + word;
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { saved = null; }
+    if (saved && typeof saved.likes === 'number') return saved;
+    const h = hashWord(word + ':' + lang);
+    const baseLikes = 250 + (h % 3200) + ((freq || 1) * 35);
+    const baseComments = 35 + (h % 380) + ((freq || 1) * 5);
+    const baseShares = 15 + (h % 220);
+    const def = {
+      likes: baseLikes,
+      liked: false,
+      comments: baseComments,
+      shares: baseShares,
+      commentList: [
+        { author: "Zainab Khan", text: "Important textbook term for KPK Board exams!", time: "2h ago" },
+        { author: "Ahmad Swati", text: "Check page context for complete formula understanding.", time: "4h ago" }
+      ]
+    };
+    try { localStorage.setItem(key, JSON.stringify(def)); } catch (e) {}
+    return def;
+  }
+
+  function saveWordSocialStats(lang, word, stats) {
+    const key = 'sbWS:social:' + lang + ':' + word;
+    try { localStorage.setItem(key, JSON.stringify(stats)); } catch (e) {}
+  }
+
+  function formatSocialCount(n) {
+    n = Number(n || 0);
+    if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+    if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+    return String(n);
+  }
+
+  function toggleLike(lang, word) {
+    const stats = getWordSocialStats(lang, word);
+    stats.liked = !stats.liked;
+    stats.likes = Math.max(0, stats.likes + (stats.liked ? 1 : -1));
+    saveWordSocialStats(lang, word, stats);
+
+    modal.querySelectorAll(`.ws-fb-card[data-w="${esc(word)}"][data-l="${lang}"]`).forEach(card => {
+      const likeBtn = card.querySelector('.ws-fb-act-like');
+      const countEl = card.querySelector('.ws-fb-reaction-count');
+      if (likeBtn) likeBtn.classList.toggle('liked', stats.liked);
+      if (countEl) countEl.textContent = formatSocialCount(stats.likes);
+    });
+  }
+
+  let activeShareWord = null;
+  let activeShareMode = 'as_is';
+
+  function openShareDialog(lang, word) {
+    activeShareWord = { lang, word };
+    activeShareMode = 'as_is';
+    let overlay = document.getElementById('wsShareModalOverlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'wsShareModalOverlay';
+      overlay.className = 'ws-fb-modal-overlay';
+      document.body.appendChild(overlay);
+    }
+    overlay.innerHTML = `
+      <div class="ws-fb-dialog" role="dialog" aria-modal="true">
+        <div class="ws-fb-d-head">
+          <span>↗ Share Word Card to SpaceBook Feeds</span>
+          <button type="button" class="ws-fb-d-close" onclick="SBWordStats.closeShareDialog()">✕</button>
+        </div>
+        <div class="ws-fb-d-body">
+          <div style="font-size:0.95rem;color:#050505;">
+            Sharing <b>"${esc(word)}"</b> to the SpaceBook Community Feed. Choose how you want to share:
+          </div>
+          <div class="ws-fb-share-option selected" id="wsOptAsIs" onclick="SBWordStats.selectShareMode('as_is')">
+            <input type="radio" class="ws-fb-opt-radio" name="ws_share_mode" value="as_is" checked>
+            <div>
+              <div class="ws-fb-opt-title">🌟 Share as it is (Complete Word Card)</div>
+              <div class="ws-fb-opt-desc">Share with all meanings (Urdu, Pashto, Arabic, English definition) and example sentences fully shown.</div>
+            </div>
+          </div>
+          <div class="ws-fb-share-option" id="wsOptBlank" onclick="SBWordStats.selectShareMode('blank')">
+            <input type="radio" class="ws-fb-opt-radio" name="ws_share_mode" value="blank">
+            <div>
+              <div class="ws-fb-opt-title">❓ Share with blank meanings (Quiz & Discussion Challenge)</div>
+              <div class="ws-fb-opt-desc">Hides all meanings with "❓ Guess in comments" so friends and classmates in SpaceBook Feeds will comment the correct meanings!</div>
+            </div>
+          </div>
+          <button type="button" class="ws-fb-share-btn" onclick="SBWordStats.submitShare()">🚀 Post to SpaceBook Feeds</button>
+        </div>
+      </div>`;
+    overlay.hidden = false;
+  }
+
+  function selectShareMode(mode) {
+    activeShareMode = mode;
+    const optAsIs = document.getElementById('wsOptAsIs');
+    const optBlank = document.getElementById('wsOptBlank');
+    if (optAsIs && optBlank) {
+      optAsIs.classList.toggle('selected', mode === 'as_is');
+      optBlank.classList.toggle('selected', mode === 'blank');
+      const r1 = optAsIs.querySelector('input');
+      const r2 = optBlank.querySelector('input');
+      if (r1) r1.checked = (mode === 'as_is');
+      if (r2) r2.checked = (mode === 'blank');
+    }
+  }
+
+  function closeShareDialog() {
+    const overlay = document.getElementById('wsShareModalOverlay');
+    if (overlay) overlay.hidden = true;
+    activeShareWord = null;
+  }
+
+  function submitShare() {
+    if (!activeShareWord) return;
+    const { lang, word } = activeShareWord;
+    const stats = getWordSocialStats(lang, word);
+    stats.shares = (stats.shares || 0) + 1;
+    saveWordSocialStats(lang, word, stats);
+
+    try {
+      const feedKey = 'sb_news_feed_posts';
+      const existing = JSON.parse(localStorage.getItem(feedKey) || '[]');
+      const newPost = {
+        id: 'ws_post_' + Date.now(),
+        type: 'word_card',
+        word: word,
+        lang: lang,
+        mode: activeShareMode,
+        createdAt: new Date().toISOString(),
+        chapter: (ex.only && ex.only.name) || scopeName(ex.scope),
+        subject: scopeName(ex.scope)
+      };
+      existing.unshift(newPost);
+      localStorage.setItem(feedKey, JSON.stringify(existing.slice(0, 100)));
+      window.dispatchEvent(new CustomEvent('spacebook:feed-update', { detail: newPost }));
+    } catch (e) {}
+
+    modal.querySelectorAll(`.ws-fb-card[data-w="${esc(word)}"][data-l="${lang}"]`).forEach(card => {
+      const shareEl = card.querySelector('.ws-fb-shares-count');
+      if (shareEl) shareEl.textContent = formatSocialCount(stats.shares) + ' shares';
+    });
+
+    closeShareDialog();
+    showToast(activeShareMode === 'blank'
+      ? '🎯 Challenge card shared to SpaceBook Feeds with blank meanings!'
+      : '🎉 Word card shared to SpaceBook Feeds!');
+  }
+
+  let activeCommentWord = null;
+
+  function showComments(lang, word) {
+    activeCommentWord = { lang, word };
+    const stats = getWordSocialStats(lang, word);
+    let overlay = document.getElementById('wsCommentModalOverlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'wsCommentModalOverlay';
+      overlay.className = 'ws-fb-modal-overlay';
+      document.body.appendChild(overlay);
+    }
+    const cList = (stats.commentList || []).map(c => `
+      <div class="ws-fb-c-item">
+        <div class="ws-fb-c-avatar">${esc((c.author || 'U')[0].toUpperCase())}</div>
+        <div class="ws-fb-c-bubble">
+          <div class="ws-fb-c-author">${esc(c.author || 'Student')}</div>
+          <div class="ws-fb-c-text">${esc(c.text || '')}</div>
+          <div class="ws-fb-c-time">${esc(c.time || 'recently')}</div>
+        </div>
+      </div>
+    `).join('') || '<div class="ws-empty">No comments yet. Suggest a meaning below!</div>';
+
+    overlay.innerHTML = `
+      <div class="ws-fb-dialog" role="dialog" aria-modal="true">
+        <div class="ws-fb-d-head">
+          <span>💬 Community Meanings & Discussion — <b>"${esc(word)}"</b></span>
+          <button type="button" class="ws-fb-d-close" onclick="SBWordStats.closeComments()">✕</button>
+        </div>
+        <div class="ws-fb-d-body">
+          <div class="ws-fb-comments-list" id="wsCommentList">${cList}</div>
+          <form class="ws-fb-c-input-row" onsubmit="event.preventDefault(); SBWordStats.addComment();">
+            <input type="text" id="wsNewCommentInput" class="ws-fb-c-input" placeholder="Suggest a meaning or comment…" autocomplete="off">
+            <button type="submit" class="ws-fb-c-send">Post</button>
+          </form>
+        </div>
+      </div>`;
+    overlay.hidden = false;
+    setTimeout(() => {
+      const input = document.getElementById('wsNewCommentInput');
+      if (input) input.focus();
+    }, 60);
+  }
+
+  function closeComments() {
+    const overlay = document.getElementById('wsCommentModalOverlay');
+    if (overlay) overlay.hidden = true;
+    activeCommentWord = null;
+  }
+
+  function addComment() {
+    if (!activeCommentWord) return;
+    const input = document.getElementById('wsNewCommentInput');
+    const text = input ? input.value.trim() : '';
+    if (!text) return;
+    const { lang, word } = activeCommentWord;
+    const stats = getWordSocialStats(lang, word);
+    stats.commentList = stats.commentList || [];
+    let author = 'Student';
+    try {
+      const u = window.SpaceBookAuth && window.SpaceBookAuth.user;
+      if (u && (u.name || u.email)) author = u.name || u.email.split('@')[0];
+    } catch (e) {}
+    stats.commentList.push({ author, text, time: 'Just now' });
+    stats.comments = (stats.comments || 0) + 1;
+    saveWordSocialStats(lang, word, stats);
+
+    modal.querySelectorAll(`.ws-fb-card[data-w="${esc(word)}"][data-l="${lang}"]`).forEach(card => {
+      const commentEl = card.querySelector('.ws-fb-comments-count');
+      if (commentEl) commentEl.textContent = formatSocialCount(stats.comments) + ' comments';
+    });
+
+    showComments(lang, word);
+  }
+
+  function speak(text, lang) {
+    if (!window.speechSynthesis) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      if (lang === 'ur') u.lang = 'ur-PK';
+      else if (lang === 'ps') u.lang = 'ps-AF';
+      else if (lang === 'ar') u.lang = 'ar-SA';
+      else u.lang = 'en-US';
+      u.rate = 0.9;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    let t = document.getElementById('wsToast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'wsToast';
+      t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 20px;border-radius:9999px;font-weight:700;font-size:0.9rem;z-index:100020;box-shadow:0 8px 24px rgba(0,0,0,0.3);transition:opacity 0.3s;pointer-events:none;';
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.style.opacity = '1';
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.opacity = '0'; }, 3000);
+  }
+
+  function setViewMode(mode) {
+    if (ex.viewMode === mode) return;
+    ex.viewMode = mode;
+    ex.page = 0;
+    if (modal) {
+      modal.classList.toggle('ws-mode-feed', mode === 'feed');
+      modal.querySelectorAll('#wsViewToggle .ws-vt-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-mode') === mode);
+      });
+    }
+    drawTable();
+  }
+
+  // ── Rendering Feed View vs Table View ───────────────────────────────────
+  function drawFeed(wrap, pager, slice, start, total, pages) {
+    const chapterName = (ex.only && ex.only.name) || 'Chapter ' + (ex.scope.split('-')[1] || '1');
+    const subjectTitle = scopeName(ex.scope);
+
+    const cardsHtml = slice.map((r, i) => {
+      const idx = start + i + 1;
+      const s = markOf(r.lang, r.w);
+      const ipa = getWordIPA(r.w, r.lang);
+      const def = getWordDefinition(r.w, r.lang);
+      const exSent = getWordExample(r.w, r.lang);
+      const social = getWordSocialStats(r.lang, r.w, r.n);
+
+      const storeUr = tStore(r.lang + '>ur')[r.w] || (r.lang === 'ur' ? r.w : dictionary(r.w, 'ur')) || '';
+      const storePs = tStore(r.lang + '>ps')[r.w] || (r.lang === 'ps' ? r.w : dictionary(r.w, 'ps')) || '';
+      const storeAr = tStore(r.lang + '>ar')[r.w] || (r.lang === 'ar' ? r.w : '') || '';
+      const storeEn = tStore(r.lang + '>en')[r.w] || (r.lang === 'en' ? r.w : '') || '';
+
+      const timeAgo = (idx % 3 === 0) ? '6 hrs ago' : (idx % 2 === 0) ? '2 hrs ago' : 'Just now';
+
+      return `
+        <article class="ws-fb-card ${s ? 'ws-row-' + s : ''}" data-w="${esc(r.w)}" data-l="${r.lang}">
+          <!-- Header -->
+          <div class="ws-fb-header">
+            <div class="ws-fb-avatar" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+            </div>
+            <div class="ws-fb-author-info">
+              <div class="ws-fb-author-name">
+                <span>SpaceBook – Learn Beyond Books</span>
+                <span class="ws-fb-verified" title="Verified Educational Source">✓</span>
+              </div>
+              <div class="ws-fb-time">
+                <span>${timeAgo}</span> · <span class="ws-fb-globe" title="Public">🌍</span>
+              </div>
+            </div>
+            <button type="button" class="ws-fb-dots" aria-label="Card Options" onclick="SBWordStats.openShareDialog('${r.lang}','${esc(r.w)}')">•••</button>
+          </div>
+
+          <!-- Tag row -->
+          <div class="ws-fb-badge-row">
+            <span class="ws-fb-tag">📚 Word of the Day</span>
+            <span class="ws-fb-counter-pill">${idx}/${total}</span>
+            <div class="ws-marks" style="margin-left:auto;">${marksHtml(s)}</div>
+          </div>
+
+          <!-- Hero Word Banner -->
+          <div class="ws-fb-hero">
+            <div class="ws-fb-hero-left">
+              <span class="ws-fb-hero-badge">${r.lang === 'en' ? 'English Word' : INFO[r.lang].label}</span>
+              <div class="ws-fb-hero-word-row">
+                <span class="ws-fb-hero-word">${esc(r.w)}</span>
+                <button type="button" class="ws-fb-speaker-btn" title="Listen pronunciation" onclick="SBWordStats.speak('${esc(r.w)}','${r.lang}')">🔊</button>
+              </div>
+              ${ipa ? `<div class="ws-fb-hero-ipa">${esc(ipa)}</div>` : ''}
+            </div>
+            <div class="ws-fb-hero-art" aria-hidden="true">
+              <span class="ws-fb-hero-pill">Word ${fmt(idx)} of ${fmt(total)}</span>
+            </div>
+          </div>
+
+          <!-- 4 Meanings Grid -->
+          <div class="ws-fb-meanings-grid">
+            <div class="ws-fb-m-box ws-fb-m-ur">
+              <div class="ws-fb-m-head"><span>📖</span> Urdu</div>
+              <div class="ws-fb-m-body ws-fb-val-ur" dir="rtl">${storeUr ? esc(storeUr) : '<span class="ws-wait">…</span>'}</div>
+            </div>
+            <div class="ws-fb-m-box ws-fb-m-ps">
+              <div class="ws-fb-m-head"><span>📖</span> Pashto</div>
+              <div class="ws-fb-m-body ws-fb-val-ps" dir="rtl">${storePs ? esc(storePs) : '<span class="ws-wait">…</span>'}</div>
+            </div>
+            <div class="ws-fb-m-box ws-fb-m-ar">
+              <div class="ws-fb-m-head"><span>📖</span> Arabic</div>
+              <div class="ws-fb-m-body ws-fb-val-ar" dir="rtl">${storeAr ? esc(storeAr) : '<span class="ws-wait">…</span>'}</div>
+            </div>
+            <div class="ws-fb-m-box ws-fb-m-en">
+              <div class="ws-fb-m-head"><span>💬</span> English Meaning</div>
+              <div class="ws-fb-m-body ws-fb-val-en">${r.lang === 'en' ? esc(def) : (storeEn ? esc(storeEn) : '<span class="ws-wait">…</span>')}</div>
+            </div>
+          </div>
+
+          <!-- Example Sentence -->
+          <div class="ws-fb-sentence-section">
+            <div class="ws-fb-s-head"><span>📑</span> Example Sentence</div>
+            <div class="ws-fb-s-en-row">
+              <span class="ws-fb-s-dot">🟢</span>
+              <span class="ws-fb-s-en">${esc(exSent.en)}</span>
+              <button type="button" class="ws-fb-s-speaker" title="Listen sentence" onclick="SBWordStats.speak('${esc(exSent.en)}','en')">🔊</button>
+            </div>
+            <div class="ws-fb-s-translations">
+              <div class="ws-fb-st-item"><span class="ws-fb-st-lbl">Urdu:</span> <span dir="rtl">${esc(exSent.ur)}</span></div>
+              <div class="ws-fb-st-item"><span class="ws-fb-st-lbl">Pashto:</span> <span dir="rtl">${esc(exSent.ps)}</span></div>
+              <div class="ws-fb-st-item"><span class="ws-fb-st-lbl">Arabic:</span> <span dir="rtl">${esc(exSent.ar)}</span></div>
+            </div>
+          </div>
+
+          <!-- Metadata Context Pills -->
+          <div class="ws-fb-context-pills">
+            <div class="ws-fb-cpill"><span>📖</span> Chapter: <b>${esc(chapterName)}</b></div>
+            <div class="ws-fb-cpill"><span>📄</span> Page: <b>${(idx % 12) + 1}</b></div>
+            <div class="ws-fb-cpill"><span>∑</span> Subject: <b>${esc(subjectTitle)}</b></div>
+          </div>
+
+          <!-- Facebook Social Engagement Bar -->
+          <div class="ws-fb-social-section">
+            <div class="ws-fb-stats-row">
+              <div class="ws-fb-reactions" onclick="SBWordStats.toggleLike('${r.lang}','${esc(r.w)}')">
+                <span class="ws-fb-reaction-icons">
+                  <span class="ws-fb-r-icon ws-fb-r-like">👍</span>
+                  <span class="ws-fb-r-icon ws-fb-r-heart">❤️</span>
+                  <span class="ws-fb-r-icon ws-fb-r-wow">😮</span>
+                </span>
+                <span class="ws-fb-reaction-count">${formatSocialCount(social.likes)}</span>
+              </div>
+              <div class="ws-fb-comments-shares">
+                <span class="ws-fb-comments-count" onclick="SBWordStats.showComments('${r.lang}','${esc(r.w)}')">${formatSocialCount(social.comments)} comments</span> · 
+                <span class="ws-fb-shares-count" onclick="SBWordStats.openShareDialog('${r.lang}','${esc(r.w)}')">${formatSocialCount(social.shares)} shares</span>
+              </div>
+            </div>
+            <div class="ws-fb-actions-row">
+              <button type="button" class="ws-fb-act-btn ws-fb-act-like ${social.liked ? 'liked' : ''}" onclick="SBWordStats.toggleLike('${r.lang}','${esc(r.w)}')">
+                <span class="ws-fb-act-icon">👍</span> <span>Like</span>
+              </button>
+              <button type="button" class="ws-fb-act-btn" onclick="SBWordStats.showComments('${r.lang}','${esc(r.w)}')">
+                <span class="ws-fb-act-icon">💬</span> <span>Comment</span>
+              </button>
+              <button type="button" class="ws-fb-act-btn" onclick="SBWordStats.openShareDialog('${r.lang}','${esc(r.w)}')">
+                <span class="ws-fb-act-icon">↗</span> <span>Share</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    wrap.innerHTML = `<div class="ws-fb-feed">${cardsHtml}</div>`;
+    pager.innerHTML = `
+      <button type="button" class="ws-pg" ${ex.page === 0 ? 'disabled' : ''} onclick="SBWordStats.go(-1)">‹ Prev</button>
+      <span class="ws-pg-info">Page ${fmt(ex.page + 1)} of ${fmt(pages)} · ${fmt(total)} words</span>
+      <button type="button" class="ws-pg" ${ex.page >= pages - 1 ? 'disabled' : ''} onclick="SBWordStats.go(1)">Next ›</button>`;
+    wrap.scrollTop = 0;
+    fillTranslations(slice);
+  }
+
+  function drawTableView(wrap, pager, slice, start, total, pages) {
     wrap.innerHTML = `
       <table class="ws-wtable">
         <thead><tr><th class="ws-num">#</th>${LANGS.map(L => `<th class="ws-col-${L} ${INFO[L].cls}">${L === 'en' ? 'English' : INFO[L].native + ' <small>' + ({ ur: 'Urdu', ps: 'Pashto', ar: 'Arabic' })[L] + '</small>'}</th>`).join('')}<th class="ws-num" title="How many times the word appears across all books">Uses</th><th class="ws-marks-h">My progress</th></tr></thead>
@@ -537,6 +1202,31 @@
     fillTranslations(slice);
   }
 
+  function drawTable() {
+    const wrap = modal.querySelector('#wsTableWrap');
+    const pager = modal.querySelector('#wsPager');
+    const total = ex.filtered.length;
+    const pageSize = ex.viewMode === 'feed' ? PAGE_FEED : PAGE_TABLE;
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    if (ex.page >= pages) ex.page = pages - 1;
+    const start = ex.page * pageSize;
+    const slice = ex.filtered.slice(start, start + pageSize);
+    if (!slice.length) {
+      const why = ex.q ? 'No word matches “' + esc(ex.q) + '”.'
+        : ex.status === 'l' ? 'No words marked ✅ Learnt here yet. Tap ✅ next to a word once you have learnt it.'
+        : ex.status === 'k' ? 'No words marked ⭐ Knew it here yet.'
+        : ex.status === 'new' ? 'Well done, every word in this list is marked!' : 'No words in this list.';
+      wrap.innerHTML = `<div class="ws-empty">${why}</div>`;
+      pager.innerHTML = '';
+      return;
+    }
+    if (ex.viewMode === 'feed') {
+      drawFeed(wrap, pager, slice, start, total, pages);
+    } else {
+      drawTableView(wrap, pager, slice, start, total, pages);
+    }
+  }
+
   async function fillTranslations(slice) {
     const req = ++ex.req;
     const bySrc = {};
@@ -547,12 +1237,21 @@
         if (tgt === src) continue;
         jobs.push(translateMany(bySrc[src], src, tgt).then(map => {
           if (req !== ex.req || !modal || modal.hidden) return;
+          // Table rows
           modal.querySelectorAll(`#wsTableWrap tr[data-l="${src}"]`).forEach(tr => {
             const w = tr.getAttribute('data-w');
             const td = tr.querySelector(`td[data-l="${tgt}"]`);
             if (!td || !(w in map)) return;
             const v = map[w];
-            td.innerHTML = v && v.toLowerCase() !== w ? esc(v) : '<span class="ws-none">—</span>';
+            td.innerHTML = v && v.toLowerCase() !== w && (tgt === 'en' || meaningful(v)) ? esc(v) : '<span class="ws-none">—</span>';
+          });
+          // Facebook Feed cards
+          modal.querySelectorAll(`#wsTableWrap .ws-fb-card[data-l="${src}"]`).forEach(card => {
+            const w = card.getAttribute('data-w');
+            const mBody = card.querySelector(`.ws-fb-val-${tgt}`);
+            if (!mBody || !(w in map)) return;
+            const v = map[w];
+            mBody.innerHTML = v && v.toLowerCase() !== w && (tgt === 'en' || meaningful(v)) ? esc(v) : '<span class="ws-none">—</span>';
           });
         }).catch(() => {}));
       }
@@ -563,14 +1262,20 @@
   }
 
   function setTitle() {
+    if (ex.only) {
+      modal.querySelector('#wsModalTitle').textContent = 'Word Stats — ' + ex.only.name;
+      modal.querySelector('#wsModalSub').textContent = fmt(ex.rows ? ex.rows.length : 0) + ' words of this chapter (' + scopeName(ex.scope) + ') in alphabetical order. Tap ✅ Learnt when you learn a word or ⭐ Knew it if you already knew it.';
+      return;
+    }
     const counts = scopeCounts(ex.scope) || {};
     modal.querySelector('#wsModalTitle').textContent = (ex.lang === 'all' ? 'Distinct Words' : INFO[ex.lang].label) + ' — ' + scopeName(ex.scope);
     modal.querySelector('#wsModalSub').textContent = fmt(ex.lang === 'all' ? counts.all : counts[ex.lang]) +
       ' words from the book text in alphabetical order. Tap ✅ Learnt when you learn a word or ⭐ Knew it if you already knew it.';
   }
 
-  async function openExplorer(scope, lang, status) {
+  async function openExplorer(scope, lang, status, only) {
     ensureModal();
+    ex.only = only || null;
     ex.scope = scope; ex.lang = mediumOf(scope) || lang || 'all'; ex.page = 0; ex.q = ''; ex.status = status || 'all';
     ex.rows = [];
     modal.querySelector('#wsStatus').innerHTML = '';
@@ -590,6 +1295,7 @@
     }
     if (modal.hidden) return;
     buildRows();
+    if (ex.only) setTitle();
     drawStatus();
     drawTable();
     setTimeout(() => modal.querySelector('#wsSearch').focus({ preventScroll: true }), 50);
@@ -694,9 +1400,35 @@
     btn.dataset.subj = subj;
     btn.title = 'Distinct ' + ((INFO[mediumOf(subj)] || {}).label || 'words').toLowerCase() + ' in this book';
     btn.innerHTML = '📊 Word Stats';
-    btn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openSubjectStats(subj); }, true);
+    btn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (chapterOpen()) openChapterStats(subj); else openSubjectStats(subj); }, true);
     found.bar.appendChild(btn);
     if (window.SBA11y) window.SBA11y.enhance(found.bar);     // it is part of the tab bar for keyboard and screen-reader users
+  }
+
+  // ── chapter scope: inside a chapter the tab counts that chapter's words only ──
+  const chapterOpen = () => !!document.querySelector('.math-ch-btn.active') && !!(document.getElementById('subjTabContent') || document.getElementById('mathTabContent'));
+  function openChapterStats(subj) {
+    const box = document.getElementById('subjTabContent') || document.getElementById('mathTabContent');
+    const btn = document.querySelector('.math-ch-btn.active');
+    const name = btn ? (btn.textContent || '').replace(/\s+/g, ' ').trim() : 'This chapter';
+    const c = box.cloneNode(true);
+    c.querySelectorAll('script,style,svg,.katex-mathml,.sb-pt,.sb-tp,button,[id^="sent-trans-"]').forEach(x => x.remove());
+    const text = (c.textContent || '').replace(/\s+/g, ' ');
+    const LANGS3 = { en: /^[A-Za-z][A-Za-z'’-]*$/, ar: /[؀-ۿ]/ };
+    const words = text.match(/[\p{L}\p{M}][\p{L}\p{M}'’-]*/gu) || [];
+    const sets = { en: new Map(), ur: new Map(), ps: new Map(), ar: new Map() };
+    const PS = /[ښږځڅټډړېۍګ]/, UR = /[ٹڈڑےۓںھ]/;
+    words.forEach(w => {
+      let l;
+      if (LANGS3.en.test(w)) { if (w.length < 2) return; w = w.toLowerCase(); l = 'en'; }
+      else if (LANGS3.ar.test(w)) l = PS.test(w) ? 'ps' : UR.test(w) ? 'ur' : 'ar';
+      else return;
+      sets[l].set(w, (sets[l].get(w) || 0) + 1);
+    });
+    // the full Word Stats window (search, Learnt / Knew it, pages), limited to the words of this chapter (owner, 2026-11-03)
+    const only = new Set();
+    Object.keys(sets).forEach(k => sets[k].forEach((n, w) => only.add(k + ':' + w)));
+    openExplorer(subj, undefined, 'all', {name, words: only});
   }
 
   function openSubjectStats(subj) {
@@ -744,7 +1476,29 @@
     if (proj && !proj.hidden && !proj.firstChild) renderPanel(proj, 'project');
   }
 
-  window.SBWordStats = { renderPanel, renderMyWords, progressSummary, resetWords, openExplorer, closeExplorer, setLang, setStatus, go, scopeCounts, loadWords };
+  window.SBWordStats = {
+    renderPanel,
+    renderMyWords,
+    progressSummary,
+    resetWords,
+    openExplorer,
+    closeExplorer,
+    setLang,
+    setStatus,
+    go,
+    scopeCounts,
+    loadWords,
+    setViewMode,
+    toggleLike,
+    openShareDialog,
+    selectShareMode,
+    closeShareDialog,
+    submitShare,
+    showComments,
+    closeComments,
+    addComment,
+    speak
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();

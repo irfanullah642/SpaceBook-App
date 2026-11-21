@@ -11,12 +11,16 @@
  * Public: window.renderTutor() (the "Ask" tab), window.SBTutor { ask(q, scope), state }. */
 (function () {
   'use strict';
-  const S = {cls: 0, subject: '', log: [], busy: false};
+  const S = {cls: 0, subject: '', log: [], busy: false, image: ''};
+  // what the server allows (api/ask.php?action=ping, set by the administrator): AI on, pictures, book passages, questions left today
+  const CFG = {ai: false, images: false, sources: true, left: -1, limit: 0, tier: '', signedIn: false, checked: false};
+  let HOST = null;             // the side panel (SBTutor.mount), else the page body
   const SHARD = {};            // class -> {assist, bank, idx}  (loaded files and the word index built from them)
   const MAX_CACHED = 3;
   let AIDX = null, BIDX = null, SIDX = null;
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  const host = () => document.getElementById('dashboard-body');
+  const host = () => HOST || document.getElementById('dashboard-body');
+  const inApp = () => !!(window.SBHost && typeof window.SBHost.onAction === 'function');
   const getJson = u => fetch(u).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   const ARABIC = /[؀-ۿ]/g, LATIN = /[A-Za-z]/g;
   const dirOf = t => { const s = String(t || ''); return (s.match(ARABIC) || []).length > (s.match(LATIN) || []).length ? 'rtl' : 'ltr'; };
@@ -242,7 +246,7 @@
   async function math11() {
     if (M11) return M11;
     if (typeof MATH_11_DATA === 'undefined') await loadScript('js/math_11_data.js');
-    if (!window.MATH_11_SOLUTIONS && !window.SBHost && !document.documentElement.classList.contains('sbapp')) { try { await loadScript('js/math_11_solutions.js'); } catch (e) { /* the book's own answers still show */ } }
+    if (!window.MATH_11_SOLUTIONS && !window.SBHost && !document.documentElement.classList.contains('sbapp')) { try { await loadScript('js/math_11_solutions.js'); await loadScript('js/math11_solutions_detail.js').catch(() => {}); } catch (e) { /* the book's own answers still show */ } }
     M11 = MATH_11_DATA; return M11;
   }
   // the numbers in a question; typos in the words around them do not matter ("exersice", "qustion", "mathes")
@@ -327,18 +331,23 @@
     return out;
   };
   const where0 = o => 'Class ' + o.cls + ', ' + o.subject + (o.chapter ? ', ' + o.chapter : '');
-  async function askAI(entry, hist) {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
-    let src = sourcesOf(entry.r);
+  async function askAI(entry, hist, image) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return {offline: true};
+    let src = entry.r.noBooks ? [] : sourcesOf(entry.r);
     if (entry.r.followup) { const prev = [...S.log].reverse().find(e => e !== entry && e.r && e.r.src && e.r.src.length); if (prev) src = prev.r.src; }
     entry.r.src = src;
-    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, timer = ctl ? setTimeout(() => ctl.abort(), 30000) : null;
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, timer = ctl ? setTimeout(() => ctl.abort(), 35000) : null;
     try {
-      const res = await fetch('api/ask.php', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, signal: ctl ? ctl.signal : undefined,
-        body: JSON.stringify({q: entry.r.fixed || entry.q, sources: src, history: hist})});
-      const j = await res.json();
-      return j && j.ok && j.answer ? String(j.answer) : null;
-    } catch (e) { return null; } finally { if (timer) clearTimeout(timer); }
+      const res = await fetch('api/ask.php', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'}, signal: ctl ? ctl.signal : undefined,
+        body: JSON.stringify({q: entry.r.fixed || entry.q, sources: src, history: hist, image: image || undefined, scope: {cls: S.cls || 0, subject: S.subject || ''}})});
+      let j = null; try { j = await res.json(); } catch (e) { j = null; }
+      if (j && typeof j.left === 'number') { CFG.left = j.left; paintLeft(); }
+      if (j && j.ok && j.answer) return {answer: String(j.answer), offtopic: !!j.offtopic};
+      if (j && j.ai === false) { CFG.ai = false; paintLive(); return null; }
+      if (j && (j.limit || j.rate)) return {notice: String(j.error || ''), limit: !!j.limit, signedIn: !!j.signedIn, tier: j.tier || CFG.tier};
+      if (j && j.error && res.status === 422) return {notice: String(j.error)};
+      return {busy: true};
+    } catch (e) { return {busy: true}; } finally { if (timer) clearTimeout(timer); }
   }
 
   // ---------- the page ----------
@@ -391,6 +400,34 @@
   .sbtu-input textarea{flex:1;min-height:2.8rem;max-height:7rem;padding:.65rem .9rem;border:2px solid #94a3b8;border-radius:16px;font:inherit;resize:none;background:#fff;color:#0f172a}.sbtu-input textarea:focus{border-color:#2563eb;outline:none}
   .sbtu-mic,.sbtu-send{width:2.9rem;height:2.9rem;border-radius:50%;border:1px solid #cbd5e1;background:#fff;font-size:1.15rem;cursor:pointer}.sbtu-send{border:none;background:#2563eb;color:#fff}.sbtu-mic.rec{background:#fee2e2;border-color:#dc2626;animation:sbtud 1s infinite}
   .sbtu-foot{text-align:center;font-size:.75rem;color:#64748b}
+  .sbtu-ai.off{border-inline-start-color:#94a3b8;background:#f8fafc}
+  .sbtu-ai .sbtu-li{position:relative;padding-inline-start:1.1rem}.sbtu-ai .sbtu-li::before{content:'';position:absolute;inset-inline-start:.3rem;top:.75em;width:.38rem;height:.38rem;border-radius:50%;background:#16a34a}
+  .sbtu-more{margin-top:.5rem;border-top:1px dashed #cbd5e1;padding-top:.35rem}.sbtu-more>summary{cursor:pointer;font:700 .82rem system-ui,sans-serif;color:#1d4ed8;list-style:none;padding:.2rem 0}.sbtu-more>summary::-webkit-details-marker{display:none}.sbtu-more>summary::after{content:' ▾'}.sbtu-more[open]>summary::after{content:' ▴'}
+  .sbtu-pic{display:block;max-width:180px;max-height:180px;border-radius:10px;border:1px solid #cbd5e1;margin:0 0 .5rem}
+  .sbtu-att{display:flex;align-items:center;gap:.5rem;padding:.35rem .5rem;margin:.3rem 0 0;border:1px solid #bfdbfe;background:#eff6ff;border-radius:12px;font-size:.82rem;color:#1e3a8a}.sbtu-att[hidden]{display:none}
+  .sbtu-att img{width:44px;height:44px;object-fit:cover;border-radius:8px}.sbtu-att span{flex:1}.sbtu-x{border:none;background:#fff;border-radius:50%;width:1.8rem;height:1.8rem;cursor:pointer}
+  .sbtu-mic[hidden]{display:none}
+  .sbtu-warn .sbtu-btn{margin:.2rem .4rem 0 0}
+  /* in the side panel (public/sb-assistant.js): one column the height of the panel, the chat scrolls, the question box stays at the bottom */
+  .sbtu.sbtu-panel{max-width:none;height:100%;min-height:0;margin:0;padding:0;display:flex;flex-direction:column}
+  .sbtu-panel .sbtu-top{flex:none;padding:.45rem .75rem;gap:.35rem;font-size:.85rem}.sbtu-panel .sbtu-hide-s{display:none}
+  .sbtu-panel .sbtu-sel select,.sbtu-panel .sbtu-sel2{padding:.22rem .35rem;font-size:.82rem;max-width:8.5rem}
+  .sbtu-panel .sbtu-chip{padding:.22rem .6rem;font-size:.78rem;margin-inline-start:auto}
+  .sbtu-panel .sbtu-welcome{flex:1;overflow:auto;padding:1rem .9rem}.sbtu-panel .sbtu-welcome h2{font-size:1.25rem}.sbtu-panel .sbtu-welcome p{font-size:.9rem}
+  .sbtu-panel .sbtu-spark{width:3.4rem;height:3.4rem;font-size:1.6rem;border-radius:16px}
+  .sbtu-panel .sbtu-cards{grid-template-columns:1fr;gap:.45rem}.sbtu-panel .sbtu-card{padding:.6rem .8rem;font-size:.88rem;text-align:start}
+  .sbtu-panel .sbtu-log{position:relative;flex:1;overflow:auto;margin:0;padding:.75rem;align-content:start;overscroll-behavior:contain}.sbtu-panel:not(.has-log) .sbtu-log{display:none}
+  .sbtu-panel .sbtu-a{font-size:.93rem;padding:.6rem .75rem}.sbtu-panel .sbtu-ai{font-size:.95rem;line-height:1.65}.sbtu-panel .sbtu-q{font-size:.93rem}
+  .sbtu-panel .sbtu-dock{flex:none;padding:.4rem .6rem calc(.4rem + env(safe-area-inset-bottom,0px));border-top:1px solid #e2e8f0;background:#fff}
+  .sbtu-panel .sbtu-input{position:static;padding:.2rem 0;background:none;gap:.35rem}
+  .sbtu-panel .sbtu-input textarea{min-height:2.6rem;padding:.55rem .8rem;font-size:16px}
+  .sbtu-panel .sbtu-mic,.sbtu-panel .sbtu-send{width:2.5rem;height:2.5rem;flex:none;font-size:1rem;padding:0}
+  .sbtu .sbtu-input .sbtu-mic{background:#fff;border:1px solid #cbd5e1;color:#0f172a}.sbtu .sbtu-input .sbtu-mic:hover{background:#eff6ff;border-color:#93c5fd}
+  .sbtu .sbtu-input .sbtu-send{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;border:none}.sbtu .sbtu-input .sbtu-send:disabled{opacity:.5}
+  .sbtu-panel .sbtu-input textarea{overflow:hidden;line-height:1.35}
+  .sbtu-panel .sbtu-foot{font-size:.7rem;padding:.1rem 0 0}
+  .sbtu-panel .sbtu-p{font-size:.88rem}
+  @media (prefers-color-scheme: dark){html.dark-mode .sbtu-panel .sbtu-dock{background:#0f172a}}
 `;
   function addCss() { if (document.getElementById('sbtu-css')) return; const s = document.createElement('style'); s.id = 'sbtu-css'; s.textContent = CSS; document.head.appendChild(s); }
 
@@ -402,12 +439,26 @@
   };
   // the AI's text: lines, **bold**, and formulas in $...$ drawn like the books' own (\[..\] and \(..\) are turned into $..$ first)
   const aiHtml = t => String(t).replace(/\\\[([\s\S]*?)\\\]/g, (m, x) => '$' + x.trim() + '$').replace(/\\\(([\s\S]*?)\\\)/g, (m, x) => '$' + x.trim() + '$')
-    .replace(/\$[^$]*\$/g, m => m.replace(/\s*\n\s*/g, ' ')).split(/\n+/).filter(l => l.trim()).map(l => '<div>' + fmt(l.replace(/^#+\s*/, '')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + '</div>').join('');
+    .replace(/\$[^$]*\$/g, m => m.replace(/\s*\n\s*/g, ' ')).split(/\n+/).filter(l => l.trim()).map(l => { const b = /^\s*[-*•]\s+/.test(l); const t = fmt(l.replace(/^#+\s*/, '').replace(/^\s*[-*•]\s+/, '')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); return b ? '<div class="sbtu-li">' + t + '</div>' : '<div>' + t + '</div>'; }).join('');
+  const helpHtml = x => '<div class="sbtu-direct sbtu-ai">' + aiHtml(x.lines.join('\n')) + (x.act === 'plans' ? '<div style="margin-top:.45rem"><button type="button" class="sbtu-btn" data-act="plans">Open the plans</button></div>' : x.act === 'signin' ? '<div style="margin-top:.45rem"><button type="button" class="sbtu-btn" data-act="signin">Create account / Login</button></div>' : '') + '</div>';
   const where = o => 'Class ' + o.cls + ' · ' + esc(o.subject) + (o.chapter ? ' · ' + esc(o.chapter) : '');
   function answerHtml(r, idx) {
     const toks = contentTokens(r.q);
     let h = '';
-    if (r.ai) h += '<h4>🤖 SpaceBook AI</h4><div class="sbtu-direct sbtu-ai" dir="' + dirOf(r.ai) + '">' + aiHtml(r.ai) + '</div>';
+    if (r.image) h += '<img class="sbtu-pic" src="' + esc(r.image) + '" alt="Your picture">';
+    if (r.ai) h += '<div class="sbtu-direct sbtu-ai' + (r.offtopic ? ' off' : '') + '" dir="' + dirOf(r.ai) + '">' + aiHtml(r.ai) + '</div>'
+      + '<div style="text-align:end;margin:-.2rem 0 .3rem"><button type="button" class="sbtu-btn alt" data-act="flag" data-a="' + idx + '" style="font-size:.78rem;padding:.2rem .55rem" title="Report a wrong, unsafe or unkind answer">⚑ Report this answer</button></div>';
+    if (r.notice) {
+      const need = r.limit ? (r.signedIn ? '<button type="button" class="sbtu-btn" data-act="plans">See the plans</button>' : '<button type="button" class="sbtu-btn" data-act="signin">Create a free account</button><button type="button" class="sbtu-btn alt" data-act="plans">See the plans</button>') : '';
+      h += '<div class="sbtu-warn">' + esc(r.notice) + (need ? '<div style="margin-top:.4rem">' + need + '</div>' : '') + '</div>';
+    }
+    if (r.ai && (r.offtopic || r.noBooks)) return h;
+    if (!r.ai && r.busy) h += '<div class="sbtu-src">⚠ The AI could not answer right now. Here is what I found in the books.</div>';
+    if (!r.ai && r.offline) h += '<div class="sbtu-src">📴 You are offline. Here is what I found in the books on this device.</div>';
+    if (r.help) h += helpHtml(r.help);
+    if (!r.ai && r.noBooks) return r.notice || r.help ? h : h + '<div class="sbtu-warn">' + (r.offline ? 'I need the internet to answer questions about SpaceBook plans and features. Connect and ask again.' : 'The AI could not answer right now. Please try again in a minute.') + '</div>';
+    const lean = !!(r.ai && !CFG.sources);  // the administrator turned the book passages off under AI answers
+    const cut = h.length;                   // under an AI answer the book's own material folds away (a side panel is narrow)
     if (r.exercise) {
       const ex = r.exercise;
       if (ex.missing) h += '<div class="sbtu-warn">I could not find ' + (ex.partMissing ? 'that part of question ' + esc(ex.ref.q) + ' in ' : ex.count && ex.ref.q ? 'question ' + esc(ex.ref.q) + ' in ' : '') + 'Exercise ' + esc(ex.ref.exercise) + ' of ' + (ex.cls ? 'Class ' + ex.cls : 'Class 11 Mathematics') + (ex.none ? ' in the books I have' : '') + (ex.keys && ex.keys.length ? ' (its questions are ' + ex.keys.join(', ') + ')' : ex.count && !ex.keys ? ' (it has ' + ex.count + (ex.partMissing ? ' parts' : ' questions') + ')' : '') + '.</div>';
@@ -420,9 +471,11 @@
         if (ex.whole) h += '<div class="sbtu-src">The whole exercise (' + ex.count + ' questions) is shown; ask for one, e.g. “Exercise ' + esc(ex.ref.exercise) + ' question 3”.</div>';
       }
     }
-    if (!r.ai && r.chat) return '<div class="sbtu-warn">I need the internet to chat. Ask me a question from the books and I can still answer it from this device.</div>';
+    if (!r.ai && r.chat && r.help) return h;
+    if (!r.ai && r.chat) return h + '<div class="sbtu-warn">I need the internet to chat. Ask me a question from the books and I can still answer it from this device.</div>';
+    if (lean) return h;
     if (!r.ai && !r.exercise && !r.direct && !r.meaning && !r.passages.length && !r.chapters.length) {
-      return '<div class="sbtu-warn">I could not find that in the books of ' + esc(r.scope) + '. Try other words from the lesson' + (S.cls ? ', or choose <b>All classes</b> above' : '') + '. I answer only from the textbooks in this project.</div>';
+      return h + '<div class="sbtu-warn">I could not find that in the books of ' + esc(r.scope) + '. Try other words from the lesson' + (S.cls ? ', or choose <b>All classes</b> above' : '') + '. I answer only from the textbooks in this project.</div>';
     }
     const exOk = !!(r.exercise && !r.exercise.missing);
     const aiGaveUp = r.ai && /do not answer this/i.test(r.ai);
@@ -456,6 +509,7 @@
     if (!exOk && r.chapters.length) {
       h += '<h4>Read more</h4>' + r.chapters.map(c => '<div class="sbtu-p">' + where(c) + (c.fromIndex ? ' <span class="sbtu-src">(the chapter\'s text has these words)</span>' : '') + (c.call ? '<button type="button" class="sbtu-btn" data-act="open" data-s="' + esc(c.sid) + '" data-call="' + esc(c.call) + '">Open the chapter</button>' : '') + '<button type="button" class="sbtu-btn alt" data-act="test" data-s="' + esc(c.sid) + '" data-cls="' + c.cls + '" data-call="' + esc(c.call) + '">Make a test on it</button></div>').join('');
     }
+    if (r.ai && h.length > cut) return h.slice(0, cut) + '<details class="sbtu-more"><summary>📖 See it in the books</summary>' + h.slice(cut) + '</details>';
     return h;
   }
   function logHtml() {
@@ -467,38 +521,87 @@
     if (!root) { build(); return; }
     root.classList.toggle('has-log', S.log.length > 0);
     root.querySelector('.sbtu-log').innerHTML = logHtml();
-    const last = root.querySelector('.sbtu-a:last-of-type'); if (last && last.scrollIntoView) { try { last.scrollIntoView({block: 'nearest', behavior: 'smooth'}); } catch (e) { /* old webview */ } }
+    const last = root.querySelector('.sbtu-a:last-of-type'), q = last && last.previousElementSibling;
+    if (HOST) { const sc = root.querySelector('.sbtu-log'); if (sc && q) sc.scrollTop = Math.max(0, q.offsetTop - 8); }
+    else if (last && last.scrollIntoView) { try { last.scrollIntoView({block: 'nearest', behavior: 'smooth'}); } catch (e) { /* old webview */ } }
   }
   function suggestions() {
     const base = S.cls && AIDX && AIDX.subjects ? Object.keys(AIDX.subjects).filter(id => AIDX.subjects[id].cls === S.cls) : [];
-    const chips = ['What is photosynthesis?', 'Maths 11 exercise 3.5 question 3', 'Difference between a cell and a tissue', 'نمک کیا ہے؟'];
+    const chips = ['What is photosynthesis?', 'Maths 11 exercise 3.5 question 3', 'How do I buy the Student plan?', 'نمک کیا ہے؟'];
     return chips;
   }
   function build() {
     const h = host(); if (!h) return;
+    const panel = !!HOST;
     const opts = ['<option value="0"' + (!S.cls ? ' selected' : '') + '>All classes</option>'].concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => '<option value="' + n + '"' + (S.cls === n ? ' selected' : '') + '>Class ' + n + '</option>')).join('');
     const hour = new Date().getHours(), greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-    h.innerHTML = '<div class="sbtu' + (S.log.length ? ' has-log' : '') + '">' +
-      '<header class="sbtu-top"><span class="sbtu-av" aria-hidden="true">🤖</span><div class="sbtu-tt"><b>SPACEBOOK AI</b><small>Study assistant · Classes 1 to 12</small></div><span class="sbtu-live" data-live>CHECKING</span>' +
-      '<label class="sbtu-sel">Look in <select data-act="cls" aria-label="Class to look in">' + opts + '</select></label><select class="sbtu-sel2" data-act="subject" aria-label="Subject" ' + (S.cls ? '' : 'disabled') + '><option value="">All subjects</option></select>' +
-      '<button type="button" class="sbtu-chip" data-act="clear">New chat</button>' + (window.SBApp ? '' : '<button type="button" class="sbtu-chip" data-act="save" title="Keep the files of the books on this device so Ask, Create Test and Grammar Stats work without internet">⬇ Offline</button>') + '<span class="sbtu-prog" data-save role="status"></span></header>' +
-      '<section class="sbtu-welcome"><div class="sbtu-spark" aria-hidden="true">✦</div><h2>' + greet + '!</h2><p>I am your study copilot. Ask me anything from the textbooks, in English, Urdu, Pashto or Arabic: a lesson, a word, or a question like “Maths 11 exercise 3.5 question 3”. Spelling mistakes are fine. I keep answering from the books even without internet.</p>' +
+    h.innerHTML = '<div class="sbtu' + (panel ? ' sbtu-panel' : '') + (S.log.length ? ' has-log' : '') + '">' +
+      '<header class="sbtu-top">' + (panel || inApp() ? '' : '<span class="sbtu-av" aria-hidden="true">🤖</span><div class="sbtu-tt"><b>SPACEBOOK AI</b><small>Study assistant · Classes 1 to 12</small></div>') +
+      '<span class="sbtu-live" data-live title="Checking the AI">CHECKING</span>' +
+      '<label class="sbtu-sel"><span class="sbtu-hide-s">Look in</span> <select data-act="cls" aria-label="Class to look in">' + opts + '</select></label><select class="sbtu-sel2" data-act="subject" aria-label="Subject" ' + (S.cls ? '' : 'disabled') + '><option value="">All subjects</option></select>' +
+      '<button type="button" class="sbtu-chip" data-act="clear" title="Start a new chat">New chat</button>' + (window.SBApp || panel ? '' : '<button type="button" class="sbtu-chip" data-act="save" title="Keep the files of the books on this device so Ask, Create Test and Grammar Stats work without internet">⬇ Offline</button>') + '<span class="sbtu-prog" data-save role="status"></span></header>' +
+      '<section class="sbtu-welcome"><div class="sbtu-spark" aria-hidden="true">✦</div><h2>' + greet + '!</h2><p>Ask me about your textbooks or about using SpaceBook, in English, اردو, پښتو or العربية. Spelling mistakes are fine. Without internet I still answer from the books.</p>' +
       '<div class="sbtu-cards" role="group" aria-label="Examples">' + suggestions().map(c => '<button type="button" class="sbtu-card" data-act="try" data-q="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div></section>' +
       '<div class="sbtu-log" aria-live="polite">' + logHtml() + '</div>' +
-      '<div class="sbtu-input"><button type="button" class="sbtu-mic" data-act="mic" title="Speak your question" aria-label="Speak your question">🎤</button><textarea rows="1" data-act="input" placeholder="Ask SpaceBook AI (e.g. \'What is photosynthesis?\', \'Maths 11 exercise 3.5 question 3\')" aria-label="Your question" dir="auto"></textarea><button type="button" class="sbtu-send" data-act="ask" aria-label="Send">➤</button></div>' +
-      '<div class="sbtu-foot">Press Enter to send, Shift+Enter for a new line · Answers come from the textbooks, explained by AI</div></div>';
+      '<div class="sbtu-dock"><div class="sbtu-att" data-att hidden></div><div class="sbtu-input">' +
+      '<button type="button" class="sbtu-mic" data-act="mic" title="Speak your question" aria-label="Speak your question">🎤</button>' +
+      '<button type="button" class="sbtu-mic" data-act="pic" title="Send a picture of the question" aria-label="Send a picture of the question" hidden>📷</button><input type="file" accept="image/*" data-file hidden>' +
+      '<textarea rows="1" data-act="input" maxlength="1000" placeholder="Ask a question…" aria-label="Your question" dir="auto"></textarea><button type="button" class="sbtu-send" data-act="ask" aria-label="Send">➤</button></div>' +
+      '<div class="sbtu-foot"><span data-left></span>Answers come from SpaceBook books. Check important answers in the book.</div></div></div>';
     const root = h.querySelector('.sbtu');
     root.addEventListener('click', onClick); root.addEventListener('change', onChange);
-    root.querySelector('textarea').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } });
-    fillSubjects(); checkLive();
+    const ta = root.querySelector('textarea');
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } });
+    ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 112) + 'px'; });
+    root.querySelector('[data-file]').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) attachPicture(f); });
+    fillSubjects(); paintLive(); paintLeft(); paintAtt(); checkLive();
   }
-  // the badge: LIVE AI when the server answers (and has a key), OFFLINE when only the books on the device can
+  // the badge: LIVE AI when the server answers (the administrator switched it on and gave a key), OFFLINE when only the books on the device can
+  function paintLive() {
+    const el = document.querySelector('.sbtu [data-live]'); if (!el) return;
+    const on = CFG.ai && (typeof navigator === 'undefined' || navigator.onLine !== false);
+    el.textContent = !CFG.checked ? 'CHECKING' : on ? 'LIVE AI' : 'OFFLINE'; el.className = 'sbtu-live ' + (!CFG.checked ? '' : on ? 'on' : 'off');
+    el.title = on ? 'The AI explains the books for you' : 'Answering from the books on this device';
+    const pic = document.querySelector('.sbtu [data-act="pic"]'); if (pic) pic.hidden = !(on && CFG.images);
+    if (!(on && CFG.images) && S.image) { S.image = ''; paintAtt(); }
+  }
+  function paintLeft() {
+    const el = document.querySelector('.sbtu [data-left]'); if (!el) return;
+    el.textContent = CFG.ai && CFG.left >= 0 && CFG.limit > 0 ? CFG.left + ' of ' + CFG.limit + ' AI questions left today · ' : '';
+  }
   async function checkLive() {
-    const el = document.querySelector('[data-live]'); if (!el) return;
-    let ok = false;
-    if (typeof navigator === 'undefined' || navigator.onLine !== false) { try { const r = await fetch('api/ask.php?action=ping', {credentials: 'same-origin'}); const j = await r.json(); ok = !!(j && j.ok && j.ai); } catch (e) { ok = false; } }
-    el.textContent = ok ? 'LIVE AI' : 'OFFLINE'; el.className = 'sbtu-live ' + (ok ? 'on' : 'off');
-    el.title = ok ? 'The AI explains the books for you' : 'Answering from the books on this device';
+    let j = null;
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) { try { const r = await fetch('api/ask.php?action=ping', {credentials: 'same-origin', headers: {'Accept': 'application/json'}}); j = await r.json(); } catch (e) { j = null; } }
+    CFG.checked = true;
+    CFG.ai = !!(j && j.ok && j.ai);
+    if (j && j.ok) refreshPlans();
+    if (j && j.ok) { CFG.images = !!j.images; CFG.sources = j.sources !== false; CFG.left = typeof j.left === 'number' ? j.left : -1; CFG.limit = +j.limit || 0; CFG.tier = j.tier || ''; CFG.signedIn = !!j.signedIn; }
+    paintLive(); paintLeft();
+    return CFG;
+  }
+  // a picture of the question: made smaller on the device (longest side 1280 px, JPEG) so it is quick to send
+  function attachPicture(file) {
+    if (!/^image\//.test(file.type)) return;
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      let q = 0.82, d = c.toDataURL('image/jpeg', q);
+      while (d.length > 1400000 && q > 0.4) { q -= 0.12; d = c.toDataURL('image/jpeg', q); }
+      URL.revokeObjectURL(url);
+      if (d.length > 1500000) { alertIn('The picture is too large. Try a closer photo of the question.'); return; }
+      S.image = d; paintAtt();
+      const ta = document.querySelector('.sbtu textarea'); if (ta) ta.focus();
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); alertIn('This picture could not be opened.'); };
+    img.src = url;
+  }
+  function alertIn(msg) { const el = document.querySelector('.sbtu [data-att]'); if (el) { el.hidden = false; el.innerHTML = '<span class="sbtu-src">' + esc(msg) + '</span>'; setTimeout(paintAtt, 4000); } }
+  function paintAtt() {
+    const el = document.querySelector('.sbtu [data-att]'); if (!el) return;
+    el.hidden = !S.image;
+    el.innerHTML = S.image ? '<img src="' + esc(S.image) + '" alt="Picture to send"><span>Picture added. Type what you need, or just send.</span><button type="button" class="sbtu-x" data-act="unpic" aria-label="Remove the picture">✕</button>' : '';
   }
   function fillSubjects() {
     const sel = document.querySelector('.sbtu select[data-act="subject"]'); if (!sel) return;
@@ -512,42 +615,194 @@
   }
   function submit(q) {
     const ta = document.querySelector('.sbtu textarea');
-    const text = String(q != null ? q : (ta ? ta.value : '')).trim(); if (!text || S.busy) return;
-    if (ta) ta.value = '';
+    let text = String(q != null ? q : (ta ? ta.value : '')).trim();
+    const image = q == null ? S.image : '';
+    if ((!text && !image) || S.busy) return;
+    const typed = !!text;
+    if (!text) text = 'Explain the question in this picture.';
+    if (ta) { ta.value = ''; ta.style.height = ''; }
+    S.image = ''; paintAtt();
     const entry = {q: text, r: null, progress: ''};
     S.log.push(entry); S.busy = true; paint();
     const say = msg => { entry.progress = msg; const el = document.querySelector('.sbtu-a:last-of-type .sbtu-prog'); if (el) el.textContent = msg; };
     (async () => {
+      if (!CFG.checked) await checkLive();
+      const live = CFG.ai && (typeof navigator === 'undefined' || navigator.onLine !== false);
       say('Reading your question…');
-      const u = await understand(text);
+      const u = live && !image && CFG.left !== 0 ? await understand(text) : null;
       const kind = u && u.kind ? u.kind : 'study';                       // mends spelling and finds the exercise asked for (needs the server)
       const fixed = u && u.fixed ? String(u.fixed) : text;
+      const pq = pageQuery(text) || (fixed !== text ? pageQuery(fixed) : null);   // about a book's pages: the server has the exact data
+      const help = pq ? null : (offlineHelp(text) || (fixed !== text ? offlineHelp(fixed) : null));
       let ref = exerciseRef(text) || exerciseRef(fixed);
       if (u && u.exercise && !ref) ref = {exercise: String(u.exercise), q: /^\d{1,2}$/.test(String(u.q || '')) ? String(u.q) : '', cls: +u.cls || 0, maths: /math/i.test(u.subject || '')};
       else if (u && ref) { if (!ref.q && /^\d{1,2}$/.test(String(u.q || ''))) ref.q = String(u.q); if (!ref.cls && +u.cls) ref.cls = +u.cls; }
-      let ex = null; try { if (kind !== 'chat') ex = await lookupExercise(ref); } catch (e) { /* the book data is not here: the search below still answers */ }
-      // talk: a greeting, thanks or a remark needs no search of the books; a follow-up reuses what the last answer was built from
-      const r = kind === 'chat' || (kind === 'followup' && !ref) ? {q: fixed, passages: [], questions: [], chapters: [], scope: '', chat: kind === 'chat', followup: kind === 'followup'} : await answer(fixed, say);
-      r.fixed = fixed !== text ? fixed : ''; r.exercise = ex;
+      // about SpaceBook itself, off topic, or talk: no search of the books; a follow-up reuses what the last answer was built from
+      const noBooks = !ref && (kind === 'platform' || kind === 'offtopic' || kind === 'chat' || (image && !typed) || !!pq || (!live && !!help));
+      let ex = null; try { if (!noBooks) ex = await lookupExercise(ref); } catch (e) { /* the book data is not here: the search below still answers */ }
+      const r = noBooks || (kind === 'followup' && !ref) ? {q: fixed, passages: [], questions: [], chapters: [], scope: '', chat: kind === 'chat', followup: kind === 'followup', noBooks: noBooks} : await answer(fixed, say);
+      r.fixed = fixed !== text ? fixed : ''; r.exercise = ex; r.image = image || '';
       entry.r = r;
-      say('Thinking…');
-      const hist = S.log.slice(-7, -1).filter(e => e.r && e.r.ai).map(e => ({q: e.q, a: e.r.ai}));
-      const a = await askAI(entry, hist);
-      if (a) r.ai = a;
+      if (live) {
+        say(image ? 'Looking at the picture…' : 'Thinking…');
+        const hist = S.log.slice(-7, -1).filter(e => e.r && e.r.ai).map(e => ({q: e.q, a: e.r.ai}));
+        const a = await askAI(entry, hist, image);
+        if (a && a.answer) { r.ai = a.answer; r.offtopic = a.offtopic; }
+        else if (a && a.notice) { r.notice = a.notice; r.limit = a.limit; r.signedIn = a.signedIn; }
+        else if (a && a.offline) r.offline = true;
+        else if (a && a.busy) r.busy = true;
+      } else r.offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      if (!r.ai && !r.notice && pq) { say('Looking at the book\'s pages…'); r.help = await pageAnswer(pq === pageQuery(text) ? text : fixed); }
+      else if (!r.ai && !r.notice && help) r.help = help;   // no AI answer: the device's own help for a question about SpaceBook
     })()
       .catch(e => { entry.r = {q: text, passages: [], questions: [], chapters: [], scope: 'the books', error: e.message}; })
       .then(() => { S.busy = false; paint(); const st = readLog(); st.unshift(text); saveLog([...new Set(st)]); });
   }
+  // ---------- questions about a book's pages ("how many pages has the Class 10 Maths book?", "what is on page 45?", "MCQs of page 30") ----------
+  // Online the server gives the AI the exact page data (app/Domain/Assistant/BookMap.php); on the device the same answer comes from the question bank,
+  // where every exercise question, MCQ and blank carries its book page.
+  const SUBJ_WORDS = {math: 'math maths mathematics riazi riyazi ریاضی حساب', phy: 'physics phy فزکس طبیعیات', chem: 'chemistry chem کیمسٹری کیمیا', bio: 'biology bio بیالوجی حیاتیات',
+    eng: 'english eng انگلش انگریزی', urdu: 'urdu اردو', isl: 'islamiat islamyat islamiyat اسلامیات', pakstudy: 'pak study pakistan studies مطالعہ پاکستان', comp: 'computer computers cs ict کمپیوٹر',
+    sci: 'science سائنس', quran: 'quran mutalia قرآن', hpe: 'health physical education hpe', drawing: 'drawing art', sst: 'social studies sst معاشرتی', gk: 'general knowledge gk', pashto: 'pashto پشتو', arabic: 'arabic عربی'};
+  const DIGITS = {'۰': 0, '۱': 1, '۲': 2, '۳': 3, '۴': 4, '۵': 5, '۶': 6, '۷': 7, '۸': 8, '۹': 9, '٠': 0, '١': 1, '٢': 2, '٣': 3, '٤': 4, '٥': 5, '٦': 6, '٧': 7, '٨': 8, '٩': 9};
+  const KIND = {mcq: 'MCQ', fill: 'Blank', tf: 'True/False', short: 'Short question', long: 'Long question', num: 'Exercise sum', task: 'Activity', lang: 'Language exercise'};
+  function pageQuery(text) {
+    const t = String(text || '').toLowerCase().replace(/[۰-۹٠-٩]/g, d => DIGITS[d]);
+    const pm = /(?:page|pg|p\.|safha|safah|safa|safhe|sfha|صفحہ|صفحے|صفحه|مخ)\s*(?:no\.?|number|nmbr|nambar|نمبر|#|:)?\s*(\d{1,4})/.exec(t) || /(\d{1,4})\s*(?:no\.?\s*)?(?:page|safha|safhe|صفحہ|صفحے)/.exec(t);
+    const count = /how many pages|number of pages|total pages|pages (are|does|in|of)|kitne (safhe|safhay|pages|page|safhat)|kitne pages|کتنے صفحات|کتنے صفحے|صفحات ہیں|څو مخونه/.test(t);
+    if (!pm && !count) return null;
+    const cm = /(?:class|grade|cls|jamat|jamaat|جماعت|کلاس)\s*(?:no\.?\s*)?(\d{1,2})\b/.exec(t) || /\b(\d{1,2})\s*(?:st|nd|rd|th|vi|vin|ویں|wi|wein)?\s*(?:class|grade|jamat|جماعت|کلاس)/.exec(t) || /\b(\d{1,2})(?:st|nd|rd|th)\b/.exec(t);
+    let cls = cm ? +cm[1] : /\b(matric|ssc)\b/.test(t) ? 10 : 0;
+    if (!(cls >= 1 && cls <= 12)) cls = S.cls || 0;
+    return {t, cls, page: pm ? +pm[1] : 0, count};
+  }
+  function pickSubject(t, cls) {
+    if (!BIDX || !BIDX.subjects) return S.subject && cls === S.cls ? S.subject : '';
+    let best = '', score = 0;
+    Object.keys(BIDX.subjects).filter(id => BIDX.subjects[id].cls === cls).forEach(id => {
+      const key = id.replace(/^cls\d+-/, ''), words = ((BIDX.subjects[id].name || '') + ' ' + (SUBJ_WORDS[key] || '')).toLowerCase().split(/\s+/).filter(w => w.length >= 2);
+      let sc = 0; words.forEach(w => { if (new RegExp('(^|[^\\p{L}])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\p{L}])', 'u').test(t)) sc += w.length; });
+      if (/-mun-/.test(id)) sc -= 1;
+      if (sc > score) { score = sc; best = id; }
+    });
+    return best || (S.subject && cls === S.cls ? S.subject : '');
+  }
+  async function pageAnswer(text) {
+    const pq = pageQuery(text); if (!pq) return null;
+    if (!BIDX) { try { BIDX = await getJson('content/testbank/index.json'); } catch (e) { return null; } }
+    if (!pq.cls) return {lines: ['Which class and subject? For example: "Class 10 Maths page 45" or "How many pages has the Class 9 Physics book?"']};
+    const sid = pickSubject(pq.t, pq.cls);
+    if (!sid) return {lines: ['Which subject of Class ' + pq.cls + '? For example: "Class ' + pq.cls + ' Maths page ' + (pq.page || 20) + '".']};
+    let rec; try { rec = await loadClass(pq.cls); } catch (e) { return null; }
+    if (!rec || !rec.bank) return null;
+    const sj = rec.bank.subjects[sid] || {}, name = 'Class ' + pq.cls + ' ' + (sj.name || sid);
+    const items = rec.bank.items.filter(it => it.s === sid && it.pg > 0);
+    const chapters = (sj.chapters || []).map((c, i) => { const m = /Pages?\s*(\d+)\s*[-–—]+\s*(\d+)/i.exec(c); const pgs = items.filter(it => it.u === i).map(it => it.pg); return {t: String(c).replace(/\s*Pages?\s*\d+.*$/i, ''), from: m ? +m[1] : (pgs.length ? Math.min(...pgs) : 0), to: m ? +m[2] : (pgs.length ? Math.max(...pgs) : 0), exact: !!m}; });
+    const exact = chapters.some(c => c.exact), last = Math.max(0, ...items.map(it => it.pg), ...chapters.map(c => c.exact ? c.to : 0));
+    const lines = [];
+    if (pq.count || !pq.page) {
+      lines.push(last ? (exact ? 'The **' + name + '** book has **' + last + ' pages**.' : 'The **' + name + '** book has at least **' + last + ' pages** (the last page with exercises in SpaceBook).') : 'SpaceBook has no page numbers for the ' + name + ' book yet.');
+      const ch = chapters.filter(c => c.from).slice(0, 15).map(c => '- ' + c.t + (c.exact ? ' (pages ' : ' (exercises on pages ') + c.from + '–' + c.to + ')');
+      if (ch.length) lines.push('Chapters:', ...ch);
+    }
+    if (pq.page) {
+      const pg = pq.page, ch = chapters.find(c => c.from && pg >= c.from && pg <= c.to), all = items.filter(it => it.pg === pg);
+      const want = [['mcq', /mcq|multiple choice|objective/], ['fill', /blank|fill in|خالی جگہ/], ['tf', /true\s*(or|\/)?\s*false|درست/], ['short', /short (question|answer)|مختصر/], ['long', /long (question|answer)|تفصیلی/], ['num', /numerical|sums?/]].filter(w => w[1].test(pq.t)).map(w => w[0]);
+      const only = want.length ? all.filter(it => want.includes(it.y)) : all, on = only.length ? only : all;
+      if (want.length && !only.length && all.length) lines.push('No ' + want.map(k => KIND[k] || k).join(' / ') + ' on page ' + pg + '; here is what the page has:');
+      if (exact && last && pg > last) lines.push('The ' + name + ' book has only ' + last + ' pages.');
+      else {
+        lines.push('**' + name + ', page ' + pg + '**' + (ch ? ': chapter ' + ch.t : '') + '.');
+        if (on.length) {
+          const kinds = {}; on.forEach(it => { kinds[it.y] = (kinds[it.y] || 0) + 1; });
+          lines.push(on.length + ' questions on this page: ' + Object.keys(kinds).map(k => kinds[k] + ' × ' + (KIND[k] || k)).join(', ') + '.');
+          on.slice(0, 15).forEach((it, i) => {
+            const ans = it.y === 'mcq' ? 'ABCDE'[it.a] + '. ' + (it.o || [])[it.a] : it.y === 'tf' ? (it.a === 0 ? 'True' : 'False') : (it.a == null ? '' : String(it.a));
+            lines.push((i + 1) + '. [' + (KIND[it.y] || it.y) + (it.x ? ', Ex ' + it.x : '') + '] ' + String(it.q).slice(0, 160) + (ans ? ' → **' + String(ans).slice(0, 80) + '**' : ''));
+          });
+          if (on.length > 15) lines.push('…and ' + (on.length - 15) + ' more. Open the chapter to see the whole page.');
+        } else {
+          const near = [...new Set(items.map(it => it.pg))].sort((a, b) => a - b), prev = near.filter(x => x < pg).pop(), next = near.find(x => x > pg);
+          lines.push('This page has lesson text; it has no exercise questions in SpaceBook.' + (prev || next ? ' Nearest pages with exercises: ' + [prev, next].filter(Boolean).join(', ') + '.' : ''));
+        }
+      }
+    }
+    return {lines, sid, cls: pq.cls, call: ''};
+  }
+
+  // ---------- questions about SpaceBook itself, answered on the device (no internet, or the AI is off or busy) ----------
+  // Prices and payment come from the plans the site last sent (the same copy the plans window keeps, localStorage sb_plans_v1).
+  const PLANS_KEY = 'sb_plans_v1';
+  const cachedPlans = () => { try { const p = JSON.parse(localStorage.getItem(PLANS_KEY) || 'null'); return p && Array.isArray(p.plans) ? p : null; } catch (e) { return null; } };
+  async function refreshPlans() {
+    try { const r = await fetch('api/billing.php?action=plans', {credentials: 'same-origin', headers: {'Accept': 'application/json'}}); const j = await r.json(); if (j && j.ok && Array.isArray(j.plans)) localStorage.setItem(PLANS_KEY, JSON.stringify(j)); } catch (e) { /* offline: the last copy stays */ }
+  }
+  const pkr = n => 'PKR ' + Number(n).toLocaleString('en-US');
+  const HELP = [
+    {id: 'hello', rx: /^\s*(hi+|hello|hey|salam|assalam\w*|aoa|slam|السلام\w*|سلام|thanks?|thank you|shukri\w*|شکریہ|مننه|jazak\w*)\b[\s!.?]*$/i},
+    {id: 'plans', rx: /\b(plans?|price|prices|fee|fees|cost|subscri\w*|premium|unlock\w*|buy|purchase|kharid\w*|qeemat|qimat|kitne ka|kitna)\b|پلان|قیمت|فیس|خرید|سبسکرپشن/i},
+    {id: 'pay', rx: /\b(pay|payment|paid|tid|transaction|activat\w*|approve\w*|whatsapp)\b|ادائیگی|پیسے/i},
+    {id: 'start', rx: /\b(start|begin|open|read)\b.*\b(course|book|chapter|class|subject|lesson|study)\b|\b(how (to|do i|can i) (use|study|read))\b|\b(course|kitab|kitaab)\b.*\b(start|shuru|kaise|kesay|kese)\b|shuru|کورس|کتاب.*(کیسے|شروع)|شروع/i},
+    {id: 'account', rx: /\b(account|sign ?up|sign ?in|log ?in|register|password|demo user|demo|profile)\b|اکاؤنٹ|پاسورڈ|لاگ ان/i},
+    {id: 'offline', rx: /\b(offline|download|without internet|no internet|internet ke baghair|save (the )?books?)\b|آف ?لائن|ڈاؤن ?لوڈ|انٹرنیٹ/i},
+    {id: 'app', rx: /\b(android|apk|mobile app|the app|app download|install)\b|ایپ/i},
+    {id: 'tests', rx: /\b(tests? ?preps?|test preparation|past papers?|mcqs? practi\w*|entry test|nts|ppsc|kppsc|etea|create (a )?test|study plan)\b|ٹیسٹ/i},
+    {id: 'report', rx: /\b(report|mistake|wrong answer|error in (the )?book|feedback|complain\w*)\b|غلطی/i},
+  ];
+  function offlineHelp(text) {
+    const t = String(text || '');
+    const hit = HELP.find(h => h.rx.test(t)); if (!hit) return null;
+    const P = cachedPlans(), app = inApp();
+    const plans = P ? P.plans.map(p => '**' + p.title + '**: ' + pkr(p.price) + ' for ' + p.duration + '. ' + p.tagline + '.') : [];
+    const pay = P && P.payment ? P.payment : null;
+    const free = P && P.free ? P.free : null;
+    let lines = [], act = '';
+    switch (hit.id) {
+      case 'hello': lines = ['Hello! 👋 Ask me about any lesson, word or exercise of your books, or about using SpaceBook.']; break;
+      case 'plans':
+        lines = plans.length ? plans.concat(['Open **Plans** (Me tab, or tap a locked chapter), choose a plan and buy it with **Google Play**.']) : ['Open **Plans** from the account menu, or tap a locked chapter, to see the plans and prices.'];
+        if (free && free.chapters) lines.push('Free account: Chapters 1' + (free.chapters > 1 ? ' to ' + free.chapters : '') + ' of every subject.');
+        act = 'plans'; break;
+      case 'pay':
+        lines = [
+          '1. Open **Plans** and choose the Student or Teacher plan.',
+          '2. Choose your class or subjects and tap **Buy with Google Play**.',
+          '3. Your plan starts as soon as Google Play confirms the payment.',
+        ];
+        act = 'plans'; break;
+      case 'start': lines = ['1. Open **' + (app ? 'Library' : 'Subjects') + '** and choose your class.', '2. Choose a subject, then a chapter.', '3. Read the lesson; the chapter also has its exercises with answers, SLOs and MCQs.', 'Tap a word to see its meaning in English, Urdu, Pashto and Arabic.']; break;
+      case 'account': lines = ['**Create account**: name, email, WhatsApp and a password; a code is sent to your email to confirm it.', '**Login**: with your email or WhatsApp and password. Forgot it? Use "Forgot password" for an email code.', '**Demo user**: try SpaceBook without an account (fewer free chapters and questions).']; act = 'signin'; break;
+      case 'offline': lines = app ? ['Open **Me → Downloads / Offline** and download the books you need. Downloaded books, this assistant\'s book answers and many tests then work without internet.'] : ['Press **⬇ Offline** on the full Ask SpaceBook page, or "Download for offline" in a book, to keep the books on this device. Then reading and book answers work without internet.']; break;
+      case 'app': lines = app ? ['You are already using the SpaceBook app. 🙂'] : ['Download the Android app with the **⬇** button in the site\'s header, then install it. Your account and plans work in the app too.']; break;
+      case 'tests': lines = ['**Tests Preps**: subject wise, class wise and past paper tests (MCQs) for jobs and entry tests (comes with the Teacher plan; free users can practise some questions).', '**Create Test**: make your own test from chosen chapters.', '**Study Plan**: a daily MCQ plan with reminders.']; break;
+      case 'report': lines = ['Found a mistake? Press **Report** (the flag button) on the page and describe it; you can add a screenshot. The team checks every report.']; break;
+    }
+    return {id: hit.id, lines, act};
+  }
+  function askSignIn() {
+    if (inApp()) { try { window.SBHost.onAction('auth', ''); } catch (e) { /* the app screen did not open */ } return; }
+    if (window.SBSignIn && window.SBSignIn.open) window.SBSignIn.open('register'); else if (window.SpaceBookAuth && window.SpaceBookAuth.open) window.SpaceBookAuth.open('register');
+  }
+  function openPlans() {
+    if (window.SBAssistant && window.SBAssistant.close && window.innerWidth < 700) window.SBAssistant.close();
+    if (window.SBBilling && window.SBBilling.open) { try { window.SBBilling.open(); } catch (e) { /* the plans window is not on this page */ } }
+  }
+  const closeOnPhone = () => { if (window.SBAssistant && window.SBAssistant.close && window.innerWidth < 700) window.SBAssistant.close(); };
   function onClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act;
     if (a === 'ask') submit();
     else if (a === 'try') submit(b.dataset.q);
-    else if (a === 'clear') { S.log = []; paint(); }
+    else if (a === 'clear') { S.log = []; S.image = ''; paintAtt(); paint(); }
     else if (a === 'save') savePack(b);
     else if (a === 'mic') listen(b);
-    else if (a === 'open') { if (window.SBOpenChapter) window.SBOpenChapter(b.dataset.s, b.dataset.call); }
-    else if (a === 'test') { if (window.SBCreateTest && window.SBCreateTest.openWith) { const m = /selectSubjectChapter\('\w+',\s*(\d+),/.exec(b.dataset.call) || /selectMathChapter\((\d+)/.exec(b.dataset.call); window.SBCreateTest.openWith({cls: +b.dataset.cls, s: b.dataset.s, u: m ? +m[1] : null}); } }
+    else if (a === 'pic') { const f = document.querySelector('.sbtu [data-file]'); if (f) f.click(); }
+    else if (a === 'unpic') { S.image = ''; paintAtt(); }
+    else if (a === 'signin') { closeOnPhone(); askSignIn(); }
+    else if (a === 'plans') openPlans();
+    else if (a === 'open') { if (window.SBOpenChapter) { closeOnPhone(); window.SBOpenChapter(b.dataset.s, b.dataset.call); } }
+    else if (a === 'test') { if (window.SBCreateTest && window.SBCreateTest.openWith) { closeOnPhone(); const m = /selectSubjectChapter\('\w+',\s*(\d+),/.exec(b.dataset.call) || /selectMathChapter\((\d+)/.exec(b.dataset.call); window.SBCreateTest.openWith({cls: +b.dataset.cls, s: b.dataset.s, u: m ? +m[1] : null}); } }
+    else if (a === 'flag') reportAnswer(b);
     else if (a === 'show') { const r = S.log[+b.dataset.a].r, x = r.questions[+b.dataset.k], it = x.it, box = document.querySelector('[data-ans="' + b.dataset.a + '_' + b.dataset.k + '"]'); if (box) box.innerHTML = '<div class="sbtu-direct" dir="' + dirOf(String(it.a)) + '">' + (it.y === 'tf' ? (it.a === 0 ? 'True' : 'False') : fmt(it.a)) + '</div>'; }
     else if (a === 'pick') { const r = S.log[+b.dataset.a].r, it = r.questions[+b.dataset.k].it, v = +b.dataset.v, box = b.closest('.sbtu-p'); box.querySelectorAll('.sbtu-opt').forEach((o, i) => { o.classList.toggle('ok', i === it.a); o.classList.toggle('bad', i === v && v !== it.a); }); }
   }
@@ -568,17 +823,45 @@
     if (el.dataset.act === 'cls') { S.cls = +el.value; S.subject = ''; fillSubjects(); }
     else if (el.dataset.act === 'subject') S.subject = el.value;
   }
+  function pickClass() {
+    if (!S.cls) { try { const m = /^cls(\d+)$/.exec(state.selectedClass || ''); if (m && +m[1] >= 1 && +m[1] <= 12) S.cls = +m[1]; } catch (e) { /* no class chosen yet */ } }
+  }
+  // the whole page (the Android app shows it in its assistant sheet)
+  // A child (or parent) reports an AI answer: it goes to the team's report inbox (api/feedback.php, kind "answer") with the question and answer.
+  async function reportAnswer(b) {
+    const e = S.log[+b.dataset.a]; if (!e || !e.r) return;
+    if (!window.confirm('Report this answer to the SpaceBook team as wrong, unsafe or unkind?')) return;
+    b.disabled = true;
+    const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16));
+    const msg = ('AI answer reported. Question: ' + String(e.q || '').slice(0, 600) + ' | Answer: ' + String(e.r.ai || '').slice(0, 1200)).slice(0, 1990);
+    let ok = false;
+    try {
+      const res = await fetch('api/feedback.php?action=submit', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({client_id: id, kind: 'answer', message: msg, platform: inApp() ? 'app' : 'web', context: {source: 'assistant'}})});
+      ok = !!(await res.json()).ok;
+    } catch (x) { ok = false; }
+    b.textContent = ok ? '✓ Reported. Thank you!' : 'Could not send. Try again.'; b.disabled = ok;
+  }
+
   function render() {
+    HOST = null;
     try {
       state.page = 'assistant'; state.activeView = 'assistant';
       setActiveNav('assistant');
       setDashHeader('🤖 Ask SpaceBook', 'Your AI study assistant for Classes 1 to 12');
       setBreadcrumb([{label: 'Home', onclick: () => { setActiveNav('home'); renderHome(); }}, {label: 'Ask SpaceBook', active: true, onclick: () => {}}]);
     } catch (e) { /* app helpers missing: the page still draws */ }
-    addCss();
-    if (!S.cls) { try { const m = /^cls(\d+)$/.exec(state.selectedClass || ''); if (m && +m[1] >= 1 && +m[1] <= 12) S.cls = +m[1]; } catch (e) { /* no class chosen yet */ } }
+    addCss(); pickClass();
     build(); window.scrollTo(0, 0);
   }
+  // inside an element (the website's side panel, public/sb-assistant.js): built once, kept while the student moves around the site
+  function mount(el) {
+    if (!el) return;
+    addCss(); pickClass();
+    if (HOST === el && el.querySelector('.sbtu')) { paint(); checkLive(); return; }
+    HOST = el; build();
+  }
+  function focusInput() { const ta = document.querySelector('.sbtu textarea'); if (ta) try { ta.focus({preventScroll: true}); } catch (e) { ta.focus(); } }
   window.renderTutor = render;
   // keep the files of Ask, Create Test and Grammar Stats on the device: each is fetched once (the service worker keeps what is asked for by its hash URL)
   async function savePack(btn) {
@@ -598,8 +881,8 @@
         done += n;
       }
       say(failed ? 'Saved, but ' + failed + ' file(s) could not be fetched: try again online.' : 'Saved: Ask, Create Test and Grammar Stats now work offline.');
-    } catch (e) { say('Could not save now: ' + e.message + '. Try again when online.'); }
+    } catch (e) { say('Could not save now. Try again when online.'); }
     if (btn) btn.disabled = false;
   }
-  window.SBTutor = {savePack, ask: (q, scope) => { if (scope) { S.cls = +scope.cls || 0; S.subject = scope.subject || ''; } return answer(q); }, state: S, submit};
+  window.SBTutor = {savePack, ask: (q, scope) => { if (scope) { S.cls = +scope.cls || 0; S.subject = scope.subject || ''; } return answer(q); }, state: S, submit, mount, focus: focusInput, check: checkLive, config: CFG};
 })();

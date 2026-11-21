@@ -1,0 +1,299 @@
+/* SpaceBook mobile layer. Loaded after the original styles and only active on phone widths (<= 760px); desktop is untouched.
+   Fixes: (1) the book reader left only ~150px of scroll area under a tall chapter box and header, (2) text boxes pushed the page wider than
+   the screen, (3) wasted side margins around book pages. Selectors start with "html body" to win over the original page's own rules. */
+@media (max-width: 760px) {
+  /* the page never scrolls sideways or grows wider than the phone */
+  html, body { max-width: 100%; overflow-x: hidden; }
+  html body #page-content img, html body #page-content svg, html body #page-content video, html body #page-content canvas { max-width: 100%; }
+
+  /* ---- book reader: chapter bar on top (one line, opens on tap), compact title bar, lesson tabs, then ALL remaining height scrolls ---- */
+  html body .sb-fs-host.math-unified-view:not(.sb-fs-fallback) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    gap: 0 !important;
+  }
+  /* overflow visible: the original clips the sidebar to its one-line bar, which hid the opened chapter list (taps fell through to the lesson) */
+  html body .math-ch-sidebar { height: auto !important; max-height: none !important; position: relative; z-index: 60; overflow: visible !important; }
+  html body .math-ch-sidebar-header { padding: 4px 8px !important; min-height: 0 !important; height: auto !important; cursor: pointer; gap: 8px; }
+  html body .math-ch-sidebar .math-sidebar-back-btn { width: 36px; height: 36px; flex: 0 0 auto; }
+  html body .math-ch-sidebar .math-sidebar-sub { display: none; }
+  html body .math-ch-sidebar-header::after { content: "\25BE"; font-size: 1rem; margin-left: auto; flex: 0 0 auto; color: #fff; }
+  html body .math-ch-sidebar:not(.sbm-open) .rt-filter,
+  html body .math-ch-sidebar:not(.sbm-open) .math-ch-list { display: none !important; }
+  /* opened: the list lays over the lesson (no jumping) and scrolls on its own */
+  html body .math-ch-sidebar.sbm-open .rt-filter { position: absolute; left: 0; right: 0; top: 100%; z-index: 40; background: #1e3a8a; padding: 6px 8px; margin: 0; }
+  html body .math-ch-sidebar.sbm-open .math-ch-list {
+    position: absolute; left: 0; right: 0; top: calc(100% + 56px); z-index: 40; background: #1e3a8a; margin: 0;
+    max-height: 55dvh !important; overflow-y: auto !important; border-radius: 0 0 12px 12px; box-shadow: 0 12px 24px rgba(0, 0, 0, .35);
+  }
+
+  /* title bar: title and Urdu title on one line, then class/unit pills and the two buttons on a second line */
+  html body .math-compact-header-bar { flex-wrap: wrap !important; padding: 5px 8px !important; gap: 4px 6px !important; align-items: center !important; }
+  html body .math-compact-header-bar > .mch-left {
+    flex: 1 1 100% !important; width: 100% !important; min-width: 0 !important; display: flex !important; flex-wrap: wrap !important;
+    align-items: center !important; gap: 4px 6px !important; overflow: visible !important;
+  }
+  html body .math-unified-view .math-compact-header-bar .mch-titles { order: -1; flex: 1 1 100% !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 0 !important; height: auto !important; }
+  html body .math-unified-view .math-compact-header-bar .mch-title { display: block !important; height: auto !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; min-width: 0; font-size: 1rem !important; line-height: 1.35 !important; }
+  html body .math-unified-view .math-compact-header-bar .mch-urdu { display: block !important; height: auto !important; max-height: 2.1em; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; min-width: 0; font-size: .95rem !important; line-height: 1.7 !important; text-align: end; }
+  html body .math-compact-header-bar .sbct-dl, html body .math-compact-header-bar > .sb-fs-btn { flex: 0 0 auto !important; margin: 0 !important; }
+  html body .math-compact-header-bar .sbct-btn, html body .math-compact-header-bar > .sb-fs-btn { font-size: .72rem !important; padding: 2px 8px !important; height: 30px !important; min-height: 30px !important; }
+  html body .math-unified-view .bise-strip { flex-wrap: nowrap !important; overflow-x: auto !important; gap: 8px !important; padding: 4px 8px !important; scrollbar-width: none; flex: 0 0 auto; }
+  html body .math-unified-view .bise-strip::-webkit-scrollbar { display: none; }
+  html body .math-unified-view .bise-strip > * { flex: 0 0 auto !important; white-space: nowrap !important; }
+  html body .math-nav-tabs { flex: 0 0 auto; padding-top: 4px !important; padding-bottom: 4px !important; scrollbar-width: none; }
+  html body .math-nav-tabs::-webkit-scrollbar { display: none; }
+  /* rows that scroll sideways fade at the right edge so a cut-off tab reads as "more", not as broken */
+  html body .math-nav-tabs, html body .math-unified-view .bise-strip { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent); }
+  html body .math-nav-tabs .math-top-tab { min-height: 0 !important; height: 40px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+
+  /* reading: once the lesson is scrolled the chapter bar, Urdu title, pills, buttons and BISE strip fold away so the page gets the screen;
+     they return at the top of the lesson, or on a tap on the title */
+  html body .math-unified-view.sbm-compact .math-ch-sidebar,
+  html body .math-unified-view.sbm-compact .bise-strip,
+  html body .math-unified-view.sbm-compact .math-compact-header-bar .mch-urdu,
+  html body .math-unified-view.sbm-compact .math-compact-header-bar .mch-left > :not(.mch-titles),
+  html body .math-unified-view.sbm-compact .math-compact-header-bar .sbct-dl,
+  html body .math-unified-view.sbm-compact .math-compact-header-bar > .sb-fs-btn { display: none !important; }
+  html body .math-unified-view.sb-fs-host.sbm-compact:not(.sb-fs-fallback) { grid-template-rows: minmax(0, 1fr) !important; }
+  html body .math-unified-view.sbm-compact .math-compact-header-bar { padding: 3px 8px !important; }
+
+  /* book pages: use the width (smaller side margins), one page at a time */
+  html body #page-content, html body #dashboard-body { padding-left: 4px !important; padding-right: 4px !important; }
+  html body .math-tab-content-scroll { padding: 8px 4px 24px !important; -webkit-overflow-scrolling: touch; }
+  html body .bk-page.bk-solo { padding-left: 8px !important; padding-right: 8px !important; }
+
+  /* ---- Test Preparation: header wraps instead of pushing the page wider; cards fit two per row ---- */
+  html body .preps-stage-bar { flex-wrap: wrap !important; gap: 6px !important; }
+  html body .preps-stage-bar .psb-left { flex: 1 1 100% !important; min-width: 0 !important; }
+  html body .preps-jewel-grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)) !important; max-height: none !important; height: auto !important; overflow: visible !important; }
+  html:has(.preps-jewel-grid) body, body:has(.preps-one-look-view) { overflow-y: auto !important; }
+  /* bookmark / note buttons sat on the page's top ribbon and hid its title: put them in their own row above the page */
+  html body .bk-page > .sbl-tools { position: static !important; justify-content: flex-end; padding: 4px 6px 0; opacity: .9; }
+  /* ---- Word Stats list: six columns do not fit 360-390px, so words broke mid-letter and Urdu stacked one letter per line;
+     the table keeps readable column widths and scrolls sideways inside its own box (the page itself never does) ---- */
+  html body .ws-table-wrap { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+  html body .ws-wtable { width: auto !important; min-width: 600px; }
+  html body .ws-wtable td { width: auto !important; padding: .35rem .5rem !important; }
+  html body .ws-wtable td.ws-cell { min-width: 5.2rem; overflow-wrap: normal !important; word-break: normal !important; }
+  html body .ws-wtable td.ws-num { min-width: 1.6rem; }
+
+  /* ---- card titles (Exercise / Page cards): a Nastaliq (Urdu) line is taller than the 1.35 line height the cards use, so the Urdu
+     and English halves of a title overlapped and the second line was cut; more line height and room for three lines ---- */
+  html body .tc-t { line-height: 1.8 !important; -webkit-line-clamp: 3 !important; line-clamp: 3 !important; }
+  html body .tc-t[dir="rtl"], html body [dir="rtl"] .tc-t { line-height: 2 !important; -webkit-line-clamp: 5 !important; line-clamp: 5 !important; }   /* Urdu + English exercise titles: the English half was cut at three lines (audit design class 11/12) */
+
+  /* ---- tap targets: every real control is at least 40x40 on a phone. Rows of tabs / pills / buttons grow to 40px high; small inline controls
+     (speaker, Ans, bookmark / note marks, fold pills, draw / fill buttons) keep their look and get an invisible 40px hit area (::after).
+     Paragraph links and the per-sentence / per-word text spans are left alone on purpose. ---- */
+  html body .math-top-tab, html body .sb-tp-tab, html body .math-sub-tab-btn, html body .category-sub-tab-btn, html body .sb-pt-tab, html body .bise-strip-btn,
+  html body .sbct-btn, html body .sb-fs-btn, html body .ws-st, html body .ws-pg, html body .ws-search, html body .header-brand { min-height: 40px !important; box-sizing: border-box; }
+  html body .math-compact-header-bar .sbct-btn, html body .math-compact-header-bar > .sb-fs-btn { height: 40px !important; min-height: 40px !important; }
+  html body .ws-close { min-width: 40px; min-height: 40px; }
+  html body .header-brand { min-width: 40px; }
+  html body .c1-say, html body .ws-mark, html body .sb-ans, html body .sb-fold-pill, html body .c1-drawbtn, html body .sb-fill-btn { position: relative; }
+  html body .c1-say::after, html body .ws-mark::after, html body .sb-ans::after, html body .sb-fold-pill::after, html body .c1-drawbtn::after, html body .sb-fill-btn::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%);
+  }
+  html body .ws-mark::after { width: max(100%, 40px); }
+}
+
+/* very small phones */
+@media (max-width: 360px) {
+  html body .mch-title, html body .mch-urdu { font-size: .92rem !important; }
+  html body .preps-jewel-grid { grid-template-columns: 1fr !important; }
+}
+
+/* === stray page list (phone web view): the "Textbook page N" head above each single page is not shown === */
+@media (max-width: 700px) { .bk-wrap.bk-one > .bk-head { display: none; } }
+
+/* === page foot bar (phone web view): follows the page content instead of covering its last lines === */
+@media (max-width: 700px) { .bk-page > .bk-foot { position: relative; left: auto; right: auto; bottom: auto; height: 3.6rem; margin: 10px 4px 4px; clear: both; } .c1-skin :has(> .c1-lo-tab) { padding-top: 1.9rem; } .bk-page.bk-solo { padding-bottom: .8rem !important; } }
+
+/* === Exercise tab (phone web view): an open card shows its page first; the card list follows at the end, the title band is not repeated === */
+@media (max-width: 700px) { .tc-open > .tc-cards, .tc-open .c12x-band { display: none !important; } }
+
+/* === phone: update toast and the "Aa" size button must not cover the lesson tabs / last lines (audit mobile-web) ===
+   The toast was a wide centred card (two lines + two buttons, ~100px) over the tab row; it is now one slim bar along the bottom edge
+   with 44px buttons ("Later" closes it), and the lesson scroll area keeps free space under its last line for the floating "Aa" button. */
+@media (max-width: 760px) {
+  html body .sb-off-banner { left: 8px !important; right: 64px !important; bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important; transform: none !important; max-width: none !important;
+    flex-wrap: nowrap !important; justify-content: space-between !important; gap: 6px !important; padding: 4px 6px 4px 12px !important; font-size: .78rem !important; line-height: 1.25; border-radius: 10px !important; }
+  html body .sb-off-banner > span { flex: 1 1 auto; min-width: 0; }
+  html body .sb-off-banner button { flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 4px 10px !important; font-size: .78rem !important; }
+  html body .math-tab-content-scroll { padding-bottom: 88px !important; }
+  html body .math-nav-tabs { padding-right: 56px !important; }
+  /* the opened chapter list lays over the lesson's own sticky tool rows (the Board SLOs / Exercise pills showed through it) */
+  html body .math-ch-sidebar.sbm-open { z-index: 400 !important; }
+}
+
+
+/* ==========================================================================
+   SpaceBook Universal MCQ Design System (Aligned with Mobile App & Web Spec)
+   ========================================================================== */
+.class12-question,
+.universal-mcq-card {
+  margin: 1.25rem 0 !important;
+  padding: 1.25rem 1.4rem !important;
+  border: 2px solid #38bdf8 !important;
+  border-radius: 16px !important;
+  background: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.08) !important;
+  box-sizing: border-box !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.class12-question:hover,
+.universal-mcq-card:hover {
+  border-color: #0284c7 !important;
+  box-shadow: 0 6px 20px rgba(2, 132, 199, 0.12) !important;
+}
+
+/* Badge (Top-left solid vibrant blue pill) */
+.math-badge.mcq-pill-badge,
+.class12-question .math-badge,
+.universal-mcq-card .math-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #0284c7 !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  font-size: 0.85rem !important;
+  padding: 0.28rem 0.95rem !important;
+  border-radius: 9999px !important;
+  margin-bottom: 0.85rem !important;
+  letter-spacing: 0.02em !important;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25) !important;
+}
+
+/* Question stem text */
+.class12-question-text,
+.universal-mcq-card .class12-question-text {
+  font-size: 1.02rem !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  line-height: 1.65 !important;
+  margin-bottom: 0.9rem !important;
+}
+
+/* Options column layout: strictly vertical stack */
+.class12-choices,
+.universal-mcq-options-col {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.7rem !important;
+  width: 100% !important;
+  margin: 0.85rem 0 !important;
+}
+
+/* Each Option Row Button */
+.class12-choices .math-mcq-opt,
+.universal-mcq-opt-btn {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.85rem !important;
+  width: 100% !important;
+  padding: 0.8rem 1.15rem !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  color: #1e293b !important;
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  text-align: left !important;
+  box-sizing: border-box !important;
+  transition: all 0.15s ease !important;
+}
+
+.class12-choices .math-mcq-opt:hover,
+.universal-mcq-opt-btn:hover {
+  border-color: #0284c7 !important;
+  background: #f0f9ff !important;
+}
+
+/* Radio circle inside option */
+.mcq-radio-circle {
+  width: 20px !important;
+  height: 20px !important;
+  border: 2px solid #94a3b8 !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
+  transition: all 0.15s ease !important;
+}
+
+/* Letter badge inside option (A, B, C, D) */
+.mcq-letter-badge {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 50% !important;
+  background: #e0e7ff !important;
+  color: #3730a3 !important;
+  font-weight: 800 !important;
+  font-size: 0.82rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
+  transition: all 0.15s ease !important;
+}
+
+/* Option text */
+.mcq-opt-text {
+  flex: 1 !important;
+  font-weight: 600 !important;
+  color: #1e293b !important;
+  line-height: 1.45 !important;
+}
+
+/* Correct feedback state */
+.class12-choices .math-mcq-opt.class12-correct,
+.universal-mcq-opt-btn.correct,
+.universal-mcq-opt-btn.class12-correct {
+  background: #dcfce7 !important;
+  border-color: #16a34a !important;
+  color: #14532d !important;
+}
+
+.class12-choices .math-mcq-opt.class12-correct .mcq-radio-circle,
+.universal-mcq-opt-btn.correct .mcq-radio-circle,
+.universal-mcq-opt-btn.class12-correct .mcq-radio-circle {
+  border-color: #16a34a !important;
+  background: #16a34a !important;
+  box-shadow: inset 0 0 0 3px #ffffff !important;
+}
+
+.class12-choices .math-mcq-opt.class12-correct .mcq-letter-badge,
+.universal-mcq-opt-btn.correct .mcq-letter-badge,
+.universal-mcq-opt-btn.class12-correct .mcq-letter-badge {
+  background: #15803d !important;
+  color: #ffffff !important;
+}
+
+/* Incorrect feedback state */
+.class12-choices .math-mcq-opt.class12-incorrect,
+.universal-mcq-opt-btn.wrong,
+.universal-mcq-opt-btn.class12-incorrect {
+  background: #fee2e2 !important;
+  border-color: #dc2626 !important;
+  color: #7f1d1d !important;
+}
+
+.class12-choices .math-mcq-opt.class12-incorrect .mcq-radio-circle,
+.universal-mcq-opt-btn.wrong .mcq-radio-circle,
+.universal-mcq-opt-btn.class12-incorrect .mcq-radio-circle {
+  border-color: #dc2626 !important;
+  background: #dc2626 !important;
+  box-shadow: inset 0 0 0 3px #ffffff !important;
+}
+
+.class12-choices .math-mcq-opt.class12-incorrect .mcq-letter-badge,
+.universal-mcq-opt-btn.wrong .mcq-letter-badge,
+.universal-mcq-opt-btn.class12-incorrect .mcq-letter-badge {
+  background: #b91c1c !important;
+  color: #ffffff !important;
+}

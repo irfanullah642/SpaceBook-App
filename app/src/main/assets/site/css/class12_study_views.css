@@ -1,9 +1,10 @@
 [data-class12-subject] .class12-question{margin:1rem 0;padding:1rem;overflow-wrap:anywhere;}
 [data-class12-subject] .class12-question-text{font-weight:650;line-height:1.8;white-space:pre-line;margin:.65rem 0;}
-[data-class12-subject] .class12-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:.6rem;margin:.8rem 0;}
-[data-class12-subject] .class12-choices button{font:inherit;text-align:start;padding:.7rem;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#0f172a;white-space:pre-line;}
-[data-class12-subject] .class12-choices .class12-correct{background:#dcfce7;border-color:#15803d;}
-[data-class12-subject] .class12-choices .class12-incorrect{background:#fee2e2;border-color:#b91c1c;}
+[data-class12-subject] .class12-choices{display:flex!important;flex-direction:column!important;gap:.7rem!important;width:100%!important;margin:.8rem 0!important;}
+[data-class12-subject] .class12-choices button{display:flex!important;align-items:center!important;gap:.85rem!important;width:100%!important;padding:.8rem 1.15rem!important;border:1.5px solid #cbd5e1!important;border-radius:12px!important;background:#ffffff!important;color:#1e293b!important;font-size:.95rem!important;font-weight:600!important;cursor:pointer!important;text-align:left!important;box-sizing:border-box!important;white-space:normal!important;transition:all .15s ease!important;}
+[data-class12-subject] .class12-choices .class12-correct{background:#dcfce7!important;border-color:#15803d!important;color:#14532d!important;}
+[data-class12-subject] .class12-choices .class12-incorrect,[data-class12-subject] .class12-choices .class12-wrong{background:#fee2e2!important;border-color:#b91c1c!important;color:#7f1d1d!important;}
+[data-class12-subject] .class12-choices.sbq-orig,.class12-choices.sbq-orig,.sbq-orig,.sbq-orig-fb{display:none!important;}
 [data-class12-subject] .class12-answer{border-top:1px solid #e2e8f0;padding-top:.8rem;margin-top:.8rem;line-height:1.9;}
 [data-class12-subject] .class12-answer>summary,[data-class12-subject] .class12-language>summary,[data-class12-subject] .class12-source-exercise>summary{cursor:pointer;font-weight:650;}
 [data-class12-subject] .class12-answer-text{white-space:pre-line;}
@@ -15,3 +16,235 @@
 /* Very long units (e.g. Physics Unit 11: 108k nodes, 358 diagrams) crash the tab when painted at once; paint cards lazily. */
 .science-lesson-cards-list > *{content-visibility:auto;contain-intrinsic-size:auto 700px;}
 [data-class12-subject] .class12-answer-code{white-space:pre;overflow-x:auto;background:var(--code-bg,rgba(127,127,127,.12));padding:.6em .8em;border-radius:6px;font-size:.92em;line-height:1.45;margin:.3em 0;}
+
+/* Class 12 Biology / Physics / Chemistry exercise as the printed page (owner fix #36) */
+.c12x-page{max-width:900px;margin:.6rem auto 1.5rem;background:#fff;border-radius:6px;box-shadow:0 8px 24px rgba(15,23,42,.18),0 0 0 1px #cbd5e1;overflow:hidden;font-family:'Times New Roman',Georgia,'Noto Serif',serif;color:#111827}
+.c12x-band{display:flex;align-items:flex-end;justify-content:space-between;gap:.6rem;padding:.9rem 1.6rem .55rem;background:linear-gradient(90deg,#f6a6a0,#fde8c8 45%,#f9d0c4);border-bottom:3px solid #b45309}
+.c12x-unit,.c12x-chap{font:700 1.15rem Arial,'Segoe UI',sans-serif;color:#9f1239}
+.c12x-chap{color:#7c2d12}
+.c12x-title{font:900 1.9rem Arial,'Segoe UI',sans-serif;letter-spacing:.04em;color:#1f2937}
+.c12x-sheet{padding:1rem 2.2rem 1.4rem;font-size:1.12rem;line-height:1.55}
+.c12x-h{margin:1.1rem 0 .4rem;color:#b91c1c;font:700 1.2rem 'Times New Roman',Georgia,serif}
+.c12x-h2{margin-top:1.4rem}
+.c12x-list{list-style:none;margin:0;padding:0}
+.c12x-item{display:flex;gap:.6rem;margin:.28rem 0}
+.c12x-no{flex:0 0 2.2rem;text-align:left;font-weight:600}
+.c12x-bullets .c12x-no{flex-basis:1.8rem;text-align:center;font-size:.8em;padding-top:.2em}
+.c12x-body{flex:1;min-width:0}
+.c12x-q{cursor:default}
+.c12x-q[onclick]{cursor:pointer}
+.c12x-ans{display:inline-flex;align-items:center;height:1.55em;margin-inline-start:.45em;padding:0 .6em;border:0;border-radius:999px;background:#16a34a;color:#fff;font:800 .72em Arial,sans-serif;vertical-align:middle;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.c12x-ans.on{background:#0f766e}
+.c12x-a{margin:.35rem 0 .7rem;padding:.55rem .85rem;border-left:4px solid #16a34a;background:#f0fdf4;border-radius:0 8px 8px 0;font-family:Arial,'Segoe UI',sans-serif;font-size:1rem;line-height:1.7;color:#1f2937}
+.c12x-a p{margin:.25rem 0}
+.c12x-a ul{margin:.25rem 0 .25rem 1.2rem;padding:0;list-style:disc}
+.c12x-tr p{margin:.2rem 0;font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq',serif;line-height:2.1;color:#334155}
+.c12x-links li{margin:.15rem 0 .15rem 2rem;list-style:disc}
+.c12x-mcqs .class12-question{font-family:Arial,'Segoe UI',sans-serif;font-size:1rem}
+.c12x-foot{display:flex;justify-content:center;padding:.5rem;background:linear-gradient(90deg,#fb7185,#fbbf24,#fb7185)}
+.c12x-foot span{padding:.15rem 1rem;border-radius:999px;background:#fff;border:2px solid #9f1239;font:700 .9rem Arial,sans-serif;color:#9f1239}
+@media(max-width:640px){.c12x-sheet{padding:.8rem .9rem 1rem;font-size:1.02rem}.c12x-band{padding:.7rem .8rem .45rem}.c12x-title{font-size:1.35rem}.c12x-unit,.c12x-chap{font-size:.9rem}}
+/* Physics prints teal banner headings and numbers its questions in blue circles; sans-serif text */
+.c12x-page[data-subject="phys"]{font-family:Arial,'Segoe UI',sans-serif}
+.c12x-page[data-subject="phys"] .c12x-band{background:#fff;border-bottom:4px solid #15803d}
+.c12x-page[data-subject="phys"] .c12x-unit,.c12x-page[data-subject="phys"] .c12x-chap{color:#14532d;text-transform:uppercase;font-size:1rem}
+.c12x-page[data-subject="phys"] .c12x-title{font-size:1.4rem;color:#14532d}
+.c12x-page[data-subject="phys"] .c12x-sheet{font-size:1.04rem}
+.c12x-page[data-subject="phys"] .c12x-h{display:inline-block;margin:1.1rem 0 .5rem;padding:.25rem 1.6rem .25rem .8rem;background:#115e59;color:#fff;font:700 1rem Arial,sans-serif;letter-spacing:.03em;text-transform:uppercase;clip-path:polygon(0 0,94% 0,100% 50%,94% 100%,0 100%)}
+.c12x-page[data-subject="phys"] .c12x-no{flex:0 0 1.6rem;height:1.6rem;margin-top:.05rem;border-radius:50%;background:#1d4ed8;color:#fff;font:700 .8rem/1.6rem Arial,sans-serif;text-align:center}
+.c12x-page[data-subject="phys"] .c12x-foot{background:#15803d}
+.c12x-page[data-subject="phys"] .c12x-foot span{border-color:#14532d;color:#14532d}
+/* Chemistry: a plain page with a boxed "Exercise" title and bold "Q2. Write short answers ..." headings */
+.c12x-page[data-subject="chem"] .c12x-band{background:#fff;border-bottom:1px solid #cbd5e1}
+.c12x-page[data-subject="chem"] .c12x-unit,.c12x-page[data-subject="chem"] .c12x-chap{color:#1e3a8a;font-size:1rem}
+.c12x-page[data-subject="chem"] .c12x-title{padding:.1rem 1.6rem;border:2px solid #1f2937;border-radius:4px;background:#fde68a;font:700 1.3rem 'Times New Roman',Georgia,serif;letter-spacing:0;text-transform:none}
+.c12x-page[data-subject="chem"] .c12x-title::first-letter{text-transform:uppercase}
+.c12x-page[data-subject="chem"] .c12x-h{color:#1e3a8a;font:700 1.08rem 'Times New Roman',Georgia,serif}
+.c12x-page[data-subject="chem"] .c12x-foot{background:linear-gradient(90deg,#f9a8d4,#fde68a,#f9a8d4)}
+.c12x-page[data-subject="chem"] .c12x-foot span{border-color:#be185d;color:#be185d}
+/* Urdu exercise page: right to left, Nastaliq type, the answer bar on the right */
+.c12x-rtl .c12x-sheet,.c12x-rtl .c12x-band{font-family:'Jameel Noori Nastaleeq','Noto Nastaliq Urdu',serif;line-height:2.2}
+.c12x-rtl .c12x-h{font-family:'Jameel Noori Nastaleeq','Noto Nastaliq Urdu',serif;font-size:1.3rem}
+.c12x-rtl .c12x-no{text-align:right}
+.c12x-rtl .c12x-a{border-left:0;border-right:4px solid #16a34a;border-radius:8px 0 0 8px;font-family:'Jameel Noori Nastaleeq','Noto Nastaliq Urdu',serif;font-size:1.12rem;line-height:2.2}
+.c12x-rtl .c12x-a ul{margin:.25rem 1.2rem .25rem 0}
+.c12x-category-card { border:none!important; background:transparent!important; box-shadow:none!important; margin:0 0 1.2rem!important; padding:0!important; }
+.c12x-category-card.math-topic-card { border-radius:0!important; }
+
+
+
+/* ==========================================================================
+   SpaceBook Universal MCQ Design System (Aligned with Mobile App & Web Spec)
+   ========================================================================== */
+.class12-question,
+.universal-mcq-card {
+  margin: 1.25rem 0 !important;
+  padding: 1.25rem 1.4rem !important;
+  border: 2px solid #38bdf8 !important;
+  border-radius: 16px !important;
+  background: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.08) !important;
+  box-sizing: border-box !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.class12-question:hover,
+.universal-mcq-card:hover {
+  border-color: #0284c7 !important;
+  box-shadow: 0 6px 20px rgba(2, 132, 199, 0.12) !important;
+}
+
+/* Badge (Top-left solid vibrant blue pill) */
+.math-badge.mcq-pill-badge,
+.class12-question .math-badge,
+.universal-mcq-card .math-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #0284c7 !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  font-size: 0.85rem !important;
+  padding: 0.28rem 0.95rem !important;
+  border-radius: 9999px !important;
+  margin-bottom: 0.85rem !important;
+  letter-spacing: 0.02em !important;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25) !important;
+}
+
+/* Question stem text */
+.class12-question-text,
+.universal-mcq-card .class12-question-text {
+  font-size: 1.02rem !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  line-height: 1.65 !important;
+  margin-bottom: 0.9rem !important;
+}
+
+/* Options column layout: strictly vertical stack */
+.class12-choices,
+.universal-mcq-options-col {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.7rem !important;
+  width: 100% !important;
+  margin: 0.85rem 0 !important;
+}
+
+/* Each Option Row Button */
+.class12-choices .math-mcq-opt,
+.universal-mcq-opt-btn {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.85rem !important;
+  width: 100% !important;
+  padding: 0.8rem 1.15rem !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  color: #1e293b !important;
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  text-align: left !important;
+  box-sizing: border-box !important;
+  transition: all 0.15s ease !important;
+}
+
+.class12-choices .math-mcq-opt:hover,
+.universal-mcq-opt-btn:hover {
+  border-color: #0284c7 !important;
+  background: #f0f9ff !important;
+}
+
+/* Radio circle inside option */
+.mcq-radio-circle {
+  width: 20px !important;
+  height: 20px !important;
+  border: 2px solid #94a3b8 !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
+  transition: all 0.15s ease !important;
+}
+
+/* Letter badge inside option (A, B, C, D) */
+.mcq-letter-badge {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 50% !important;
+  background: #e0e7ff !important;
+  color: #3730a3 !important;
+  font-weight: 800 !important;
+  font-size: 0.82rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
+  transition: all 0.15s ease !important;
+}
+
+/* Option text */
+.mcq-opt-text {
+  flex: 1 !important;
+  font-weight: 600 !important;
+  color: #1e293b !important;
+  line-height: 1.45 !important;
+}
+
+/* Correct feedback state */
+.class12-choices .math-mcq-opt.class12-correct,
+.universal-mcq-opt-btn.correct,
+.universal-mcq-opt-btn.class12-correct {
+  background: #dcfce7 !important;
+  border-color: #16a34a !important;
+  color: #14532d !important;
+}
+
+.class12-choices .math-mcq-opt.class12-correct .mcq-radio-circle,
+.universal-mcq-opt-btn.correct .mcq-radio-circle,
+.universal-mcq-opt-btn.class12-correct .mcq-radio-circle {
+  border-color: #16a34a !important;
+  background: #16a34a !important;
+  box-shadow: inset 0 0 0 3px #ffffff !important;
+}
+
+.class12-choices .math-mcq-opt.class12-correct .mcq-letter-badge,
+.universal-mcq-opt-btn.correct .mcq-letter-badge,
+.universal-mcq-opt-btn.class12-correct .mcq-letter-badge {
+  background: #15803d !important;
+  color: #ffffff !important;
+}
+
+/* Incorrect feedback state */
+.class12-choices .math-mcq-opt.class12-incorrect,
+.class12-choices .math-mcq-opt.class12-wrong,
+.universal-mcq-opt-btn.wrong,
+.universal-mcq-opt-btn.class12-wrong,
+.universal-mcq-opt-btn.class12-incorrect {
+  background: #fee2e2 !important;
+  border-color: #dc2626 !important;
+  color: #7f1d1d !important;
+}
+
+.class12-choices .math-mcq-opt.class12-incorrect .mcq-radio-circle,
+.class12-choices .math-mcq-opt.class12-wrong .mcq-radio-circle,
+.universal-mcq-opt-btn.wrong .mcq-radio-circle,
+.universal-mcq-opt-btn.class12-wrong .mcq-radio-circle,
+.universal-mcq-opt-btn.class12-incorrect .mcq-radio-circle {
+  border-color: #dc2626 !important;
+  background: #dc2626 !important;
+  box-shadow: inset 0 0 0 3px #ffffff !important;
+}
+
+.class12-choices .math-mcq-opt.class12-incorrect .mcq-letter-badge,
+.class12-choices .math-mcq-opt.class12-wrong .mcq-letter-badge,
+.universal-mcq-opt-btn.wrong .mcq-letter-badge,
+.universal-mcq-opt-btn.class12-wrong .mcq-letter-badge,
+.universal-mcq-opt-btn.class12-incorrect .mcq-letter-badge {
+  background: #b91c1c !important;
+  color: #ffffff !important;
+}

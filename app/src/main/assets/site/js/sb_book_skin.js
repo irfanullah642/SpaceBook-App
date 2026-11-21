@@ -72,9 +72,11 @@
   @keyframes c1b{0%{transform:scale(1)}30%{transform:scale(1.18)}60%{transform:scale(.94)}100%{transform:scale(1)}}
   .c1-bubble{position:fixed;z-index:9999;pointer-events:none;background:#fff;border:3px solid var(--c1p,#e8457f);border-radius:18px;padding:.3rem .9rem;font-weight:800;font-size:1.3rem;color:#0f172a;box-shadow:0 6px 18px rgba(0,0,0,.18);animation:c1up 1.4s ease forwards}
   @keyframes c1up{0%{opacity:0;transform:translateY(8px) scale(.8)}15%{opacity:1;transform:translateY(0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
-  .c1-drawbtn{position:absolute;top:.4rem;right:.4rem;z-index:3;border:2px solid var(--c1f);background:#fff;color:#0f172a;border-radius:999px;padding:.15rem .7rem;font-weight:700;font-size:.85rem;cursor:pointer}
+  .c1-drawbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.4rem;margin:.35rem 0 .6rem;clear:both}
+  .m6-fig[style*="display: none"] + .c1-drawbar{display:none}
+  .c1-drawbtn{position:static;border:2px solid var(--c1f);background:#fff;color:#0f172a;border-radius:999px;padding:.15rem .7rem;font-weight:700;font-size:.85rem;cursor:pointer}
   .c1-canvas{position:absolute;inset:0;z-index:2;touch-action:none;cursor:crosshair;border-radius:16px}
-  .c1-tools{position:absolute;left:.4rem;top:.4rem;z-index:3;display:flex;flex-wrap:wrap;gap:.3rem;background:#fff;border-radius:999px;padding:.25rem .45rem;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+  .c1-tools{position:static;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.3rem;background:#fff;border-radius:18px;padding:.25rem .45rem;box-shadow:0 2px 8px rgba(0,0,0,.18)}
   .c1-tools button{width:1.7rem;height:1.7rem;border-radius:50%;border:2px solid #fff;cursor:pointer;font-size:.8rem;padding:0;background:#f1f5f9}
   .c1-tools button[aria-pressed="true"]{outline:3px solid #0f172a}
   `;
@@ -155,15 +157,29 @@
 
   // ---------- drawing layer ----------
   const COLOURS = ['#0f172a', '#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#a16207'];
+  // Draw / Colour is shown ONLY (a) in Drawing / Art books, (b) on a figure whose own instruction text asks to draw/colour/trace etc.
+  // Edit DRAW_VERBS / DRAW_OTHER to change what counts as such an instruction (English / Urdu / Pashto).
+  const DRAW_VERBS = /(^|[.!?:;\n]\s*|\b(?:and|then|to|please|also|or)\s+)(draw|colou?r|trace|shade|paint|join the dots?|connect the dots?|complete the (?:picture|figure|drawing))\b|dot[- ]to[- ]dot/i;
+  const DRAW_OTHER = /رنگ بھر|رنگ کر|رنگ لگا|نقطوں? کو ملا|نقطے ملا|ڈرائنگ بنا|تصویر بنا|ٹریس|لکیروں پر|رنګ کړ|وکاږ|ټکي سره ونښلوئ/;
+  const wantsDraw = t => DRAW_VERBS.test(t) || DRAW_OTHER.test(t);
+  function drawAllowed(fig) {
+    const subj = String(state.activeSubject || '');
+    if (/draw|art/i.test(subj)) return true;
+    const cap = fig.querySelector('figcaption');
+    const own = cap ? cap.textContent.replace(/🔊/g, '').trim() : '';
+    if (/^\s*(draw|colou?r|trace|shade|join the dots|connect the dots)\b/i.test(own)) return true;
+    let p = fig.previousElementSibling; while (p && p.matches('.c1-drawbar')) p = p.previousElementSibling;       // the instruction line printed right above the picture
+    return !!(p && !p.matches('.m6-fig') && wantsDraw(p.textContent.slice(0, 400)));
+  }
   function addDraw(fig) {
-    if (fig.querySelector('.c1-drawbtn')) return;
+    const nb = fig.nextElementSibling; if ((nb && nb.matches('.c1-drawbar') && nb.querySelector('.c1-drawbtn:not(.sbt-reset)')) || !drawAllowed(fig)) return;
     const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'c1-drawbtn'; btn.textContent = '✏️ Draw / Colour';
-    fig.appendChild(btn);
+    const nx = fig.nextElementSibling; const bar = nx && nx.matches('.c1-drawbar') ? nx : Object.assign(document.createElement('div'), {className: 'c1-drawbar'}); bar.appendChild(btn); if (bar !== nx) fig.after(bar);   // own strip below the figure: covers nothing
     btn.addEventListener('click', e => {
       e.stopPropagation();
-      if (fig.classList.contains('c1-drawing')) { fig.classList.remove('c1-drawing'); fig.querySelector('.c1-tools').style.display = 'none'; fig.querySelector('.c1-canvas').style.pointerEvents = 'none'; btn.textContent = '✏️ Draw / Colour'; return; }
+      if (fig.classList.contains('c1-drawing')) { fig.classList.remove('c1-drawing'); bar.querySelector('.c1-tools').style.display = 'none'; fig.querySelector('.c1-canvas').style.pointerEvents = 'none'; btn.textContent = '✏️ Draw / Colour'; return; }
       fig.classList.add('c1-drawing'); btn.textContent = '✔ Done';
-      let cv = fig.querySelector('.c1-canvas'), tools = fig.querySelector('.c1-tools');
+      let cv = fig.querySelector('.c1-canvas'), tools = bar.querySelector('.c1-tools');
       if (!cv) {
         cv = document.createElement('canvas'); cv.className = 'c1-canvas'; fig.appendChild(cv);
         const ratio = window.devicePixelRatio || 1, rect = fig.getBoundingClientRect();
@@ -172,14 +188,15 @@
         let colour = COLOURS[1], size = 6, erase = false, down = false, last = null;
         tools = document.createElement('div'); tools.className = 'c1-tools';
         tools.innerHTML = COLOURS.map((c, i) => `<button type="button" data-c="${c}" style="background:${c}" aria-label="colour ${i + 1}" aria-pressed="${i === 1}"></button>`).join('')
-          + '<button type="button" data-s="4" title="thin">•</button><button type="button" data-s="14" title="thick">⬤</button><button type="button" data-e="1" title="eraser">🧽</button><button type="button" data-x="1" title="clear">🗑</button>';
-        fig.appendChild(tools);
+          + '<button type="button" data-s="4" title="thin">•</button><button type="button" data-s="14" title="thick">⬤</button><button type="button" data-e="1" title="eraser">🧽</button><button type="button" data-x="1" title="clear">🗑</button><button type="button" data-close="1" title="close" aria-label="Close drawing" style="background:#ef4444;color:#fff;font-weight:900">✕</button>';
+        bar.appendChild(tools);
         tools.addEventListener('click', e2 => {
           const b = e2.target.closest('button'); if (!b) return; e2.stopPropagation(); pop(520);
           if (b.dataset.c) { colour = b.dataset.c; erase = false; tools.querySelectorAll('[data-c],[data-e]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }
           if (b.dataset.s) size = +b.dataset.s;
           if (b.dataset.e) { erase = true; tools.querySelectorAll('[data-c],[data-e]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }
           if (b.dataset.x) ctx.clearRect(0, 0, cv.width, cv.height);
+          if (b.dataset.close) btn.click();
         });
         const pos = e3 => { const r = cv.getBoundingClientRect(); return [e3.clientX - r.left, e3.clientY - r.top]; };
         cv.addEventListener('pointerdown', e3 => { down = true; last = pos(e3); cv.setPointerCapture(e3.pointerId); e3.preventDefault(); });

@@ -70,19 +70,37 @@
   function after(fn) { let done = false; const go = () => { if (!done) { done = true; fn(); } }; requestAnimationFrame(() => setTimeout(go, 20)); setTimeout(go, 90); }
 
   document.addEventListener('click', e => {
+    if (document.documentElement.classList.contains('sbapp')) return; // In Android app, native loading handles it
     const el = e.target.closest && e.target.closest('[onclick]');
     if (!el || el.__sbGo || !CALL.test(el.getAttribute('onclick') || '')) return;
     if (el.closest('.sb-loading')) return;
+    const book = /openSubject\(\s*'([^']+)'\s*,\s*'([^']+)'/.exec(el.getAttribute('onclick') || '');
+    const L = window.SBLazy;
+    const need = book && L && L.filesFor ? L.filesFor(book[1], book[2]) : [];
+    // If book is already in memory, open instantly without showing loading modal
+    if (book && L && L.isBookLoaded && L.isBookLoaded(book[1], book[2])) {
+      return;
+    }
     e.preventDefault(); e.stopImmediatePropagation();
     show('Opening…');
-    // let the overlay paint first, then run the original click (the handler blocks the page while it renders)
-    after(() => {
+    // a book: its files are downloaded first in the background with the real percent (js/core/lazy.js), so opening it never waits on the network
+    // with the page frozen; then the original click runs on files that are already here
+    const files = need.length ? L.prepare(need, set) : Promise.resolve();
+    // Classes 10-12: the class's question bank (content/testbank) is loaded in the background for Board SLO tab, never blocking book opening
+    const cn = book ? +String(book[1]).replace(/\D/g, '') : 0, M = window.SBMastery;
+    if (cn >= 10 && M && M.loadShard && !(window.SB_TB && window.SB_TB[cn])) {
+      M.loadShard(cn).then(sh => { (window.SB_TB = window.SB_TB || {})[cn] = sh; }, () => {});
+    }
+    const ready = files;
+    ready.then(() => after(() => {
+      const before = L && L.logSize ? L.logSize() : 0;
       el.__sbGo = true;
+      hide();
       try { el.click(); } finally { el.__sbGo = false; }
-      after(hide);
-    });
+      if (book && L && L.remember) L.remember(book[1], book[2], before);
+    }));
   }, true);
 
   // safety net: never leave the overlay up
-  setInterval(() => { if (box && !document.hidden && Date.now() - (box._t = box._t || Date.now()) > 20000) { depth = 1; hide(); } }, 5000);
+  setInterval(() => { if (box && !document.hidden && Date.now() - (box._t = box._t || Date.now()) > (real ? 120000 : 20000)) { depth = 1; hide(); } }, 5000);   // a download that is moving may take longer
 })();

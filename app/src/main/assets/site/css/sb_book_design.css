@@ -1,0 +1,507 @@
+/* sb_book_design.css — every book page drawn like its printed page (owner, 2026-11-04). Only the colours are ours.
+ * js/sb_book_design.js stamps <html data-sbd-cls="cls9" data-sbd-book="cls9-eng">; the page renderers are js/math6_reader.js (m6-*)
+ * inside js/sb_book_spread.js (bk-*). A book's look is a set of variables:
+ *   --sbd-c   corner / edge colour          --sbd-a   heading chip colour        --sbd-a2  second heading colour (bars, tabs)
+ *   --sbd-l   light tint (title box, rows)   --sbd-ink title text colour
+ *   --sbd-top / --sbd-bot   the shapes at the top and bottom of the page (a mask, so one colour in several shades)
+ *   --sbd-top-h / --sbd-bot-h / --sbd-top-size / --sbd-top-rep / --sbd-bot-size / --sbd-bot-rep   their size and repeat
+ *   --sbd-frame  width of a full coloured frame (Classes 1-5)     --sbd-pad-t  room above the first line
+ * The motif sets (waves, band, ornament, edge, grass, frame) are defined once on :root; each class has a default and each book
+ * its own entry at the end of this file. */
+
+:root{
+  --sbm-waves-top:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0h340c-60 28-150 34-232 58C62 72 28 86 0 100z' opacity='.6'/%3E%3Cpath d='M0 0h200C148 24 76 38 0 54z'/%3E%3Cpath d='M1000 0H650c70 18 162 24 244 48 40 12 72 28 106 46z' opacity='.6'/%3E%3Cpath d='M1000 0H815c58 16 124 24 185 42z'/%3E%3C/svg%3E");
+  --sbm-waves-bot:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100V46c140-28 292 22 472 16S800 16 1000 38v62z' opacity='.3'/%3E%3Cpath d='M0 100V70c190-22 360 22 560 14 170-6 300-30 440-20v36z' opacity='.75'/%3E%3C/svg%3E");
+  --sbm-diamonds:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 40'%3E%3Cpath d='M14 6l12 12-12 12L2 18z' opacity='.55'/%3E%3Cpath d='M36 10l11 11-11 11-11-11z'/%3E%3Cpath d='M58 4l12 12-12 12-12-12z' opacity='.8'/%3E%3Cpath d='M78 14l9 9-9 9-9-9z' opacity='.45'/%3E%3C/svg%3E");
+  --sbm-edge-top:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 100' preserveAspectRatio='none'%3E%3Crect width='1000' height='4' opacity='.5'/%3E%3Crect width='260' height='11'/%3E%3Crect width='9' height='100'/%3E%3C/svg%3E");
+  --sbm-edge-bot:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 100' preserveAspectRatio='none'%3E%3Crect y='96' width='1000' height='4' opacity='.5'/%3E%3Crect x='740' y='89' width='260' height='11'/%3E%3Crect x='991' width='9' height='100'/%3E%3C/svg%3E");
+  --sbm-orn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 24'%3E%3Cpath d='M0 11h48v2H0z' opacity='.6'/%3E%3Cpath fill-rule='evenodd' d='M24 1l11 11-11 11-11-11zM24 7l5 5-5 5-5-5z'/%3E%3Ccircle cx='3' cy='12' r='3'/%3E%3Ccircle cx='45' cy='12' r='3'/%3E%3C/svg%3E");
+  --sbm-grass:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30'%3E%3Cpath d='M0 30V16Q15 0 30 16T60 16V30z'/%3E%3C/svg%3E");
+  --sbm-solid:linear-gradient(#000,#000);
+  --sbm-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0h1000v100H60L0 50z'/%3E%3C/svg%3E");
+  /* a hand with the pointing finger (the owner's mock-up); the tip is the hot spot */
+  --sbd-hand:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='30' viewBox='0 0 28 32'%3E%3Cpath d='M9 2.5c1.4 0 2.5 1.1 2.5 2.5v8.2c.5-.4 1.2-.6 1.9-.6 1.2 0 2.2.7 2.6 1.7.5-.5 1.2-.8 2-.8 1.3 0 2.4.9 2.7 2.1.4-.3 1-.5 1.6-.5 1.6 0 2.7 1.3 2.7 2.8v6.1c0 4.5-3.6 8-8 8h-2.6c-2.6 0-5-1.2-6.5-3.3L2.6 21c-.8-1.1-.6-2.6.5-3.4 1-.8 2.5-.6 3.3.4l.1.1V5c0-1.4 1.1-2.5 2.5-2.5z' fill='%23fff' stroke='%231e293b' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M11.5 13.5v5M16 15v4M20.6 16.5v3' stroke='%231e293b' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E") 9 2;
+}
+
+/* ───────── hand pointer over clickable book text (everywhere; html body: the readers add their own cursor:pointer at run time) ───────── */
+html body .m6-s,
+html body .m6-w,
+html body .m6-ans,
+html body .lesson-sentence,
+html body .sb-tri-target,
+html body .sb-ayat,
+html body .bk-card,
+html body .sbd-mm[tabindex],
+html body .sb-solve .sbs-line,
+html body .sb-solve .sbs-exp,
+html body .sb-solve .sbs-say,
+html body .sb-solve .sbs-src,
+html body .para-text-box .tts-word,
+html body .quranic-word.has-meaning,
+html body [data-math12-word]{cursor:var(--sbd-hand),pointer}
+
+/* ───────── the clicked sentence and its translation panel (everywhere) ───────── */
+.m6-s:has(+ .m6-tr:not([hidden])),.m6-s[aria-expanded="true"],
+.lesson-sentence:has(+ [id^="sent-trans-"][style*="block"]),.sb-tri-target:has(+ .sb-tri-drawer:not([hidden])),
+.sb-solve .sbs-line:has(+ .sb-tri-drawer:not([hidden])){background:#ede9fe!important;color:#3b0764;border-radius:999px;box-decoration-break:clone;-webkit-box-decoration-break:clone;box-shadow:0 0 0 .18em #ede9fe}
+.m6-tr:not([hidden]),.sb-tri-drawer:not([hidden]){position:relative;display:block;margin:.75rem 0 .9rem!important;padding:.55rem!important;background:#fff!important;border:1.5px solid #c4b5fd!important;border-radius:16px!important;box-shadow:0 8px 22px rgba(15,23,42,.12);text-align:start;font-style:normal;font-weight:400;color:#0f172a;white-space:normal;cursor:default}
+.m6-tr:not([hidden])::before,.sb-tri-drawer:not([hidden])::before{content:"";position:absolute;top:-9.5px;inset-inline-start:1.6rem;width:16px;height:16px;background:#fff;border-left:1.5px solid #c4b5fd;border-top:1.5px solid #c4b5fd;transform:rotate(45deg)}
+.m6-rtl .m6-tr:not([hidden])::before,[dir="rtl"]>.sb-tri-drawer::before{transform:rotate(45deg)}
+/* rows: the badge on the right of a right-to-left row, the text in Nastaliq (Urdu) / Naskh (Pashto, Arabic) */
+.m6-tr p{display:block;margin:.3rem 0!important;padding:.45rem .75rem;border-radius:11px;background:#f1f5f9;line-height:2;text-align:start!important}
+.m6-tr p:first-child{margin-top:0!important}.m6-tr p:last-child{margin-bottom:0!important}
+.m6-tr p[dir="rtl"]{direction:rtl;text-align:right!important}
+.m6-tr .m6-lang{float:inline-start;margin:.35rem 0 0;margin-inline-end:.7rem;padding:.12rem .6rem;border-radius:999px;background:#475569;color:#fff!important;font:700 .72rem/1.5 system-ui,'Segoe UI',sans-serif}
+.m6-tr p[lang="ur"]{background:#e0f2fe}.m6-tr p[lang="ur"] .m6-lang{background:#2563eb}
+.m6-tr p[lang="ps"]{background:#dcfce7}.m6-tr p[lang="ps"] .m6-lang{background:#16a34a}
+.m6-tr p[lang="ar"]{background:#ffedd5}.m6-tr p[lang="ar"] .m6-lang{background:#ea580c}
+.m6-tr p[lang="ur"]{font-family:"Jameel Noori Nastaleeq","Noto Nastaliq Urdu","Urdu Typesetting",serif;font-size:1.12rem}
+.m6-tr p[lang="ps"],.m6-tr p[lang="ar"]{font-family:"Noto Naskh Arabic","Amiri","Segoe UI",Tahoma,serif;font-size:1.06rem}
+/* an English book: the clicked English sentence is already on the page, so the panel shows Urdu, Pashto (and Arabic) */
+.m6-root:not(.m6-rtl) .m6-tr:has(p:not(.m6-en)) .m6-en{display:none}
+.sb-tri-drawer .sb-tri-line{margin:.3rem 0;padding:.4rem .7rem;border-radius:11px;background:#f1f5f9;border-top:0!important;align-items:center}
+.sb-tri-drawer .sb-tri-line:first-child{margin-top:0}
+.sb-tri-drawer .sb-tri-lang{border-radius:999px;padding:.12rem .6rem;background:#475569;color:#fff;font:700 .72rem/1.5 system-ui,'Segoe UI',sans-serif}
+.sb-tri-line[lang="ur"]{background:#e0f2fe}.sb-tri-line[lang="ur"] .sb-tri-lang{background:#2563eb}
+.sb-tri-line[lang="ps"]{background:#dcfce7}.sb-tri-line[lang="ps"] .sb-tri-lang{background:#16a34a}
+.sb-tri-line[lang="ar"]{background:#ffedd5}.sb-tri-line[lang="ar"] .sb-tri-lang{background:#ea580c}
+.sb-tri-line[lang="ur"] .sb-tri-text{font-family:"Jameel Noori Nastaleeq","Noto Nastaliq Urdu",serif}
+.sb-tri-line[lang="ps"] .sb-tri-text,.sb-tri-line[lang="ar"] .sb-tri-text{font-family:"Noto Naskh Arabic","Amiri",serif}
+
+/* ───────── the printed page ───────── */
+html[data-sbd-cls] .bk-page{--sbd-px:1.6rem;isolation:isolate;display:flex;flex-direction:column;padding:var(--sbd-pad-t,2.2rem) var(--sbd-px) 0!important;box-shadow:inset 0 0 0 var(--sbd-frame,0) var(--sbd-frame-c,var(--sbd-c,#29b6e8));border-radius:var(--sbd-frame-r,0)}
+html[data-sbd-cls] .bk-single .bk-page,html[data-sbd-cls] .bk-page.bk-solo{--sbd-px:.85rem}
+html[data-sbd-cls] .bk-page>*{flex-shrink:0;min-width:0}
+/* the text paints over the corner shapes (they are positioned, so the text must be too) */
+html[data-sbd-cls] .bk-page>.m6-root,html[data-sbd-cls] .bk-page>.bk-unit-banner,html[data-sbd-cls] .bk-page>div:not([class]){position:relative}
+html[data-sbd-cls] .bk-spread .bk-page.bk-left{border-radius:var(--sbd-frame-r,0) 0 0 var(--sbd-frame-r,0)}
+html[data-sbd-cls] .bk-spread .bk-page.bk-right{border-radius:0 var(--sbd-frame-r,0) var(--sbd-frame-r,0) 0}
+html[data-sbd-cls] .bk-page.bk-blank{box-shadow:none}
+/* the top shapes ride on the page; the bottom shapes are the page's last strip (js/sb_book_design.js adds it), so on a page that
+   scrolls inside the open book they come at the end of the page, under the page number */
+html[data-sbd-cls] .bk-page:not(.bk-blank)::before{content:"";position:absolute;left:var(--sbd-frame,0);right:var(--sbd-frame,0);top:var(--sbd-frame,0);z-index:0;pointer-events:none;background:var(--sbd-c,#29b6e8);height:var(--sbd-top-h,0);-webkit-mask:var(--sbd-top,none) var(--sbd-top-rep,no-repeat) 0 0/var(--sbd-top-size,100% 100%);mask:var(--sbd-top,none) var(--sbd-top-rep,no-repeat) 0 0/var(--sbd-top-size,100% 100%)}
+html[data-sbd-cls] .bk-page>.sbd-bot{order:99;display:block;height:max(.9rem,var(--sbd-bot-h,0px));margin:0 calc(-1 * var(--sbd-px) + var(--sbd-frame,0px)) var(--sbd-frame,0px);position:relative;z-index:0;pointer-events:none;background:var(--sbd-c,#29b6e8);-webkit-mask:var(--sbd-bot,none) var(--sbd-bot-rep,no-repeat) 0 100%/var(--sbd-bot-size,100% 100%);mask:var(--sbd-bot,none) var(--sbd-bot-rep,no-repeat) 0 100%/var(--sbd-bot-size,100% 100%)}
+html[data-sbd-cls] .bk-page>.bk-foot{order:98;position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;display:block!important;margin:auto 0 calc(-.62 * var(--sbd-bot-h,0px)) !important;padding-top:1rem;z-index:1}
+/* the page number: a white diamond at the bottom centre, two small diamond clusters beside it */
+html[data-sbd-cls] .bk-page .bk-foot{background:var(--sbd-foot-bg,none);height:2.9rem;box-sizing:content-box;filter:none;border-radius:0}
+html[data-sbd-cls] .bk-page .bk-no{isolation:isolate;top:calc(50% + .5rem);width:2.9rem;height:2.9rem;border:0;border-radius:0;box-shadow:none;background:var(--sbd-a,#1d74c4);clip-path:var(--sbd-pno-clip,polygon(50% 0,100% 50%,50% 100%,0 50%));font:800 .95rem system-ui,'Segoe UI',sans-serif;color:var(--sbd-ink,#0b3b72)}
+html[data-sbd-cls] .bk-page .bk-no::before{content:"";position:absolute;inset:var(--sbd-pno-in,3px);z-index:-1;background:#fff;clip-path:var(--sbd-pno-clip,polygon(50% 0,100% 50%,50% 100%,0 50%))}
+html[data-sbd-cls] .bk-page .bk-foot::before,html[data-sbd-cls] .bk-page .bk-foot::after{content:"";position:absolute;top:calc(50% + .5rem);width:64px;height:29px;transform:translateY(-50%);background:var(--sbd-a,#1d74c4);-webkit-mask:var(--sbm-diamonds) no-repeat center/contain;mask:var(--sbm-diamonds) no-repeat center/contain;display:var(--sbd-dia,none)}
+html[data-sbd-cls] .bk-page .bk-foot::before{right:calc(50% + 2.2rem)}
+html[data-sbd-cls] .bk-page .bk-foot::after{left:calc(50% + 2.2rem);transform:translateY(-50%) scaleX(-1)}
+/* body text justified like print; headings and translation rows keep their own alignment */
+html[data-sbd-cls] .bk-page .m6-root>p,html[data-sbd-cls] .bk-page .m6-root>.m6-para,html[data-sbd-cls] .bk-page .m6-box>p,html[data-sbd-cls] .bk-page .m6-box>.m6-para{text-align:justify;hyphens:manual}
+html[data-sbd-cls] .bk-page .sbd-dup{display:none!important}
+
+/* the unit opener: a "Unit N" tab and the title in a light box (Class 9 English) */
+html[data-sbd-cls] .bk-page .bk-unit-banner{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0;padding:0;margin:.2rem 0 1.1rem;border-radius:0;background:none;box-shadow:none;color:var(--sbd-ink,#0b3b72)}
+html[data-sbd-cls] .bk-page .bk-unit-no{grid-row:1/span 2;align-self:stretch;display:flex;flex-direction:column;justify-content:center;min-width:4.4rem;padding:.4rem .7rem;border-radius:0;background:var(--sbd-a2,var(--sbd-a,#1d74c4));color:#fff;font:italic 700 1rem/1.1 system-ui,'Segoe UI',sans-serif;text-transform:none;letter-spacing:0;text-align:center;white-space:nowrap}
+html[data-sbd-cls] .bk-page .bk-unit-no b{display:block;font-size:2.3rem;font-style:normal;font-weight:900;line-height:1}
+html[data-sbd-cls] .bk-page .bk-unit-t{padding:.55rem 1rem .2rem;background:var(--sbd-ut-bg,var(--sbd-l,#dff4fd));color:var(--sbd-ut-fg,var(--sbd-ink,#0b3b72));font-size:1.45rem;font-weight:800;text-align:center;line-height:1.35;border-radius:0 18px 0 0}
+html[data-sbd-cls] .bk-page .bk-unit-ur{padding:0 1rem .55rem;background:var(--sbd-ut-bg,var(--sbd-l,#dff4fd));color:var(--sbd-ut-fg,var(--sbd-ink,#0b3b72));text-align:center;font-size:1.15rem;opacity:1;border-radius:0 0 18px 0}
+html[data-sbd-cls] .bk-page .bk-unit-banner:not(:has(.bk-unit-ur)) .bk-unit-t{border-radius:0 18px 18px 0;padding-bottom:.55rem}
+html[data-sbd-cls] .bk-page .bk-unit-banner:not(:has(.bk-unit-no)){grid-template-columns:1fr}
+
+/* headings: big ones are a coloured tab (COMPREHENSION, GLOSSARY), small ones a rounded chip (Pre-reading, Reading) */
+html[data-sbd-cls] .bk-page .m6-h3,html[data-sbd-cls] .bk-page .m6-h3.c1-banner{display:block;width:var(--sbd-h3-w,max-content);max-width:100%;margin:1rem 0 .6rem;padding:var(--sbd-h3-pad,.28rem 1.3rem .28rem .9rem);background:var(--sbd-h3-bg,linear-gradient(90deg,var(--sbd-a2,var(--sbd-a,#1d74c4)) 0 78%,var(--sbd-l,#dff4fd) 100%));color:var(--sbd-h3-fg,#fff)!important;font-size:1.15rem;font-weight:800;letter-spacing:.03em;text-transform:var(--sbd-h3-case,none);border-radius:var(--sbd-h3-r,4px 16px 16px 4px);box-shadow:none;clip-path:var(--sbd-h3-clip,none)}
+html[data-sbd-cls] .bk-page .m6-h3 .m6-hsub{color:var(--sbd-h3-sub,rgba(255,255,255,.88))!important}
+html[data-sbd-cls] .bk-page .m6-h4,html[data-sbd-cls] .bk-page .m6-h4.c1-banner{display:block;width:max-content;max-width:100%;margin:.9rem 0 .45rem;padding:var(--sbd-h4-pad,.16rem .95rem);background:var(--sbd-h4-bg,var(--sbd-a,#1d74c4));color:var(--sbd-h4-fg,#fff)!important;font-size:1rem;font-weight:700;font-style:var(--sbd-h4-style,normal);border-radius:var(--sbd-h4-r,999px);box-shadow:var(--sbd-h4-sh,0 2px 0 rgba(15,23,42,.12));line-height:1.5}
+html[data-sbd-cls] .bk-page .m6-h4 .m6-hsub{color:var(--sbd-h4-sub,rgba(255,255,255,.88))!important}
+html[data-sbd-cls] .bk-page .m6-h3 .c1-say,html[data-sbd-cls] .bk-page .m6-h4 .c1-say{background:rgba(255,255,255,.9)}
+html[data-sbd-cls] .bk-page .c1-instr{background:none!important;padding:0!important;font-weight:400!important}
+html[data-sbd-cls] .bk-page.m6-rtl .m6-h3,html[data-sbd-cls] .bk-page .m6-rtl .m6-h3{background:linear-gradient(270deg,var(--sbd-a2,var(--sbd-a,#1d74c4)) 0 78%,var(--sbd-l,#dff4fd) 100%);border-radius:16px 4px 4px 16px}
+html[data-sbd-cls] .bk-page .m6-rtl .m6-h3,html[data-sbd-cls] .bk-page .m6-rtl .m6-h4{margin-inline-start:0;margin-left:auto}
+/* boxes and exercise banners take the book's colour */
+html[data-sbd-cls] .bk-page .m6-box{border-color:var(--sbd-box-b,var(--sbd-a,#1d74c4));border-width:var(--sbd-box-w,1px);border-radius:var(--sbd-box-r,10px);background:var(--sbd-l2,#fff)}
+html[data-sbd-cls] .bk-page .m6-box-t{background:var(--sbd-box-t,var(--sbd-a2,var(--sbd-a,#1d74c4)));color:var(--sbd-box-tf,#fff);border-radius:var(--sbd-box-tr,0)}
+html[data-sbd-cls] .bk-page .m6-exercise-t{background:var(--sbd-a2,var(--sbd-a,#1d74c4))}
+html[data-sbd-cls] .bk-page .m6-qno{background:var(--sbd-a,#1d74c4)}
+html[data-sbd-cls] .bk-page table th{background:var(--sbd-l,#dff4fd);color:var(--sbd-ink,#0b3b72)}
+html[data-sbd-cls] .bk-page table td,html[data-sbd-cls] .bk-page table th{border-color:var(--sbd-c,#94a3b8)}
+
+/* Quran verse: blue italics, set in */
+html[data-sbd-cls] .bk-page .sbd-verse,html[data-sbd-cls] .bk-page .sbd-verse .m6-s{color:var(--sbd-verse,#0b79c9);font-style:italic;font-weight:700}
+html[data-sbd-cls] .bk-page .sbd-verse{margin:.4rem 0 .9rem;padding-inline-start:2.2rem;text-align:start!important}
+
+/* the mind map figure */
+.sbd-mm{margin:.6rem auto 1rem;max-width:620px}
+html .bk-page .sbd-mm svg.sbd-mm-svg{width:100%!important;max-width:100%!important;min-width:0!important}
+.sbd-mm-src{display:none!important}
+.sbd-mm-svg{display:block;width:100%;height:auto;font-family:system-ui,'Segoe UI',Arial,sans-serif}
+.sbd-mm-ring{fill:none;stroke:var(--sbd-c,#29b6e8);stroke-width:5;stroke-dasharray:420 60;stroke-linecap:round}
+.sbd-mm-hub{fill:#fff;stroke:var(--sbd-l,#dff4fd);stroke-width:8}
+.sbd-mm-line{fill:none;stroke:var(--sbd-a,#1d74c4);stroke-width:2.2}
+.sbd-mm-dot{fill:var(--sbd-c,#29b6e8);stroke:#fff;stroke-width:2}
+.sbd-mm-box.sbd-mm-k0{fill:var(--sbd-l,#dff4fd);stroke:var(--sbd-c,#29b6e8);stroke-width:1.2}
+.sbd-mm-box.sbd-mm-k1{fill:var(--sbd-c,#29b6e8)}
+.sbd-mm-tx{font-size:17px;font-weight:700}
+.sbd-mm-tx.sbd-mm-k0{fill:var(--sbd-ink,#0b3b72)}
+.sbd-mm-tx.sbd-mm-k1{fill:#fff}
+.sbd-mm-c{font-size:30px;font-weight:800;fill:#111827}
+.sbd-mm-cu{font-size:15px;font-weight:600;fill:#111827;font-family:"Jameel Noori Nastaleeq","Noto Nastaliq Urdu","Noto Naskh Arabic",serif}
+.sbd-mm[tabindex]:hover .sbd-mm-hub,.sbd-mm[tabindex]:focus-visible .sbd-mm-hub{stroke:#ede9fe}
+
+/* ───────── motifs ───────── */
+html[data-sbd-motif="waves"],html[data-sbd-cls="cls9"],html[data-sbd-cls="cls10"]{
+  --sbd-top:var(--sbm-waves-top);--sbd-top-h:92px;--sbd-bot:var(--sbm-waves-bot);--sbd-bot-h:66px;--sbd-pad-t:2.6rem;--sbd-dia:block}
+
+/* ───────── class defaults ───────── */
+/* Classes 9-10 (KPTBB 2024 series): blue page edges, diamond page number */
+html[data-sbd-cls="cls9"],html[data-sbd-cls="cls10"]{--sbd-c:#3aa7dc;--sbd-a:#1f6fb8;--sbd-l:#e3f1fb;--sbd-ink:#0f3d6e}
+/* Classes 11-12: older plain books, one accent colour, a thin band */
+html[data-sbd-cls="cls11"],html[data-sbd-cls="cls12"]{--sbd-c:#1971c2;--sbd-a:#1971c2;--sbd-l:#e7f1fb;--sbd-ink:#123a63;
+  --sbd-top:var(--sbm-solid);--sbd-top-h:7px;--sbd-bot:var(--sbm-solid);--sbd-bot-h:4px;--sbd-pad-t:1.8rem;--sbd-h3-r:3px;--sbd-h4-r:4px}
+/* Classes 6-8: coloured corner lines */
+html[data-sbd-cls="cls6"],html[data-sbd-cls="cls7"],html[data-sbd-cls="cls8"]{--sbd-c:#1c7ed6;--sbd-a:#1971c2;--sbd-l:#e7f5ff;--sbd-ink:#123a63;
+  --sbd-top:var(--sbm-edge-top);--sbd-top-h:70px;--sbd-bot:var(--sbm-edge-bot);--sbd-bot-h:70px;--sbd-pad-t:2rem}
+/* Classes 1-5: a full coloured frame with round corners, like the children's books */
+html[data-sbd-cls="cls1"],html[data-sbd-cls="cls2"],html[data-sbd-cls="cls3"],html[data-sbd-cls="cls4"],html[data-sbd-cls="cls5"]{--sbd-c:#29a3d6;--sbd-a:#1971c2;--sbd-l:#e6f6fd;--sbd-ink:#0f3d6e;
+  --sbd-frame:9px;--sbd-frame-r:22px;--sbd-top:none;--sbd-bot:var(--sbm-grass);--sbd-bot-h:22px;--sbd-bot-rep:repeat-x;--sbd-bot-size:44px 22px;--sbd-pad-t:1.8rem;--sbd-dia:none;--sbd-h3-r:12px;--sbd-h4-r:999px}
+
+/* ───────── one entry per book (colours from its printed pages in Books/Governement) ───────── */
+/* Class 9 / 10 */
+html[data-sbd-book="cls9-eng"],html[data-sbd-book="cls10-eng"]{--sbd-c:#29b6e8;--sbd-a:#1d74c4;--sbd-a2:#1d74c4;--sbd-l:#dff4fd;--sbd-ink:#0b3b72;--sbd-verse:#0b79c9;--sbd-h3-case:uppercase}
+html[data-sbd-book="cls9-chem"],html[data-sbd-book="cls10-chem"]{--sbd-c:#14a3a0;--sbd-a:#2b8a3e;--sbd-a2:#0e7f7c;--sbd-l:#e0f5f3;--sbd-ink:#0b4f4c;
+  --sbd-top:var(--sbm-solid);--sbd-top-h:10px;--sbd-bot:var(--sbm-arrow);--sbd-bot-h:30px;--sbd-pad-t:2rem;--sbd-h3-r:3px;--sbd-h4-r:3px}
+html[data-sbd-book="cls9-bio"],html[data-sbd-book="cls10-bio"]{--sbd-c:#37b24d;--sbd-a:#2b8a3e;--sbd-a2:#2b8a3e;--sbd-l:#e6f6e9;--sbd-ink:#1b4d2a;
+  --sbd-top:var(--sbm-solid);--sbd-top-h:12px;--sbd-bot:var(--sbm-solid);--sbd-bot-h:8px;--sbd-pad-t:2rem;--sbd-h3-r:3px}
+html[data-sbd-book="cls9-phys"],html[data-sbd-book="cls10-phys"]{--sbd-c:#1aa3c8;--sbd-a:#23864a;--sbd-a2:#23864a;--sbd-l:#e3f5fb;--sbd-ink:#0d4a5e;
+  --sbd-top:var(--sbm-solid);--sbd-top-h:10px;--sbd-bot:var(--sbm-solid);--sbd-bot-h:10px;--sbd-pad-t:2rem;--sbd-h4-r:3px 12px 12px 3px}
+html[data-sbd-book="cls9-comp"],html[data-sbd-book="cls10-comp"]{--sbd-c:#2f7dd1;--sbd-a:#1f6fb8;--sbd-a2:#185a99;--sbd-l:#e5f0fa;--sbd-ink:#123a63;
+  --sbd-top:var(--sbm-solid);--sbd-top-h:16px;--sbd-bot:var(--sbm-solid);--sbd-bot-h:10px;--sbd-pad-t:2.2rem;--sbd-h3-r:3px}
+html[data-sbd-book="cls9-sci"],html[data-sbd-book="cls10-sci"]{--sbd-c:#4a7fc1;--sbd-a:#2d6cb5;--sbd-a2:#24589a;--sbd-l:#e8f0fb;--sbd-ink:#1d3b66;
+  --sbd-top:var(--sbm-edge-top);--sbd-top-h:70px;--sbd-bot:var(--sbm-edge-bot);--sbd-bot-h:70px}
+html[data-sbd-book="cls9-math"],html[data-sbd-book="cls10-math"]{--sbd-c:#e64980;--sbd-a:#c2185b;--sbd-a2:#c2185b;--sbd-l:#fce4ef;--sbd-ink:#6b0f35;
+  --sbd-top:var(--sbm-solid);--sbd-top-h:12px;--sbd-bot:var(--sbm-solid);--sbd-bot-h:6px;--sbd-pad-t:2rem;--sbd-h3-r:3px;--sbd-h4-r:3px}
+html[data-sbd-book="cls9-isl"],html[data-sbd-book="cls10-isl"],html[data-sbd-book="cls9-quran"],html[data-sbd-book="cls10-quran"]{--sbd-c:#2b8a3e;--sbd-a:#2b8a3e;--sbd-a2:#1b6b2f;--sbd-l:#e6f4ea;--sbd-ink:#14421f;--sbd-verse:#1b6b2f;
+  --sbd-top:var(--sbm-orn);--sbd-top-h:24px;--sbd-top-rep:repeat-x;--sbd-top-size:48px 24px;--sbd-bot:var(--sbm-orn);--sbd-bot-h:24px;--sbd-bot-rep:repeat-x;--sbd-bot-size:48px 24px;--sbd-pad-t:2.4rem;--sbd-dia:none}
+html[data-sbd-book="cls9-quran"],html[data-sbd-book="cls10-quran"]{--sbd-bot:var(--sbm-grass);--sbd-bot-size:44px 22px}
+html[data-sbd-book="cls9-islopt"],html[data-sbd-book="cls10-islopt"]{--sbd-c:#2c5f9e;--sbd-a:#1d4f91;--sbd-a2:#1d4f91;--sbd-l:#e4ecf7;--sbd-ink:#15355f;
+  --sbd-top:var(--sbm-arrow);--sbd-top-h:26px;--sbd-bot:var(--sbm-solid);--sbd-bot-h:8px;--sbd-pad-t:2.4rem;--sbd-dia:none}
+html[data-sbd-book="cls9-pakstudy"],html[data-sbd-book="cls10-pakstudy"]{--sbd-c:#1c9c9c;--sbd-a:#0f7373;--sbd-a2:#0f7373;--sbd-l:#e0f4f4;--sbd-ink:#0b4747}
+html[data-sbd-book="cls9-hpe"],html[data-sbd-book="cls10-hpe"]{--sbd-c:#2b8ae2;--sbd-a:#c2410c;--sbd-a2:#1971c2;--sbd-l:#e7f1fb;--sbd-ink:#123a63}
+html[data-sbd-book="cls9-drawing"],html[data-sbd-book="cls10-drawing"]{--sbd-c:#f6b100;--sbd-a:#c2410c;--sbd-a2:#c2410c;--sbd-l:#fff4d6;--sbd-ink:#5c3200;
+  --sbd-top:none;--sbd-bot:var(--sbm-solid);--sbd-bot-h:20px;--sbd-pad-t:1.8rem}
+html[data-sbd-book="cls10-urdu"],html[data-sbd-book="cls9-urdu"]{--sbd-c:#1c7ed6;--sbd-a:#1971c2;--sbd-a2:#1864ab;--sbd-l:#e7f5ff;--sbd-ink:#123a63;
+  --sbd-top:var(--sbm-orn);--sbd-top-h:24px;--sbd-top-rep:repeat-x;--sbd-top-size:48px 24px;--sbd-bot:var(--sbm-solid);--sbd-bot-h:6px;--sbd-pad-t:2.4rem;--sbd-dia:none}
+
+/* Class 11 / 12 */
+html[data-sbd-book="cls11-eng"],html[data-sbd-book="cls12-eng"]{--sbd-c:#d6336c;--sbd-a:#c2255c;--sbd-a2:#a61e4d;--sbd-l:#fdebf2;--sbd-ink:#5f0f2f;--sbd-h3-r:3px 16px 16px 3px}
+html[data-sbd-book="cls11-chem"]{--sbd-c:#0b7285;--sbd-a:#0b7285;--sbd-a2:#095c6b;--sbd-l:#e3f4f7;--sbd-ink:#06404b;--sbd-top-h:14px}
+html[data-sbd-book="cls12-chem"]{--sbd-c:#c2255c;--sbd-a:#a61e4d;--sbd-a2:#a61e4d;--sbd-l:#fdebf2;--sbd-ink:#5f0f2f}
+html[data-sbd-book="cls11-comp"],html[data-sbd-book="cls12-comp"]{--sbd-c:#1864ab;--sbd-a:#c2410c;--sbd-a2:#d9480f;--sbd-l:#fff0e6;--sbd-ink:#5c2500;--sbd-top-h:14px}
+html[data-sbd-book="cls11-civics"],html[data-sbd-book="cls12-civics"],html[data-sbd-book="cls11-islopt"],html[data-sbd-book="cls12-islopt"],html[data-sbd-book="cls12-urdu"]{--sbd-c:#1c7ed6;--sbd-a:#1971c2;--sbd-a2:#1864ab;--sbd-l:#e7f5ff;--sbd-ink:#123a63;
+  --sbd-top:var(--sbm-orn);--sbd-top-h:24px;--sbd-top-rep:repeat-x;--sbd-top-size:48px 24px;--sbd-bot:var(--sbm-orn);--sbd-bot-h:24px;--sbd-bot-rep:repeat-x;--sbd-bot-size:48px 24px;--sbd-pad-t:2.4rem}
+html[data-sbd-book="cls11-quran"],html[data-sbd-book="cls12-quran"]{--sbd-c:#c92a2a;--sbd-a:#1971c2;--sbd-a2:#c92a2a;--sbd-l:#fff0f0;--sbd-ink:#5c1010;--sbd-frame:5px;--sbd-top:var(--sbm-orn);--sbd-top-h:24px;--sbd-top-rep:repeat-x;--sbd-top-size:48px 24px;--sbd-bot:var(--sbm-grass);--sbd-bot-h:20px;--sbd-bot-rep:repeat-x;--sbd-bot-size:40px 20px;--sbd-pad-t:2.6rem}
+html[data-sbd-book="cls11-quran"]{--sbd-c:#2b8a3e;--sbd-a2:#2b8a3e;--sbd-l:#e6f4ea;--sbd-ink:#14421f;--sbd-frame:0}
+html[data-sbd-book="cls11-phys"],html[data-sbd-book="cls12-phys"]{--sbd-c:#0c8599;--sbd-a:#0b7285;--sbd-a2:#0b7285;--sbd-l:#e3f6f9;--sbd-ink:#06404b}
+html[data-sbd-book="cls11-math"]{--sbd-c:#d6336c;--sbd-a:#c2255c;--sbd-a2:#c2255c;--sbd-l:#fdebf2;--sbd-ink:#5f0f2f}
+html[data-sbd-book="cls12-math"]{--sbd-c:#495057;--sbd-a:#495057;--sbd-a2:#343a40;--sbd-l:#f1f3f5;--sbd-ink:#212529}
+html[data-sbd-book="cls11-stat"],html[data-sbd-book="cls12-stat"],html[data-sbd-book="cls11-bio"],html[data-sbd-book="cls12-bio"]{--sbd-c:#1971c2;--sbd-a:#1971c2;--sbd-a2:#1864ab}
+html[data-sbd-book="cls11-hpe"],html[data-sbd-book="cls12-hpe"]{--sbd-c:#1c7ed6;--sbd-a:#1971c2;--sbd-a2:#1864ab;--sbd-bot-h:14px}
+html[data-sbd-book="cls11-islc"],html[data-sbd-book="cls11-isl"],html[data-sbd-book="cls11-urdu"]{--sbd-c:#2b8a3e;--sbd-a:#2b8a3e;--sbd-a2:#1b6b2f;--sbd-l:#e6f4ea;--sbd-ink:#14421f}
+html[data-sbd-book="cls11-urdu"]{--sbd-c:#495057;--sbd-a:#1971c2;--sbd-a2:#343a40;--sbd-l:#f1f3f5;--sbd-ink:#212529}
+html[data-sbd-book="cls11-islhist"],html[data-sbd-book="cls12-islhist"]{--sbd-c:#8d5524;--sbd-a:#8d5524;--sbd-a2:#6f4219;--sbd-l:#f7efe6;--sbd-ink:#3d2410}
+html[data-sbd-book="cls12-econ"]{--sbd-c:#2b6cb0;--sbd-a:#2b6cb0;--sbd-a2:#1e4e8c;--sbd-l:#ebf2fa}
+html[data-sbd-book="cls12-pakstudy"]{--sbd-c:#087f5b;--sbd-a:#087f5b;--sbd-a2:#06694b;--sbd-l:#e6f6f0;--sbd-ink:#063d2c}
+
+/* Class 6 / 7 / 8 */
+html[data-sbd-book$="-eng"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-c:#e8590c;--sbd-a:#c2410c;--sbd-a2:#c2410c;--sbd-l:#fff1e6;--sbd-ink:#5c2500}
+html[data-sbd-book$="-sci"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-c:#e03131;--sbd-a:#c92a2a;--sbd-a2:#c92a2a;--sbd-l:#fff0f0;--sbd-ink:#5c1010;--sbd-h3-r:2px}
+html[data-sbd-book$="-geo"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-c:#0c8599;--sbd-a:#0b7285;--sbd-a2:#0b7285;--sbd-l:#e3f6f9;--sbd-ink:#06404b}
+html[data-sbd-book$="-hist"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-c:#1864ab;--sbd-a:#1864ab;--sbd-a2:#124e86;--sbd-l:#e7f1fb;--sbd-top:var(--sbm-solid);--sbd-top-h:16px;--sbd-bot:var(--sbm-solid);--sbd-bot-h:10px}
+html[data-sbd-book$="-math"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-c:#1971c2;--sbd-a:#2b8a3e;--sbd-a2:#1971c2;--sbd-l:#e7f5ff}
+html[data-sbd-book$="-isl"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-c:#1c7ed6;--sbd-a:#1971c2;--sbd-a2:#1864ab;--sbd-l:#e7f5ff}
+html[data-sbd-book$="-quran"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]),html[data-sbd-book$="-arabic"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-c:#2b8a3e;--sbd-a:#2b8a3e;--sbd-a2:#1b6b2f;--sbd-l:#e6f4ea;--sbd-ink:#14421f;--sbd-verse:#1b6b2f;
+  --sbd-top:var(--sbm-orn);--sbd-top-h:24px;--sbd-top-rep:repeat-x;--sbd-top-size:48px 24px;--sbd-bot:var(--sbm-grass);--sbd-bot-h:20px;--sbd-bot-rep:repeat-x;--sbd-bot-size:40px 20px;--sbd-pad-t:2.4rem}
+html[data-sbd-book$="-comp"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-c:#1971c2;--sbd-a:#1971c2;--sbd-a2:#185a99;--sbd-l:#e7f5ff}
+html[data-sbd-book$="-drawing"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-c:#e8590c;--sbd-a:#c2410c;--sbd-a2:#c2410c;--sbd-l:#fff4e6;--sbd-ink:#5c2500}
+html[data-sbd-book$="-hpe"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-c:#1c7ed6;--sbd-a:#c2410c;--sbd-a2:#1864ab;--sbd-l:#e7f5ff}
+html[data-sbd-book$="-urdu"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-c:#2f9e44;--sbd-a:#1971c2;--sbd-a2:#2b8a3e;--sbd-l:#ebfbee;--sbd-ink:#14421f}
+html[data-sbd-book$="-pashto"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-c:#8d5524;--sbd-a:#8d5524;--sbd-a2:#6f4219;--sbd-l:#f7efe6;--sbd-ink:#3d2410}
+
+/* Class 1 - 5 (subject colours of the children's books) */
+html[data-sbd-book$="-eng"]:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]){--sbd-c:#29a3d6;--sbd-a:#c2255c;--sbd-a2:#1d8cc7;--sbd-l:#e6f6fd}
+html[data-sbd-book$="-math"]:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]){--sbd-c:#f08a24;--sbd-a:#c2410c;--sbd-a2:#c2255c;--sbd-l:#fff3e3;--sbd-ink:#5c2a00}
+html[data-sbd-book$="-isl"]:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]){--sbd-c:#1f9d6b;--sbd-a:#178257;--sbd-a2:#178257;--sbd-l:#e3f6ee;--sbd-ink:#0b3f2a}
+html[data-sbd-book$="-nazira"]{--sbd-c:#e11d74;--sbd-a:#be185d;--sbd-a2:#9d174d;--sbd-l:#fde2ea;--sbd-ink:#5c0b2f}
+html[data-sbd-book$="-pashto"]:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]){--sbd-c:#5aa832;--sbd-a:#c92a2a;--sbd-a2:#3f8a1f;--sbd-l:#eef8e4;--sbd-ink:#1f4510}
+html[data-sbd-book$="-drawing"]:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"]){--sbd-c:#ec4899;--sbd-a:#be185d;--sbd-a2:#be185d;--sbd-l:#fdeaf4;--sbd-ink:#5c0b33}
+html[data-sbd-book$="-sci"]:is([data-sbd-cls="cls4"],[data-sbd-cls="cls5"]){--sbd-c:#16a34a;--sbd-a:#15803d;--sbd-a2:#15803d;--sbd-l:#e6f8ec;--sbd-ink:#0b3f1e}
+html[data-sbd-book$="-urdu"]:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]){--sbd-c:#e03131;--sbd-a:#1971c2;--sbd-a2:#c92a2a;--sbd-l:#fff0f0;--sbd-ink:#5c1010}
+html[data-sbd-book$="-gk"]{--sbd-c:#f59f00;--sbd-a:#2563eb;--sbd-a2:#1d4ed8;--sbd-l:#fff6db;--sbd-ink:#1e3a8a}
+html[data-sbd-book$="-sst"],html[data-sbd-book$="-sstum"]{--sbd-c:#2f9e44;--sbd-a:#1971c2;--sbd-a2:#2b8a3e;--sbd-l:#ebfbee;--sbd-ink:#14421f}
+
+/* Munawar (Kanz) books: their own bright frame */
+html[data-sbd-mun][data-sbd-book]{--sbd-c:#7048e8;--sbd-a:#5f3dc4;--sbd-a2:#5f3dc4;--sbd-l:#f3f0ff;--sbd-ink:#2b1a6b;--sbd-frame:0px;--sbd-frame-r:14px;
+  --sbd-top:var(--sbm-edge-top);--sbd-top-h:70px;--sbd-top-rep:no-repeat;--sbd-top-size:100% 100%;--sbd-bot:var(--sbm-edge-bot);--sbd-bot-h:70px;--sbd-bot-rep:no-repeat;--sbd-bot-size:100% 100%;--sbd-pad-t:2rem;--sbd-dia:none;--sbd-h4-r:999px}
+/* one colour pair per Munawar (Kanz) book, from its sample pages: edge colour / chip colour */
+html[data-sbd-mun][data-sbd-book$="-mun-comp"]{--sbd-c:#7048e8;--sbd-a:#5f3dc4;--sbd-a2:#5f3dc4;--sbd-l:#f3f0ff}
+html[data-sbd-mun][data-sbd-book$="-mun-compbl"]{--sbd-c:#e64980;--sbd-a:#1971c2;--sbd-a2:#c2255c;--sbd-l:#fff0f6;--sbd-ink:#1d3b66}
+html[data-sbd-mun][data-sbd-book$="-mun-eng"]{--sbd-c:#1971c2;--sbd-a:#c2410c;--sbd-a2:#c2410c;--sbd-l:#fff4e6;--sbd-ink:#5c2500}
+html[data-sbd-mun][data-sbd-book$="-mun-gram"]{--sbd-c:#22b8cf;--sbd-a:#5f3dc4;--sbd-a2:#5f3dc4;--sbd-l:#e3fafc;--sbd-ink:#2b1a6b;--sbd-bot:var(--sbm-grass);--sbd-bot-h:20px;--sbd-bot-rep:repeat-x;--sbd-bot-size:40px 20px}
+html[data-sbd-mun][data-sbd-book$="-mun-gk"],html[data-sbd-mun][data-sbd-book$="-mun-prel"],html[data-sbd-mun][data-sbd-book$="-mun-sci"]{--sbd-c:#be4bdb;--sbd-a:#c2255c;--sbd-a2:#c2255c;--sbd-l:#fff0f6;--sbd-ink:#5f0f2f}
+html[data-sbd-mun][data-sbd-book$="-mun-isl"],html[data-sbd-mun][data-sbd-book$="-mun-waqf"]{--sbd-c:#2b8a3e;--sbd-a:#c2255c;--sbd-a2:#2b8a3e;--sbd-l:#ebfbee;--sbd-ink:#14421f;--sbd-top:var(--sbm-orn);--sbd-top-h:24px;--sbd-top-rep:repeat-x;--sbd-top-size:48px 24px;--sbd-pad-t:2.4rem}
+html[data-sbd-mun][data-sbd-book$="-mun-math"]{--sbd-c:#e64980;--sbd-a:#862e9c;--sbd-a2:#c2255c;--sbd-l:#fff0f6;--sbd-ink:#5f0f2f}
+html[data-sbd-mun][data-sbd-book$="-mun-urdu"],html[data-sbd-mun][data-sbd-book$="-mun-ugram"]{--sbd-c:#2f9e44;--sbd-a:#1971c2;--sbd-a2:#2b8a3e;--sbd-l:#ebfbee;--sbd-ink:#14421f}
+html[data-sbd-mun][data-sbd-book$="-mun-sst"]{--sbd-c:#f59f00;--sbd-a:#1971c2;--sbd-a2:#c2410c;--sbd-l:#fff9db;--sbd-ink:#5c3200}
+
+/* phones and the App show one page at a time: smaller corners */
+@media (max-width:760px){
+  html[data-sbd-cls] .bk-page .bk-unit-t{font-size:1.2rem}
+  html[data-sbd-cls] .bk-page .bk-foot::before,html[data-sbd-cls] .bk-page .bk-foot::after{width:44px}
+}
+
+/* ───────── the older page sheets (js/sb_book_skin.js .c1-sheet: Class 9 Physics and the topic-card books) get the same page ───────── */
+html[data-sbd-cls] .c1-sheet{isolation:isolate;border:1px solid #e2e8f0;border-radius:var(--sbd-frame-r,6px);background:#fff;box-shadow:inset 0 0 0 var(--sbd-frame,0) var(--sbd-c,#29b6e8),0 6px 18px rgba(15,23,42,.1);padding-top:calc(var(--sbd-top-h,0px) * .5 + 1.2rem);padding-bottom:calc(var(--sbd-bot-h,0px) + 2.6rem)}
+html[data-sbd-cls] .c1-sheet::before,html[data-sbd-cls] .c1-sheet::after{content:"";position:absolute;left:var(--sbd-frame,0);right:var(--sbd-frame,0);z-index:0;pointer-events:none;background:var(--sbd-c,#29b6e8)}
+html[data-sbd-cls] .c1-sheet::before{top:var(--sbd-frame,0);height:var(--sbd-top-h,0);-webkit-mask:var(--sbd-top,none) var(--sbd-top-rep,no-repeat) 0 0/var(--sbd-top-size,100% 100%);mask:var(--sbd-top,none) var(--sbd-top-rep,no-repeat) 0 0/var(--sbd-top-size,100% 100%)}
+html[data-sbd-cls] .c1-sheet::after{bottom:var(--sbd-frame,0);height:var(--sbd-bot-h,0);-webkit-mask:var(--sbd-bot,none) var(--sbd-bot-rep,no-repeat) 0 100%/var(--sbd-bot-size,100% 100%);mask:var(--sbd-bot,none) var(--sbd-bot-rep,no-repeat) 0 100%/var(--sbd-bot-size,100% 100%)}
+html[data-sbd-cls] .c1-sheet>*{position:relative;z-index:1}
+html[data-sbd-cls] .c1-sheet>.c1-pno{position:absolute;z-index:2;bottom:calc(var(--sbd-bot-h,0px) * .3 + .3rem);border:0;border-radius:0;min-width:0;width:2.9rem;height:2.9rem;padding:0;isolation:isolate;background:var(--sbd-a,#1d74c4);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);color:var(--sbd-ink,#0b3b72);font:800 .9rem system-ui,'Segoe UI',sans-serif}
+html[data-sbd-cls] .c1-sheet>.c1-pno::before{content:"";position:absolute;inset:3px;z-index:-1;background:#fff;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+
+/* the Learning Outcomes panel (js/sb_book_skin.js .c1-lo): the book's tab colour, kept dark for contrast (css/a11y.css sets a pink) */
+html[data-sbd-cls] .bk-page .c1-lo{border-bottom-color:var(--sbd-c,#29b6e8);border-radius:12px;box-shadow:0 0 0 1px var(--sbd-l,#dff4fd),0 2px 8px rgba(15,23,42,.06)}
+html[data-sbd-cls] body .bk-page .c1-lo-tab,html[data-sbd-cls] .bk-page .c1-lo-tab{background:var(--sbd-a2,var(--sbd-a,#1d74c4))!important;color:#fff!important;padding:.2rem .9rem!important;width:max-content;border-radius:6px 16px 16px 0;transform:none;box-shadow:none}
+html[data-sbd-cls] .bk-page .c1-skin .m6-ul li::marker,html[data-sbd-cls] .bk-page .m6-ul li::marker{color:var(--sbd-a,#1d74c4)}
+
+/* the Exercise / Board SLO question sheets (js/sb_chapter_slo.js) reuse .bk-page.bk-ex-in inside their own two-page sheet: they stay plain */
+html[data-sbd-cls] .bk-page.bk-ex-in{display:block}
+html[data-sbd-cls] .bk-page.bk-ex-in::before,html[data-sbd-cls] .bk-page.bk-ex-in>.sbd-bot,html[data-sbd-cls] .bk-page.bk-ex-in>.bk-foot{display:none!important}
+
+/* ───────── running head and foot label (js/sb_book_design.js adds .sbd-run and .sbd-flabel; a book shows them with --sbd-run / --sbd-flabel) ───────── */
+html[data-sbd-cls] .bk-page>.sbd-run{order:-1;display:var(--sbd-run,none);align-items:stretch;justify-content:space-between;gap:.6rem;margin:calc(-1 * var(--sbd-pad-t,2.2rem) + var(--sbd-frame,0px)) calc(-1 * var(--sbd-px) + var(--sbd-frame,0px)) .9rem;min-height:1.9rem;background:var(--sbd-run-bg,var(--sbd-c));color:var(--sbd-run-fg,#fff);font:italic 700 .9rem/1.9rem system-ui,'Segoe UI',sans-serif;position:relative;z-index:1}
+html[data-sbd-cls] .bk-page>.sbd-run>b{flex:0 0 auto;padding:0 1.6rem 0 1.4rem;background:var(--sbd-run-ubg,var(--sbd-a2,var(--sbd-a)));color:#fff;font-style:var(--sbd-run-ustyle,normal);clip-path:var(--sbd-run-uclip,polygon(0 0,100% 0,88% 100%,0 100%))}
+html[data-sbd-cls] .bk-page>.sbd-run>span{flex:1 1 auto;min-width:0;padding:0 1rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:var(--sbd-run-talign,start);text-transform:var(--sbd-run-case,none)}
+html[data-sbd-cls] .bk-page .bk-foot>.sbd-flabel{display:var(--sbd-flabel,none);position:absolute;top:calc(50% + .5rem);right:calc(50% + 2.4rem);transform:translateY(-50%);color:var(--sbd-flabel-fg,#fff);font:italic 700 .85rem system-ui,'Segoe UI',sans-serif;white-space:nowrap}
+/* a book with a running head has no top corner shapes (it sets --sbd-top:none itself) */
+
+/* Class 9/10 Chemistry: magenta "Unit - N" tab on a cyan running head, magenta box labels and sub-headings, cyan foot bar "Chemistry Grade IX" */
+html[data-sbd-book="cls9-chem"],html[data-sbd-book="cls10-chem"]{--sbd-c:#29b6e8;--sbd-a:#c2185b;--sbd-a2:#c2185b;--sbd-l:#fde7f1;--sbd-ink:#6b0f35;
+  --sbd-top:none;--sbd-top-h:0px;--sbd-pad-t:2.6rem;--sbd-run:flex;--sbd-run-bg:linear-gradient(90deg,#29b6e8,#7dd3f5);--sbd-h3-bg:#c2185b;--sbd-h3-r:3px;
+  --sbd-h4-bg:transparent;--sbd-h4-fg:#c2185b;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#9d4b6b;
+  --sbd-bot:none;--sbd-bot-h:0px;--sbd-foot-bg:linear-gradient(90deg,#1d8cc7,#29b6e8) 0 calc(50% + .5rem)/100% 1.7rem no-repeat;--sbd-flabel:block;
+  --sbd-pno-clip:inset(0 round 3px);--sbd-pno-in:2px;--sbd-dia:none}
+/* Class 9/10 Biology: green-to-teal band with the unit and its title in capitals, dark green text headings, green page box */
+html[data-sbd-book="cls9-bio"],html[data-sbd-book="cls10-bio"]{--sbd-c:#2b8a3e;--sbd-a:#1b6b2f;--sbd-a2:#2b8a3e;--sbd-l:#e6f6e9;--sbd-ink:#14421f;
+  --sbd-top:none;--sbd-top-h:0px;--sbd-pad-t:2.6rem;--sbd-run:flex;--sbd-run-bg:linear-gradient(90deg,#2b8a3e,#15aabf);--sbd-run-ubg:transparent;--sbd-run-uclip:none;--sbd-run-talign:end;--sbd-run-case:uppercase;
+  --sbd-h3-bg:transparent;--sbd-h3-fg:#1b6b2f;--sbd-h3-pad:0;--sbd-h3-sub:#4d7c5a;--sbd-h4-bg:transparent;--sbd-h4-fg:#1b6b2f;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#4d7c5a;
+  --sbd-bot:var(--sbm-solid);--sbd-bot-h:6px;--sbd-pno-clip:inset(0 round 3px);--sbd-pno-in:50%;--sbd-dia:none}
+html[data-sbd-book="cls9-bio"] .bk-page .bk-no,html[data-sbd-book="cls10-bio"] .bk-page .bk-no{color:#fff}
+/* Class 9/10 Mathematics: pink "Mathematics" head on the right, pink labels, dark red lettered sub-headings, square page box */
+html[data-sbd-book="cls9-math"],html[data-sbd-book="cls10-math"]{--sbd-c:#e64980;--sbd-a:#c2185b;--sbd-a2:#c2255c;--sbd-l:#fde4ef;--sbd-ink:#6b0f35;
+  --sbd-top:none;--sbd-top-h:0px;--sbd-pad-t:2.6rem;--sbd-run:flex;--sbd-run-bg:linear-gradient(90deg,transparent 55%,#f8b4cf);--sbd-run-fg:#9c1d4f;--sbd-run-ubg:transparent;--sbd-run-uclip:none;--sbd-run-talign:end;
+  --sbd-h3-bg:#c2255c;--sbd-h3-r:3px 14px 14px 3px;--sbd-h4-bg:transparent;--sbd-h4-fg:#a61e4d;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#8c4a63;
+  --sbd-bot:var(--sbm-solid);--sbd-bot-h:4px;--sbd-pno-clip:inset(0 round 2px);--sbd-pno-in:2px;--sbd-dia:none}
+html[data-sbd-book="cls9-math"] .sbd-run>b,html[data-sbd-book="cls10-math"] .sbd-run>b{color:#9c1d4f}
+/* Class 9/10 Computer Science: blue band head, blue foot bar with the book's name */
+html[data-sbd-book="cls9-comp"],html[data-sbd-book="cls10-comp"]{--sbd-dia:none;--sbd-top:none;--sbd-top-h:0px;--sbd-pad-t:2.6rem;--sbd-run:flex;--sbd-run-bg:linear-gradient(90deg,#185a99,#2f7dd1);--sbd-run-talign:end;--sbd-flabel:block;
+  --sbd-foot-bg:linear-gradient(#2f7dd1,#2f7dd1) 0 calc(50% + .5rem)/100% 1.7rem no-repeat;--sbd-bot:none;--sbd-bot-h:0px;--sbd-pno-clip:inset(0 round 3px);--sbd-pno-in:2px}
+/* Class 9/10 Physics: green unit tag on a cyan head, dark green text sub-headings, pale cyan boxes */
+html[data-sbd-book="cls9-phys"],html[data-sbd-book="cls10-phys"]{--sbd-dia:none;--sbd-top:none;--sbd-top-h:0px;--sbd-pad-t:2.6rem;--sbd-run:flex;--sbd-run-bg:linear-gradient(90deg,#1aa3c8,#8fd8ea);--sbd-run-ubg:#23864a;
+  --sbd-h4-bg:transparent;--sbd-h4-fg:#23864a;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#4b7f5f;--sbd-l2:#effafd}
+/* Class 9/10 General Science: blue label on a pale head, blue text sub-headings */
+html[data-sbd-book="cls9-sci"],html[data-sbd-book="cls10-sci"]{--sbd-dia:none;--sbd-top:none;--sbd-top-h:0px;--sbd-pad-t:2.6rem;--sbd-run:flex;--sbd-run-bg:#e8f0fb;--sbd-run-fg:#24589a;--sbd-run-ubg:#2d6cb5;
+  --sbd-h4-bg:transparent;--sbd-h4-fg:#24589a;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#5b6f8f}
+/* Class 11: Chemistry dark teal head, Mathematics pink head, Mutalia-e-Quran green head */
+html[data-sbd-book="cls11-chem"]{--sbd-top:none;--sbd-top-h:0px;--sbd-pad-t:2.6rem;--sbd-run:flex;--sbd-run-bg:linear-gradient(90deg,#095c6b,#0b7285);--sbd-run-talign:end;--sbd-h4-bg:transparent;--sbd-h4-fg:#0b7285;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#4f7c84}
+html[data-sbd-book="cls11-math"]{--sbd-top:none;--sbd-top-h:0px;--sbd-pad-t:2.6rem;--sbd-run:flex;--sbd-run-bg:linear-gradient(90deg,#c2255c,#f06595);--sbd-run-talign:end;--sbd-h4-bg:transparent;--sbd-h4-fg:#a61e4d;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#8c4a63}
+html[data-sbd-book="cls11-quran"]{--sbd-top:none;--sbd-top-h:0px;--sbd-pad-t:2.6rem;--sbd-run:flex;--sbd-run-bg:linear-gradient(90deg,#1b6b2f,#2b8a3e);--sbd-run-talign:end}
+html[data-sbd-cls] .bk-page .c1-lo-tab .m6-hsub{color:rgba(255,255,255,.88)!important}
+
+/* Class 11/12 English: the unit title prints white on a pink banner beside the dark pink "Unit" tab */
+html[data-sbd-book="cls11-eng"] .bk-page .bk-unit-t,html[data-sbd-book="cls12-eng"] .bk-page .bk-unit-t,html[data-sbd-book="cls11-eng"] .bk-page .bk-unit-ur,html[data-sbd-book="cls12-eng"] .bk-page .bk-unit-ur{background:linear-gradient(90deg,#d6336c,#f783ac);color:#fff}
+
+/* more per-book knobs: an outlined heading, an underlined heading, Arabic lines on a coloured band */
+html[data-sbd-cls] .bk-page .m6-h3{border:var(--sbd-h3-bd,0)}
+html[data-sbd-cls] .bk-page .m6-h4{border:var(--sbd-h4-bd,0);text-decoration:var(--sbd-h4-deco,none);text-underline-offset:.3em}
+html[data-sbd-cls] .bk-page .m6-root [lang="ar"]:not(.m6-tr *):not(.sb-tri-drawer *),html[data-sbd-cls] .bk-page .sb-ayat{background:var(--sbd-ar-bg,none);border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+
+/* ───────── Class 9/10, third pass (from the scans) ───────── */
+/* Physics: "Unit - N | title" dark green tab on a pale teal head, section headings as dark green caps tabs, TipBits boxes green */
+html[data-sbd-book="cls9-phys"],html[data-sbd-book="cls10-phys"]{--sbd-c:#2b8a3e;--sbd-a:#23864a;--sbd-a2:#1f6f43;--sbd-l:#e6f6ea;--sbd-ink:#14421f;
+  --sbd-run-bg:linear-gradient(90deg,#c3ece4,#e9f8f5);--sbd-run-fg:#1f6f43;--sbd-run-ubg:#1f6f43;--sbd-h3-bg:#1f6f43;--sbd-h3-case:uppercase;--sbd-h3-r:2px;
+  --sbd-box-b:#2b8a3e;--sbd-box-w:2px;--sbd-l2:#f4fbf6;--sbd-bot:var(--sbm-solid);--sbd-bot-h:5px;--sbd-pno-clip:inset(0 round 3px);--sbd-pno-in:2px}
+/* General Science: grey-blue head with the unit, blue text headings, yellow "For Your Information" boxes with an orange label */
+html[data-sbd-book="cls9-sci"],html[data-sbd-book="cls10-sci"]{--sbd-run-bg:linear-gradient(90deg,#dfe7f2,#f1f5fa);--sbd-run-fg:#3b4f6b;--sbd-run-ubg:#5c7cab;--sbd-run-talign:end;
+  --sbd-box-b:#f08c00;--sbd-box-w:2px;--sbd-box-r:16px;--sbd-l2:#fff8db;--sbd-box-t:#f08c00;--sbd-box-tf:#3d2400;--sbd-box-tr:8px;--sbd-bot:var(--sbm-solid);--sbd-bot-h:5px}
+/* Islamiat: green ornament bands and every Arabic line on a pale green band; Mutalia-e-Quran: blue framed page under a green head */
+html[data-sbd-book="cls9-isl"],html[data-sbd-book="cls10-isl"]{--sbd-ar-bg:#d3f9d8}
+html[data-sbd-book="cls9-quran"],html[data-sbd-book="cls10-quran"]{--sbd-frame:4px;--sbd-frame-c:#1971c2;--sbd-frame-r:6px;--sbd-top:var(--sbm-grass);--sbd-top-h:22px;--sbd-top-rep:repeat-x;--sbd-top-size:44px 22px;--sbd-pad-t:2.6rem;--sbd-ar-bg:#e7f5ff}
+/* Islamiat Ikhtiari: deep blue banner opener with a white "باب" tab, blue underlined headings */
+html[data-sbd-book="cls9-islopt"],html[data-sbd-book="cls10-islopt"]{--sbd-ut-bg:linear-gradient(90deg,#1d4f91,#3b7dd8);--sbd-ut-fg:#fff;--sbd-h4-bg:transparent;--sbd-h4-fg:#1d4f91;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-deco:underline;--sbd-h4-sub:#4f6a8f}
+/* Pakistan Studies: the chapter opener on a blue wave banner, teal waves at the page foot */
+html[data-sbd-book="cls9-pakstudy"],html[data-sbd-book="cls10-pakstudy"]{--sbd-ut-bg:linear-gradient(120deg,#1864ab,#4dabf7);--sbd-ut-fg:#fff;--sbd-h4-bg:transparent;--sbd-h4-fg:#0f7373;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#4f7c7c}
+/* HPE: red headings on a pale pink band */
+html[data-sbd-book="cls9-hpe"],html[data-sbd-book="cls10-hpe"]{--sbd-h4-bg:#ffe3e3;--sbd-h4-fg:#c92a2a;--sbd-h4-r:3px;--sbd-h4-sh:none;--sbd-h4-sub:#a35151;--sbd-h3-bg:#ffc9c9;--sbd-h3-fg:#a51d1d;--sbd-h3-sub:#a35151}
+/* Drawing: plain black step headings, orange foot band */
+html[data-sbd-book="cls9-drawing"],html[data-sbd-book="cls10-drawing"]{--sbd-h4-bg:transparent;--sbd-h4-fg:#212529;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#6c757d}
+/* Urdu: plain pages; headings such as "مشق" in an outlined rounded box */
+html[data-sbd-book="cls9-urdu"],html[data-sbd-book="cls10-urdu"]{--sbd-h3-bg:#fff;--sbd-h3-fg:#1864ab;--sbd-h3-bd:2px solid #1864ab;--sbd-h3-r:14px;--sbd-h3-sub:#4f6a8f;--sbd-h4-bg:transparent;--sbd-h4-fg:#1864ab;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#4f6a8f}
+
+/* the exercise banner and question numbers follow the book: shape (--sbd-ex-clip, --sbd-ex-r) and number shape (--sbd-qno-r) */
+html[data-sbd-cls] .bk-page .m6-exercise-t{clip-path:var(--sbd-ex-clip,polygon(7% 0,100% 0,93% 100%,0 100%));border-radius:var(--sbd-ex-r,0)}
+html[data-sbd-cls] .bk-page .m6-qno{background:var(--sbd-qno,var(--sbd-a,#1d74c4));border-radius:var(--sbd-qno-r,3px)}
+
+/* ───────── Class 6 / 7 / 8 (KPTBB middle-school series), from the scans ───────── */
+/* English: orange page edges, blue round question numbers, passages in a thin box */
+html[data-sbd-book$="-eng"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-qno:#1971c2;--sbd-qno-r:50%;--sbd-box-b:#868e96;--sbd-box-r:2px}
+/* Science: "Activity" headings as full-width dark blue bands, blue table heads */
+html[data-sbd-book$="-sci"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-h3-w:100%;--sbd-h3-bg:#1c3f94;--sbd-h3-r:0;--sbd-h4-bg:#1c3f94;--sbd-h4-r:0;--sbd-h4-sh:none;--sbd-l:#dbe4ff;--sbd-ink:#1c3f94}
+/* Geography: yellow page edge, dark blue text headings */
+html[data-sbd-book$="-geo"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-c:#fab005;--sbd-a:#1c3f94;--sbd-a2:#0b7285;--sbd-l:#fff9db;--sbd-ink:#1c3f94;--sbd-h4-bg:transparent;--sbd-h4-fg:#1c3f94;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#5c6f99}
+/* History: blue running head with the unit, "Facts to Know" boxes in grey with a red label */
+html[data-sbd-book$="-hist"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-top:none;--sbd-top-h:0px;--sbd-pad-t:2.6rem;--sbd-run:flex;--sbd-run-bg:linear-gradient(90deg,#1864ab,#4dabf7);--sbd-run-talign:start;
+  --sbd-box-b:#adb5bd;--sbd-box-t:#fff;--sbd-box-tf:#c92a2a;--sbd-h4-bg:transparent;--sbd-h4-fg:#1864ab;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#5c6f99}
+/* Mathematics: "Exercise" in a green rounded badge, blue square question numbers */
+html[data-sbd-book$="-math"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-ex-clip:none;--sbd-ex-r:999px;--sbd-a2:#2b8a3e;--sbd-qno:#1971c2;--sbd-qno-r:3px}
+/* Islamiat: red-pink headings over blue translation text */
+html[data-sbd-book$="-isl"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-h4-bg:transparent;--sbd-h4-fg:#c2255c;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#8c4a63;--sbd-h3-bg:#c2255c}
+/* Computer: blue "Suggestions" chips */
+html[data-sbd-book$="-comp"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-box-t:#1971c2;--sbd-box-tr:6px}
+/* HPE: magenta text headings */
+html[data-sbd-book$="-hpe"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-c:#e64980;--sbd-h4-bg:transparent;--sbd-h4-fg:#c2255c;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#8c4a63}
+/* Urdu: blue chips; Arabic: plain black headings */
+html[data-sbd-book$="-urdu"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-a:#1971c2;--sbd-h4-r:4px}
+html[data-sbd-book$="-arabic"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-h4-bg:transparent;--sbd-h4-fg:#212529;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#6c757d}
+/* Mutalia-e-Quran: green head, blue framed page, Arabic lines on a pale blue band */
+html[data-sbd-book$="-quran"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-frame:4px;--sbd-frame-c:#1971c2;--sbd-frame-r:6px;--sbd-top:var(--sbm-grass);--sbd-top-h:22px;--sbd-top-size:44px 22px;--sbd-ar-bg:#e7f5ff}
+/* Drawing: plain headings */
+html[data-sbd-book$="-drawing"]:is([data-sbd-cls="cls6"],[data-sbd-cls="cls7"],[data-sbd-cls="cls8"]){--sbd-h4-bg:transparent;--sbd-h4-fg:#212529;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#6c757d}
+
+/* a tinted page (the children's books print on coloured paper) */
+html[data-sbd-cls] .bk-page:not(.bk-blank):not(.bk-ex-in){background-color:var(--sbd-page-bg,transparent)}
+
+/* ───────── Class 1 - 5, from the scans ───────── */
+/* Maths: lesson titles in a pink rounded box with dark text, pink bands for the smaller headings */
+html:not([data-sbd-mun])[data-sbd-book$="-math"]:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]){--sbd-c:#f783ac;--sbd-h3-bg:#ffdeeb;--sbd-h3-fg:#a61e4d;--sbd-h3-bd:2px solid #f783ac;--sbd-h3-sub:#8c4a63;--sbd-h4-bg:#e64980;--sbd-h4-r:6px;--sbd-l:#d0ebff;--sbd-ink:#1864ab}
+/* Islamiat: green rounded "notebook" headings */
+html:not([data-sbd-mun])[data-sbd-book$="-isl"]:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"]){--sbd-h4-r:16px 16px 16px 4px;--sbd-h3-bg:#2b8a3e;--sbd-h3-r:16px}
+/* Class 5 Islamiat: red text headings, blue-bordered "know it" boxes */
+html:not([data-sbd-mun])[data-sbd-book="cls5-isl"],html:not([data-sbd-mun])[data-sbd-book="cls4-isl"]{--sbd-h4-bg:transparent;--sbd-h4-fg:#c92a2a;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#9c5050;--sbd-box-b:#1971c2;--sbd-box-w:2px}
+/* Pashto: big red titles, key words in a yellow box */
+html:not([data-sbd-mun])[data-sbd-book$="-pashto"]:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]){--sbd-h3-bg:transparent;--sbd-h3-fg:#e03131;--sbd-h3-pad:0;--sbd-h3-sub:#9c5050;--sbd-l2:#fff3bf;--sbd-box-b:#fab005;--sbd-box-w:2px}
+/* Urdu: pale blue paper, red titles, white word boxes */
+html:not([data-sbd-mun])[data-sbd-book$="-urdu"]:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"]){--sbd-page-bg:#e7f5ff;--sbd-c:#4dabf7;--sbd-h3-bg:transparent;--sbd-h3-fg:#e03131;--sbd-h3-pad:0;--sbd-h3-sub:#9c5050;--sbd-l2:#fff}
+/* GK: pale pink paper, white chapter number box, pink title blob */
+html:not([data-sbd-mun])[data-sbd-book$="-gk"]{--sbd-page-bg:#fff0f3;--sbd-c:#f06595;--sbd-a:#c2255c;--sbd-a2:#e64980;--sbd-l:#ffdeeb;--sbd-ink:#5f0f2f;--sbd-h3-bg:#f06595;--sbd-h3-r:40% 60% 55% 45% / 60% 50% 50% 40%}
+/* Nazira: pale pink paper, ayah lines on pink bands */
+html:not([data-sbd-mun])[data-sbd-book$="-nazira"]{--sbd-page-bg:#fff0f6;--sbd-ar-bg:#ffdeeb}
+/* Drawing: pale yellow paper */
+html:not([data-sbd-mun])[data-sbd-book$="-drawing"]:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"]){--sbd-page-bg:#fff9db;--sbd-c:#fcc419}
+/* Class 4/5 Science: blue "Chapter" tab and topic tab in a running head, coloured table rows */
+html:not([data-sbd-mun])[data-sbd-book$="-sci"]:is([data-sbd-cls="cls4"],[data-sbd-cls="cls5"]){--sbd-c:#1971c2;--sbd-a:#1971c2;--sbd-a2:#1864ab;--sbd-l:#d0ebff;--sbd-ink:#123a63;--sbd-frame:0px;--sbd-bot:none;--sbd-bot-h:0px;--sbd-run:flex;--sbd-run-bg:linear-gradient(90deg,#fff 0 30%,#d0ebff);--sbd-run-fg:#1864ab;--sbd-run-ubg:#1971c2;--sbd-run-talign:end;--sbd-pad-t:2.6rem}
+/* Class 4/5 Social Studies: pale green paper, dark green heading bands */
+html:not([data-sbd-mun])[data-sbd-book$="-sst"],html:not([data-sbd-mun])[data-sbd-book$="-sstum"]{--sbd-page-bg:#f4fbf0;--sbd-c:#5c940d;--sbd-a:#2b8a3e;--sbd-a2:#2b6a30;--sbd-h3-w:100%;--sbd-h3-bg:#2b6a30;--sbd-h3-r:2px;--sbd-h4-bg:#5c7c5a;--sbd-h4-r:2px;--sbd-h4-sh:none}
+
+/* the older Class 11/12 books print the body in a serif face */
+html[data-sbd-cls] .bk-page .m6-root:not(.m6-rtl){font-family:var(--sbd-font,inherit)}
+
+/* ───────── Class 11 / 12, from the scans ───────── */
+html:is([data-sbd-book="cls11-bio"],[data-sbd-book="cls11-stat"],[data-sbd-book="cls12-bio"],[data-sbd-book="cls12-phys"],[data-sbd-book="cls12-chem"],[data-sbd-book="cls12-stat"],[data-sbd-book="cls12-math"],[data-sbd-book="cls11-math"]){--sbd-font:"Times New Roman",Georgia,serif}
+/* Class 11 Biology: big orange-red titles ("KEY POINTS"), plain serif pages */
+html[data-sbd-book="cls11-bio"]{--sbd-c:#e8590c;--sbd-a:#d9480f;--sbd-a2:#d9480f;--sbd-l:#fff4e6;--sbd-ink:#5c2500;--sbd-h3-bg:transparent;--sbd-h3-fg:#d9480f;--sbd-h3-pad:0;--sbd-h3-sub:#9a5b37;--sbd-h3-case:uppercase;--sbd-h4-bg:transparent;--sbd-h4-fg:#1864ab;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#5c6f99}
+/* Class 11 Physics: red "Unit-N" tab in the running head, blue NOTE labels, grey EXAMPLE boxes */
+html[data-sbd-book="cls11-phys"]{--sbd-top:none;--sbd-top-h:0px;--sbd-pad-t:2.6rem;--sbd-run:flex;--sbd-run-bg:linear-gradient(90deg,#f1f3f5,#fff);--sbd-run-fg:#495057;--sbd-run-ubg:#c92a2a;
+  --sbd-box-b:#868e96;--sbd-box-t:#1971c2;--sbd-box-r:2px;--sbd-h4-bg:transparent;--sbd-h4-fg:#0b7285;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#4f7c84}
+/* Class 11/12 Civics: dark blue text headings under the blue ornament band */
+html:is([data-sbd-book="cls11-civics"],[data-sbd-book="cls12-civics"]){--sbd-h4-bg:transparent;--sbd-h4-fg:#1864ab;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#5c6f99}
+/* Class 11/12 Computer Science: red "Computer Science-XI" running head, orange caps section bars with dark text */
+html:is([data-sbd-book="cls11-comp"],[data-sbd-book="cls12-comp"]){--sbd-top:none;--sbd-top-h:0px;--sbd-pad-t:2.6rem;--sbd-run:flex;--sbd-run-bg:linear-gradient(90deg,#fff,#e7f5ff);--sbd-run-fg:#1864ab;--sbd-run-ubg:#c92a2a;--sbd-run-talign:end;
+  --sbd-h3-bg:linear-gradient(90deg,#ff922b,#ffd8a8);--sbd-h3-fg:#1a1a1a;--sbd-h3-case:uppercase;--sbd-h3-sub:#5c2500;--sbd-h4-bg:transparent;--sbd-h4-fg:#d9480f;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#9a5b37}
+/* Class 11/12 Statistics, Mathematics: blue example labels as text, plain serif page */
+html:is([data-sbd-book="cls11-stat"],[data-sbd-book="cls12-stat"],[data-sbd-book="cls12-math"]){--sbd-h4-bg:transparent;--sbd-h4-fg:#1864ab;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#5c6f99}
+/* Class 11/12 HPE (Urdu): red titles, blue sub-headings */
+html:is([data-sbd-book="cls11-hpe"],[data-sbd-book="cls12-hpe"]){--sbd-h3-bg:transparent;--sbd-h3-fg:#c92a2a;--sbd-h3-pad:0;--sbd-h3-sub:#9c5050;--sbd-h4-bg:transparent;--sbd-h4-fg:#1864ab;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#5c6f99}
+/* Class 12 Biology: blue running head with the chapter, red figure captions */
+html[data-sbd-book="cls12-bio"]{--sbd-top:none;--sbd-top-h:0px;--sbd-pad-t:2.6rem;--sbd-run:flex;--sbd-run-bg:linear-gradient(90deg,#d0ebff,#f8f9fa);--sbd-run-fg:#1864ab;--sbd-run-ubg:transparent;--sbd-run-uclip:none;--sbd-run-talign:end;--sbd-h4-bg:transparent;--sbd-h4-fg:#1864ab;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#5c6f99}
+html[data-sbd-book="cls12-bio"] .bk-page .sbd-run>b{color:#1864ab}
+html[data-sbd-book="cls12-bio"] .bk-page figcaption{color:#c92a2a}
+/* Class 12 Physics: dark unit bar, red FIGURE labels, cyan boxes */
+html[data-sbd-book="cls12-phys"]{--sbd-top:none;--sbd-top-h:0px;--sbd-pad-t:2.6rem;--sbd-run:flex;--sbd-run-bg:linear-gradient(90deg,#343a40,#868e96);--sbd-run-ubg:#0c8599;--sbd-box-t:#c92a2a;--sbd-l2:#e3fafc}
+/* Class 12 Chemistry: pink "Society, Technology and Science" chips, pink key-point labels */
+html[data-sbd-book="cls12-chem"]{--sbd-h4-bg:linear-gradient(90deg,#f06595,#fcc2d7);--sbd-h4-r:4px 14px 14px 4px;--sbd-box-t:#c2255c}
+/* Class 12 Economics, Islamic History, Pakistan Studies (Urdu): plain pages, bold black headings */
+html:is([data-sbd-book="cls12-econ"],[data-sbd-book="cls11-islhist"],[data-sbd-book="cls12-islhist"],[data-sbd-book="cls12-pakstudy"]){--sbd-h3-bg:transparent;--sbd-h3-fg:#212529;--sbd-h3-pad:0;--sbd-h3-sub:#6c757d;--sbd-h4-bg:transparent;--sbd-h4-fg:#212529;--sbd-h4-pad:0;--sbd-h4-sh:none;--sbd-h4-sub:#6c757d;--sbd-h4-deco:underline}
+
+/* ───────── fourth pass (2026-11-04): the drawings the colours could not give ───────── */
+/* the translation box keeps room for its × close button (js/sb_tr_close.js puts .sb-tr-close in the top corner) */
+.m6-tr.sb-tr-has-close:not([hidden]),.sb-tri-drawer.sb-tr-has-close:not([hidden]){padding-inline-end:2.75rem!important}
+.m6-tr:not([hidden])>.sb-tr-close,.sb-tri-drawer:not([hidden])>.sb-tr-close{z-index:4;box-shadow:0 0 0 1.5px #c4b5fd,0 1px 4px rgba(15,23,42,.2)}
+
+/* Class 1-5: cartoon children talk in speech bubbles (Key Fact, Try Yourself, Let us Talk, Read Me), the teacher's note has the
+   teacher's face, pictures sit in a rounded frame. The faces are drawn here (no picture from the book). */
+:root{
+  --sbd-face-boy:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M12 64c2-9 10-12 20-12s18 3 20 12z' fill='%232563eb'/%3E%3Ccircle cx='11' cy='35' r='4.5' fill='%23f2bd94'/%3E%3Ccircle cx='53' cy='35' r='4.5' fill='%23f2bd94'/%3E%3Ccircle cx='32' cy='33' r='20' fill='%23f6c7a1'/%3E%3Cpath d='M11 31c0-13 9-21 21-21s21 8 21 21c-5-7-12-9-21-9s-16 2-21 9z' fill='%233b2314'/%3E%3Ccircle cx='24' cy='35' r='2.6' fill='%23222'/%3E%3Ccircle cx='40' cy='35' r='2.6' fill='%23222'/%3E%3Ccircle cx='19' cy='42' r='3' fill='%23f9a8a8' opacity='.7'/%3E%3Ccircle cx='45' cy='42' r='3' fill='%23f9a8a8' opacity='.7'/%3E%3Cpath d='M24.5 43.5q7.5 6.5 15 0' stroke='%239a3412' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  --sbd-face-girl:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M7 64V38C7 20 18 8 32 8s25 12 25 30v26z' fill='%23ec4899'/%3E%3Ccircle cx='32' cy='35' r='17' fill='%23f6c7a1'/%3E%3Cpath d='M15 31c3-8 9-12 17-12s14 4 17 12c-6-3-11-4-17-4s-11 1-17 4z' fill='%233b2314'/%3E%3Ccircle cx='25' cy='36' r='2.4' fill='%23222'/%3E%3Ccircle cx='39' cy='36' r='2.4' fill='%23222'/%3E%3Ccircle cx='21' cy='42' r='2.8' fill='%23f9a8a8' opacity='.7'/%3E%3Ccircle cx='43' cy='42' r='2.8' fill='%23f9a8a8' opacity='.7'/%3E%3Cpath d='M26 43.5q6 5.5 12 0' stroke='%239a3412' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  --sbd-face-teacher:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 64c2-9 11-12 22-12s20 3 22 12z' fill='%23475569'/%3E%3Cpath d='M29 52h6l-1 12h-4z' fill='%23dc2626'/%3E%3Ccircle cx='32' cy='32' r='19' fill='%23f2bd94'/%3E%3Cpath d='M13 29c1-12 9-18 19-18s18 6 19 18c-5-6-11-8-19-8s-14 2-19 8z' fill='%2394a3b8'/%3E%3Ccircle cx='24' cy='34' r='5' fill='%23fff' stroke='%23111827' stroke-width='2'/%3E%3Ccircle cx='40' cy='34' r='5' fill='%23fff' stroke='%23111827' stroke-width='2'/%3E%3Cpath d='M29 34h6' stroke='%23111827' stroke-width='2'/%3E%3Ccircle cx='24' cy='34' r='1.8' fill='%23222'/%3E%3Ccircle cx='40' cy='34' r='1.8' fill='%23222'/%3E%3Cpath d='M26 43q6 5 12 0' stroke='%239a3412' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  --sbm-star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 44 44'%3E%3Cpath d='M20 0l5 8.5 9.8-2.3-2.3 9.8L41 20l-8.5 5 2.3 9.8-9.8-2.3L20 41l-5-8.5-9.8 2.3 2.3-9.8L-1 20l8.5-5-2.3-9.8 9.8 2.3z'/%3E%3C/svg%3E");
+  /* a skyline of domes and minarets (the green band at the top and foot of the Class 9/10 Mutalia-e-Quran pages) */
+  --sbm-domes:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 40'%3E%3Cpath d='M0 40V30h20c0-8 6-14 14-16 1-3 2-5 2-6 0 1 1 3 2 6 8 2 14 8 14 16h18V12l3-6 3 6v18h16c0-12 10-21 22-23l2-5 2 5c12 2 22 11 22 23h16V14l3-6 3 6v16h20c0-7 5-12 11-14l1-4 1 4c6 2 11 7 11 14h22v10z'/%3E%3Crect y='33' width='240' height='7'/%3E%3C/svg%3E");
+}
+html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-box:is(.info,.check,.note,.key){--bub-b:#339af0;--bub-bg:#e7f5ff;--bub-face:var(--sbd-face-boy);
+  position:relative;border:2.5px solid var(--bub-b);border-radius:22px;background:var(--bub-bg);margin:1.7rem 0 1rem;margin-inline-start:3.7rem;padding:1.35rem 1rem .75rem;text-align:start;font-weight:inherit}
+html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-box.check{--bub-b:#f06595;--bub-bg:#fff0f6;--bub-face:var(--sbd-face-girl)}
+html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-box.note{--bub-b:#e03131;--bub-bg:#fff9db;--bub-face:var(--sbd-face-girl)}
+html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-box.key{--bub-b:#37b24d;--bub-bg:#ebfbee}
+/* the child's face beside the bubble, and the bubble's tail pointing at it */
+html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-box:is(.info,.check,.note,.key)::before{content:"";position:absolute;top:-.5rem;inset-inline-start:-3.75rem;width:3.1rem;height:3.1rem;border-radius:50%;background:#fff var(--bub-face) center/88% no-repeat;box-shadow:0 0 0 2.5px var(--bub-b),0 2px 6px rgba(15,23,42,.15)}
+html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-box:is(.info,.check,.note,.key)::after{content:"";position:absolute;top:.9rem;left:-.72rem;width:1.1rem;height:1.1rem;background:var(--bub-bg);border-left:2.5px solid var(--bub-b);border-bottom:2.5px solid var(--bub-b);transform:rotate(45deg);border-radius:0 0 0 3px}
+html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-rtl .m6-box:is(.info,.check,.note,.key)::after{left:auto;right:-.72rem;border-left:0;border-bottom:0;border-right:2.5px solid var(--bub-b);border-top:2.5px solid var(--bub-b);border-radius:0 3px 0 0}
+/* the bubble's label sits on its top edge, at the start (the face's side) */
+html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-box:is(.info,.check,.note,.key)>.m6-box-t{position:absolute;top:-.95rem;left:auto;right:auto;inset-inline-start:1.1rem;transform:none;margin:0;background:var(--bub-b);color:#fff;border-radius:999px;font-style:normal;padding:.12rem 1rem;max-width:calc(100% - 2rem)}
+html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-box.note>.m6-box-t{background:#fff;color:#c92a2a;border:2px solid #e03131}
+html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-box.note>.m6-box-t .m6-s{color:#c92a2a}
+/* the teacher's note: a pale strip with the teacher's face, as the printed "Teaching Point" foot note */
+html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-box.teach{position:relative;border:0;border-top:2px solid #fab005;border-radius:12px;background:#fff9e6;margin:1.2rem 0 .8rem;padding:.7rem .9rem .6rem;padding-inline-start:4.2rem;font-size:.95em}
+html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-box.teach::before{content:"";position:absolute;top:.55rem;inset-inline-start:.6rem;width:2.9rem;height:2.9rem;border-radius:50%;background:#fff var(--sbd-face-teacher) center/90% no-repeat;box-shadow:0 0 0 2px #fab005}
+html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-box.teach>.m6-box-t{position:static;transform:none;display:inline-block;margin:0 0 .3rem;background:#fab005;color:#3d2400;border-radius:6px;font-style:normal;padding:.05rem .7rem;font-size:.85rem}
+html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-box.teach>.m6-box-t .m6-s{color:#3d2400}
+/* pictures in a rounded frame with a white mat */
+html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-fig{border:3px solid var(--sbd-c,#29a3d6);border-radius:20px;box-shadow:inset 0 0 0 5px #fff,inset 0 0 0 7px var(--sbd-l,#e6f6fd);padding:.9rem}
+@media (max-width:560px){
+  html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-box:is(.info,.check,.note,.key){margin-inline-start:2.9rem}
+  html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-box:is(.info,.check,.note,.key)::before{inset-inline-start:-2.95rem;width:2.5rem;height:2.5rem}
+}
+
+/* Munawar (Kanz) Mathematics: pastel colour blocks along the top and foot of the page, numbers in coloured hexagons, round question numbers */
+html[data-sbd-mun][data-sbd-book$="-mun-math"]{--sbd-top:var(--sbm-solid);--sbd-top-h:16px;--sbd-bot:var(--sbm-solid);--sbd-bot-h:12px;--sbd-pad-t:2.4rem;--sbd-qno-r:50%;--sbd-qno:#e64980}
+html[data-sbd-mun][data-sbd-book$="-mun-math"] .bk-page:not(.bk-blank)::before{background:linear-gradient(#f06595,#f06595) 0 100%/100% 3px no-repeat,repeating-linear-gradient(90deg,#b197fc 0 46px,#74c0fc 46px 92px,#63e6be 92px 138px,#ffd43b 138px 184px,#ffa94d 184px 230px,#ff8787 230px 276px)}
+html[data-sbd-mun][data-sbd-book$="-mun-math"] .bk-page>.sbd-bot{background:linear-gradient(#f06595,#f06595) 0 0/100% 3px no-repeat,repeating-linear-gradient(90deg,#b197fc 0 46px,#74c0fc 46px 92px,#63e6be 92px 138px,#ffd43b 138px 184px,#ffa94d 184px 230px,#ff8787 230px 276px)}
+.sbd-hexes{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.4rem;vertical-align:middle;margin:.15rem 0}
+.sbd-hex{--hx:#f06595;position:relative;isolation:isolate;display:inline-grid;place-items:center;min-width:2.7rem;height:2.4rem;padding:0 .7rem;background:var(--hx);clip-path:polygon(22% 0,78% 0,100% 50%,78% 100%,22% 100%,0 50%);color:#1f2937;font:800 1rem/1 system-ui,'Segoe UI',sans-serif}
+.sbd-hex::before{content:"";position:absolute;inset:3px;z-index:-1;background:#fff;clip-path:polygon(22% 0,78% 0,100% 50%,78% 100%,22% 100%,0 50%)}
+.sbd-hex:nth-of-type(6n+2){--hx:#4dabf7}.sbd-hex:nth-of-type(6n+3){--hx:#38d9a9}.sbd-hex:nth-of-type(6n+4){--hx:#fab005}.sbd-hex:nth-of-type(6n+5){--hx:#9775fa}.sbd-hex:nth-of-type(6n){--hx:#ff922b}
+.sbd-sep{font-size:0;font-style:normal}
+
+/* Quran surah titles: the name in an ornamental frame (double border, gold rim, a star at each end), centred at the head of the surah */
+html[data-sbd-cls] .bk-page .m6-h3.sbd-surah,html[data-sbd-cls] .bk-page .m6-h4.sbd-surah{--sx:var(--sbd-a2,var(--sbd-a,#2b8a3e));position:relative;display:block;width:max-content;max-width:calc(100% - 4.5rem);margin:1.1rem auto .8rem!important;padding:.4rem 2rem!important;
+  background:#fff!important;border:3px double var(--sx)!important;border-radius:999px!important;box-shadow:0 0 0 3px #f2c94c,0 0 0 5px var(--sx),0 3px 10px rgba(15,23,42,.12)!important;color:var(--sx)!important;text-align:center;clip-path:none!important;text-transform:none}
+html[data-sbd-cls] .bk-page .sbd-surah .m6-hsub{color:#5f6b63!important}
+html[data-sbd-cls] .bk-page .sbd-surah::before,html[data-sbd-cls] .bk-page .sbd-surah::after{content:"";position:absolute;top:50%;width:1.5rem;height:1.5rem;margin-top:-.75rem;background:var(--sx);-webkit-mask:var(--sbm-star) center/contain no-repeat;mask:var(--sbm-star) center/contain no-repeat}
+html[data-sbd-cls] .bk-page .sbd-surah::before{left:-2.05rem}
+html[data-sbd-cls] .bk-page .sbd-surah::after{right:-2.05rem}
+/* Class 9/10 Mutalia-e-Quran: the domes skyline at the top and foot of the page */
+html[data-sbd-book="cls9-quran"],html[data-sbd-book="cls10-quran"]{--sbd-top:var(--sbm-domes);--sbd-top-h:34px;--sbd-top-rep:repeat-x;--sbd-top-size:240px 34px;--sbd-bot:var(--sbm-domes);--sbd-bot-h:30px;--sbd-bot-rep:repeat-x;--sbd-bot-size:212px 30px;--sbd-pad-t:3rem}
+/* "Scan 8" (a page with no printed number): a small rounded label instead of the diamond */
+html[data-sbd-cls] .bk-page .bk-no.sbd-pno-long{width:auto;min-width:3.6rem;height:1.6rem;padding:0 .6rem;clip-path:inset(0 round 999px);font-size:.72rem;white-space:nowrap}
+html[data-sbd-cls] .bk-page .bk-no.sbd-pno-long::before{clip-path:inset(0 round 999px)}
+/* Class 1-5: the "Learning Outcomes" aside (.m6-box.prior) floats beside the text: a plain rounded frame, its label inside on top */
+html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-box.prior{border:2.5px solid #f06595;border-radius:18px;background:#fff0f6;padding:.6rem .7rem}
+html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-box.prior>.m6-box-t{position:static;transform:none;display:block;width:auto;max-width:none;white-space:normal;margin:0 0 .4rem;background:#f06595;color:#fff;border-radius:10px;font-style:normal;padding:.15rem .6rem;text-align:center}
+/* bubbles and the teacher strip sit beside a floated aside instead of running under it */
+html:is([data-sbd-cls="cls1"],[data-sbd-cls="cls2"],[data-sbd-cls="cls3"],[data-sbd-cls="cls4"],[data-sbd-cls="cls5"]) .bk-page .m6-box:is(.info,.check,.note,.key,.teach){display:flow-root}
+/* Urdu/RTL books: the "Learning outcomes" tab hangs into the box; keep the first line of text clear of it (audit design class 8/9) */
+.c1-skin.m6-rtl .c1-lo{padding-top:2.7rem}
+
+/* the bookmark/notes buttons (.sbl-tools, top right of every page) sat on top of the running head title: keep the title clear of them */
+html[data-sbd-cls] .bk-page>.sbd-run>span{padding-right:5.4rem}
+/* Urdu/Pashto translation lines inside table captions sit in an ltr table: let the text decide its own direction */
+.bk-page caption .m6-s,.bk-page caption .m6-tr{unicode-bidi:plaintext}
+
+/* long unbroken text never overflows a drawer or sentence (owner, 2026-11-11); mixed Urdu/English runs stay isolated */
+.sb-tri-drawer,.m6-tr,.lesson-sentence,.m6-s,.sb-tri-target{overflow-wrap:anywhere;word-break:break-word;hyphens:auto}
+.sb-tri-drawer .sb-tri-text,.m6-tr p{unicode-bidi:plaintext;overflow-wrap:anywhere;word-break:break-word;min-width:0}
+.sb-tri-drawer .sb-tri-note{padding:.4rem .7rem;color:#64748b;font:500 .85rem/1.5 system-ui,'Segoe UI',sans-serif}
+.sb-tri-drawer{max-height:60vh;overflow-y:auto}

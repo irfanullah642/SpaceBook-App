@@ -15,6 +15,12 @@
     const en = panel.querySelector('[lang="en"]'), ur = panel.querySelector('[lang="ur"]'), ps = panel.querySelector('[lang="ps"]');
     if (!en && !ur) return;
     panel.dataset.sbAr = '1';
+    // the sentence is already on the page in its own language: that line is not repeated in the box (owner, 2026-11-03); it stays in the
+    // panel, hidden, because the Arabic line is translated from it
+    const prev = panel.previousElementSibling;
+    const own = ((prev && prev.getAttribute('lang')) || (panel.parentElement && panel.parentElement.closest('[lang]') || {getAttribute: () => ''}).getAttribute('lang') || 'en').slice(0, 2);
+    const dup = panel.querySelector(':scope > [lang="' + own + '"]');
+    if (dup) dup.style.display = 'none';
     const p = document.createElement('p');
     p.className = (en ? en.className.replace(/\b(m\d+)-en\b/, '$1-ar') : '') + ' sb-ar-line';
     p.setAttribute('lang', 'ar'); p.setAttribute('dir', 'rtl');
@@ -28,9 +34,8 @@
     const text = from === 'en' ? enText : urText;
     if (!text || quranic(text) || !window.SBTranslate) { body.textContent = text || ''; return; }
     window.SBTranslate.translate(text, from, 'ar', true).then(r => {
-      body.textContent = r && r.text ? (r.source === 'gloss' ? '≈ ' + r.text + ' (word by word)' : r.source === 'machine' ? '≈ ' + r.text : r.text)
-        : 'No stored translation for this sentence yet.';
-    }, () => { body.textContent = 'No stored translation for this sentence yet.'; });
+      if (r && r.text) body.textContent = r.text; else p.remove();          // no verified Arabic line: no row
+    }, () => p.remove());
   }
   function scan() {
     document.querySelectorAll(PANELS).forEach(p => { if (!p.hidden) addArabic(p); });

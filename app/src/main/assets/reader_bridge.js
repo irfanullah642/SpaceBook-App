@@ -24,7 +24,7 @@
   var doc = document, html = doc.documentElement;
   html.classList.add('sbapp');
   var cfg = { paginate: true };
-  var cur = 0, units = [], mode = '', lastKey = '', lastTab = '', dir = 24, pendingStart = -1, observer = null, timer = null, opening = 0;
+  var cur = 0, units = [], mode = '', lastKey = '', lastTab = '', dir = 24, pendingStart = -1, observer = null, timer = null, opening = 0, lastOpened = 0;
 
   function host(name, data) {
     try {
@@ -100,8 +100,14 @@
 
   // ---------- where the readable content is ----------
   function root() {
-    var cands = ['#subjTabContent', '#mathTabContent', '#page-content'].map(function (q) { return $(q); }).filter(Boolean);
-    return cands.find(function (c) { return c.querySelector('.bk-page'); }) || cands[0] || null;
+    var cands = ['#subjTabContent', '#mathTabContent'].map(function (q) { return $(q); }).filter(Boolean);
+    var found = cands.find(function (c) { return c.querySelector('.bk-page, .c12x-page, ' + CARD_SEL); }) || cands[0];
+    if (found && (found.children.length > 0 || (found.textContent || '').trim().length > 0)) return found;
+    if (!cfg.paginate) {
+      var pc = $('#page-content');
+      if (pc) return pc;
+    }
+    return cands[0] || null;
   }
 
   // a page card that carries nothing but its page label, its page number and perhaps a heading: its questions are read on the Exercises tab,
@@ -117,27 +123,118 @@
     return !(k.textContent || '').replace(/\s+/g, '').length;
   }
 
+  function isElementBlank(el) {
+    if (!el) return true;
+    if (el.classList.contains('bk-blank')) return true;
+    var k = el.cloneNode(true);
+    $$('.sb-pt, [class$="-tools"], [class*="-tools "], [class$="-help"], [class*="-help "], [aria-label="Source page"], .c1-pno, .bk-no, script, style', k).forEach(function (e) { e.remove(); });
+    if (k.querySelector('img, svg, canvas, table, video, audio, iframe, input, textarea, select, button, .katex, [data-formula], .c12x-q, .class12-question, .bk-ex-in, .sb-topic-head, .c12x-item, .math-accordion-card')) return false;
+    var txt = (k.textContent || '').replace(/\s+/g, '').trim();
+    return !txt.length;
+  }
+
+  function collectSheets(r) {
+    if (!r) return [];
+    var raw = $$('.bk-ex-sheet, .c12x-page', r);
+    return raw.filter(function (s) {
+      // Discard any element that is nested inside another matched sheet
+      for (var i = 0; i < raw.length; i++) {
+        if (raw[i] !== s && raw[i].contains(s)) return false;
+      }
+      if (isElementBlank(s)) return false;
+      return true;
+    });
+  }
+
+  // ---------- active tab and section helpers ----------
+  function activeTab() {
+    var b = $('.math-nav-tabs .active, .math-nav-tabs button.active, .topic-sub-tabs-bar .active, .bio-tab-btn.active, [data-tab].active, #subjTabsBar .active, #subjTabsBar button.active');
+    if (b) {
+      var d = b.getAttribute('data-tab') || b.getAttribute('data-subtab');
+      if (d) return d;
+      return (b.textContent || '').trim();
+    }
+    var st = (typeof state !== 'undefined' && state) || window.state;
+    if (st) {
+      if (st.activeMathTab) return st.activeMathTab;
+      if (st.activeSubjTab) return st.activeSubjTab;
+    }
+    return '';
+  }
+
+  function isSloTab() {
+    var tab = (activeTab() || '').toLowerCase();
+    if (tab === 'slos' || tab === 'slo' || tab.indexOf('slo') >= 0 || tab.indexOf('mcq') >= 0 || tab.indexOf('board') >= 0) return true;
+    var r = root();
+    if (r && (r.querySelector('#mathSloContentArea, .class12-study-bank, .slo-accordion-card, .slo-sub-cat-content, .class12-question-list') || $('#mathSloContentArea, .class12-study-bank'))) return true;
+    return false;
+  }
+
+  function isExerciseTab() {
+    var tab = (activeTab() || '').toLowerCase();
+    if (tab === 'exercises' || tab === 'exercise' || tab.indexOf('exercise') >= 0 || tab.indexOf('مشق') >= 0 || tab.indexOf('تمرین') >= 0) return true;
+    var r = root();
+    if (r && (r.querySelector('#mathExerciseContent, #mathProblemsList, .math-sub-tabs, .bk-ex-sheet') || $('#mathExerciseContent'))) return true;
+    return false;
+  }
+
   // The units shown one at a time. A printed-page view (.bk-page, the web's open-book exercise pages) wins;
   // otherwise each topic / page card of the tab (one topic / exercise / section) is a page, however deep the tab nests them.
-  var CARD_SEL = '.math-topic-card, .para-card, .sb-pgcard';
+  var blanks = [];
+  var CARD_SEL = '.math-topic-card:not(.class12-question):not(.c12x-question-item):not(.universal-mcq-card):not([id^="subj-ex-mcq-"]):not([id^="subj-slo-mcq-"]):not([id^="math-mcq-"]):not([id^="math-prob-"]):not([id^="math12-study-"]):not(.math12-study-question):not(.class12-study-question):not([id^="class12-"]):not(.sbq), .para-card, .sb-pgcard';
   function collect() {
     var r = root();
     if (!r) return { mode: '', units: [] };
-    var pages = $$('.bk-page', r);
+
+    // 1. SLOs & MCQs tab: show ALL MCQs, short questions, and long questions together in a single scrollable view (matching web parity).
+    // Never paginate individual MCQs into 1-per-page (1/14).
+    if (isSloTab()) {
+      var allSloQuestions = $$(
+        '.math-topic-card, .math12-study-question, .class12-question, .universal-mcq-card, [id^="math-mcq-"], [id^="math12-study-"], [id^="subj-slo-mcq-"], .math-accordion-body, .math12-worked-answer, .sbapp-hide',
+        r
+      );
+      allSloQuestions.forEach(function (el) { el.classList.remove('sbapp-hide'); });
+      return { mode: 'single', units: [r] };
+    }
+
+    // 2. Exercises tab:
+    // If open-book exercise sheets exist (.bk-ex-sheet, .c12x-page) and there are multiple sheets, each sheet is a page unit.
+    // If no multi-sheets exist (e.g. Math exercises #mathExerciseContent with #mathProblemsList), the entire exercise container
+    // is a single open readable exercise unit so all questions remain visible together and never disappear.
+    if (isExerciseTab()) {
+      var sheets = collectSheets(r);
+      if (sheets.length > 1) return { mode: 'sheets', units: sheets };
+      if (sheets.length === 1) return { mode: 'single', units: sheets };
+      var allExQuestions = $$(
+        '#mathExerciseContent, #mathProblemsList, .math-sub-tabs, .math-topic-card, .math-accordion-card, [id^="math-prob-"], .bk-ex-in, .class12-question, .sbapp-hide',
+        r
+      );
+      allExQuestions.forEach(function (el) { el.classList.remove('sbapp-hide'); });
+      return { mode: 'single', units: [r] };
+    }
+
+    // 3. Open-book exercise sheets fallback
+    var sheets = collectSheets(r);
+    if (sheets.length) return { mode: 'sheets', units: sheets };
+    var pages = $$('.bk-page:not(.bk-ex-in)', r).filter(function (p) {
+      if (p.closest('.bk-ex-sheet, .c12x-page')) return false;
+      return !isElementBlank(p);
+    });
     if (pages.length) return { mode: 'book', units: pages };
     var nested = $$(CARD_SEL, r).filter(function (c) {
       var up = c.parentElement && c.parentElement.closest(CARD_SEL);
-      return !up && !c.closest('.bk-modal, .sb-tp, .sb-pt, dialog') && (c.textContent || '').trim().length > 0;
+      if (up || c.closest('.bk-modal, .sb-tp, .sb-pt, dialog, #mathProblemsList, #mathExerciseContent, #mathSloContentArea, .class12-study-bank, .class12-question-list, .c12x-mcqs, .c12x-sheet, .c12x-page, .bk-ex-sheet')) return false;
+      return (c.textContent || '').trim().length > 0;
     });
     // a page of the Lessons tab that holds only its page number (its exercise questions are read on the Exercises tab) is not a page to turn to
     var full = nested.filter(function (c) { return !blankPage(c); });
-    if (full.length && full.length < nested.length) return { mode: 'cards', units: full };
-    if (nested.length > 1) return { mode: 'cards', units: nested };
+    if (full.length && full.length < nested.length) return { mode: 'cards', units: full, blanks: nested.filter(function (c) { return full.indexOf(c) < 0; }) };
+    if (nested.length >= 1) return { mode: 'cards', units: nested };
     var cards = Array.prototype.filter.call(r.children, function (c) {
-      return c.nodeType === 1 && c.offsetParent !== null || (c.nodeType === 1 && c.classList.contains('sbapp-hide'));
+      return c.nodeType === 1 && (c.offsetParent !== null || c.classList.contains('sbapp-hide'));
     });
     cards = cards.filter(function (c) { return !/^(SCRIPT|STYLE)$/.test(c.tagName) && (c.textContent || '').trim().length > 0; });
-    return { mode: cards.length > 1 ? 'cards' : '', units: cards.length > 1 ? cards : [] };
+    return { mode: cards.length >= 1 ? 'cards' : '', units: cards };
   }
 
   // the "Click any sentence ..." line the website puts above a lesson: the app teaches the gesture itself, so the line only takes room
@@ -182,37 +279,65 @@
     cur = Math.max(0, Math.min(units.length - 1, n));
     dir = fromDir || dir;
     html.style.setProperty('--sbapp-from', (dir > 0 ? 24 : -24) + 'px');
+    // number-only page cards (not pages to turn to) must not stay on screen as stray bars with stacked badges under the page
+    blanks.forEach(function (b) { b.classList.add('sbapp-hide'); });
     units.forEach(function (u, i) {
       u.classList.toggle('sbapp-hide', i !== cur);
       u.classList.toggle('sbapp-page-on', i === cur);
     });
     if (mode === 'cards') openCard(units[cur]);
+    if (mode === 'sheets' && units[cur]) {
+      var innerQuestions = units[cur].querySelectorAll('.bk-ex-in, .bk-page, .class12-question, .c12x-question-item, .universal-mcq-card, [id^="c12x-mcq-"], .math-topic-card, .c12x-category-card, .sbapp-hide, .c12x-page');
+      innerQuestions.forEach(function (e) { e.classList.remove('sbapp-hide'); });
+    }
+    if (mode === 'single' && units[cur]) {
+      var innerAll = units[cur].querySelectorAll('.sbapp-hide');
+      innerAll.forEach(function (e) { e.classList.remove('sbapp-hide'); });
+    }
     dressPage();
     nativeScrollTo(0, 0);
     report();
   }
 
   function titleOf() {
-    var h = $('.math-compact-header-bar') || $('#dash-title');
-    return h ? (h.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120) : doc.title;
+    if (mode === 'sheets' && units[cur]) {
+      var band = units[cur].querySelector('.c12x-title, .c12x-band');
+      if (band) {
+        var bt = (band.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+        if (bt) return bt;
+      }
+    }
+    var h = $('.math-compact-header-bar') || $('#dash-title') || $('.c12x-band') || $('.bk-header') || $('.bk-page-head');
+    if (h) {
+      var t = (h.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+      if (t) return t;
+    }
+    var st = (typeof state !== 'undefined' && state) || window.state;
+    if (st && st.selectedSubject) {
+      return String(st.selectedSubject);
+    }
+    return doc.title;
   }
-  function activeTab() {
-    var b = $('.math-nav-tabs .active, .math-nav-tabs button.active, .topic-sub-tabs-bar .active');
-    return b ? (b.textContent || '').trim() : '';
+  function isRtlMedium() {
+    if (doc.dir === 'rtl' || html.dir === 'rtl') return true;
+    if (doc.body && (doc.body.dir === 'rtl' || doc.body.getAttribute('dir') === 'rtl')) return true;
+    var page = doc.querySelector('.bk-rtl, .c12x-rtl');
+    if (page) return true;
+    return false;
   }
   // ---------- sections: the chapter's tabs and their sub-tabs, read one after the other (same rules as the website's sb-pages.js) ----------
   var label = function (e) { return (e && e.textContent || '').replace(/\s+/g, ' ').trim(); };
   var cleanLabel = function (s) { return String(s || '').replace(/\(\d+\)\s*$/, '').replace(/^[^\p{L}\p{N}]+/u, '').trim(); };
   var isTool = function (s) { return /word\s*stats|الفاظ کے اعداد|الفاظ کا شمار|لغاتو شمېر|إحصاء/i.test(s); };   // a tool, not a reading part: listed, never turned to
-  function tabButtons() { return $('.math-nav-tabs button').filter(function (b) { return label(b); }); }
+  function tabButtons() { return $$('.math-nav-tabs button').filter(function (b) { return label(b); }); }
   function subButtons() {
     var r = root(); if (!r) return [];
     var out = [];
     // a strip inside one topic card (its own Lesson / Video switch, as in the maths readers) belongs to that page, not to the chapter
-    $('.category-sub-tabs-bar', r).concat($('#subjSubTabsBar, .topic-sub-tabs-bar-fixed, .topic-sub-tabs-bar')).filter(function (bar) {
+    $$('.category-sub-tabs-bar', r).concat($$('#subjSubTabsBar, .topic-sub-tabs-bar-fixed, .topic-sub-tabs-bar')).filter(function (bar) {
       return !bar.closest('.math-topic-card, .math-accordion-body, .para-card, .sb-pgcard, .bk-page');
     }).forEach(function (bar) {
-      $('button', bar).forEach(function (b) { if (label(b) && out.indexOf(b) < 0) out.push(b); });
+      $$('button', bar).forEach(function (b) { if (label(b) && out.indexOf(b) < 0) out.push(b); });
     });
     return out;
   }
@@ -273,12 +398,12 @@
   }
 
   function state() {
-    return { ready: true, pages: units.length || 1, page: cur, tab: activeTab(), title: titleOf(), mode: mode || (cfg.paginate ? 'flow' : 'web'),
+    return { ready: true, pages: units.length || 1, page: cur, tab: activeTab(), title: titleOf(), mode: mode || (cfg.paginate ? 'flow' : 'web'), rtl: isRtlMedium(),
       part: partName(), parts: parts(), first: isFirst(), last: isLast() };
   }
   var lastSent = '';
   function report() {
-    if (moving) return;   // not while a section is opening: the footer would flash the tab the page passes through
+    if (opening > 0 || moving) return;   // not while a section is opening: the footer would flash the tab the page passes through
     var s = JSON.stringify(state());
     if (s !== lastSent) { lastSent = s; host('onState', s); }
   }
@@ -295,6 +420,8 @@
     // the tab or chapter changed (or the content was rebuilt): start again from the saved page or the first
     var changedTab = c.mode !== mode || tab !== lastTab;
     units.forEach(function (u) { u.classList.remove('sbapp-hide', 'sbapp-page-on'); });
+    blanks.forEach(function (b) { b.classList.remove('sbapp-hide'); });
+    blanks = c.blanks || [];
     lastKey = key; lastTab = tab; mode = c.mode; units = c.units;
     // -2: the last page (Previous came back from the next section)
     var start = pendingStart === -2 ? units.length - 1 : pendingStart >= 0 ? pendingStart : (changedTab ? 0 : cur);
@@ -386,44 +513,131 @@
     // Open a chapter exactly the way the website's own search does: openSubject, then the chapter's button.
     open: async function (classId, subjectId, call, startPage, tab) {
       var token = ++opening;
+      // what this book runs is remembered on the phone (as the website does, js/sb_loading.js), so prepareSubject runs all of it ahead next time
+      var lzBefore = window.SBLazy && window.SBLazy.logSize ? window.SBLazy.logSize() : 0;
       lastKey = ''; units = []; cur = 0; pendingStart = startPage >= 0 ? startPage : 0;
-      var fn = await until(function () { return typeof window.openSubject === 'function'; }, 20000, 100);
-      if (!fn || token !== opening) { host('onAction', ['error', 'The book did not load. Check your connection.']); return false; }
-      try { window.openSubject(classId, subjectId); } catch (e) { host('onAction', ['error', String(e && e.message || e)]); return false; }
-      if (call) {
-        var btn = await until(function () {
-          return $$('[onclick]').find(function (e) { return e.getAttribute('onclick') === call; });
-        }, 12000, 100);
-        if (token !== opening) return false;
-        if (btn) btn.click();
-        else if (/^[A-Za-z_]+\([\w\s,'"\-.]*\)$/.test(call)) { try { (new Function(call))(); } catch (e) { /* the subject opens on its first chapter */ } }
-      }
-      // The website's loading overlay (sb_loading.js) holds a click on a chapter for a moment and replays it later, so the chapter is not
-      // open yet when the click returns: the old chapter's pages are still on screen. A tab clicked then belongs to the old chapter's tab
-      // strip (its buttons carry the chapter number), and the website replays that click later on a button that is gone, which drew the old
-      // chapter's exercises under the new chapter's title. So wait until the tab strip is the requested chapter's.
-      var want = /selectSubjectChapter\(\s*'[^']*'\s*,\s*(\d+)/.exec(call || '') || /selectMathChapter\(\s*(\d+)/.exec(call || '');
-      if (want) {
-        var stripChapter = function () {
-          var b = $('.math-nav-tabs button'), m = b && /switchSubjectTab\([^,]*,[^,]*,\s*(\d+)/.exec(b.getAttribute('onclick') || '');
-          return m ? +m[1] : -1;                                  // -1: a tab strip that does not carry the chapter, nothing to wait for
-        };
-        await until(function () { var c = stripChapter(); return c < 0 || c === +want[1]; }, 8000, 100);
-        if (token !== opening) return false;
-      }
-      await until(function () { var c = collect(); return c.units.length || (root() && root().children.length); }, 12000, 120);
-      observe(); refresh();
-      // a saved place also names the tab (Lessons, Exercises ...): the same words the website stores, without the emoji
-      var clean = function (t) { return String(t || '').replace(/[^A-Za-z0-9 _-]/g, '').trim(); };
-      if (tab && clean(activeTab()) !== clean(tab)) {
-        var tb = $$('.math-nav-tabs button, .topic-sub-tabs-bar button').find(function (x) { return clean(x.textContent) === clean(tab); });
-        if (tb && token === opening) {
-          pendingStart = startPage >= 0 ? startPage : 0;
-          tb.click();
-          await wait(250);
-          await until(function () { return collect().units.length; }, 5000, 120);
-          refresh();
+      doc.documentElement.classList.add('sbapp-opening');
+      try {
+        var fn = await until(function () { return typeof window.openSubject === 'function'; }, 20000, 50);
+        if (!fn || token !== opening) { host('onAction', ['error', 'The book did not load. Check your connection.']); return false; }
+        var st = (typeof state !== 'undefined' && state) || window.state;
+        var subjectAlreadyLoaded = st && st.selectedClass === classId && st.selectedSubject === subjectId && ($('#subjTabContent') || $('#mathTabContent'));
+        if (!subjectAlreadyLoaded) {
+          try { window.openSubject(classId, subjectId); } catch (e) { host('onAction', ['error', String(e && e.message || e)]); return false; }
         }
+        if (call) {
+          var callInvoked = false;
+          try {
+            if (/^[A-Za-z_]+\([\w\s,'"\-.]*\)$/.test(call)) {
+              (new Function(call))();
+              callInvoked = true;
+            }
+          } catch (e) {
+            console.warn('Direct call invocation failed', e);
+          }
+          if (!callInvoked) {
+            var btn = await until(function () {
+              return $$('[onclick]').find(function (e) { return e.getAttribute('onclick') === call; });
+            }, 3000, 50);
+            if (token !== opening) return false;
+            if (btn) btn.click();
+            else {
+              try { (new Function(call))(); } catch (e) {}
+            }
+          }
+        }
+        var want = /selectSubjectChapter\(\s*'[^']*'\s*,\s*(\d+)/.exec(call || '') || /selectMathChapter\(\s*(\d+)/.exec(call || '');
+        if (want) {
+          var stripChapter = function () {
+            var b = $('.math-nav-tabs button'), m = b && /switchSubjectTab\([^,]*,[^,]*,\s*(\d+)/.exec(b.getAttribute('onclick') || '');
+            return m ? +m[1] : -1;
+          };
+          await until(function () { var c = stripChapter(); return c < 0 || c === +want[1]; }, 3000, 50);
+          if (token !== opening) return false;
+        }
+        await until(function () { var c = collect(); return c.units.length || (root() && (root().children.length || (root().textContent || '').trim().length)); }, 3000, 50);
+        observe(); refresh();
+        // a chapter can open on "Select a Tab to View Content" with no tab chosen (Tests Preps "View in book" did): open its 📖 Lessons tab,
+        // or its first tab, so the chapter's pages show (Irfan, 2026-11-20)
+        // the book's files may still be downloading (they are not inside the app any more): wait until the chapter is drawn, with or without a tab
+        await until(function () { return $('.math-tab-placeholder') || collect().units.length; }, 90000, 100);
+        if (token !== opening) return false;
+        var tabClean = function (t) { return String(t || '').replace(/[^A-Za-z0-9 _-]/g, '').trim(); };
+        var tabKnown = !!tab && $$('.math-nav-tabs button, .topic-sub-tabs-bar button').some(function (x) { return tabClean(x.textContent) === tabClean(tab); });
+        if ((!tab || !tabKnown) && token === opening) {
+          var ph = $('.math-tab-placeholder');
+          if (ph && /Select a Tab/i.test(ph.textContent || '')) {
+            var lt = $('.math-nav-tabs [data-tab="lesson"]') || $('.math-nav-tabs button');
+            if (lt) {
+              // a click while the book's data is still being read does nothing: click again until the chapter's pages show (at most 90 s)
+              for (var tries = 0; tries < 60 && token === opening; tries++) {
+                var b2 = $('.math-nav-tabs [data-tab="lesson"]') || $('.math-nav-tabs button');
+                if (b2) b2.click();
+                await until(function () { return collect().units.length || !$('.math-tab-placeholder'); }, 1500, 50);
+                if (collect().units.length || !$('.math-tab-placeholder')) break;
+              }
+              refresh();
+            }
+          }
+          // the book's data can arrive after this and draw the chapter again with no tab chosen: for 30 s, open the Lessons tab again
+          // whenever "Select a Tab" comes back (at most 5 times; a tap of the reader's own tabs is never undone, it chooses a tab)
+          if (token === opening && doc.body && window.MutationObserver) {
+            var mine = token, clicks = 0;
+            var mo = new MutationObserver(function () {
+              if (mine !== lastOpened || clicks >= 5) { mo.disconnect(); return; }
+              var p2 = $('.math-tab-placeholder');
+              if (p2 && /Select a Tab/i.test(p2.textContent || '') && !$('.math-nav-tabs button.active')) {
+                var b3 = $('.math-nav-tabs [data-tab="lesson"]') || $('.math-nav-tabs button');
+                if (b3) { clicks++; b3.click(); }
+              }
+            });
+            lastOpened = mine;
+            mo.observe(doc.body, { childList: true, subtree: true });
+            setTimeout(function () { mo.disconnect(); }, 30000);
+          }
+        }
+        // a saved place also names the tab (Lessons, Exercises ...): the same words the website stores, without the emoji
+        var clean = function (t) { return String(t || '').replace(/[^A-Za-z0-9 _-]/g, '').trim(); };
+        if (tab && clean(activeTab()) !== clean(tab)) {
+          var tb = $$('.math-nav-tabs button, .topic-sub-tabs-bar button').find(function (x) { return clean(x.textContent) === clean(tab); });
+          if (tb && token === opening) {
+            pendingStart = startPage >= 0 ? startPage : 0;
+            tb.click();
+            await wait(100);
+            await until(function () { return collect().units.length; }, 2000, 50);
+            refresh();
+          }
+        }
+        return true;
+      } finally {
+        try { if (window.SBLazy && window.SBLazy.remember) window.SBLazy.remember(classId, subjectId, lzBefore); } catch (e) { /* private storage off */ }
+        if (token === opening) opening = 0;
+        doc.documentElement.classList.remove('sbapp-opening');
+        refresh();
+        report();
+      }
+    },
+    // The chapter list of a book is on screen (the app draws it): read and run the book's data files now, as the website does when a book is
+    // tapped (js/sb_prefetch.js downloads them, openSubject runs them), so the chapter tap only has to draw the chapter. Nothing is drawn and
+    // nothing is reported here. A chapter that starts opening meanwhile runs whatever is left itself.
+    prepareSubject: async function (classId, subjectId) {
+      var lz = window.SBLazy;
+      if (!lz || !lz.filesFor || !lz.prepare || !lz.manifest) return false;
+      var files = lz.filesFor(classId, subjectId);
+      if (!files.length) return true;
+      try { await lz.prepare(files); } catch (e) { /* the chapter's own synchronous load tries again */ }
+      var byFile = {};
+      (lz.manifest.files || []).forEach(function (f) { byFile[f.src] = f; });
+      for (var i = 0; i < files.length; i++) {
+        if (opening) return true;
+        var f = byFile[files[i]];
+        if (!f || lz.isLoaded(f.src)) continue;
+        try {
+          var box = Object.keys(f.keys || {})[0];
+          if (box && f.keys[box].length) void window[box][f.keys[box][0]];                         // a book in CLSn_BOOKS: reading it runs its file
+          else if (f.stubs && f.stubs.length && window[f.stubs[0].name]) void window[f.stubs[0].name].length;   // a stand-in global: the same
+        } catch (e) { /* a file that fails here fails again, with its message, when the chapter opens */ }
+        await wait(0);
       }
       return true;
     },
@@ -435,6 +649,8 @@
       observe();
       await wait(300);
       refresh();
+      // a section with no book pages (Ask SpaceBook, Study Plan, Create Test ...) never reports pages: tell the app it is on screen
+      host('onAction', ['pageShown', name]);
       return true;
     },
 
@@ -519,7 +735,7 @@
       return true;
     },
 
-    // The website's plans window (prices, Student / Teacher / Test Preparation, Easypaisa payment) over the page: the same window, prices and account as the website.
+    // The plans: js/sb_billing.js of the app hands this to the app's own Google Play plans screen (ui/plans).
     // cls / subject (optional) say which chapter was reached, so that class or subject is already chosen.
     openPlans: async function (cls, subject) {
       var b = await until(function () { return window.SBBilling && window.SBBilling.open; }, 20000, 100);
@@ -527,7 +743,7 @@
       window.SBBilling.open({ why: cls || subject ? 'chapter' : '', cls: cls || '', subject: subject || '' });
       return true;
     },
-    // "My plans": current plans with their dates, payments (Pending Verification, Approved, Rejected with the reason), messages, renewal
+    // "My plans": handed to the app's own plans screen as well (js/sb_billing.js of the app)
     openMyPlans: async function () {
       var b = await until(function () { return window.SBBilling && window.SBBilling.openAccount; }, 20000, 100);
       if (!b) { host('onAction', ['error', 'The plans did not load.']); return false; }
@@ -593,18 +809,44 @@
   var PLACEHOLDER = /^(اردو ترجمہ دستیاب ہے۔|د پښتو ژباړه شتون لري\.)$/;
   var clean = function (v) { v = plain(v); return v && !PLACEHOLDER.test(v) ? v : ''; };
 
+  // elements and selectors for mathematical formulas and equations (KaTeX, MathJax, math tags, matrices)
+  var MATH_SEL = '.katex, .katex-display, .katex-html, .katex-mathml, math, annotation, [data-formula], .math-source-matrix, .math-source-determinant, [class*="formula"], [class*="equation"], .math-book-body, .math-box';
+  var IGNORE_MEANING_SEL = 'svg, img, canvas, table, figure, picture, [role="img"], [role="figure"], [role="graphics-document"], .katex, .katex-display, .katex-html, .katex-mathml, math, annotation, [data-formula], [data-diagram], [data-equation], [data-tex], .math-source-matrix, .math-source-determinant, [class*="formula" i], [class*="equation" i], [class*="diagram" i], [class*="tree" i], [class*="figure" i], [class*="chart" i], [class*="graph" i], .tree-diagram, .class12-answer-figure, .math-book-body, .math-box, .sbd-run, .bk-foot, pre, code';
+
+  function isIgnoredForMeaning(el) {
+    if (!el) return false;
+    if (el.nodeType === 3) el = el.parentElement;
+    if (!el) return false;
+    if (el.ownerSVGElement || (typeof SVGElement !== 'undefined' && el instanceof SVGElement)) return true;
+    if (el.closest && el.closest(IGNORE_MEANING_SEL)) return true;
+    for (var p = el; p && p !== doc.body; p = p.parentElement) {
+      if (/^(SVG|CANVAS|IMG|TABLE|FIGURE|PICTURE|MATH|PRE|CODE)$/i.test(p.tagName)) return true;
+      var cls = typeof p.className === 'string' ? p.className.toLowerCase() : '';
+      if (/diagram|tree|equation|formula|figure|chart|graph|matrix|determinant|katex|calc-steps|svg/i.test(cls)) return true;
+      var role = p.getAttribute('role') || '';
+      if (/img|figure|graphics/i.test(role)) return true;
+      if (p.hasAttribute('data-diagram') || p.hasAttribute('data-formula') || p.hasAttribute('data-equation') || p.hasAttribute('data-tex')) return true;
+    }
+    // Content-based check for math formulas / equations (e.g. F = kqq0 / r^2)
+    var txt = (el.innerText || el.textContent || '').trim();
+    if (txt && (txt.includes('=') || /[≈≠≤≥∑∫√^±÷×_\\]/.test(txt) || /[\u0370-\u03ff\u2100-\u214f\u2200-\u22ff\u2070-\u209f\u00b2\u00b3\u00b9]/.test(txt)) && txt.length <= 80) return true;
+    return false;
+  }
+
   function caretAt(x, y) {
     var node, off;
     if (doc.caretRangeFromPoint) { var r = doc.caretRangeFromPoint(x, y); if (!r) return null; node = r.startContainer; off = r.startOffset; }
     else if (doc.caretPositionFromPoint) { var p = doc.caretPositionFromPoint(x, y); if (!p) return null; node = p.offsetNode; off = p.offset; }
     else return null;
-    return node && node.nodeType === 3 ? { node: node, off: off } : null;
+    if (!node || node.nodeType !== 3) return null;
+    if (isIgnoredForMeaning(node.parentElement)) return null;
+    return { node: node, off: off };
   }
   // the word under a finger (letters, apostrophes and hyphens), or null when the finger is not really on a word
   var WORD_CH = /[\p{L}\p{M}'’-]/u;
   function wordAt(x, y) {
     var c = caretAt(x, y); if (!c) return null;
-    var owner = c.node.parentElement; if (!owner || owner.closest('input, textarea, select, script, style, .katex, .ut-root')) return null;
+    var owner = c.node.parentElement; if (!owner || owner.closest('input, textarea, select, script, style, .ut-root, .sbd-run, .bk-foot') || isIgnoredForMeaning(owner)) return null;
     var t = c.node.data, a = c.off, b = c.off;
     while (a > 0 && WORD_CH.test(t[a - 1])) a--;
     while (b < t.length && WORD_CH.test(t[b])) b++;
@@ -615,23 +857,121 @@
     if (!rc || x < rc.left - 6 || x > rc.right + 6 || y < rc.top - 6 || y > rc.bottom + 6) return null;
     return { word: word, el: owner };
   }
-  // the sentence around a finger: the block of text it is in, cut at . ! ? ؟ ۔
+  // ---- what counts as one tappable sentence (owner, 2026-11-11: a whole page was one "sentence") ----
+  // A sentence ends at . ! ? ؟ ۔ or a line / block break. One longer than 40 words or 300 letters is cut at its commas, colons and
+  // semicolons (، , ؛ ; :), and last of all every 30 words: never a mass of text.
+  var MAXW = 40, MAXC = 300, CHUNKW = 30;
+  var wc = function (t) { return t.split(/\s+/).filter(Boolean).length; };
+  var tooLong = function (t) { return t.length > MAXC || wc(t) > MAXW; };
+  function ranges(text, rx) {                 // [a, b) pieces of text between matches of rx
+    var out = [], last = 0, m; rx.lastIndex = 0;
+    while ((m = rx.exec(text))) { if (m.index > last) out.push([last, m.index]); last = m.index + m[0].length; if (!m[0].length) rx.lastIndex++; }
+    if (last < text.length) out.push([last, text.length]);
+    return out;
+  }
+  function refine(text, a, b, out, level) {
+    var seg = text.slice(a, b);
+    if (!seg.trim()) return;
+    if (!tooLong(seg)) { out.push([a, b]); return; }
+    if (level === 0) {
+      var parts = ranges(seg, /(?<=[،,;؛:])\s+|\s+(?=[-•–—]\s)/g).map(function (r) { return [a + r[0], a + r[1]]; });
+      if (parts.length > 1) {
+        var cur = null;                        // join neighbouring short clauses back together, up to about half a sentence limit
+        parts.forEach(function (r) {
+          if (cur && !tooLong(text.slice(cur[0], r[1])) && wc(text.slice(cur[0], r[1])) <= MAXW / 2) cur = [cur[0], r[1]];
+          else { if (cur) refine(text, cur[0], cur[1], out, 1); cur = r; }
+        });
+        if (cur) refine(text, cur[0], cur[1], out, 1);
+        return;
+      }
+    }
+    // no boundary left: cut every CHUNKW words (and a string with no space at all every MAXC letters)
+    var pos = a, words = 0, start = a, rx = /\S+/g, m;
+    while ((m = rx.exec(seg))) {
+      var ws = a + m.index, we = ws + m[0].length;
+      if (m[0].length > MAXC) {
+        if (ws > start) out.push([start, ws]);
+        for (var k = ws; k < we; k += MAXC) out.push([k, Math.min(we, k + MAXC)]);
+        start = we; words = 0; continue;
+      }
+      if (++words > CHUNKW) { out.push([start, ws]); start = ws; words = 1; }
+    }
+    if (start < b && text.slice(start, b).trim()) out.push([start, b]);
+  }
+  function segments(text) {
+    var out = [];
+    ranges(text, /(?<=[.!?؟۔])\s+(?=\S)|\s*\n+\s*/g).forEach(function (r) { refine(text, r[0], r[1], out, 0); });
+    return out;
+  }
+  // Arabic letters in alphabet order (ا ب ت ث ج ... ي) run together: a letter chart, not a word
+  var ABJAD = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي', URDU_ABJAD = 'ابپتٹثجچحخدڈذرڑزژسشصضطظعغفقکگلمنوہھءیے';
+  function alphabetRun(tok) {
+    var t = tok.replace(/[ً-ٰٟۖ-ۭـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/[يى]/g, 'ي').replace(/ك/g, 'ك');
+    if (t.length < 5) return false;
+    var chain = 0, best = 0;
+    for (var i = 1; i < t.length; i++) {
+      var d = ABJAD.indexOf(t[i]) >= 0 && ABJAD.indexOf(t[i]) - ABJAD.indexOf(t[i - 1]) === 1 && ABJAD.indexOf(t[i - 1]) >= 0;
+      var u = URDU_ABJAD.indexOf(t[i]) >= 0 && URDU_ABJAD.indexOf(t[i - 1]) >= 0 && URDU_ABJAD.indexOf(t[i]) - URDU_ABJAD.indexOf(t[i - 1]) === 1;
+      if (d || u) { chain++; if (chain > best) best = chain; } else chain = 0;
+    }
+    return best >= 3;
+  }
+  // text that is not a sentence at all: a chart of letters, a number, a page label, a string of single characters, math formulas
+  function notSentence(text, loose) {
+    var toks = text.split(/\s+/).filter(Boolean);
+    if (toks.length < 2 && !loose) return true;
+    if (!/\p{L}/u.test(text)) return true;
+    // Math formula / equation detector: formulas with = or math operators, variable assignments (e.g. F=r2kqq0, E=k*q/r^2), or text dominated by math symbols are not human sentences
+    if (/[=≈≠<>≤≥∑∫√^±÷×_\\{}]/.test(text)) return true;
+    if (/[\u0370-\u03ff\u2100-\u214f\u2200-\u22ff\u2070-\u209f\u00b2\u00b3\u00b9]/.test(text)) return true;
+    if (/^[A-Za-z0-9_+\-*\/^=()[\]{}.,\s\\|]{1,60}$/.test(text.trim()) && !/\b(the|is|are|was|were|in|on|at|to|for|with|and|or|by|of|this|that|these|those|from|an|as|it|we|you)\b/i.test(text)) return true;
+    // Diagram labels / trees / concatenated figures (e.g. playing cards 52 cards, Ace 2 3 ... King)
+    if (/cards|suit|ace|jack|queen|king|diamond|spade|heart|club/i.test(text) && /\d+/.test(text)) return true;
+    if (text.length > 70 && !/[.?!۔؟]/.test(text)) {
+      var numTokens = toks.filter(function (t) { return /\d/.test(t); }).length;
+      if (numTokens >= 3 && numTokens / toks.length >= 0.15) return true;
+    }
+    if (toks.some(alphabetRun)) return true;
+    var single = toks.filter(function (t) { return t.replace(/[^\p{L}\p{N}]/gu, '').length <= 1; }).length;
+    if (toks.length >= 4 && single / toks.length >= 0.6) return true;                          // ا ب ت ث ج ... or 1 2 3 4
+    if (!loose && toks.length <= 3 && /^(lesson|unit|chapter|page|exercise|ex|درس|سبق|باب|صفحہ|صفحه)\.?\s*[\divxl.\-–]+$/i.test(text.replace(/\s+/g, ' ').trim())) return true;
+    return false;
+  }
+  // the text of a block, one line per nested block / <br>, with the caret's place in it
+  var SKIP = 'input, textarea, select, script, style, .katex, .katex-display, .katex-html, .katex-mathml, math, annotation, [data-formula], .math-source-matrix, .math-source-determinant, [class*="formula"], [class*="equation"], .sb-solve, .sb-ans, .sb-tri-drawer, [id^="sent-trans-"], .m6-tr, button, .sbd-run, .bk-foot';
+  function blockText(block, node, off) {
+    var w = doc.createTreeWalker(block, NodeFilter.SHOW_TEXT, null), n, full = '', caret = -1, prevBlock = null;
+    while ((n = w.nextNode())) {
+      var pe = n.parentElement; if (!pe || pe.closest(SKIP)) continue;
+      var blk = pe.closest(BLOCK) || block;
+      var piece = n.data.replace(/\s+/g, ' ');
+      if (prevBlock && blk !== prevBlock && full && !/\n$/.test(full)) full += '\n';
+      else if (n.previousSibling && n.previousSibling.nodeName === 'BR' && full && !/\n$/.test(full)) full += '\n';
+      if (n === node) caret = full.length + n.data.slice(0, off).replace(/\s+/g, ' ').length;
+      full += piece; prevBlock = blk;
+    }
+    return { full: full, caret: caret };
+  }
+  // the sentence around a finger (or around offset `off` of text node `node`), or null when there is none worth a pop-up
+  function sentenceIn(block, node, off) {
+    var bt = blockText(block, node, off);
+    if (bt.caret < 0 || !bt.full.trim()) return null;
+    var segs = segments(bt.full), hit = segs[segs.length - 1];
+    for (var i = 0; i < segs.length; i++) if (bt.caret < segs[i][1] + 1) { hit = segs[i]; break; }
+    if (!hit) return null;
+    var text = norm(bt.full.slice(hit[0], hit[1]));
+    return text && !notSentence(text) ? { text: text, src: detect(text), map: {} } : null;
+  }
   var BLOCK = 'p, li, td, th, dd, dt, h1, h2, h3, h4, h5, h6, figcaption, blockquote, div';
   function sentenceAt(x, y) {
     var c = caretAt(x, y); if (!c) return null;
-    var el = c.node.parentElement; if (!el || el.closest('input, textarea, select, script, style, .katex, .ut-root')) return null;
-    var block = el.closest(BLOCK) || el;
-    var r = doc.createRange(); r.setStart(block, 0); r.setEnd(c.node, c.off);
-    var before = norm(r.toString()).length;
-    var full = ownText(block); if (!full) return null;
-    var parts = full.split(SPLIT), acc = 0, idx = parts.length - 1;
-    for (var i = 0; i < parts.length; i++) { acc += parts[i].length + 1; if (before < acc) { idx = i; break; } }
-    var text = norm(parts[idx]);
-    return text.split(' ').length >= 2 ? { text: text, src: detect(text), map: {} } : null;
+    var el = c.node.parentElement; if (!el || el.closest('input, textarea, select, script, style, .ut-root, .sbd-run, .bk-foot') || isIgnoredForMeaning(el)) return null;
+    return sentenceIn(el.closest(BLOCK) || el, c.node, c.off);
   }
 
   // what the page already knows about the sentence element that was tapped (its book translations)
   function fromSentenceEl(el, x, y) {
+    if (isIgnoredForMeaning(el)) return null;
     var text, src, map = {};
     if (!el.classList.contains('lesson-sentence') && !el.classList.contains('sb-tri-target')) {
       var panel = el.nextElementSibling;
@@ -666,7 +1006,12 @@
       }
     } else return null;
     text = norm(text);
-    if (!text) return null;
+    if (!text || notSentence(text, true)) return null;                       // a chart of letters, a number: no sentence pop-up
+    if (tooLong(text)) {                                                     // a whole paragraph or page in one element: only the tapped sentence, without the page's translations
+      var cc = caretAt(x, y), one = cc && el.contains(cc.node) ? sentenceIn(el, cc.node, cc.off) : null;
+      if (!one) { var sg = segments(text)[0]; one = sg ? { text: norm(text.slice(sg[0], sg[1])), src: detect(text.slice(sg[0], sg[1])), map: {} } : null; }
+      return one && !notSentence(one.text) ? one : null;
+    }
     map[src] = text;
     return { text: text, src: src, map: map };
   }
@@ -678,20 +1023,25 @@
     host('onAction', ['meaning', JSON.stringify({ id: id, kind: kind, text: text, src: src, rows: rows })]);
     rows.filter(function (r) { return r.pending; }).forEach(function (r) {
       var done = false;
-      var finish = function (t, approx) { if (done) return; done = true; host('onAction', ['meaningUpdate', JSON.stringify({ id: id, lang: r.lang, text: t || '', approx: !!approx })]); };
+      var finish = function (t, approx) {
+        if (done) return;
+        done = true;
+        host('onAction', ['meaningUpdate', JSON.stringify({ id: id, lang: r.lang, text: t || '', approx: !!approx })]);
+      };
       try {
         if (!T() || !T().translate) return finish('');
-        setTimeout(function () { finish(''); }, 7000);
+        setTimeout(function () { finish(''); }, 8000);
         T().translate(text, src, r.lang, true).then(function (res) {
-          finish(res && res.text, res && (res.source === 'machine' || res.source === 'gloss' || res.source === 'pivot'));
+          var t = res && res.text;
+          var approx = res && res.source !== 'curated' && res.source !== 'book' && res.source !== 'dictionary';
+          finish(t, approx);
         }, function () { finish(''); });
       } catch (e) { finish(''); }
     });
   }
 
   function showSentence(info) {
-    var langs = ['en', 'ur', 'ps'];
-    if (info.src === 'ar' || info.map.ar) langs.push('ar');
+    var langs = ['en', 'ur', 'ps', 'ar'];
     post('sentence', info.text, info.src, info.map, langs);
   }
   function showWord(w) {
@@ -722,7 +1072,7 @@
   }
 
   // the elements that mean something when tapped; everything else the page does itself
-  var KEEP_SEL = 'a, button, input, select, textarea, summary, label, [role="tab"], .math-acc-header, .math-nav-tabs, .topic-sub-tabs-bar, .category-sub-tabs-bar, .sb-ans, .sb-page-tabs, .sbp-bar, .m6-tools, .vocab-card, dialog, .sb-tri-drawer';
+  var KEEP_SEL = 'a, button, input, select, textarea, summary, label, [role="tab"], .math-acc-header, .math-nav-tabs, .topic-sub-tabs-bar, .category-sub-tabs-bar, .sb-ans, .sb-page-tabs, .sbp-bar, .m6-tools, .vocab-card, dialog, .sb-tri-drawer, .sbd-run, .bk-foot, .katex, .katex-display, .katex-html, math, annotation, [data-formula], .math-source-matrix, .math-source-determinant, [class*="formula"], [class*="equation"]';
   var swallowUntil = 0;
   window.addEventListener('click', function (e) {
     var t = e.target; if (!t || !t.closest) return;
@@ -732,6 +1082,8 @@
     if (!e.isTrusted) return;
     if (Date.now() < swallowUntil) { e.preventDefault(); e.stopImmediatePropagation(); return; }     // the release of a long-press
     if (!cfg.paginate) return;                                                                        // only on book pages
+    // Diagrams, equations, formulas, running heads, and page footers MUST NOT open translation or meaning modal
+    if (isIgnoredForMeaning(t)) return;
     var sel = window.getSelection && window.getSelection(); if (sel && !sel.isCollapsed) return;
     var info = null, se = sentenceElOf(t);
     if (!se && t.closest(KEEP_SEL)) return;
@@ -755,7 +1107,7 @@
   window.addEventListener('pointerdown', function (e) {
     cancelHold();
     if (e.pointerType === 'mouse' || !e.isPrimary || !cfg.paginate) return;
-    var t = e.target; if (!t || !t.closest || t.closest('input, textarea, select, svg, canvas, .katex, .math-nav-tabs, button, a, .sba')) return;
+    var t = e.target; if (!t || isIgnoredForMeaning(t) || !t.closest || t.closest('input, textarea, select, .math-nav-tabs, button, a, .sba')) return;
     var x = e.clientX, y = e.clientY;
     hold = { x: x, y: y, t: setTimeout(function () {
       hold = null;

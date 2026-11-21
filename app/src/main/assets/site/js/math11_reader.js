@@ -180,7 +180,13 @@
         const own = [...document.scripts].find(x => /math11_reader\.js/.test(x.src));
         const v = own && own.src.includes('?') ? own.src.slice(own.src.indexOf('?')) : '';
         s.src = 'js/math_11_solutions.js' + v;
-        s.onload = () => resolve(window.MATH_11_SOLUTIONS);
+        // then the detailed rewrites (js/math11_solutions_detail.js), which replace the thin entries; the old ones still work if it fails
+        s.onload = () => {
+          const d = document.createElement('script');
+          d.src = 'js/math11_solutions_detail.js' + v;
+          d.onload = d.onerror = () => resolve(window.MATH_11_SOLUTIONS);
+          document.head.appendChild(d);
+        };
         s.onerror = () => { solLoad = null; reject(new Error('Solutions could not be loaded')); };
         document.head.appendChild(s);
       });
@@ -221,7 +227,7 @@
     let a = '';
     if (showAns) {
       const hit = ans[q.no];
-      a = hit ? `<div class="m11-ans"><strong>Textbook answer:</strong> ${inline(hit.a, false)} <span style="color:#64748b">(p. ${esc(hit.printed)})</span></div>` : '';
+      a = '';   // the printed textbook answer line is not shown; the solved answer (Ans) is
     }
     if (mcq) a = '';
     const head = mcq || (q.en ? (q.ur ? sentence(q, 'span') : inline(q.en, true)) : '');
@@ -239,7 +245,7 @@
         case 'ul': return `<ul class="m11-ul">${b.items.map(i => `<li class="lv${i.lv || 1}">${sentence(i, 'span')}</li>`).join('')}</ul>`;
         case 'box': {
           const label = b.title ? b.title : (BOX_LABEL[b.kind] ? {en: BOX_LABEL[b.kind]} : null);
-          return `<aside class="m11-box ${esc(b.kind)}">${label ? `<div class="m11-box-t">${label.ur ? sentence(label, 'span') : esc(label.en)}</div>` : ''}${blocks(b.blocks, ctx)}</aside>`;
+          return `<div role="note" class="m11-box ${esc(b.kind)}">${label ? `<div class="m11-box-t">${label.ur ? sentence(label, 'span') : esc(label.en)}</div>` : ''}${blocks(b.blocks, ctx)}</div>`;
         }
         case 'example': return `<section class="m11-example"><div class="m11-example-t">Example ${esc(b.no)}${b.title ? ': ' : ''}${b.title ? (b.title.ur ? sentence(b.title, 'span') : inline(b.title.en, true)) : ''}</div>${blocks(b.blocks, ctx)}</section>`;
         case 'exercise': {
@@ -330,11 +336,18 @@
     const categories = [['mcqs','🎯 MCQs',bank.mcqs || []], ['lqs','📚 Long Questions',bank.longQuestions || []], ['sqs','📝 Short Questions',bank.shortQuestions || []]];
     const active = categories.find(c => c[0] === state.activeMathSloCategory) || categories[0];
     const tabs = categories.map(c => `<button class="category-sub-tab-btn slo-sub-cat-btn ${active[0] === c[0] ? 'active' : ''}" data-cat="${c[0]}" onclick="m11QuestionCategory('${c[0]}',${ch.number})">${c[1]} (${c[2].length})</button>`).join('');
+    // a printed page, not folded cards (owner, 2026-11-04: "are still in tab view while it should be in page view"): numbered questions, each with its
+    // Ans, and where in the textbook it comes from; the same page look as every other subject's Board SLO tab (js/sb_chapter_slo.js)
+    if (window.SBChapterSLO && SBChapterSLO.addCss) SBChapterSLO.addCss();
     const items = active[2].map((item,i) => {
-      const record = Object.assign({}, item.record, {no: item.label});
-      return card('m11-bank-' + ch.number + '-' + active[0] + '-' + i, 'Q ' + item.label, 'Exercise ' + item.exercise + ' · Textbook page ' + item.printed, question(record, {}, true), false);
-    }).join('');
-    return root(`<h3 class="m11-h3">Chapter Questions &amp; Learning Outcomes</h3><p class="m11-help">Questions from this chapter's textbook exercises. SpaceBook answers are labelled separately.</p><div class="category-sub-tabs-bar">${tabs}</div><div id="mathSloContentArea">${items || '<p>No questions of this type are available in this chapter yet.</p>'}</div><details class="m11-box"><summary>Student Learning Outcomes</summary><ul class="m11-ul">${(ch.slos || []).map(i => `<li class="lv${i.lv || 1}">${sentence(i, 'span')}</li>`).join('')}</ul></details>`);
+      const record = Object.assign({}, item.record, {no: ''});
+      return `<li class="c12x-item" id="m11-bank-${ch.number}-${active[0]}-${i}"><span class="c12x-no">${i + 1}.</span><div class="c12x-body">${question(record, {}, true)}<div class="m11-bank-src">Exercise ${esc(item.exercise)}, Q ${esc(item.label)} · textbook page ${esc(item.printed)}</div></div></li>`;
+    });
+    const head = {mcqs: ['Multiple Choice Questions', 'Choose the correct option.'], lqs: ['Long Questions', 'Answer the following questions in detail.'], sqs: ['Short Questions', 'Write short answers to the following questions.']}[active[0]];
+    const page = !items.length ? '<p>No questions of this type are available in this chapter yet.</p>'
+      : window.SBChapterSLO && SBChapterSLO.sheet ? SBChapterSLO.sheet({subject: 'math', title: ch.title || '', band: 'BOARD SLO QUESTIONS', unit: 'Unit ' + ch.number, head: head[0], intro: head[1], items})
+      : `<ol class="c12x-list">${items.join('')}</ol>`;
+    return root(`<style>.m11-bank-src{margin:.15rem 0 .5rem;font:600 .78rem system-ui,sans-serif;color:#94a3b8}.sb-cslo-page .m11-q{margin:0}.sb-cslo-page .m11-qno:empty{display:none}</style><div class="category-sub-tabs-bar">${tabs}</div><div id="mathSloContentArea">${page}</div><details class="m11-box"><summary>Student Learning Outcomes</summary><ul class="m11-ul">${(ch.slos || []).map(i => `<li class="lv${i.lv || 1}">${sentence(i, 'span')}</li>`).join('')}</ul></details>`);
   }
   window.m11QuestionCategory = function (category, unit) {
     const ch = MATH_11_DATA.find(c => c.number === unit);

@@ -1,0 +1,2726 @@
+{
+ "v": 1,
+ "minYear": 2012,
+ "folders": {
+  "AT-Qari": [
+   {
+    "id": "etea-qari-2025-05-04",
+    "board": "ETEA",
+    "date": "2025-05-04",
+    "year": 2025,
+    "title": "ETEA Qari CBT Solved Past Paper 04-05-2025",
+    "n": 46,
+    "file": "AT-Qari/etea-qari-2025-05-04.json"
+   },
+   {
+    "id": "etea-at-2025-04-13",
+    "board": "ETEA",
+    "date": "2025-04-13",
+    "year": 2025,
+    "title": "ETEA AT Arabic Teacher Solved Past Paper 13-04-2025",
+    "n": 100,
+    "file": "AT-Qari/etea-at-2025-04-13.json"
+   },
+   {
+    "id": "etea-qari-2025-04-13",
+    "board": "ETEA",
+    "date": "2025-04-13",
+    "year": 2025,
+    "title": "ETEA Qari Solved Past Paper 13-04-2025 pdf",
+    "n": 100,
+    "file": "AT-Qari/etea-qari-2025-04-13.json"
+   },
+   {
+    "id": "etea-at-2022-03-12",
+    "board": "ETEA",
+    "date": "2022-03-12",
+    "year": 2022,
+    "title": "ETEA AT Arabic Teacher Solved Past Paper 12-03-2022",
+    "n": 63,
+    "file": "AT-Qari/etea-at-2022-03-12.json"
+   },
+   {
+    "id": "nts-qari-2021-01-23",
+    "board": "NTS",
+    "date": "2021-01-23",
+    "year": 2021,
+    "title": "ETEA Qari CBT Solved Past Paper 23-01-2021",
+    "n": 55,
+    "file": "AT-Qari/nts-qari-2021-01-23.json"
+   },
+   {
+    "id": "etea-qari-2021-undated",
+    "board": "ETEA",
+    "date": "",
+    "year": 2021,
+    "title": "ETEA Qari Solved Past Paper 2021",
+    "n": 50,
+    "file": "AT-Qari/etea-qari-2021-undated.json"
+   },
+   {
+    "id": "model-at-2026",
+    "board": "Model",
+    "date": "",
+    "year": 2026,
+    "title": "AT Model Paper 2026 (ETEA pattern) built from real KPK AT past questions",
+    "n": 100,
+    "file": "AT-Qari/model-at-2026.json"
+   },
+   {
+    "id": "model-qari-2026",
+    "board": "Model",
+    "date": "",
+    "year": 2026,
+    "title": "Qari Model Paper 2026 (ETEA pattern) built from real KPK Qari past questions",
+    "n": 100,
+    "file": "AT-Qari/model-qari-2026.json"
+   },
+   {
+    "id": "model-at-2024",
+    "board": "Model",
+    "date": "",
+    "year": 2024,
+    "title": "AT Model Paper 2024 (ETEA pattern) built from real KPK AT past questions",
+    "n": 100,
+    "file": "AT-Qari/model-at-2024.json"
+   },
+   {
+    "id": "model-qari-2024",
+    "board": "Model",
+    "date": "",
+    "year": 2024,
+    "title": "Qari Model Paper 2024 (ETEA pattern) built from real KPK Qari past questions",
+    "n": 100,
+    "file": "AT-Qari/model-qari-2024.json"
+   },
+   {
+    "id": "model-at-2023",
+    "board": "Model",
+    "date": "",
+    "year": 2023,
+    "title": "AT Model Paper 2023 (ETEA pattern) built from real KPK AT past questions",
+    "n": 100,
+    "file": "AT-Qari/model-at-2023.json"
+   },
+   {
+    "id": "model-qari-2023",
+    "board": "Model",
+    "date": "",
+    "year": 2023,
+    "title": "Qari Model Paper 2023 (ETEA pattern) built from real KPK Qari past questions",
+    "n": 100,
+    "file": "AT-Qari/model-qari-2023.json"
+   },
+   {
+    "id": "model-qari-2022",
+    "board": "Model",
+    "date": "",
+    "year": 2022,
+    "title": "Qari Model Paper 2022 (ETEA pattern) built from real KPK Qari past questions",
+    "n": 100,
+    "file": "AT-Qari/model-qari-2022.json"
+   },
+   {
+    "id": "model-at-2021",
+    "board": "Model",
+    "date": "",
+    "year": 2021,
+    "title": "AT Model Paper 2021 (ETEA pattern) built from real KPK AT past questions",
+    "n": 100,
+    "file": "AT-Qari/model-at-2021.json"
+   },
+   {
+    "id": "model-at-2020",
+    "board": "Model",
+    "date": "",
+    "year": 2020,
+    "title": "AT Model Paper 2020 (ETEA pattern) built from real KPK AT past questions",
+    "n": 100,
+    "file": "AT-Qari/model-at-2020.json"
+   },
+   {
+    "id": "model-qari-2020",
+    "board": "Model",
+    "date": "",
+    "year": 2020,
+    "title": "Qari Model Paper 2020 (ETEA pattern) built from real KPK Qari past questions",
+    "n": 100,
+    "file": "AT-Qari/model-qari-2020.json"
+   },
+   {
+    "id": "model-at-2019",
+    "board": "Model",
+    "date": "",
+    "year": 2019,
+    "title": "AT Model Paper 2019 (ETEA pattern) built from real KPK AT past questions",
+    "n": 100,
+    "file": "AT-Qari/model-at-2019.json"
+   },
+   {
+    "id": "model-qari-2019",
+    "board": "Model",
+    "date": "",
+    "year": 2019,
+    "title": "Qari Model Paper 2019 (ETEA pattern) built from real KPK Qari past questions",
+    "n": 100,
+    "file": "AT-Qari/model-qari-2019.json"
+   },
+   {
+    "id": "model-at-2018",
+    "board": "Model",
+    "date": "",
+    "year": 2018,
+    "title": "AT Model Paper 2018 (NTS pattern) built from real KPK AT past questions",
+    "n": 100,
+    "file": "AT-Qari/model-at-2018.json"
+   },
+   {
+    "id": "model-qari-2018",
+    "board": "Model",
+    "date": "",
+    "year": 2018,
+    "title": "Qari Model Paper 2018 (NTS pattern) built from real KPK Qari past questions",
+    "n": 100,
+    "file": "AT-Qari/model-qari-2018.json"
+   },
+   {
+    "id": "model-at-2017",
+    "board": "Model",
+    "date": "",
+    "year": 2017,
+    "title": "AT Model Paper 2017 (NTS pattern) built from real KPK AT past questions",
+    "n": 100,
+    "file": "AT-Qari/model-at-2017.json"
+   },
+   {
+    "id": "model-qari-2017",
+    "board": "Model",
+    "date": "",
+    "year": 2017,
+    "title": "Qari Model Paper 2017 (NTS pattern) built from real KPK Qari past questions",
+    "n": 100,
+    "file": "AT-Qari/model-qari-2017.json"
+   },
+   {
+    "id": "model-at-2016",
+    "board": "Model",
+    "date": "",
+    "year": 2016,
+    "title": "AT Model Paper 2016 (NTS pattern) built from real KPK AT past questions",
+    "n": 100,
+    "file": "AT-Qari/model-at-2016.json"
+   },
+   {
+    "id": "model-qari-2016",
+    "board": "Model",
+    "date": "",
+    "year": 2016,
+    "title": "Qari Model Paper 2016 (NTS pattern) built from real KPK Qari past questions",
+    "n": 100,
+    "file": "AT-Qari/model-qari-2016.json"
+   },
+   {
+    "id": "model-at-2015",
+    "board": "Model",
+    "date": "",
+    "year": 2015,
+    "title": "AT Model Paper 2015 (NTS pattern) built from real KPK AT past questions",
+    "n": 100,
+    "file": "AT-Qari/model-at-2015.json"
+   },
+   {
+    "id": "model-qari-2015",
+    "board": "Model",
+    "date": "",
+    "year": 2015,
+    "title": "Qari Model Paper 2015 (NTS pattern) built from real KPK Qari past questions",
+    "n": 100,
+    "file": "AT-Qari/model-qari-2015.json"
+   },
+   {
+    "id": "model-at-2014",
+    "board": "Model",
+    "date": "",
+    "year": 2014,
+    "title": "AT Model Paper 2014 (NTS pattern) built from real KPK AT past questions",
+    "n": 100,
+    "file": "AT-Qari/model-at-2014.json"
+   },
+   {
+    "id": "model-qari-2014",
+    "board": "Model",
+    "date": "",
+    "year": 2014,
+    "title": "Qari Model Paper 2014 (NTS pattern) built from real KPK Qari past questions",
+    "n": 100,
+    "file": "AT-Qari/model-qari-2014.json"
+   },
+   {
+    "id": "model-at-2013",
+    "board": "Model",
+    "date": "",
+    "year": 2013,
+    "title": "AT Model Paper 2013 (NTS pattern) built from real KPK AT past questions",
+    "n": 100,
+    "file": "AT-Qari/model-at-2013.json"
+   },
+   {
+    "id": "model-qari-2013",
+    "board": "Model",
+    "date": "",
+    "year": 2013,
+    "title": "Qari Model Paper 2013 (NTS pattern) built from real KPK Qari past questions",
+    "n": 100,
+    "file": "AT-Qari/model-qari-2013.json"
+   },
+   {
+    "id": "model-at-2012",
+    "board": "Model",
+    "date": "",
+    "year": 2012,
+    "title": "AT Model Paper 2012 (NTS pattern) built from real KPK AT past questions",
+    "n": 100,
+    "file": "AT-Qari/model-at-2012.json"
+   },
+   {
+    "id": "model-qari-2012",
+    "board": "Model",
+    "date": "",
+    "year": 2012,
+    "title": "Qari Model Paper 2012 (NTS pattern) built from real KPK Qari past questions",
+    "n": 100,
+    "file": "AT-Qari/model-qari-2012.json"
+   }
+  ],
+  "CT": [
+   {
+    "id": "etea-ct-2025-07-08",
+    "board": "ETEA",
+    "date": "2025-07-08",
+    "year": 2025,
+    "title": "ETEA CT Paper 08-07-2025 Answer Key | Result",
+    "n": 100,
+    "file": "CT/etea-ct-2025-07-08.json"
+   },
+   {
+    "id": "etea-ct-2025-06-01",
+    "board": "ETEA",
+    "date": "2025-06-01",
+    "year": 2025,
+    "title": "ETEA CT Paper 01-06-2025 Answer Key | Result",
+    "n": 100,
+    "file": "CT/etea-ct-2025-06-01.json"
+   },
+   {
+    "id": "etea-ct-2025-05-17",
+    "board": "ETEA",
+    "date": "2025-05-17",
+    "year": 2025,
+    "title": "ETEA KPK Certified Teachers (CT) Solved Past Paper 17-05-2025",
+    "n": 100,
+    "file": "CT/etea-ct-2025-05-17.json"
+   },
+   {
+    "id": "etea-ct-2025-05-11",
+    "board": "ETEA",
+    "date": "2025-05-11",
+    "year": 2025,
+    "title": "ETEA CT Solved Past Paper 11-05-2025 (Result / Answer Key)",
+    "n": 100,
+    "file": "CT/etea-ct-2025-05-11.json"
+   },
+   {
+    "id": "etea-ct-2025-05-10",
+    "board": "ETEA",
+    "date": "2025-05-10",
+    "year": 2025,
+    "title": "ETEA CT Paper 10-05-2025 (Result / Answer key)",
+    "n": 100,
+    "file": "CT/etea-ct-2025-05-10.json"
+   },
+   {
+    "id": "etea-ct-2022-06-11",
+    "board": "ETEA",
+    "date": "2022-06-11",
+    "year": 2022,
+    "title": "ETEA CT Solved Past Paper 11-06-2022",
+    "n": 100,
+    "file": "CT/etea-ct-2022-06-11.json"
+   },
+   {
+    "id": "etea-ct-2022-06-04",
+    "board": "ETEA",
+    "date": "2022-06-04",
+    "year": 2022,
+    "title": "ETEA CT Past Paper held 04 June 2022 Mcqs",
+    "n": 100,
+    "file": "CT/etea-ct-2022-06-04.json"
+   },
+   {
+    "id": "etea-ct-2022-05-28",
+    "board": "ETEA",
+    "date": "2022-05-28",
+    "year": 2022,
+    "title": "ETEA CT Past Paper 28 May 2022 MCQs",
+    "n": 100,
+    "file": "CT/etea-ct-2022-05-28.json"
+   },
+   {
+    "id": "etea-ct-2022-05-21",
+    "board": "ETEA",
+    "date": "2022-05-21",
+    "year": 2022,
+    "title": "KPK CT Paper held on 21 May 2022 Mcqs",
+    "n": 100,
+    "file": "CT/etea-ct-2022-05-21.json"
+   },
+   {
+    "id": "etea-ct-2022-05-14",
+    "board": "ETEA",
+    "date": "2022-05-14",
+    "year": 2022,
+    "title": "ETEA CT Solved Past Paper 14-05-2022",
+    "n": 100,
+    "file": "CT/etea-ct-2022-05-14.json"
+   },
+   {
+    "id": "etea-ct-2022-04-23",
+    "board": "ETEA",
+    "date": "2022-04-23",
+    "year": 2022,
+    "title": "ETEA KPK CT Complete Solved Paper held 23-04-2022",
+    "n": 100,
+    "file": "CT/etea-ct-2022-04-23.json"
+   },
+   {
+    "id": "etea-ct-2022-04-17",
+    "board": "ETEA",
+    "date": "2022-04-17",
+    "year": 2022,
+    "title": "ETEA CT Solved Past Paper 17-04-2022",
+    "n": 100,
+    "file": "CT/etea-ct-2022-04-17.json"
+   },
+   {
+    "id": "etea-ct-2021-06-20",
+    "board": "ETEA",
+    "date": "2021-06-20",
+    "year": 2021,
+    "title": "ETEA CT Solved Past Paper 20-06-2021 pdf",
+    "n": 100,
+    "file": "CT/etea-ct-2021-06-20.json"
+   },
+   {
+    "id": "etea-ct-2021-undated",
+    "board": "ETEA",
+    "date": "",
+    "year": 2021,
+    "title": "KPK CT complete solved Past Paper 2021",
+    "n": 100,
+    "file": "CT/etea-ct-2021-undated.json"
+   },
+   {
+    "id": "nts-ct-2020-10-11",
+    "board": "NTS",
+    "date": "2020-10-11",
+    "year": 2020,
+    "title": "NTS CT Solved Past Paper 11-10-2020",
+    "n": 76,
+    "file": "CT/nts-ct-2020-10-11.json"
+   },
+   {
+    "id": "etea-ct-2019-11-24",
+    "board": "ETEA",
+    "date": "2019-11-24",
+    "year": 2019,
+    "title": "ETEA CT Solved Past Paper 24-11-2019",
+    "n": 100,
+    "file": "CT/etea-ct-2019-11-24.json"
+   },
+   {
+    "id": "nts-ct-2019-08-25",
+    "board": "NTS",
+    "date": "2019-08-25",
+    "year": 2019,
+    "title": "NTS KPK CT Past Paper 25-08-2019 (booklet N-19-4487-CT 1, partial)",
+    "n": 26,
+    "file": "CT/nts-ct-2019-08-25.json"
+   },
+   {
+    "id": "model-ct-2026",
+    "board": "Model",
+    "date": "",
+    "year": 2026,
+    "title": "CT Model Paper 2026 (ETEA pattern) built from real KPK CT past questions",
+    "n": 100,
+    "file": "CT/model-ct-2026.json"
+   },
+   {
+    "id": "model-ct-2024",
+    "board": "Model",
+    "date": "",
+    "year": 2024,
+    "title": "CT Model Paper 2024 (ETEA pattern) built from real KPK CT past questions",
+    "n": 100,
+    "file": "CT/model-ct-2024.json"
+   },
+   {
+    "id": "model-ct-2023",
+    "board": "Model",
+    "date": "",
+    "year": 2023,
+    "title": "CT Model Paper 2023 (ETEA pattern) built from real KPK CT past questions",
+    "n": 100,
+    "file": "CT/model-ct-2023.json"
+   },
+   {
+    "id": "model-ct-2018",
+    "board": "Model",
+    "date": "",
+    "year": 2018,
+    "title": "CT Model Paper 2018 (NTS pattern) built from real KPK CT past questions",
+    "n": 100,
+    "file": "CT/model-ct-2018.json"
+   },
+   {
+    "id": "model-ct-2017",
+    "board": "Model",
+    "date": "",
+    "year": 2017,
+    "title": "CT Model Paper 2017 (NTS pattern) built from real KPK CT past questions",
+    "n": 100,
+    "file": "CT/model-ct-2017.json"
+   },
+   {
+    "id": "model-ct-2016",
+    "board": "Model",
+    "date": "",
+    "year": 2016,
+    "title": "CT Model Paper 2016 (NTS pattern) built from real KPK CT past questions",
+    "n": 100,
+    "file": "CT/model-ct-2016.json"
+   },
+   {
+    "id": "model-ct-2015",
+    "board": "Model",
+    "date": "",
+    "year": 2015,
+    "title": "CT Model Paper 2015 (NTS pattern) built from real KPK CT past questions",
+    "n": 100,
+    "file": "CT/model-ct-2015.json"
+   },
+   {
+    "id": "model-ct-2014",
+    "board": "Model",
+    "date": "",
+    "year": 2014,
+    "title": "CT Model Paper 2014 (NTS pattern) built from real KPK CT past questions",
+    "n": 100,
+    "file": "CT/model-ct-2014.json"
+   },
+   {
+    "id": "model-ct-2013",
+    "board": "Model",
+    "date": "",
+    "year": 2013,
+    "title": "CT Model Paper 2013 (NTS pattern) built from real KPK CT past questions",
+    "n": 100,
+    "file": "CT/model-ct-2013.json"
+   },
+   {
+    "id": "model-ct-2012",
+    "board": "Model",
+    "date": "",
+    "year": 2012,
+    "title": "CT Model Paper 2012 (NTS pattern) built from real KPK CT past questions",
+    "n": 100,
+    "file": "CT/model-ct-2012.json"
+   }
+  ],
+  "CT-IT": [
+   {
+    "id": "etea-ct-it-2025-04-12",
+    "board": "ETEA",
+    "date": "2025-04-12",
+    "year": 2025,
+    "title": "ETEA CT IT Solved Past Paper 12-04-2025",
+    "n": 100,
+    "file": "CT-IT/etea-ct-it-2025-04-12.json"
+   },
+   {
+    "id": "etea-ct-it-2022-03-06",
+    "board": "ETEA",
+    "date": "2022-03-06",
+    "year": 2022,
+    "title": "ETEA CT IT Solved Past Paper 06-03-2022",
+    "n": 100,
+    "file": "CT-IT/etea-ct-it-2022-03-06.json"
+   },
+   {
+    "id": "nts-ct-it-2021-01-23",
+    "board": "NTS",
+    "date": "2021-01-23",
+    "year": 2021,
+    "title": "NTS CT IT Solved Past Paper 23-01-2021",
+    "n": 97,
+    "file": "CT-IT/nts-ct-it-2021-01-23.json"
+   },
+   {
+    "id": "model-ct-it-2026",
+    "board": "Model",
+    "date": "",
+    "year": 2026,
+    "title": "CT IT Model Paper 2026 (ETEA pattern) built from real KPK CT IT past questions",
+    "n": 100,
+    "file": "CT-IT/model-ct-it-2026.json"
+   },
+   {
+    "id": "model-ct-it-2024",
+    "board": "Model",
+    "date": "",
+    "year": 2024,
+    "title": "CT IT Model Paper 2024 (ETEA pattern) built from real KPK CT IT past questions",
+    "n": 100,
+    "file": "CT-IT/model-ct-it-2024.json"
+   },
+   {
+    "id": "model-ct-it-2023",
+    "board": "Model",
+    "date": "",
+    "year": 2023,
+    "title": "CT IT Model Paper 2023 (ETEA pattern) built from real KPK CT IT past questions",
+    "n": 100,
+    "file": "CT-IT/model-ct-it-2023.json"
+   },
+   {
+    "id": "model-ct-it-2020",
+    "board": "Model",
+    "date": "",
+    "year": 2020,
+    "title": "CT IT Model Paper 2020 (ETEA pattern) built from real KPK CT IT past questions",
+    "n": 100,
+    "file": "CT-IT/model-ct-it-2020.json"
+   },
+   {
+    "id": "model-ct-it-2019",
+    "board": "Model",
+    "date": "",
+    "year": 2019,
+    "title": "CT IT Model Paper 2019 (ETEA pattern) built from real KPK CT IT past questions",
+    "n": 100,
+    "file": "CT-IT/model-ct-it-2019.json"
+   },
+   {
+    "id": "model-ct-it-2018",
+    "board": "Model",
+    "date": "",
+    "year": 2018,
+    "title": "CT IT Model Paper 2018 (NTS pattern) built from real KPK CT IT past questions",
+    "n": 100,
+    "file": "CT-IT/model-ct-it-2018.json"
+   },
+   {
+    "id": "model-ct-it-2017",
+    "board": "Model",
+    "date": "",
+    "year": 2017,
+    "title": "CT IT Model Paper 2017 (NTS pattern) built from real KPK CT IT past questions",
+    "n": 100,
+    "file": "CT-IT/model-ct-it-2017.json"
+   },
+   {
+    "id": "model-ct-it-2016",
+    "board": "Model",
+    "date": "",
+    "year": 2016,
+    "title": "CT IT Model Paper 2016 (NTS pattern) built from real KPK CT IT past questions",
+    "n": 100,
+    "file": "CT-IT/model-ct-it-2016.json"
+   },
+   {
+    "id": "model-ct-it-2015",
+    "board": "Model",
+    "date": "",
+    "year": 2015,
+    "title": "CT IT Model Paper 2015 (NTS pattern) built from real KPK CT IT past questions",
+    "n": 100,
+    "file": "CT-IT/model-ct-it-2015.json"
+   },
+   {
+    "id": "model-ct-it-2014",
+    "board": "Model",
+    "date": "",
+    "year": 2014,
+    "title": "CT IT Model Paper 2014 (NTS pattern) built from real KPK CT IT past questions",
+    "n": 100,
+    "file": "CT-IT/model-ct-it-2014.json"
+   },
+   {
+    "id": "model-ct-it-2013",
+    "board": "Model",
+    "date": "",
+    "year": 2013,
+    "title": "CT IT Model Paper 2013 (NTS pattern) built from real KPK CT IT past questions",
+    "n": 100,
+    "file": "CT-IT/model-ct-it-2013.json"
+   },
+   {
+    "id": "model-ct-it-2012",
+    "board": "Model",
+    "date": "",
+    "year": 2012,
+    "title": "CT IT Model Paper 2012 (NTS pattern) built from real KPK CT IT past questions",
+    "n": 100,
+    "file": "CT-IT/model-ct-it-2012.json"
+   }
+  ],
+  "Computer-Operator": [
+   {
+    "id": "etea-computer-operator-2026-10-24",
+    "board": "ETEA",
+    "date": "2026-10-24",
+    "year": 2026,
+    "title": "ETEA Computer Operator Solved Past Paper 24-10-2026",
+    "n": 62,
+    "file": "Computer-Operator/etea-computer-operator-2026-10-24.json"
+   },
+   {
+    "id": "etea-computer-operator-2026-09-05",
+    "board": "ETEA",
+    "date": "2026-09-05",
+    "year": 2026,
+    "title": "ETEA Computer Operator Solved Past Paper 05-09-2026",
+    "n": 57,
+    "file": "Computer-Operator/etea-computer-operator-2026-09-05.json"
+   },
+   {
+    "id": "unlabelled-computer-operator-2026-08-08",
+    "board": "Unlabelled",
+    "date": "2026-08-08",
+    "year": 2026,
+    "title": "PPSC Junior Computer Operator Solved Past Paper 08-08-2026",
+    "n": 95,
+    "file": "Computer-Operator/unlabelled-computer-operator-2026-08-08.json"
+   },
+   {
+    "id": "unlabelled-computer-operator-2024-11-30",
+    "board": "Unlabelled",
+    "date": "2024-11-30",
+    "year": 2024,
+    "title": "PPSC Junior Computer Operator Solved Past Paper dated 30-11-2024",
+    "n": 52,
+    "file": "Computer-Operator/unlabelled-computer-operator-2024-11-30.json"
+   },
+   {
+    "id": "unlabelled-computer-operator-2024-09-29",
+    "board": "Unlabelled",
+    "date": "2024-09-29",
+    "year": 2024,
+    "title": "PPSC Junior Computer Operator Complete Solved Past Paper 29-09-2024",
+    "n": 71,
+    "file": "Computer-Operator/unlabelled-computer-operator-2024-09-29.json"
+   },
+   {
+    "id": "unlabelled-computer-operator-2023-08-26",
+    "board": "Unlabelled",
+    "date": "2023-08-26",
+    "year": 2023,
+    "title": "PPSC Junior Computer Operator Solved Past Paper 26-08-2023",
+    "n": 54,
+    "file": "Computer-Operator/unlabelled-computer-operator-2023-08-26.json"
+   },
+   {
+    "id": "etea-computer-operator-2022-10-09",
+    "board": "ETEA",
+    "date": "2022-10-09",
+    "year": 2022,
+    "title": "",
+    "n": 91,
+    "file": "Computer-Operator/etea-computer-operator-2022-10-09.json"
+   },
+   {
+    "id": "etea-computer-operator-2022-10-02",
+    "board": "ETEA",
+    "date": "2022-10-02",
+    "year": 2022,
+    "title": "",
+    "n": 18,
+    "file": "Computer-Operator/etea-computer-operator-2022-10-02.json"
+   },
+   {
+    "id": "etea-computer-operator-2022-09-10",
+    "board": "ETEA",
+    "date": "2022-09-10",
+    "year": 2022,
+    "title": "",
+    "n": 31,
+    "file": "Computer-Operator/etea-computer-operator-2022-09-10.json"
+   },
+   {
+    "id": "etea-computer-operator-2022-07-31",
+    "board": "ETEA",
+    "date": "2022-07-31",
+    "year": 2022,
+    "title": "",
+    "n": 89,
+    "file": "Computer-Operator/etea-computer-operator-2022-07-31.json"
+   },
+   {
+    "id": "unlabelled-computer-operator-2021-12-19",
+    "board": "Unlabelled",
+    "date": "2021-12-19",
+    "year": 2021,
+    "title": "PPSC Junior Computer Operator Solved Past Paper 19-12-2021",
+    "n": 24,
+    "file": "Computer-Operator/unlabelled-computer-operator-2021-12-19.json"
+   },
+   {
+    "id": "unlabelled-computer-operator-undated-5",
+    "board": "Unlabelled",
+    "date": "",
+    "year": 0,
+    "title": "PPSC Junior Computer Operator 5 Years Past Papers",
+    "n": 171,
+    "file": "Computer-Operator/unlabelled-computer-operator-undated-5.json"
+   }
+  ],
+  "DM": [
+   {
+    "id": "etea-dm-2025-07-08",
+    "board": "ETEA",
+    "date": "2025-07-08",
+    "year": 2025,
+    "title": "ETEA DM Paper 08-07-2025 Answer Key | Result",
+    "n": 100,
+    "file": "DM/etea-dm-2025-07-08.json"
+   },
+   {
+    "id": "etea-dm-2025-06-01",
+    "board": "ETEA",
+    "date": "2025-06-01",
+    "year": 2025,
+    "title": "ETEA DMT Paper 01-06-2025 Answer Key | Result",
+    "n": 100,
+    "file": "DM/etea-dm-2025-06-01.json"
+   },
+   {
+    "id": "etea-dm-2025-05-18",
+    "board": "ETEA",
+    "date": "2025-05-18",
+    "year": 2025,
+    "title": "ETEA DM Solved Paper 18-05-2025 (Answer Key / Result)",
+    "n": 28,
+    "file": "DM/etea-dm-2025-05-18.json"
+   },
+   {
+    "id": "etea-dm-2025-04-27",
+    "board": "ETEA",
+    "date": "2025-04-27",
+    "year": 2025,
+    "title": "Today ETEA Drawing Master (DM) Paper 27-04-2025 (answer key) Result",
+    "n": 100,
+    "file": "DM/etea-dm-2025-04-27.json"
+   },
+   {
+    "id": "etea-dm-2022-03-27",
+    "board": "ETEA",
+    "date": "2022-03-27",
+    "year": 2022,
+    "title": "ETEA DM Solved Past Paper 27-03-2022",
+    "n": 99,
+    "file": "DM/etea-dm-2022-03-27.json"
+   },
+   {
+    "id": "etea-dm-2021-07-04",
+    "board": "ETEA",
+    "date": "2021-07-04",
+    "year": 2021,
+    "title": "ETEA DM Solved Past Paper 04-07-2021",
+    "n": 100,
+    "file": "DM/etea-dm-2021-07-04.json"
+   },
+   {
+    "id": "etea-dm-2019-12-01",
+    "board": "ETEA",
+    "date": "2019-12-01",
+    "year": 2019,
+    "title": "DM Drawing Master Solved Past Paper 01-12-2019",
+    "n": 101,
+    "file": "DM/etea-dm-2019-12-01.json"
+   },
+   {
+    "id": "etea-dm-2018-02-24",
+    "board": "NTS",
+    "date": "2018-02-24",
+    "year": 2018,
+    "title": "NTS DM Solved Past Paper 24-02-2018",
+    "n": 30,
+    "file": "DM/etea-dm-2018-02-24.json"
+   },
+   {
+    "id": "etea-dm-2016-undated",
+    "board": "NTS",
+    "date": "",
+    "year": 2016,
+    "title": "NTS Drawing Master DM Solved Past Paper 2016",
+    "n": 71,
+    "file": "DM/etea-dm-2016-undated.json"
+   },
+   {
+    "id": "model-dm-2026",
+    "board": "Model",
+    "date": "",
+    "year": 2026,
+    "title": "DM Model Paper 2026 (ETEA pattern) built from real KPK DM past questions",
+    "n": 100,
+    "file": "DM/model-dm-2026.json"
+   },
+   {
+    "id": "model-dm-2024",
+    "board": "Model",
+    "date": "",
+    "year": 2024,
+    "title": "DM Model Paper 2024 (ETEA pattern) built from real KPK DM past questions",
+    "n": 100,
+    "file": "DM/model-dm-2024.json"
+   },
+   {
+    "id": "model-dm-2023",
+    "board": "Model",
+    "date": "",
+    "year": 2023,
+    "title": "DM Model Paper 2023 (ETEA pattern) built from real KPK DM past questions",
+    "n": 100,
+    "file": "DM/model-dm-2023.json"
+   },
+   {
+    "id": "model-dm-2020",
+    "board": "Model",
+    "date": "",
+    "year": 2020,
+    "title": "DM Model Paper 2020 (ETEA pattern) built from real KPK DM past questions",
+    "n": 100,
+    "file": "DM/model-dm-2020.json"
+   },
+   {
+    "id": "model-dm-2018",
+    "board": "Model",
+    "date": "",
+    "year": 2018,
+    "title": "DM Model Paper 2018 (NTS pattern) built from real KPK DM past questions",
+    "n": 100,
+    "file": "DM/model-dm-2018.json"
+   },
+   {
+    "id": "model-dm-2017",
+    "board": "Model",
+    "date": "",
+    "year": 2017,
+    "title": "DM Model Paper 2017 (NTS pattern) built from real KPK DM past questions",
+    "n": 100,
+    "file": "DM/model-dm-2017.json"
+   },
+   {
+    "id": "model-dm-2015",
+    "board": "Model",
+    "date": "",
+    "year": 2015,
+    "title": "DM Model Paper 2015 (NTS pattern) built from real KPK DM past questions",
+    "n": 100,
+    "file": "DM/model-dm-2015.json"
+   },
+   {
+    "id": "model-dm-2014",
+    "board": "Model",
+    "date": "",
+    "year": 2014,
+    "title": "DM Model Paper 2014 (NTS pattern) built from real KPK DM past questions",
+    "n": 100,
+    "file": "DM/model-dm-2014.json"
+   },
+   {
+    "id": "model-dm-2013",
+    "board": "Model",
+    "date": "",
+    "year": 2013,
+    "title": "DM Model Paper 2013 (NTS pattern) built from real KPK DM past questions",
+    "n": 100,
+    "file": "DM/model-dm-2013.json"
+   },
+   {
+    "id": "model-dm-2012",
+    "board": "Model",
+    "date": "",
+    "year": 2012,
+    "title": "DM Model Paper 2012 (NTS pattern) built from real KPK DM past questions",
+    "n": 100,
+    "file": "DM/model-dm-2012.json"
+   }
+  ],
+  "Lecturer-Botany": [
+   {
+    "id": "spsc-lecturer-botany-2025-02-10",
+    "board": "SPSC",
+    "date": "2025-02-10",
+    "year": 2025,
+    "title": "SPSC Lecturer Botany Solved Past Paper 10-02-2025",
+    "n": 50,
+    "file": "Lecturer-Botany/spsc-lecturer-botany-2025-02-10.json"
+   },
+   {
+    "id": "fpsc-lecturer-botany-2024-08-10",
+    "board": "FPSC",
+    "date": "2024-08-10",
+    "year": 2024,
+    "title": "Botany Lecturer Past Paper dated 10-08-2024 by FPSC",
+    "n": 20,
+    "file": "Lecturer-Botany/fpsc-lecturer-botany-2024-08-10.json"
+   },
+   {
+    "id": "spsc-lecturer-botany-2023-06-03",
+    "board": "SPSC",
+    "date": "2023-06-03",
+    "year": 2023,
+    "title": "SPSC Lecturer Botany Solved Past Paper 03-06-2023",
+    "n": 50,
+    "file": "Lecturer-Botany/spsc-lecturer-botany-2023-06-03.json"
+   },
+   {
+    "id": "spsc-lecturer-botany-2020-undated",
+    "board": "SPSC",
+    "date": "",
+    "year": 2020,
+    "title": "SPSC Lecturer Botany Solved Past Paper 2020",
+    "n": 49,
+    "file": "Lecturer-Botany/spsc-lecturer-botany-2020-undated.json"
+   },
+   {
+    "id": "spsc-lecturer-botany-2013-06-25",
+    "board": "SPSC",
+    "date": "2013-06-25",
+    "year": 2013,
+    "title": "SPSC Lecturer Botany Solved Past Paper 25-06-2013",
+    "n": 50,
+    "file": "Lecturer-Botany/spsc-lecturer-botany-2013-06-25.json"
+   }
+  ],
+  "Lecturer-Chemistry": [
+   {
+    "id": "spsc-lecturer-chemistry-2025-02-13",
+    "board": "SPSC",
+    "date": "2025-02-13",
+    "year": 2025,
+    "title": "SPSC Lecturer Chemistry Solved Past Paper 13-02-2025",
+    "n": 50,
+    "file": "Lecturer-Chemistry/spsc-lecturer-chemistry-2025-02-13.json"
+   },
+   {
+    "id": "fpsc-lecturer-chemistry-2024-08-08",
+    "board": "FPSC",
+    "date": "2024-08-08",
+    "year": 2024,
+    "title": "Chemistry Lecturer Past Paper dated 08-08-2024 by FPSC",
+    "n": 74,
+    "file": "Lecturer-Chemistry/fpsc-lecturer-chemistry-2024-08-08.json"
+   },
+   {
+    "id": "spsc-lecturer-chemistry-2024-04-24",
+    "board": "SPSC",
+    "date": "2024-04-24",
+    "year": 2024,
+    "title": "Lecturer Chemistry Past Paper 24 April 2024 by SPSC",
+    "n": 50,
+    "file": "Lecturer-Chemistry/spsc-lecturer-chemistry-2024-04-24.json"
+   },
+   {
+    "id": "spsc-lecturer-chemistry-2023-06-03",
+    "board": "SPSC",
+    "date": "2023-06-03",
+    "year": 2023,
+    "title": "SPSC Lecturer Chemistry Solved Past Paper 03-06-2023 Male & Female",
+    "n": 50,
+    "file": "Lecturer-Chemistry/spsc-lecturer-chemistry-2023-06-03.json"
+   },
+   {
+    "id": "spsc-lecturer-chemistry-2023-03-16",
+    "board": "SPSC",
+    "date": "2023-03-16",
+    "year": 2023,
+    "title": "SPSC Lecturer Chemistry Solved Past Paper 16-03-2023 Male & Female",
+    "n": 50,
+    "file": "Lecturer-Chemistry/spsc-lecturer-chemistry-2023-03-16.json"
+   },
+   {
+    "id": "spsc-lecturer-chemistry-2013-03-14",
+    "board": "SPSC",
+    "date": "2013-03-14",
+    "year": 2013,
+    "title": "SPSC Lecturer Chemistry Past Paper 14-03-2013",
+    "n": 48,
+    "file": "Lecturer-Chemistry/spsc-lecturer-chemistry-2013-03-14.json"
+   }
+  ],
+  "Lecturer-Economics": [
+   {
+    "id": "spsc-lecturer-economics-2024-04-29",
+    "board": "SPSC",
+    "date": "2024-04-29",
+    "year": 2024,
+    "title": "Economics Lecturer Past Paper dated 29-04-2024 by SPSC",
+    "n": 50,
+    "file": "Lecturer-Economics/spsc-lecturer-economics-2024-04-29.json"
+   },
+   {
+    "id": "unlabelled-lecturer-economics-2021-03-15",
+    "board": "Unlabelled",
+    "date": "2021-03-15",
+    "year": 2021,
+    "title": "Lecturer Economics Solved Past Paper 15-03-2021",
+    "n": 50,
+    "file": "Lecturer-Economics/unlabelled-lecturer-economics-2021-03-15.json"
+   },
+   {
+    "id": "unlabelled-lecturer-economics-undated",
+    "board": "Unlabelled",
+    "date": "",
+    "year": 0,
+    "title": "Lecturer Economics 5 Years Past Papers (2006 to 2026)",
+    "n": 198,
+    "file": "Lecturer-Economics/unlabelled-lecturer-economics-undated.json"
+   }
+  ],
+  "Lecturer-English": [
+   {
+    "id": "spsc-lecturer-english-2025-02-13",
+    "board": "SPSC",
+    "date": "2025-02-13",
+    "year": 2025,
+    "title": "SPSC Lecturer English Solved Past Paper 13-02-2025",
+    "n": 50,
+    "file": "Lecturer-English/spsc-lecturer-english-2025-02-13.json"
+   },
+   {
+    "id": "fpsc-lecturer-english-2024-08-07",
+    "board": "FPSC",
+    "date": "2024-08-07",
+    "year": 2024,
+    "title": "English Lecturer Past Paper dated 07-08-2024 by FPSC",
+    "n": 66,
+    "file": "Lecturer-English/fpsc-lecturer-english-2024-08-07.json"
+   },
+   {
+    "id": "ppsc-lecturer-english-2024-06-09",
+    "board": "PPSC",
+    "date": "2024-06-09",
+    "year": 2024,
+    "title": "English Lecturer Past Paper dated 09-06-2024 by PPSC",
+    "n": 20,
+    "file": "Lecturer-English/ppsc-lecturer-english-2024-06-09.json"
+   },
+   {
+    "id": "fgei-lecturer-english-2024-04-28",
+    "board": "FGEI",
+    "date": "2024-04-28",
+    "year": 2024,
+    "title": "English Lecturer Past Paper dated 28-04-2024 by FGEI",
+    "n": 20,
+    "file": "Lecturer-English/fgei-lecturer-english-2024-04-28.json"
+   },
+   {
+    "id": "spsc-lecturer-english-2024-04-25",
+    "board": "SPSC",
+    "date": "2024-04-25",
+    "year": 2024,
+    "title": "English Lecturer Past Paper dated 25-04-2024 by SPSC",
+    "n": 50,
+    "file": "Lecturer-English/spsc-lecturer-english-2024-04-25.json"
+   },
+   {
+    "id": "spsc-lecturer-english-2023-06-04",
+    "board": "SPSC",
+    "date": "2023-06-04",
+    "year": 2023,
+    "title": "SPSC Lecturer English Solved Past Paper 04-06-2023",
+    "n": 50,
+    "file": "Lecturer-English/spsc-lecturer-english-2023-06-04.json"
+   },
+   {
+    "id": "spsc-lecturer-english-2021-03-14",
+    "board": "SPSC",
+    "date": "2021-03-14",
+    "year": 2021,
+    "title": "SPSC Lecturer English Solved Past Paper 14-03-2021 Male & Female",
+    "n": 50,
+    "file": "Lecturer-English/spsc-lecturer-english-2021-03-14.json"
+   }
+  ],
+  "Lecturer-History": [
+   {
+    "id": "ppsc-lecturer-history-2022-05-21",
+    "board": "PPSC",
+    "date": "2022-05-21",
+    "year": 2022,
+    "title": "",
+    "n": 12,
+    "file": "Lecturer-History/ppsc-lecturer-history-2022-05-21.json"
+   }
+  ],
+  "Lecturer-Islamiyat": [
+   {
+    "id": "unlabelled-lecturer-islamiyat-2026-05-15",
+    "board": "Unlabelled",
+    "date": "2026-05-15",
+    "year": 2026,
+    "title": "Lecturer Islamic studies Solved Past Paper 15-05-2026",
+    "n": 51,
+    "file": "Lecturer-Islamiyat/unlabelled-lecturer-islamiyat-2026-05-15.json"
+   },
+   {
+    "id": "unlabelled-lecturer-islamiyat-2026-04-01",
+    "board": "Unlabelled",
+    "date": "2026-04-01",
+    "year": 2026,
+    "title": "Lecturer Islamic studies Solved Past Paper 01-04-2026",
+    "n": 50,
+    "file": "Lecturer-Islamiyat/unlabelled-lecturer-islamiyat-2026-04-01.json"
+   },
+   {
+    "id": "ppsc-lecturer-islamiyat-2024-07-27",
+    "board": "PPSC",
+    "date": "2024-07-27",
+    "year": 2024,
+    "title": "Lecturer Islamiat Past Paper dated 27-07-2024 by PPSC",
+    "n": 45,
+    "file": "Lecturer-Islamiyat/ppsc-lecturer-islamiyat-2024-07-27.json"
+   },
+   {
+    "id": "fgei-lecturer-islamiyat-2024-04-28",
+    "board": "FGEI",
+    "date": "2024-04-28",
+    "year": 2024,
+    "title": "Islamic Studies Lecturer Past Paper dated 28-04-2024 by FGEI",
+    "n": 69,
+    "file": "Lecturer-Islamiyat/fgei-lecturer-islamiyat-2024-04-28.json"
+   },
+   {
+    "id": "spsc-lecturer-islamiyat-2024-04-28",
+    "board": "SPSC",
+    "date": "2024-04-28",
+    "year": 2024,
+    "title": "Islamic studies Lecturer Past Paper dated 28-04-2024 by SPSC",
+    "n": 49,
+    "file": "Lecturer-Islamiyat/spsc-lecturer-islamiyat-2024-04-28.json"
+   },
+   {
+    "id": "spsc-lecturer-islamiyat-2024-04-27",
+    "board": "SPSC",
+    "date": "2024-04-27",
+    "year": 2024,
+    "title": "Muslim History Lecturer Past Paper dated 27-04-2024 by SPSC",
+    "n": 31,
+    "file": "Lecturer-Islamiyat/spsc-lecturer-islamiyat-2024-04-27.json"
+   },
+   {
+    "id": "unlabelled-lecturer-islamiyat-2023-06-05",
+    "board": "Unlabelled",
+    "date": "2023-06-05",
+    "year": 2023,
+    "title": "Lecturer Islamic studies Solved Past Paper 05-06-2023",
+    "n": 50,
+    "file": "Lecturer-Islamiyat/unlabelled-lecturer-islamiyat-2023-06-05.json"
+   },
+   {
+    "id": "unlabelled-lecturer-islamiyat-2021-03-16",
+    "board": "Unlabelled",
+    "date": "2021-03-16",
+    "year": 2021,
+    "title": "Lecturer Islamic studies Solved Past Paper 16-03-2021",
+    "n": 50,
+    "file": "Lecturer-Islamiyat/unlabelled-lecturer-islamiyat-2021-03-16.json"
+   },
+   {
+    "id": "unlabelled-lecturer-islamiyat-undated",
+    "board": "Unlabelled",
+    "date": "",
+    "year": 0,
+    "title": "Lecturer Islamic studies 5 Years Past Papers (2006 to 2026)",
+    "n": 373,
+    "file": "Lecturer-Islamiyat/unlabelled-lecturer-islamiyat-undated.json"
+   }
+  ],
+  "Lecturer-Mathematics": [
+   {
+    "id": "spsc-lecturer-mathematics-2025-07-09",
+    "board": "SPSC",
+    "date": "2025-07-09",
+    "year": 2025,
+    "title": "Lecturer Mathematics Past Paper dated 09-07-2025 by SPSC",
+    "n": 50,
+    "file": "Lecturer-Mathematics/spsc-lecturer-mathematics-2025-07-09.json"
+   },
+   {
+    "id": "spsc-lecturer-mathematics-2025-02-13",
+    "board": "SPSC",
+    "date": "2025-02-13",
+    "year": 2025,
+    "title": "SPSC Lecturer Mathematics Solved Past Paper 13-02-2025",
+    "n": 42,
+    "file": "Lecturer-Mathematics/spsc-lecturer-mathematics-2025-02-13.json"
+   },
+   {
+    "id": "fpsc-lecturer-mathematics-2024-08-08",
+    "board": "FPSC",
+    "date": "2024-08-08",
+    "year": 2024,
+    "title": "Mathematics Lecturer Past Paper dated 08-08-2024 by FPSC",
+    "n": 43,
+    "file": "Lecturer-Mathematics/fpsc-lecturer-mathematics-2024-08-08.json"
+   },
+   {
+    "id": "spsc-lecturer-mathematics-2024-05-08",
+    "board": "SPSC",
+    "date": "2024-05-08",
+    "year": 2024,
+    "title": "Mathematics Lecturer Past Paper dated 08-05-2024 by SPSC",
+    "n": 51,
+    "file": "Lecturer-Mathematics/spsc-lecturer-mathematics-2024-05-08.json"
+   },
+   {
+    "id": "fgei-lecturer-mathematics-2024-04-28",
+    "board": "FGEI",
+    "date": "2024-04-28",
+    "year": 2024,
+    "title": "Mathematics Lecturer Past Paper dated 28-04-2024 by FGEI",
+    "n": 61,
+    "file": "Lecturer-Mathematics/fgei-lecturer-mathematics-2024-04-28.json"
+   },
+   {
+    "id": "spsc-lecturer-mathematics-2023-06-03",
+    "board": "SPSC",
+    "date": "2023-06-03",
+    "year": 2023,
+    "title": "SPSC Lecturer Mathematics Solved Past Paper 03-06-2023 Male & Female",
+    "n": 45,
+    "file": "Lecturer-Mathematics/spsc-lecturer-mathematics-2023-06-03.json"
+   },
+   {
+    "id": "spsc-lecturer-mathematics-2021-03-19",
+    "board": "SPSC",
+    "date": "2021-03-19",
+    "year": 2021,
+    "title": "SPSC Lecturer Mathematics Solved Past Paper 19-03-2021 Male & Female",
+    "n": 33,
+    "file": "Lecturer-Mathematics/spsc-lecturer-mathematics-2021-03-19.json"
+   }
+  ],
+  "Lecturer-PakStudies": [
+   {
+    "id": "ppsc-lecturer-pakstudies-2024-10-13",
+    "board": "PPSC",
+    "date": "2024-10-13",
+    "year": 2024,
+    "title": "Pak Studies Lecturer Past Paper dated 13-10-2024 by PPSC",
+    "n": 82,
+    "file": "Lecturer-PakStudies/ppsc-lecturer-pakstudies-2024-10-13.json"
+   },
+   {
+    "id": "spsc-lecturer-pakstudies-2024-04-27",
+    "board": "SPSC",
+    "date": "2024-04-27",
+    "year": 2024,
+    "title": "Pakistan studies Lecturer Past Paper dated 27-04-2024 by SPSC",
+    "n": 50,
+    "file": "Lecturer-PakStudies/spsc-lecturer-pakstudies-2024-04-27.json"
+   },
+   {
+    "id": "unlabelled-lecturer-pakstudies-2023-06-03",
+    "board": "Unlabelled",
+    "date": "2023-06-03",
+    "year": 2023,
+    "title": "Lecturer Pakistan studies Solved Past Paper 03-06-2023",
+    "n": 50,
+    "file": "Lecturer-PakStudies/unlabelled-lecturer-pakstudies-2023-06-03.json"
+   },
+   {
+    "id": "ppsc-lecturer-pakstudies-2022-05-21",
+    "board": "PPSC",
+    "date": "2022-05-21",
+    "year": 2022,
+    "title": "",
+    "n": 50,
+    "file": "Lecturer-PakStudies/ppsc-lecturer-pakstudies-2022-05-21.json"
+   },
+   {
+    "id": "unlabelled-lecturer-pakstudies-2021-03-21",
+    "board": "Unlabelled",
+    "date": "2021-03-21",
+    "year": 2021,
+    "title": "Lecturer Pakistan studies Solved Past Paper 21-03-2021",
+    "n": 50,
+    "file": "Lecturer-PakStudies/unlabelled-lecturer-pakstudies-2021-03-21.json"
+   }
+  ],
+  "Lecturer-Physics": [
+   {
+    "id": "spsc-lecturer-physics-2025-02-10",
+    "board": "SPSC",
+    "date": "2025-02-10",
+    "year": 2025,
+    "title": "SPSC Lecturer Physics Solved Past Paper 10-02-2025",
+    "n": 50,
+    "file": "Lecturer-Physics/spsc-lecturer-physics-2025-02-10.json"
+   },
+   {
+    "id": "unlabelled-lecturer-physics-2025-01-20",
+    "board": "Unlabelled",
+    "date": "2025-01-20",
+    "year": 2025,
+    "title": "Lecturer Physics Solved Past Paper 20-01-2025 Male & Female",
+    "n": 49,
+    "file": "Lecturer-Physics/unlabelled-lecturer-physics-2025-01-20.json"
+   },
+   {
+    "id": "unlabelled-lecturer-physics-2024-04-24",
+    "board": "Unlabelled",
+    "date": "2024-04-24",
+    "year": 2024,
+    "title": "SPSC Physics Lecturer Past Paper 24-04-2024",
+    "n": 50,
+    "file": "Lecturer-Physics/unlabelled-lecturer-physics-2024-04-24.json"
+   },
+   {
+    "id": "spsc-lecturer-physics-2023-06-03",
+    "board": "SPSC",
+    "date": "2023-06-03",
+    "year": 2023,
+    "title": "SPSC Lecturer Physics Solved Past Paper 03-06-2023",
+    "n": 50,
+    "file": "Lecturer-Physics/spsc-lecturer-physics-2023-06-03.json"
+   },
+   {
+    "id": "spsc-lecturer-physics-2021-03-20",
+    "board": "SPSC",
+    "date": "2021-03-20",
+    "year": 2021,
+    "title": "SPSC Lecturer Physics Solved Past Paper 20-03-2021",
+    "n": 49,
+    "file": "Lecturer-Physics/spsc-lecturer-physics-2021-03-20.json"
+   },
+   {
+    "id": "spsc-lecturer-physics-2015-10-07",
+    "board": "SPSC",
+    "date": "2015-10-07",
+    "year": 2015,
+    "title": "SPSC Lecturer Physics Solved Past Paper 07-10-2015",
+    "n": 100,
+    "file": "Lecturer-Physics/spsc-lecturer-physics-2015-10-07.json"
+   }
+  ],
+  "Lecturer-Statistics": [
+   {
+    "id": "spsc-lecturer-statistics-2024-04-24",
+    "board": "SPSC",
+    "date": "2024-04-24",
+    "year": 2024,
+    "title": "SPSC Statistics Lecturer Past Paper 24 April 2024",
+    "n": 50,
+    "file": "Lecturer-Statistics/spsc-lecturer-statistics-2024-04-24.json"
+   }
+  ],
+  "Lecturer-Urdu": [
+   {
+    "id": "fgei-lecturer-urdu-2024-04-28",
+    "board": "FGEI",
+    "date": "2024-04-28",
+    "year": 2024,
+    "title": "Urdu Lecturer Past Paper dated 28 April 2024 by FGEI",
+    "n": 2,
+    "file": "Lecturer-Urdu/fgei-lecturer-urdu-2024-04-28.json"
+   },
+   {
+    "id": "spsc-lecturer-urdu-2024-04-25",
+    "board": "SPSC",
+    "date": "2024-04-25",
+    "year": 2024,
+    "title": "Urdu Lecturer Past Paper dated 25 April 2024 by SPSC",
+    "n": 50,
+    "file": "Lecturer-Urdu/spsc-lecturer-urdu-2024-04-25.json"
+   },
+   {
+    "id": "unlabelled-lecturer-urdu-2021-03-17",
+    "board": "Unlabelled",
+    "date": "2021-03-17",
+    "year": 2021,
+    "title": "Lecturer Urdu Solved Past Paper 17-03-2021",
+    "n": 50,
+    "file": "Lecturer-Urdu/unlabelled-lecturer-urdu-2021-03-17.json"
+   },
+   {
+    "id": "unlabelled-lecturer-urdu-2014-01-01",
+    "board": "Unlabelled",
+    "date": "2014-01-01",
+    "year": 2014,
+    "title": "Lecturer Urdu Solved Past Paper 01-01-2014",
+    "n": 50,
+    "file": "Lecturer-Urdu/unlabelled-lecturer-urdu-2014-01-01.json"
+   }
+  ],
+  "Lecturer-Zoology": [
+   {
+    "id": "spsc-lecturer-zoology-2025-02-13",
+    "board": "SPSC",
+    "date": "2025-02-13",
+    "year": 2025,
+    "title": "SPSC Lecturer Zoology Solved Past Paper 13-02-2025",
+    "n": 48,
+    "file": "Lecturer-Zoology/spsc-lecturer-zoology-2025-02-13.json"
+   },
+   {
+    "id": "fpsc-lecturer-zoology-2024-08-09",
+    "board": "FPSC",
+    "date": "2024-08-09",
+    "year": 2024,
+    "title": "Zoology Lecturer Past Paper dated 09-08-2024 by FPSC",
+    "n": 68,
+    "file": "Lecturer-Zoology/fpsc-lecturer-zoology-2024-08-09.json"
+   },
+   {
+    "id": "spsc-lecturer-zoology-2024-05-08",
+    "board": "SPSC",
+    "date": "2024-05-08",
+    "year": 2024,
+    "title": "Zoology Lecturer Past Paper dated 08-05-2024 by SPSC",
+    "n": 50,
+    "file": "Lecturer-Zoology/spsc-lecturer-zoology-2024-05-08.json"
+   },
+   {
+    "id": "spsc-lecturer-zoology-2023-06-03",
+    "board": "SPSC",
+    "date": "2023-06-03",
+    "year": 2023,
+    "title": "SPSC Lecturer Zoology Solved Past Paper 03-06-2023 Male & Female",
+    "n": 50,
+    "file": "Lecturer-Zoology/spsc-lecturer-zoology-2023-06-03.json"
+   },
+   {
+    "id": "spsc-lecturer-zoology-2021-03-19",
+    "board": "SPSC",
+    "date": "2021-03-19",
+    "year": 2021,
+    "title": "SPSC Lecturer Zoology Solved Past Paper 19-03-2021 Male & Female",
+    "n": 50,
+    "file": "Lecturer-Zoology/spsc-lecturer-zoology-2021-03-19.json"
+   }
+  ],
+  "PET": [
+   {
+    "id": "etea-pet-2025-07-09",
+    "board": "ETEA",
+    "date": "2025-07-09",
+    "year": 2025,
+    "title": "ETEA PET Paper 09-07-2025 Answer Key | Result",
+    "n": 100,
+    "file": "PET/etea-pet-2025-07-09.json"
+   },
+   {
+    "id": "etea-pet-2025-05-31",
+    "board": "ETEA",
+    "date": "2025-05-31",
+    "year": 2025,
+    "title": "ETEA PET Paper 31-05-2025 Answer Key | Result",
+    "n": 100,
+    "file": "PET/etea-pet-2025-05-31.json"
+   },
+   {
+    "id": "etea-pet-2025-05-18",
+    "board": "ETEA",
+    "date": "2025-05-18",
+    "year": 2025,
+    "title": "ETEA PET Solved Paper 18-05-2025 (Answer Key / Result)",
+    "n": 13,
+    "file": "PET/etea-pet-2025-05-18.json"
+   },
+   {
+    "id": "etea-pet-2025-04-27",
+    "board": "ETEA",
+    "date": "2025-04-27",
+    "year": 2025,
+    "title": "Today ETEA PET Paper 27-04-2025 (answer key, Result)",
+    "n": 100,
+    "file": "PET/etea-pet-2025-04-27.json"
+   },
+   {
+    "id": "etea-pet-2022-03-27",
+    "board": "ETEA",
+    "date": "2022-03-27",
+    "year": 2022,
+    "title": "ETEA PET Solved Past Paper 27-03-2022",
+    "n": 100,
+    "file": "PET/etea-pet-2022-03-27.json"
+   },
+   {
+    "id": "etea-pet-2021-03-27",
+    "board": "ETEA",
+    "date": "2021-03-27",
+    "year": 2021,
+    "title": "ETEA PET Solved Past Paper 27-03-2021",
+    "n": 100,
+    "file": "PET/etea-pet-2021-03-27.json"
+   },
+   {
+    "id": "etea-pet-2019-12-01",
+    "board": "ETEA",
+    "date": "2019-12-01",
+    "year": 2019,
+    "title": "ETEA PET Solved Past Paper 01-12-2019",
+    "n": 100,
+    "file": "PET/etea-pet-2019-12-01.json"
+   },
+   {
+    "id": "model-pet-2026",
+    "board": "Model",
+    "date": "",
+    "year": 2026,
+    "title": "PET Model Paper 2026 (ETEA pattern) built from real KPK PET past questions",
+    "n": 100,
+    "file": "PET/model-pet-2026.json"
+   },
+   {
+    "id": "model-pet-2024",
+    "board": "Model",
+    "date": "",
+    "year": 2024,
+    "title": "PET Model Paper 2024 (ETEA pattern) built from real KPK PET past questions",
+    "n": 100,
+    "file": "PET/model-pet-2024.json"
+   },
+   {
+    "id": "model-pet-2023",
+    "board": "Model",
+    "date": "",
+    "year": 2023,
+    "title": "PET Model Paper 2023 (ETEA pattern) built from real KPK PET past questions",
+    "n": 100,
+    "file": "PET/model-pet-2023.json"
+   },
+   {
+    "id": "model-pet-2020",
+    "board": "Model",
+    "date": "",
+    "year": 2020,
+    "title": "PET Model Paper 2020 (ETEA pattern) built from real KPK PET past questions",
+    "n": 100,
+    "file": "PET/model-pet-2020.json"
+   },
+   {
+    "id": "model-pet-2018",
+    "board": "Model",
+    "date": "",
+    "year": 2018,
+    "title": "PET Model Paper 2018 (NTS pattern) built from real KPK PET past questions",
+    "n": 100,
+    "file": "PET/model-pet-2018.json"
+   },
+   {
+    "id": "model-pet-2017",
+    "board": "Model",
+    "date": "",
+    "year": 2017,
+    "title": "PET Model Paper 2017 (NTS pattern) built from real KPK PET past questions",
+    "n": 100,
+    "file": "PET/model-pet-2017.json"
+   },
+   {
+    "id": "model-pet-2016",
+    "board": "Model",
+    "date": "",
+    "year": 2016,
+    "title": "PET Model Paper 2016 (NTS pattern) built from real KPK PET past questions",
+    "n": 100,
+    "file": "PET/model-pet-2016.json"
+   },
+   {
+    "id": "model-pet-2015",
+    "board": "Model",
+    "date": "",
+    "year": 2015,
+    "title": "PET Model Paper 2015 (NTS pattern) built from real KPK PET past questions",
+    "n": 100,
+    "file": "PET/model-pet-2015.json"
+   },
+   {
+    "id": "model-pet-2014",
+    "board": "Model",
+    "date": "",
+    "year": 2014,
+    "title": "PET Model Paper 2014 (NTS pattern) built from real KPK PET past questions",
+    "n": 100,
+    "file": "PET/model-pet-2014.json"
+   },
+   {
+    "id": "model-pet-2013",
+    "board": "Model",
+    "date": "",
+    "year": 2013,
+    "title": "PET Model Paper 2013 (NTS pattern) built from real KPK PET past questions",
+    "n": 100,
+    "file": "PET/model-pet-2013.json"
+   },
+   {
+    "id": "model-pet-2012",
+    "board": "Model",
+    "date": "",
+    "year": 2012,
+    "title": "PET Model Paper 2012 (NTS pattern) built from real KPK PET past questions",
+    "n": 100,
+    "file": "PET/model-pet-2012.json"
+   }
+  ],
+  "PST": [
+   {
+    "id": "etea-pst-2025-07-19",
+    "board": "ETEA",
+    "date": "2025-07-19",
+    "year": 2025,
+    "title": "ETEA PST Paper 19-07-2025 Answer Key | Result",
+    "n": 100,
+    "file": "PST/etea-pst-2025-07-19.json"
+   },
+   {
+    "id": "etea-pst-2025-07-09",
+    "board": "ETEA",
+    "date": "2025-07-09",
+    "year": 2025,
+    "title": "ETEA PST Paper 09-07-2025 Answer Key | Result",
+    "n": 100,
+    "file": "PST/etea-pst-2025-07-09.json"
+   },
+   {
+    "id": "etea-pst-2025-05-31",
+    "board": "ETEA",
+    "date": "2025-05-31",
+    "year": 2025,
+    "title": "ETEA PST Paper 31-05-2025 Answer Key | Result",
+    "n": 100,
+    "file": "PST/etea-pst-2025-05-31.json"
+   },
+   {
+    "id": "etea-pst-2025-05-17",
+    "board": "ETEA",
+    "date": "2025-05-17",
+    "year": 2025,
+    "title": "ETEA PST Solved Past Paper 17-05-2025 (Answer Key / Result)",
+    "n": 33,
+    "file": "PST/etea-pst-2025-05-17.json"
+   },
+   {
+    "id": "etea-pst-2025-05-10",
+    "board": "ETEA",
+    "date": "2025-05-10",
+    "year": 2025,
+    "title": "ETEA PST Solved Paper 10-05-2025 (Result/ Answer Key)",
+    "n": 85,
+    "file": "PST/etea-pst-2025-05-10.json"
+   },
+   {
+    "id": "etea-pst-2025-04-26",
+    "board": "ETEA",
+    "date": "2025-04-26",
+    "year": 2025,
+    "title": "ETEA PST Solved Past Paper 26-04-2025",
+    "n": 96,
+    "file": "PST/etea-pst-2025-04-26.json"
+   },
+   {
+    "id": "etea-pst-2022-06-24",
+    "board": "ETEA",
+    "date": "2022-06-24",
+    "year": 2022,
+    "title": "ETEA PST Past Paper 24 June 2022 MCQs",
+    "n": 100,
+    "file": "PST/etea-pst-2022-06-24.json"
+   },
+   {
+    "id": "etea-pst-2022-06-12",
+    "board": "ETEA",
+    "date": "2022-06-12",
+    "year": 2022,
+    "title": "ETEA PST Solved Past Paper 12-06-2022 PDF",
+    "n": 100,
+    "file": "PST/etea-pst-2022-06-12.json"
+   },
+   {
+    "id": "etea-pst-2022-06-05",
+    "board": "ETEA",
+    "date": "2022-06-05",
+    "year": 2022,
+    "title": "ETEA PST Complete solved Paper held on 05.06.2022 MCQs",
+    "n": 100,
+    "file": "PST/etea-pst-2022-06-05.json"
+   },
+   {
+    "id": "etea-pst-2022-05-29",
+    "board": "ETEA",
+    "date": "2022-05-29",
+    "year": 2022,
+    "title": "ETEA PST Past Paper 29 MAY 2022 MCQs",
+    "n": 102,
+    "file": "PST/etea-pst-2022-05-29.json"
+   },
+   {
+    "id": "etea-pst-2022-05-22",
+    "board": "ETEA",
+    "date": "2022-05-22",
+    "year": 2022,
+    "title": "ETEA PST Past Paper 22-05-2022 PDF",
+    "n": 100,
+    "file": "PST/etea-pst-2022-05-22.json"
+   },
+   {
+    "id": "etea-pst-2022-05-15",
+    "board": "ETEA",
+    "date": "2022-05-15",
+    "year": 2022,
+    "title": "ETEA PST Solved Past Paper 15-05-2022",
+    "n": 100,
+    "file": "PST/etea-pst-2022-05-15.json"
+   },
+   {
+    "id": "etea-pst-2022-04-24",
+    "board": "ETEA",
+    "date": "2022-04-24",
+    "year": 2022,
+    "title": "KPK ETEA PST Complete solved Paper held on 24.04.2022",
+    "n": 100,
+    "file": "PST/etea-pst-2022-04-24.json"
+   },
+   {
+    "id": "etea-pst-2022-undated",
+    "board": "ETEA",
+    "date": "",
+    "year": 2022,
+    "title": "KPK PST Past Paper 2022",
+    "n": 99,
+    "file": "PST/etea-pst-2022-undated.json"
+   },
+   {
+    "id": "etea-pst-2021-09-26",
+    "board": "ETEA",
+    "date": "2021-09-26",
+    "year": 2021,
+    "title": "ETEA KPK Primary School Teacher (PST) Solved Past Paper 26-09-2021",
+    "n": 100,
+    "file": "PST/etea-pst-2021-09-26.json"
+   },
+   {
+    "id": "etea-pst-2020-09-12",
+    "board": "ETEA",
+    "date": "2020-09-12",
+    "year": 2020,
+    "title": "ETEA KPK Primary School Teacher (PST) Solved Past Paper 12-09-2020",
+    "n": 100,
+    "file": "PST/etea-pst-2020-09-12.json"
+   },
+   {
+    "id": "etea-pst-2019-10-06",
+    "board": "ETEA",
+    "date": "2019-10-06",
+    "year": 2019,
+    "title": "ETEA KPK Primary School Teacher (PST) Solved Past Paper 06-10-2019",
+    "n": 100,
+    "file": "PST/etea-pst-2019-10-06.json"
+   },
+   {
+    "id": "nts-pst-2019-09-22",
+    "board": "NTS",
+    "date": "2019-09-22",
+    "year": 2019,
+    "title": "NTS KPK PST Past Paper 22-09-2019 (booklet N-19-4487-PST 2)",
+    "n": 40,
+    "file": "PST/nts-pst-2019-09-22.json"
+   },
+   {
+    "id": "nts-pst-2016-11-20",
+    "board": "NTS",
+    "date": "2016-11-20",
+    "year": 2016,
+    "title": "NTS KPK PST Past Paper 20-11-2016 (E&SED district cadre test, booklet N-16-4218 G3)",
+    "n": 105,
+    "file": "PST/nts-pst-2016-11-20.json"
+   },
+   {
+    "id": "model-pst-2026",
+    "board": "Model",
+    "date": "",
+    "year": 2026,
+    "title": "PST Model Paper 2026 (ETEA pattern) built from real KPK PST past questions",
+    "n": 100,
+    "file": "PST/model-pst-2026.json"
+   },
+   {
+    "id": "model-pst-2024",
+    "board": "Model",
+    "date": "",
+    "year": 2024,
+    "title": "PST Model Paper 2024 (ETEA pattern) built from real KPK PST past questions",
+    "n": 100,
+    "file": "PST/model-pst-2024.json"
+   },
+   {
+    "id": "model-pst-2023",
+    "board": "Model",
+    "date": "",
+    "year": 2023,
+    "title": "PST Model Paper 2023 (ETEA pattern) built from real KPK PST past questions",
+    "n": 100,
+    "file": "PST/model-pst-2023.json"
+   },
+   {
+    "id": "model-pst-2018",
+    "board": "Model",
+    "date": "",
+    "year": 2018,
+    "title": "PST Model Paper 2018 (NTS pattern) built from real KPK PST past questions",
+    "n": 100,
+    "file": "PST/model-pst-2018.json"
+   },
+   {
+    "id": "model-pst-2017",
+    "board": "Model",
+    "date": "",
+    "year": 2017,
+    "title": "PST Model Paper 2017 (NTS pattern) built from real KPK PST past questions",
+    "n": 100,
+    "file": "PST/model-pst-2017.json"
+   },
+   {
+    "id": "model-pst-2015",
+    "board": "Model",
+    "date": "",
+    "year": 2015,
+    "title": "PST Model Paper 2015 (NTS pattern) built from real KPK PST past questions",
+    "n": 100,
+    "file": "PST/model-pst-2015.json"
+   },
+   {
+    "id": "model-pst-2014",
+    "board": "Model",
+    "date": "",
+    "year": 2014,
+    "title": "PST Model Paper 2014 (NTS pattern) built from real KPK PST past questions",
+    "n": 100,
+    "file": "PST/model-pst-2014.json"
+   },
+   {
+    "id": "model-pst-2013",
+    "board": "Model",
+    "date": "",
+    "year": 2013,
+    "title": "PST Model Paper 2013 (NTS pattern) built from real KPK PST past questions",
+    "n": 100,
+    "file": "PST/model-pst-2013.json"
+   },
+   {
+    "id": "model-pst-2012",
+    "board": "Model",
+    "date": "",
+    "year": 2012,
+    "title": "PST Model Paper 2012 (NTS pattern) built from real KPK PST past questions",
+    "n": 100,
+    "file": "PST/model-pst-2012.json"
+   }
+  ],
+  "SST-Bio-Chem": [
+   {
+    "id": "etea-sst-biochem-2022-02-19",
+    "board": "ETEA",
+    "date": "2022-02-19",
+    "year": 2022,
+    "title": "SST Biology, Chemistry Solved Past Paper 19-02-2022 PDF",
+    "n": 78,
+    "file": "SST-Bio-Chem/etea-sst-biochem-2022-02-19.json"
+   },
+   {
+    "id": "etea-sst-biochem-2021-02-28",
+    "board": "ETEA",
+    "date": "2021-02-28",
+    "year": 2021,
+    "title": "KPPSC SST Biology, Chemistry Past Paper 28-02-2021 PDF",
+    "n": 90,
+    "file": "SST-Bio-Chem/etea-sst-biochem-2021-02-28.json"
+   },
+   {
+    "id": "etea-sst-biochem-2021-01-10",
+    "board": "ETEA",
+    "date": "2021-01-10",
+    "year": 2021,
+    "title": "SST Biology, Chemistry Solved Past Paper 10-01-2021 PDF",
+    "n": 97,
+    "file": "SST-Bio-Chem/etea-sst-biochem-2021-01-10.json"
+   },
+   {
+    "id": "model-sst-bio-chem-2026",
+    "board": "Model",
+    "date": "",
+    "year": 2026,
+    "title": "SST Bio Chem Model Paper 2026 (ETEA pattern) built from real KPK SST Bio Chem past questions",
+    "n": 100,
+    "file": "SST-Bio-Chem/model-sst-bio-chem-2026.json"
+   },
+   {
+    "id": "model-sst-bio-chem-2025",
+    "board": "Model",
+    "date": "",
+    "year": 2025,
+    "title": "SST Bio Chem Model Paper 2025 (ETEA pattern) built from real KPK SST Bio Chem past questions",
+    "n": 100,
+    "file": "SST-Bio-Chem/model-sst-bio-chem-2025.json"
+   },
+   {
+    "id": "model-sst-bio-chem-2024",
+    "board": "Model",
+    "date": "",
+    "year": 2024,
+    "title": "SST Bio Chem Model Paper 2024 (ETEA pattern) built from real KPK SST Bio Chem past questions",
+    "n": 100,
+    "file": "SST-Bio-Chem/model-sst-bio-chem-2024.json"
+   },
+   {
+    "id": "model-sst-bio-chem-2023",
+    "board": "Model",
+    "date": "",
+    "year": 2023,
+    "title": "SST Bio Chem Model Paper 2023 (ETEA pattern) built from real KPK SST Bio Chem past questions",
+    "n": 100,
+    "file": "SST-Bio-Chem/model-sst-bio-chem-2023.json"
+   },
+   {
+    "id": "model-sst-bio-chem-2020",
+    "board": "Model",
+    "date": "",
+    "year": 2020,
+    "title": "SST Bio Chem Model Paper 2020 (ETEA pattern) built from real KPK SST Bio Chem past questions",
+    "n": 100,
+    "file": "SST-Bio-Chem/model-sst-bio-chem-2020.json"
+   },
+   {
+    "id": "model-sst-bio-chem-2019",
+    "board": "Model",
+    "date": "",
+    "year": 2019,
+    "title": "SST Bio Chem Model Paper 2019 (ETEA pattern) built from real KPK SST Bio Chem past questions",
+    "n": 100,
+    "file": "SST-Bio-Chem/model-sst-bio-chem-2019.json"
+   },
+   {
+    "id": "model-sst-bio-chem-2018",
+    "board": "Model",
+    "date": "",
+    "year": 2018,
+    "title": "SST Bio Chem Model Paper 2018 (NTS pattern) built from real KPK SST Bio Chem past questions",
+    "n": 100,
+    "file": "SST-Bio-Chem/model-sst-bio-chem-2018.json"
+   },
+   {
+    "id": "model-sst-bio-chem-2017",
+    "board": "Model",
+    "date": "",
+    "year": 2017,
+    "title": "SST Bio Chem Model Paper 2017 (NTS pattern) built from real KPK SST Bio Chem past questions",
+    "n": 100,
+    "file": "SST-Bio-Chem/model-sst-bio-chem-2017.json"
+   },
+   {
+    "id": "model-sst-bio-chem-2016",
+    "board": "Model",
+    "date": "",
+    "year": 2016,
+    "title": "SST Bio Chem Model Paper 2016 (NTS pattern) built from real KPK SST Bio Chem past questions",
+    "n": 100,
+    "file": "SST-Bio-Chem/model-sst-bio-chem-2016.json"
+   },
+   {
+    "id": "model-sst-bio-chem-2015",
+    "board": "Model",
+    "date": "",
+    "year": 2015,
+    "title": "SST Bio Chem Model Paper 2015 (NTS pattern) built from real KPK SST Bio Chem past questions",
+    "n": 100,
+    "file": "SST-Bio-Chem/model-sst-bio-chem-2015.json"
+   },
+   {
+    "id": "model-sst-bio-chem-2014",
+    "board": "Model",
+    "date": "",
+    "year": 2014,
+    "title": "SST Bio Chem Model Paper 2014 (NTS pattern) built from real KPK SST Bio Chem past questions",
+    "n": 100,
+    "file": "SST-Bio-Chem/model-sst-bio-chem-2014.json"
+   },
+   {
+    "id": "model-sst-bio-chem-2013",
+    "board": "Model",
+    "date": "",
+    "year": 2013,
+    "title": "SST Bio Chem Model Paper 2013 (NTS pattern) built from real KPK SST Bio Chem past questions",
+    "n": 100,
+    "file": "SST-Bio-Chem/model-sst-bio-chem-2013.json"
+   },
+   {
+    "id": "model-sst-bio-chem-2012",
+    "board": "Model",
+    "date": "",
+    "year": 2012,
+    "title": "SST Bio Chem Model Paper 2012 (NTS pattern) built from real KPK SST Bio Chem past questions",
+    "n": 100,
+    "file": "SST-Bio-Chem/model-sst-bio-chem-2012.json"
+   }
+  ],
+  "SST-General": [
+   {
+    "id": "etea-sst-general-2022-03-13",
+    "board": "ETEA",
+    "date": "2022-03-13",
+    "year": 2022,
+    "title": "ETEA SST General Solved Past Paper 13-03-2022 PDF",
+    "n": 100,
+    "file": "SST-General/etea-sst-general-2022-03-13.json"
+   },
+   {
+    "id": "etea-sst-general-2022-03-13-b",
+    "board": "ETEA",
+    "date": "2022-03-13",
+    "year": 2022,
+    "title": "KPPSC SST Solved Past Paper 13-03-2022",
+    "n": 51,
+    "file": "SST-General/etea-sst-general-2022-03-13-b.json"
+   },
+   {
+    "id": "etea-sst-general-2021-03-20",
+    "board": "ETEA",
+    "date": "2021-03-20",
+    "year": 2021,
+    "title": "KPPSC SST General Solved Past Paper 20-03-2021",
+    "n": 100,
+    "file": "SST-General/etea-sst-general-2021-03-20.json"
+   },
+   {
+    "id": "etea-sst-general-2021-01-10",
+    "board": "ETEA",
+    "date": "2021-01-10",
+    "year": 2021,
+    "title": "KPPSC SST General Solved Past Paper 10-01-2021 PDF",
+    "n": 42,
+    "file": "SST-General/etea-sst-general-2021-01-10.json"
+   },
+   {
+    "id": "etea-sst-general-2019-09-15",
+    "board": "ETEA",
+    "date": "2019-09-15",
+    "year": 2019,
+    "title": "KPPSC SST General Past Paper dated 15-09-2019",
+    "n": 78,
+    "file": "SST-General/etea-sst-general-2019-09-15.json"
+   },
+   {
+    "id": "etea-sst-general-2019-08-25",
+    "board": "ETEA",
+    "date": "2019-08-25",
+    "year": 2019,
+    "title": "KPPSC SST Solved Past Paper 25-08-2019 PDF",
+    "n": 84,
+    "file": "SST-General/etea-sst-general-2019-08-25.json"
+   },
+   {
+    "id": "etea-sst-general-2019-08-25-b",
+    "board": "ETEA",
+    "date": "2019-08-25",
+    "year": 2019,
+    "title": "SST General Solved Past Paper dated 25-08-2019",
+    "n": 78,
+    "file": "SST-General/etea-sst-general-2019-08-25-b.json"
+   },
+   {
+    "id": "etea-sst-general-2018-02-11",
+    "board": "NTS",
+    "date": "2018-02-11",
+    "year": 2018,
+    "title": "SST General Solved Past Paper 11-02-2018 PDF",
+    "n": 71,
+    "file": "SST-General/etea-sst-general-2018-02-11.json"
+   },
+   {
+    "id": "model-sst-general-2026",
+    "board": "Model",
+    "date": "",
+    "year": 2026,
+    "title": "SST General Model Paper 2026 (ETEA pattern) built from real KPK SST General past questions",
+    "n": 100,
+    "file": "SST-General/model-sst-general-2026.json"
+   },
+   {
+    "id": "model-sst-general-2025",
+    "board": "Model",
+    "date": "",
+    "year": 2025,
+    "title": "SST General Model Paper 2025 (ETEA pattern) built from real KPK SST General past questions",
+    "n": 100,
+    "file": "SST-General/model-sst-general-2025.json"
+   },
+   {
+    "id": "model-sst-general-2024",
+    "board": "Model",
+    "date": "",
+    "year": 2024,
+    "title": "SST General Model Paper 2024 (ETEA pattern) built from real KPK SST General past questions",
+    "n": 100,
+    "file": "SST-General/model-sst-general-2024.json"
+   },
+   {
+    "id": "model-sst-general-2023",
+    "board": "Model",
+    "date": "",
+    "year": 2023,
+    "title": "SST General Model Paper 2023 (ETEA pattern) built from real KPK SST General past questions",
+    "n": 100,
+    "file": "SST-General/model-sst-general-2023.json"
+   },
+   {
+    "id": "model-sst-general-2020",
+    "board": "Model",
+    "date": "",
+    "year": 2020,
+    "title": "SST General Model Paper 2020 (ETEA pattern) built from real KPK SST General past questions",
+    "n": 100,
+    "file": "SST-General/model-sst-general-2020.json"
+   },
+   {
+    "id": "model-sst-general-2017",
+    "board": "Model",
+    "date": "",
+    "year": 2017,
+    "title": "SST General Model Paper 2017 (NTS pattern) built from real KPK SST General past questions",
+    "n": 100,
+    "file": "SST-General/model-sst-general-2017.json"
+   },
+   {
+    "id": "model-sst-general-2016",
+    "board": "Model",
+    "date": "",
+    "year": 2016,
+    "title": "SST General Model Paper 2016 (NTS pattern) built from real KPK SST General past questions",
+    "n": 100,
+    "file": "SST-General/model-sst-general-2016.json"
+   },
+   {
+    "id": "model-sst-general-2015",
+    "board": "Model",
+    "date": "",
+    "year": 2015,
+    "title": "SST General Model Paper 2015 (NTS pattern) built from real KPK SST General past questions",
+    "n": 100,
+    "file": "SST-General/model-sst-general-2015.json"
+   },
+   {
+    "id": "model-sst-general-2014",
+    "board": "Model",
+    "date": "",
+    "year": 2014,
+    "title": "SST General Model Paper 2014 (NTS pattern) built from real KPK SST General past questions",
+    "n": 100,
+    "file": "SST-General/model-sst-general-2014.json"
+   },
+   {
+    "id": "model-sst-general-2013",
+    "board": "Model",
+    "date": "",
+    "year": 2013,
+    "title": "SST General Model Paper 2013 (NTS pattern) built from real KPK SST General past questions",
+    "n": 100,
+    "file": "SST-General/model-sst-general-2013.json"
+   },
+   {
+    "id": "model-sst-general-2012",
+    "board": "Model",
+    "date": "",
+    "year": 2012,
+    "title": "SST General Model Paper 2012 (NTS pattern) built from real KPK SST General past questions",
+    "n": 100,
+    "file": "SST-General/model-sst-general-2012.json"
+   }
+  ],
+  "SST-IT": [
+   {
+    "id": "etea-sst-it-2022-03-06",
+    "board": "ETEA",
+    "date": "2022-03-06",
+    "year": 2022,
+    "title": "SST IT Solved Past Paper 06-03-2022 PDF",
+    "n": 100,
+    "file": "SST-IT/etea-sst-it-2022-03-06.json"
+   },
+   {
+    "id": "etea-sst-it-2021-02-28",
+    "board": "ETEA",
+    "date": "2021-02-28",
+    "year": 2021,
+    "title": "SST IT Solved Past Paper 28-02-2021 PDF",
+    "n": 56,
+    "file": "SST-IT/etea-sst-it-2021-02-28.json"
+   },
+   {
+    "id": "etea-sst-it-2021-01-09",
+    "board": "ETEA",
+    "date": "2021-01-09",
+    "year": 2021,
+    "title": "SST IT Solved Past Paper 09-01-2021 PDF",
+    "n": 86,
+    "file": "SST-IT/etea-sst-it-2021-01-09.json"
+   },
+   {
+    "id": "model-sst-it-2026",
+    "board": "Model",
+    "date": "",
+    "year": 2026,
+    "title": "SST IT Model Paper 2026 (ETEA pattern) built from real KPK SST IT past questions",
+    "n": 100,
+    "file": "SST-IT/model-sst-it-2026.json"
+   },
+   {
+    "id": "model-sst-it-2025",
+    "board": "Model",
+    "date": "",
+    "year": 2025,
+    "title": "SST IT Model Paper 2025 (ETEA pattern) built from real KPK SST IT past questions",
+    "n": 100,
+    "file": "SST-IT/model-sst-it-2025.json"
+   },
+   {
+    "id": "model-sst-it-2024",
+    "board": "Model",
+    "date": "",
+    "year": 2024,
+    "title": "SST IT Model Paper 2024 (ETEA pattern) built from real KPK SST IT past questions",
+    "n": 100,
+    "file": "SST-IT/model-sst-it-2024.json"
+   },
+   {
+    "id": "model-sst-it-2023",
+    "board": "Model",
+    "date": "",
+    "year": 2023,
+    "title": "SST IT Model Paper 2023 (ETEA pattern) built from real KPK SST IT past questions",
+    "n": 100,
+    "file": "SST-IT/model-sst-it-2023.json"
+   },
+   {
+    "id": "model-sst-it-2020",
+    "board": "Model",
+    "date": "",
+    "year": 2020,
+    "title": "SST IT Model Paper 2020 (ETEA pattern) built from real KPK SST IT past questions",
+    "n": 100,
+    "file": "SST-IT/model-sst-it-2020.json"
+   },
+   {
+    "id": "model-sst-it-2019",
+    "board": "Model",
+    "date": "",
+    "year": 2019,
+    "title": "SST IT Model Paper 2019 (ETEA pattern) built from real KPK SST IT past questions",
+    "n": 100,
+    "file": "SST-IT/model-sst-it-2019.json"
+   },
+   {
+    "id": "model-sst-it-2018",
+    "board": "Model",
+    "date": "",
+    "year": 2018,
+    "title": "SST IT Model Paper 2018 (NTS pattern) built from real KPK SST IT past questions",
+    "n": 100,
+    "file": "SST-IT/model-sst-it-2018.json"
+   },
+   {
+    "id": "model-sst-it-2017",
+    "board": "Model",
+    "date": "",
+    "year": 2017,
+    "title": "SST IT Model Paper 2017 (NTS pattern) built from real KPK SST IT past questions",
+    "n": 100,
+    "file": "SST-IT/model-sst-it-2017.json"
+   },
+   {
+    "id": "model-sst-it-2016",
+    "board": "Model",
+    "date": "",
+    "year": 2016,
+    "title": "SST IT Model Paper 2016 (NTS pattern) built from real KPK SST IT past questions",
+    "n": 100,
+    "file": "SST-IT/model-sst-it-2016.json"
+   },
+   {
+    "id": "model-sst-it-2015",
+    "board": "Model",
+    "date": "",
+    "year": 2015,
+    "title": "SST IT Model Paper 2015 (NTS pattern) built from real KPK SST IT past questions",
+    "n": 100,
+    "file": "SST-IT/model-sst-it-2015.json"
+   },
+   {
+    "id": "model-sst-it-2014",
+    "board": "Model",
+    "date": "",
+    "year": 2014,
+    "title": "SST IT Model Paper 2014 (NTS pattern) built from real KPK SST IT past questions",
+    "n": 100,
+    "file": "SST-IT/model-sst-it-2014.json"
+   },
+   {
+    "id": "model-sst-it-2013",
+    "board": "Model",
+    "date": "",
+    "year": 2013,
+    "title": "SST IT Model Paper 2013 (NTS pattern) built from real KPK SST IT past questions",
+    "n": 100,
+    "file": "SST-IT/model-sst-it-2013.json"
+   },
+   {
+    "id": "model-sst-it-2012",
+    "board": "Model",
+    "date": "",
+    "year": 2012,
+    "title": "SST IT Model Paper 2012 (NTS pattern) built from real KPK SST IT past questions",
+    "n": 100,
+    "file": "SST-IT/model-sst-it-2012.json"
+   }
+  ],
+  "SST-Math-Phy": [
+   {
+    "id": "etea-sst-mathphy-2022-02-19",
+    "board": "ETEA",
+    "date": "2022-02-19",
+    "year": 2022,
+    "title": "KPPSC SST Math Physics Solved Past Paper 19-02-2022 PDF",
+    "n": 61,
+    "file": "SST-Math-Phy/etea-sst-mathphy-2022-02-19.json"
+   },
+   {
+    "id": "etea-sst-mathphy-2021-02-28",
+    "board": "ETEA",
+    "date": "2021-02-28",
+    "year": 2021,
+    "title": "kppksc SST Math Physics Solved Past Paper 28-02-2021 PDF",
+    "n": 71,
+    "file": "SST-Math-Phy/etea-sst-mathphy-2021-02-28.json"
+   },
+   {
+    "id": "etea-sst-mathphy-2019-08-04",
+    "board": "ETEA",
+    "date": "2019-08-04",
+    "year": 2019,
+    "title": "SST Math Physics Solved Past Paper 04-08-2019 PDF",
+    "n": 94,
+    "file": "SST-Math-Phy/etea-sst-mathphy-2019-08-04.json"
+   },
+   {
+    "id": "etea-sst-mathphy-2018-02-11",
+    "board": "NTS",
+    "date": "2018-02-11",
+    "year": 2018,
+    "title": "NTS SST Math Physics Solved Past Paper 11-02-2018 PDF",
+    "n": 99,
+    "file": "SST-Math-Phy/etea-sst-mathphy-2018-02-11.json"
+   },
+   {
+    "id": "nts-sst-mathphy-2016-12-04",
+    "board": "NTS",
+    "date": "2016-12-04",
+    "year": 2016,
+    "title": "NTS KPK SST (Math Physics) Past Paper 04-12-2016 (booklet N-16-4224, partial)",
+    "n": 31,
+    "file": "SST-Math-Phy/nts-sst-mathphy-2016-12-04.json"
+   },
+   {
+    "id": "model-sst-math-phy-2026",
+    "board": "Model",
+    "date": "",
+    "year": 2026,
+    "title": "SST Math Phy Model Paper 2026 (ETEA pattern) built from real KPK SST Math Phy past questions",
+    "n": 100,
+    "file": "SST-Math-Phy/model-sst-math-phy-2026.json"
+   },
+   {
+    "id": "model-sst-math-phy-2025",
+    "board": "Model",
+    "date": "",
+    "year": 2025,
+    "title": "SST Math Phy Model Paper 2025 (ETEA pattern) built from real KPK SST Math Phy past questions",
+    "n": 100,
+    "file": "SST-Math-Phy/model-sst-math-phy-2025.json"
+   },
+   {
+    "id": "model-sst-math-phy-2024",
+    "board": "Model",
+    "date": "",
+    "year": 2024,
+    "title": "SST Math Phy Model Paper 2024 (ETEA pattern) built from real KPK SST Math Phy past questions",
+    "n": 100,
+    "file": "SST-Math-Phy/model-sst-math-phy-2024.json"
+   },
+   {
+    "id": "model-sst-math-phy-2023",
+    "board": "Model",
+    "date": "",
+    "year": 2023,
+    "title": "SST Math Phy Model Paper 2023 (ETEA pattern) built from real KPK SST Math Phy past questions",
+    "n": 100,
+    "file": "SST-Math-Phy/model-sst-math-phy-2023.json"
+   },
+   {
+    "id": "model-sst-math-phy-2020",
+    "board": "Model",
+    "date": "",
+    "year": 2020,
+    "title": "SST Math Phy Model Paper 2020 (ETEA pattern) built from real KPK SST Math Phy past questions",
+    "n": 100,
+    "file": "SST-Math-Phy/model-sst-math-phy-2020.json"
+   },
+   {
+    "id": "model-sst-math-phy-2017",
+    "board": "Model",
+    "date": "",
+    "year": 2017,
+    "title": "SST Math Phy Model Paper 2017 (NTS pattern) built from real KPK SST Math Phy past questions",
+    "n": 100,
+    "file": "SST-Math-Phy/model-sst-math-phy-2017.json"
+   },
+   {
+    "id": "model-sst-math-phy-2016",
+    "board": "Model",
+    "date": "",
+    "year": 2016,
+    "title": "SST Math Phy Model Paper 2016 (NTS pattern) built from real KPK SST Math Phy past questions",
+    "n": 100,
+    "file": "SST-Math-Phy/model-sst-math-phy-2016.json"
+   },
+   {
+    "id": "model-sst-math-phy-2015",
+    "board": "Model",
+    "date": "",
+    "year": 2015,
+    "title": "SST Math Phy Model Paper 2015 (NTS pattern) built from real KPK SST Math Phy past questions",
+    "n": 100,
+    "file": "SST-Math-Phy/model-sst-math-phy-2015.json"
+   },
+   {
+    "id": "model-sst-math-phy-2014",
+    "board": "Model",
+    "date": "",
+    "year": 2014,
+    "title": "SST Math Phy Model Paper 2014 (NTS pattern) built from real KPK SST Math Phy past questions",
+    "n": 100,
+    "file": "SST-Math-Phy/model-sst-math-phy-2014.json"
+   },
+   {
+    "id": "model-sst-math-phy-2013",
+    "board": "Model",
+    "date": "",
+    "year": 2013,
+    "title": "SST Math Phy Model Paper 2013 (NTS pattern) built from real KPK SST Math Phy past questions",
+    "n": 100,
+    "file": "SST-Math-Phy/model-sst-math-phy-2013.json"
+   },
+   {
+    "id": "model-sst-math-phy-2012",
+    "board": "Model",
+    "date": "",
+    "year": 2012,
+    "title": "SST Math Phy Model Paper 2012 (NTS pattern) built from real KPK SST Math Phy past questions",
+    "n": 100,
+    "file": "SST-Math-Phy/model-sst-math-phy-2012.json"
+   }
+  ],
+  "TT": [
+   {
+    "id": "etea-tt-2025-05-30",
+    "board": "ETEA",
+    "date": "2025-05-30",
+    "year": 2025,
+    "title": "ETEA TT Solved Paper 30-05-2025 Answer key / Result",
+    "n": 88,
+    "file": "TT/etea-tt-2025-05-30.json"
+   },
+   {
+    "id": "etea-tt-2025-04-26",
+    "board": "ETEA",
+    "date": "2025-04-26",
+    "year": 2025,
+    "title": "ETEA TT Solved Past Paper 26-04-2025",
+    "n": 100,
+    "file": "TT/etea-tt-2025-04-26.json"
+   },
+   {
+    "id": "etea-tt-2022-03-13",
+    "board": "ETEA",
+    "date": "2022-03-13",
+    "year": 2022,
+    "title": "ETEA Theology Teacher (TT) Solved Past Paper 13-03-2022",
+    "n": 100,
+    "file": "TT/etea-tt-2022-03-13.json"
+   },
+   {
+    "id": "etea-tt-2021-01-30",
+    "board": "ETEA",
+    "date": "2021-01-30",
+    "year": 2021,
+    "title": "ETEA Theology Teacher (TT) Solved Past Paper 30-01-2021",
+    "n": 100,
+    "file": "TT/etea-tt-2021-01-30.json"
+   },
+   {
+    "id": "etea-tt-2019-10-06",
+    "board": "ETEA",
+    "date": "2019-10-06",
+    "year": 2019,
+    "title": "ETEA Theology Teacher (TT) Solved Past Paper 06-10-2019",
+    "n": 100,
+    "file": "TT/etea-tt-2019-10-06.json"
+   },
+   {
+    "id": "etea-tt-2019-07-27",
+    "board": "ETEA",
+    "date": "2019-07-27",
+    "year": 2019,
+    "title": "ETEA Theology Teacher (TT) Solved Past Paper 27-07-2019",
+    "n": 88,
+    "file": "TT/etea-tt-2019-07-27.json"
+   },
+   {
+    "id": "model-tt-2026",
+    "board": "Model",
+    "date": "",
+    "year": 2026,
+    "title": "TT Model Paper 2026 (ETEA pattern) built from real KPK TT past questions",
+    "n": 100,
+    "file": "TT/model-tt-2026.json"
+   },
+   {
+    "id": "model-tt-2024",
+    "board": "Model",
+    "date": "",
+    "year": 2024,
+    "title": "TT Model Paper 2024 (ETEA pattern) built from real KPK TT past questions",
+    "n": 100,
+    "file": "TT/model-tt-2024.json"
+   },
+   {
+    "id": "model-tt-2023",
+    "board": "Model",
+    "date": "",
+    "year": 2023,
+    "title": "TT Model Paper 2023 (ETEA pattern) built from real KPK TT past questions",
+    "n": 100,
+    "file": "TT/model-tt-2023.json"
+   },
+   {
+    "id": "model-tt-2020",
+    "board": "Model",
+    "date": "",
+    "year": 2020,
+    "title": "TT Model Paper 2020 (ETEA pattern) built from real KPK TT past questions",
+    "n": 100,
+    "file": "TT/model-tt-2020.json"
+   },
+   {
+    "id": "model-tt-2018",
+    "board": "Model",
+    "date": "",
+    "year": 2018,
+    "title": "TT Model Paper 2018 (NTS pattern) built from real KPK TT past questions",
+    "n": 100,
+    "file": "TT/model-tt-2018.json"
+   },
+   {
+    "id": "model-tt-2017",
+    "board": "Model",
+    "date": "",
+    "year": 2017,
+    "title": "TT Model Paper 2017 (NTS pattern) built from real KPK TT past questions",
+    "n": 100,
+    "file": "TT/model-tt-2017.json"
+   },
+   {
+    "id": "model-tt-2016",
+    "board": "Model",
+    "date": "",
+    "year": 2016,
+    "title": "TT Model Paper 2016 (NTS pattern) built from real KPK TT past questions",
+    "n": 100,
+    "file": "TT/model-tt-2016.json"
+   },
+   {
+    "id": "model-tt-2015",
+    "board": "Model",
+    "date": "",
+    "year": 2015,
+    "title": "TT Model Paper 2015 (NTS pattern) built from real KPK TT past questions",
+    "n": 100,
+    "file": "TT/model-tt-2015.json"
+   },
+   {
+    "id": "model-tt-2014",
+    "board": "Model",
+    "date": "",
+    "year": 2014,
+    "title": "TT Model Paper 2014 (NTS pattern) built from real KPK TT past questions",
+    "n": 100,
+    "file": "TT/model-tt-2014.json"
+   },
+   {
+    "id": "model-tt-2013",
+    "board": "Model",
+    "date": "",
+    "year": 2013,
+    "title": "TT Model Paper 2013 (NTS pattern) built from real KPK TT past questions",
+    "n": 100,
+    "file": "TT/model-tt-2013.json"
+   },
+   {
+    "id": "model-tt-2012",
+    "board": "Model",
+    "date": "",
+    "year": 2012,
+    "title": "TT Model Paper 2012 (NTS pattern) built from real KPK TT past questions",
+    "n": 100,
+    "file": "TT/model-tt-2012.json"
+   }
+  ]
+ },
+ "pool": {
+  "AT-Qari": 4165,
+  "Computer-Operator": 2014,
+  "CT": 9332,
+  "CT-IT": 3644,
+  "DM": 6749,
+  "Lecturer-Botany": 1196,
+  "Lecturer-Chemistry": 1485,
+  "Lecturer-Economics": 987,
+  "Lecturer-English": 1490,
+  "Lecturer-History": 81,
+  "Lecturer-Islamiyat": 1959,
+  "Lecturer-Mathematics": 1297,
+  "Lecturer-PakStudies": 1083,
+  "Lecturer-Physics": 1598,
+  "Lecturer-Statistics": 253,
+  "Lecturer-Urdu": 812,
+  "Lecturer-Zoology": 1332,
+  "PET": 6296,
+  "PST": 7313,
+  "SST-Bio-Chem": 2841,
+  "SST-General": 4540,
+  "SST-IT": 2227,
+  "SST-Math-Phy": 3102,
+  "TT": 5721
+ }
+}

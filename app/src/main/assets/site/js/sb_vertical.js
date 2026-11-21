@@ -55,15 +55,19 @@
     return rows;
   }
 
+  // trim a piece, dropping trailing spacing commands too: a plain trim() turns "x\ " into "x\",
+  // and that lone backslash then swallows the row break added after it
+  const tidy = s => s.replace(/(?:\\[ ,;:!]|\\q?quad|\s)+$/, '').trim();
+
   function toAligned(tex) {
     const rows = verticalize(tex);
     if (!rows) return tex;
     const lines = [];
     rows.forEach((r, k) => {
-      const first = (r.lead + r.parts[0]).trim();
+      const first = tidy(r.lead + r.parts[0]);
       if (r.parts.length === 1) { lines.push(`{}&${first}`); return; }
-      lines.push(`${first||'{}'}&=${r.parts[1].trim()}`);
-      for (let j = 2; j < r.parts.length; j++) lines.push(`{}&=${r.parts[j].trim()}`);
+      lines.push(`${first||'{}'}&=${tidy(r.parts[1])}`);
+      for (let j = 2; j < r.parts.length; j++) lines.push(`{}&=${tidy(r.parts[j])}`);
       if (k < rows.length - 1) lines[lines.length - 1] += '\\\\[0.35em]';
     });
     // keep the explicit row gaps only between statements; plain rows break normally

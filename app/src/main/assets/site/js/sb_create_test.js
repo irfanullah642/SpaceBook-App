@@ -2,8 +2,10 @@
  *
  * The scope is a whole class, some subjects, some chapters, one chapter or one topic. The questions are the books' own (content/testbank/, made by
  * tools/tests/build_test_bank.js): MCQs, true or false, fill in the blanks, calculations, grammar and vocabulary exercises, short questions, long
- * questions and activities, each with its model answer where the project has one. The student picks how many of each and the marks, sees the test, can
- * swap or remove a question, and then
+ * questions and activities, each with its model answer where the project has one, and/or the chapter's SLO set (js/chapter_slo/: conceptual MCQs,
+ * short and long questions on every topic). The student picks the source (Exercise based, SLO based or Both), ticks the kinds of questions (the eight
+ * forms plus kinds found in what the questions ask: word meanings, definitions, reasons, differences, translation, diagrams, matching) and how many
+ * questions in all (shared out evenly between the ticked kinds), sees the test, can swap or remove a question, and then
  *   ▶ takes it here (MCQs and true or false mark themselves; the other answers are written, compared with the model answer and marked by the student),
  *   🖨 prints it as a paper (with or without the answer key; the phone's own print dialog also saves a PDF), or
  *   💾 saves it to take again later.
@@ -22,18 +24,30 @@
     ['long', 'Long questions', 'Answer the following questions in detail'],
     ['task', 'Activities (written work)', 'Do the following activities']
   ];
-  const KNAME = Object.fromEntries(KINDS.map(k => [k[0], k[1]]));
-  const KHEAD = Object.fromEntries(KINDS.map(k => [k[0], k[2]]));
-  const PRESETS = [
-    ['Quick quiz', 'ten MCQs', {mcq: 10}],
-    ['Class test', '10 MCQs, 5 short, 2 long', {mcq: 10, short: 5, long: 2}],
-    ['Revision test', 'MCQs, true or false, fill in the blanks, short', {mcq: 10, tf: 5, fill: 5, short: 5}],
-    ['Full paper', '15 MCQs, 9 short, 3 long', {mcq: 15, short: 9, long: 3}]
+  // more kinds found in the exercise and SLO questions themselves (by what the question asks); ticking one gathers those questions into their own
+  // section, whatever their form (an MCQ on a word's meaning, a short "Define …"). [key, name, instruction, default marks, test]
+  const EXTRA = [
+    ['words', 'Word meanings and vocabulary', 'Answer the following about words and their meanings', 1, /meaning|synonym|antonym|opposite|make sentences|use .* in (your own )?sentences|معن/i],
+    ['define', 'Definitions', 'Define the following', 2, /^\s*(define|definition|what is meant by|what do you mean by)/i],
+    ['reason', 'Give reasons', 'Give reasons for the following', 2, /give (a )?reasons?|^\s*why\b/i],
+    ['diff', 'Differences and comparisons', 'Differentiate between the following', 3, /differentiate|distinguish|difference between|compare/i],
+    ['translate', 'Translation', 'Translate the following', 3, /translat|ترجمہ|ترجمه/i],
+    ['diagram', 'Diagrams and drawing', 'Draw and label as asked', 3, /\b(draw|label|sketch|diagram)\b/i],
+    ['match', 'Match the columns', 'Match the following', 2, /^\s*match|match the (following|column)/i]
+  ];
+  const CATS = KINDS.map(k => k.slice(0, 3)).concat(EXTRA.map(e => e.slice(0, 3)));
+  const KNAME = Object.fromEntries(CATS.map(k => [k[0], k[1]]));
+  const KHEAD = Object.fromEntries(CATS.map(k => [k[0], k[2]]));
+  const XMARK = Object.fromEntries(EXTRA.map(e => [e[0], e[3]]));
+  const SOURCES = [
+    ['ex', '📘 Exercise based', 'only the questions of the textbook exercises'],
+    ['slo', '🎯 SLO based', 'conceptual questions on every topic of the chapter'],
+    ['both', '📚 Both', 'questions from the exercises and the SLO sets together']
   ];
   const LS = 'sbct:v1';
-  const S = {view: 'setup', cls: 0, sel: {}, chapters: {}, topics: {}, general: null, counts: {}, marks: {}, title: '', minutes: 0, shuffleQ: true, shuffleO: true, onlyAnswered: false, bilingual: false, key: true, seed: 1, test: null, run: null};
+  const S = {view: 'setup', cls: 0, sel: {}, chapters: {}, topics: {}, general: null, src: 'ex', kinds: {}, total: 20, marks: {}, title: '', minutes: 0, shuffleQ: true, shuffleO: true, onlyAnswered: false, bilingual: false, key: true, seed: 1, test: null, run: null};
   let INDEX = null, loading = null;
-  const SHARDS = {};
+  const SHARDS = {}, SLO = {}, SLOLOAD = {};
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const host = () => document.getElementById('dashboard-body');
   const ARABIC = /[؀-ۿ]/g, LATIN = /[A-Za-z]/g;
@@ -55,6 +69,51 @@
     return loadIndex().then(ix => { const c = ix.classes[n]; if (!c) throw new Error('no questions for class ' + n); return getJson(BASE + c.file + '?v=' + c.h); }).then(j => (SHARDS[n] = j));
   }
 
+  // ---------- the SLO sets (js/chapter_slo/<class>_<subject>.js, the "Board SLO Based" tab of each chapter) ----------
+  // the question bank's subject id → the name part of the SLO file where the two differ
+  const SLO_ALIAS = {phy: 'phys', cs: 'comp', ishist: 'islhist', ikhtiari: 'islopt', mq: 'quran', pak: 'pakstudy'};
+  function sloFile(s) {
+    const m = /^cls(\d+)-(.+)$/.exec(s); if (!m) return null;
+    let sub = SLO_ALIAS[m[2]] || m[2];
+    if (m[1] === '11' && m[2] === 'isl') sub = 'islc';
+    return {src: 'js/chapter_slo/cls' + m[1] + '_' + sub + '.js', name: 'CHAPTER_SLO_CLS' + m[1] + '_' + sub.toUpperCase().replace(/[^A-Z0-9]/g, '_')};
+  }
+  function readGlobal(name) { try { const v = window[name]; return v && typeof v === 'object' && Object.keys(v).length ? v : null; } catch (e) { return null; } }
+  function loadSloFile(f) {
+    const lz = window.SBLazy && SBLazy.manifest && SBLazy.manifest.files && SBLazy.manifest.files.some(x => x.src === f.src);
+    if (lz) return SBLazy.preload(f.src).catch(() => null).then(() => readGlobal(f.name));       // fetched in the background, then run once
+    const have = (() => { try { return f.name in window; } catch (e) { return false; } })() && readGlobal(f.name);
+    if (have) return Promise.resolve(have);
+    return new Promise(res => {                       // a page without the lazy loader: a plain script tag (the files use var, so the set lands on window)
+      const sc = document.createElement('script'); sc.src = f.src; sc.async = true;
+      sc.onload = () => res(readGlobal(f.name)); sc.onerror = () => res(null);
+      document.head.appendChild(sc);
+    });
+  }
+  const plain = v => String(v == null ? '' : v).replace(/<li[^>]*>/gi, ' • ').replace(/<\/(p|li|ul|ol)>|<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+  // every chapter's SLO set as question-bank items: MCQs, short and long questions, tied to the chapter (u) by the number the chapter name starts with
+  function sloItems(n, s, set) {
+    const sj = SHARDS[n].subjects[s], byNo = {};
+    sj.chapters.forEach((nm, u) => { const k = String(nm || '').trim().split(/\s+/)[0]; if (!(k in byNo) || /front matter|ابتدائ/i.test(sj.chapters[byNo[k]])) byNo[k] = u; });
+    const out = [];
+    Object.keys(set).forEach(key => {
+      const u = byNo[key]; if (u == null) return;
+      const c = set[key] || {}, id = (y, j) => 'slo:' + s + ':' + key + ':' + y + j;
+      (c.m || []).forEach((m, j) => { if (Array.isArray(m) && Array.isArray(m[1]) && m[1].length > 1 && m[2] >= 0 && m[2] < m[1].length) out.push({s, c: n, u, p: -1, y: 'mcq', q: plain(m[0]), o: m[1].map(plain), a: +m[2], e: m[3] ? plain(m[3]) : undefined, i: id('m', j), src: 'slo'}); });
+      (c.s || []).forEach((m, j) => { if (Array.isArray(m) && m[0]) out.push({s, c: n, u, p: -1, y: 'short', q: plain(m[0]), a: m[1] ? plain(m[1]) : undefined, i: id('s', j), src: 'slo'}); });
+      (c.l || []).forEach((m, j) => { if (Array.isArray(m) && m[0]) out.push({s, c: n, u, p: -1, y: 'long', q: plain(m[0]), a: m[1] ? plain(m[1]) : undefined, i: id('l', j), src: 'slo'}); });
+    });
+    return out;
+  }
+  function loadSlo(n) {
+    if (SLO[n]) return Promise.resolve(SLO[n]);
+    if (SLOLOAD[n]) return SLOLOAD[n];
+    return (SLOLOAD[n] = loadClass(n).then(() => Promise.all(Object.keys(SHARDS[n].subjects).map(s => { const f = sloFile(s); return f ? loadSloFile(f).then(set => set ? sloItems(n, s, set) : []).catch(() => []) : []; })))
+      .then(lists => { SLO[n] = [].concat(...lists); delete SLOLOAD[n]; return SLO[n]; }, e => { delete SLOLOAD[n]; throw e; }));
+  }
+  const wantSlo = () => S.src === 'slo' || S.src === 'both';
+  const sloReady = () => !wantSlo() || !!SLO[S.cls];
+
   // ---------- scope ----------
   const sh = () => SHARDS[S.cls];
   const subjIds = () => sh() ? Object.keys(sh().subjects) : [];
@@ -65,14 +124,39 @@
       if (it.u < 0) return !!general();
       if (!ch[it.u]) return false;
       const tp = S.topics[it.s + '|' + it.u];
-      return !tp || !Object.keys(tp).length || (it.p >= 0 && !!tp[it.p]);
+      return !tp || !Object.keys(tp).length || (it.p >= 0 && !!tp[it.p]) || it.src === 'slo';    // an SLO set covers the whole chapter, every topic
     }
     return it.u >= 0 || general();
   }
   const anyChapterPicked = () => Object.keys(S.sel).some(s => S.sel[s] && S.chapters[s] && Object.keys(S.chapters[s]).length);
   const general = () => S.general == null ? !anyChapterPicked() : S.general;
-  const pool = kind => (sh() ? sh().items : []).filter(it => it.y === kind && inScope(it) && (!S.onlyAnswered || it.y === 'mcq' || it.y === 'tf' || it.a !== undefined));
-  function available() { const a = {}; KINDS.forEach(k => { a[k[0]] = 0; }); (sh() ? sh().items : []).forEach(it => { if (inScope(it) && (!S.onlyAnswered || it.y === 'mcq' || it.y === 'tf' || it.a !== undefined)) a[it.y]++; }); return a; }
+  // the questions of the chosen source(s): the exercises (the question bank), the SLO sets, or both
+  const sourceItems = () => (S.src !== 'slo' && sh() ? sh().items : []).concat(wantSlo() && SLO[S.cls] ? SLO[S.cls] : []);
+  const answeredOk = it => !S.onlyAnswered || it.y === 'mcq' || it.y === 'tf' || it.a !== undefined;
+  const scoped = () => sourceItems().filter(it => inScope(it) && answeredOk(it));
+  // the extra kinds a question belongs to, by what it asks (worked out once per question)
+  function tagsOf(it) {
+    if (!it._t) { const txt = (it.q || '') + ' ' + (it.h || ''); Object.defineProperty(it, '_t', {value: EXTRA.filter(e => e[4].test(txt)).map(e => e[0]), enumerable: false}); }
+    return it._t;
+  }
+  // the section a question goes in with the ticked kinds: its first ticked extra kind, else its own kind if ticked, else none
+  function catOf(it, kinds) { const t = tagsOf(it).find(k => kinds[k]); return t || (kinds[it.y] ? it.y : null); }
+  const ticked = () => CATS.map(c => c[0]).filter(k => S.kinds[k]);
+  const pool = (cat, kinds) => scoped().filter(it => catOf(it, kinds || S.kinds) === cat);
+  // how many questions each box would bring on its own (with nothing else ticked)
+  function available() { const a = {}; CATS.forEach(k => { a[k[0]] = 0; }); scoped().forEach(it => { a[it.y]++; tagsOf(it).forEach(t => { a[t]++; }); }); return a; }
+  const srcCount = () => { const n = {ex: 0, slo: 0}; (sh() ? sh().items : []).forEach(it => { if (inScope(it) && answeredOk(it)) n.ex++; }); (SLO[S.cls] || []).forEach(it => { if (inScope(it) && answeredOk(it)) n.slo++; }); return n; };
+  // the number of questions of each ticked kind: the total shared out evenly, a kind with too few giving its share to the others
+  function plan() {
+    const ks = ticked(), have = {}, want = {};
+    ks.forEach(k => { have[k] = pool(k).length; want[k] = 0; });
+    let left = Math.max(0, S.total | 0);
+    for (let guard = 0; left > 0 && guard < 1000; guard++) {
+      const open = ks.filter(k => want[k] < have[k]); if (!open.length) break;
+      open.forEach(k => { if (left > 0) { want[k]++; left--; } });
+    }
+    return want;
+  }
   function scopeText() {
     const ids = subjIds().filter(s => S.sel[s]);
     if (!ids.length) return '';
@@ -88,11 +172,12 @@
 
   // ---------- building a test ----------
   function build() {
-    const r = rng(S.seed * 7919 + 13), picked = [];
-    KINDS.forEach(([k]) => {
-      const n = S.counts[k] | 0; if (!n) return;
+    const r = rng(S.seed * 7919 + 13), picked = [], want = plan();
+    CATS.forEach(([k]) => {
+      const n = want[k] | 0; if (!n) return;
+      // grouped by chapter (and by source with "Both"), taken in turn, so every chapter and both sources are drawn on
       const list = shuffle(pool(k), r), groups = new Map();
-      list.forEach(it => { const g = it.s + '|' + it.u; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(it); });
+      list.forEach(it => { const g = it.s + '|' + it.u + '|' + (it.src || 'ex'); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(it); });
       const order = shuffle([...groups.keys()], r), seen = new Set(), got = [];
       for (let round = 0; got.length < n && round < 400; round++) {
         let any = false;
@@ -100,33 +185,35 @@
           const l = groups.get(g); if (!l.length || got.length >= n) continue;
           const it = l.pop(); any = true;
           const key = it.q.toLowerCase().replace(/\W+/g, '');
-          if (seen.has(key)) continue; seen.add(key); got.push(it);
+          if (seen.has(key)) continue; seen.add(key); got.push(Object.assign({}, it, {g: k}));
         }
         if (!any) break;
       }
       picked.push(...(S.shuffleQ ? shuffle(got, r) : got.sort((a, b) => a.s < b.s ? -1 : a.s > b.s ? 1 : a.u - b.u)));
     });
-    const marks = Object.assign({}, INDEX.marks, S.marks);
     return {
-      id: 't' + Date.now().toString(36), title: S.title || 'Test', cls: S.cls, scope: scopeText(), minutes: S.minutes, bilingual: S.bilingual, key: S.key, created: new Date().toISOString().slice(0, 10),
-      seed: S.seed, items: picked.map(it => withOrder(it, r)), marks
+      id: 't' + Date.now().toString(36), title: S.title || 'Test', cls: S.cls, scope: scopeText() + (S.src === 'slo' ? ' · SLO based' : S.src === 'both' ? ' · exercises and SLOs' : ''), src: S.src, minutes: S.minutes, bilingual: S.bilingual, key: S.key, created: new Date().toISOString().slice(0, 10),
+      seed: S.seed, items: picked.map(it => withOrder(it, r)), marks: allMarks(), want
     };
   }
+  const allMarks = () => Object.assign({}, XMARK, INDEX.marks, S.marks);
+  const catKey = it => it.g || it.y;          // the section of a question in a test (tests saved before the extra kinds have none: their kind)
   function withOrder(it, r) {      // an MCQ with its options in another order (the key moves with them) unless an option points at the others
     if (it.y !== 'mcq' || !S.shuffleO || it.o.some(o => /above|none of|all of|both|neither|\b[a-d]\s*(and|&)\s*[a-d]\b|مذکورہ|درج بالا|تمام|کوئی نہیں/i.test(o))) return Object.assign({}, it);
     const perm = shuffle(it.o.map((_, i) => i), r);
     return Object.assign({}, it, {o: perm.map(i => it.o[i]), a: perm.indexOf(it.a)});
   }
-  const marksOf = (t, it) => (t.marks[it.y] == null ? 1 : +t.marks[it.y]) || 0;
+  const marksOf = (t, it) => { const k = catKey(it), m = t.marks[k] != null ? t.marks[k] : t.marks[it.y]; return (m == null ? 1 : +m) || 0; };
   const totalMarks = t => t.items.reduce((a, it) => a + marksOf(t, it), 0);
   const defaultMinutes = t => Math.max(5, Math.round(t.items.reduce((a, it) => a + ({mcq: 1, tf: 0.7, fill: 1, lang: 1.2, num: 3, short: 3, long: 8, task: 4}[it.y] || 2), 0) / 5) * 5);
 
   // ---------- paper layout (shared by the preview and the print) ----------
   function sections(t) {
     const out = [];
-    KINDS.forEach(([k]) => { const list = t.items.map((it, i) => ({it, i})).filter(x => x.it.y === k); if (list.length) out.push({k, list}); });
+    CATS.forEach(([k]) => { const list = t.items.map((it, i) => ({it, i})).filter(x => catKey(x.it) === k); if (list.length) out.push({k, list}); });
     return out;
   }
+  const secMarks = (t, sec) => { const m = sec.list.map(x => marksOf(t, x.it)); return m.every(v => v === m[0]) ? {each: m[0], sum: m[0] * m.length} : {each: null, sum: m.reduce((a, b) => a + b, 0)}; };
   const LETTER = ['A', 'B', 'C', 'D', 'E'];
   function qHtml(t, it, no, opt) {
     opt = opt || {};
@@ -149,14 +236,15 @@
       '<div class="sbct-paperhead"><span>Name: ______________________</span><span>Roll no: __________</span><span>Date: __________</span></div>';
     let no = 0;
     secs.forEach((sec, si) => {
-      const mk = t.marks[sec.k] == null ? 1 : t.marks[sec.k];
-      h += '<section class="sbct-sec"><h2>Section ' + letters[si] + ': ' + esc(KNAME[sec.k]) + ' <small>(' + sec.list.length + ' × ' + mk + ' = ' + sec.list.length * mk + ' marks)</small></h2><p class="sbct-instr">' + esc(KHEAD[sec.k]) + '.</p>';
+      const mk = secMarks(t, sec);
+      h += '<section class="sbct-sec"><h2>Section ' + (letters[si] || si + 1) + ': ' + esc(KNAME[sec.k]) + ' <small>(' + (mk.each != null ? sec.list.length + ' × ' + mk.each + ' = ' : '') + mk.sum + ' marks)</small></h2><p class="sbct-instr">' + esc(KHEAD[sec.k]) + '.</p>';
       let lastH = '';
       sec.list.forEach(({it}) => {
         no++;
-        if (it.h && it.h !== lastH && sec.k !== 'mcq') { h += '<p class="sbct-instr2" dir="' + dirOf(it.h) + '">' + fmt(it.h) + '</p>'; }
+        if (it.h && it.h !== lastH && it.y !== 'mcq') { h += '<p class="sbct-instr2" dir="' + dirOf(it.h) + '">' + fmt(it.h) + '</p>'; }
         lastH = it.h || '';
-        h += '<div class="sbct-q">' + qHtml(t, it, no) + (sec.k === 'short' ? '<div class="sbct-lines" style="height:3.4em"></div>' : sec.k === 'long' ? '<div class="sbct-lines" style="height:9em"></div>' : sec.k === 'num' ? '<div class="sbct-lines" style="height:5em"></div>' : sec.k === 'lang' || sec.k === 'task' ? '<div class="sbct-lines" style="height:2.6em"></div>' : '') + '</div>';
+        const y = it.y;
+        h += '<div class="sbct-q">' + qHtml(t, it, no) + (y === 'short' ? '<div class="sbct-lines" style="height:3.4em"></div>' : y === 'long' ? '<div class="sbct-lines" style="height:9em"></div>' : y === 'num' ? '<div class="sbct-lines" style="height:5em"></div>' : y === 'lang' || y === 'task' ? '<div class="sbct-lines" style="height:2.6em"></div>' : '') + '</div>';
       });
       h += '</section>';
     });
@@ -166,7 +254,7 @@
       secs.forEach(sec => sec.list.forEach(({it}) => { n++; const a = answerText(it); h += '<div class="sbct-keyrow" dir="' + dirOf(String(a) || it.q) + '"><b>' + n + '.</b> ' + (a === '' ? '<i>No answer written in the books for this one.</i>' : ansFmt(a)) + '</div>'; }));
       h += '</section>';
     }
-    return h + '<p class="sbct-foot">Made with SpaceBook · Create Test · every question is from the textbooks</p></div>';
+    return h + '<p class="sbct-foot">Made with SpaceBook · Create Test · ' + (t.src === 'slo' ? 'conceptual questions on the textbook chapters (SLO based)' : t.src === 'both' ? 'questions from the textbook exercises and the SLO sets' : 'every question is from the textbooks') + '</p></div>';
   }
   function printNow(withKey) {
     let box = document.getElementById('sbct-print');
@@ -207,15 +295,23 @@
   .sbct-chs label{display:flex;gap:.45rem;align-items:flex-start;font-size:.9rem;cursor:pointer}
   .sbct-chs .sbct-c{margin-inline-start:auto;font-size:.75rem;color:#475569;white-space:nowrap}
   .sbct-tps{margin:.1rem 0 .3rem 1.6rem;padding:.3rem .6rem;border-inline-start:3px solid #c4b5fd;display:grid;gap:.15rem;font-size:.85rem}
-  .sbct-kinds{display:grid;gap:.4rem}
-  .sbct-krow{display:grid;grid-template-columns:minmax(10rem,1fr) 5.5rem 4.5rem 4.5rem;gap:.5rem;align-items:center;padding:.3rem .2rem;border-bottom:1px solid #f1f5f9}
-  .sbct-krow.head{font-size:.75rem;color:#475569;font-weight:700;border-bottom:1px solid #cbd5e1}
-  .sbct-krow input[type=number]{width:100%;padding:.3rem;border:1px solid #94a3b8;border-radius:8px;font:inherit}
   .sbct-avail{font-size:.85rem;color:#334155}
   .sbct-row{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;margin:.4rem 0}
   .sbct-row label{display:inline-flex;gap:.4rem;align-items:center;font-size:.9rem}
   .sbct-row input[type=text],.sbct-row input[type=number]{padding:.4rem .6rem;border:1px solid #94a3b8;border-radius:8px;font:inherit;min-width:0}
-  .sbct-presets{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.4rem}
+  .sbct-srcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.5rem}
+  .sbct-src{display:flex;flex-direction:column;align-items:flex-start;gap:.15rem;padding:.6rem .8rem;border:1.5px solid #94a3b8;border-radius:12px;background:#fff;color:#0f172a;font:inherit;text-align:start;cursor:pointer}
+  .sbct-src b{font-size:.95rem}.sbct-src span{font-size:.8rem;color:#475569}
+  .sbct-src[aria-pressed="true"]{border-color:#6d28d9;background:#f5f3ff;box-shadow:0 0 0 2px #c4b5fd}
+  .sbct-checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.35rem .8rem;margin:.2rem 0 .5rem}
+  .sbct-checks label{display:flex;gap:.5rem;align-items:center;padding:.45rem .6rem;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;font-size:.92rem;cursor:pointer;min-width:0}
+  .sbct-checks label.on{border-color:#1d4ed8;background:#eff6ff}
+  .sbct-checks label.off{opacity:.55;cursor:not-allowed}
+  .sbct-checks input{width:1.1rem;height:1.1rem;flex:none}
+  .sbct-checks .sbct-avail{margin-inline-start:auto;font-size:.75rem;white-space:nowrap}
+  .sbct-sub{margin:.6rem 0 .2rem;font-size:.8rem;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.03em}
+  .sbct-marks{margin:.3rem 0}.sbct-marks>summary{cursor:pointer;font-size:.88rem;color:#1e3a8a;font-weight:600}
+  .sbct-marks .sbct-row label{font-size:.85rem}.sbct-marks input{width:4.2rem}
   .sbct-chip{padding:.15rem .6rem;border-radius:999px;background:#ede9fe;color:#4c1d95;font-size:.8rem;font-weight:700}
   .sbct-sum{display:flex;flex-wrap:wrap;gap:.4rem;margin:.4rem 0}
   .sbct-list{margin:.4rem 0}
@@ -251,7 +347,7 @@
   .sbct-paper .sbct-lines{border-bottom:1px dotted #555;background:repeating-linear-gradient(transparent,transparent calc(1.5em - 1px),#888 calc(1.5em - 1px),#888 1.5em)}
   .sbct-paper .sbct-instr{font-style:italic;margin:.1rem 0 .3rem}.sbct-paper .sbct-instr2{font-weight:700;color:#000}
   .sbct-keysec{break-before:page}.sbct-keyrow{margin:.15rem 0}.sbct-foot{text-align:center;font-size:9pt;margin-top:1rem;color:#444}
-  @media (max-width:640px){.sbct-krow{grid-template-columns:1fr 4.5rem 4rem}.sbct-krow .sbct-avail{grid-column:1/-1}.sbct-krow.head span:nth-child(2){display:none}}
+  @media (max-width:640px){.sbct-checks{grid-template-columns:1fr}.sbct-srcs{grid-template-columns:1fr}}
   @media print{
     body.sbct-printing>*:not(#sbct-print){display:none!important}
     body.sbct-printing #sbct-print,body.sbct-printing #sbct-print *{visibility:visible!important}
@@ -275,7 +371,7 @@
     let h = '<section class="sbct-hero"><h2>📝 Create Test</h2><p>Make a test from the textbooks: a whole class, some subjects, some chapters, one chapter or one topic. Take it here, or print it as a paper.</p></section>';
     h += '<section class="sbct-card"><h3><b>1</b> Class</h3><div class="sbct-pills" role="group" aria-label="Class">' + pills + '</div></section>';
     if (loading) h += '<div class="sbct-msg" role="status">Loading the questions of class ' + S.cls + '…</div>';
-    else if (S.cls && sh()) h += scopeHtml() + kindsHtml() + detailsHtml();
+    else if (S.cls && sh()) h += scopeHtml() + sourceHtml() + kindsHtml() + detailsHtml();
     else if (S.error) h += '<div class="sbct-msg" role="alert">' + esc(S.error) + '</div>';
     else h += '<div class="sbct-msg">Pick your class to start.</div>';
     h += mineHtml(st);
@@ -303,22 +399,40 @@
     });
     return h + '</section>';
   }
-  function kindsHtml() {
-    const av = available(), total = Object.values(av).reduce((a, b) => a + b, 0);
-    const marks = Object.assign({}, INDEX.marks, S.marks);
-    let h = '<section class="sbct-card"><h3><b>3</b> Questions to include</h3><div class="sbct-presets">' + PRESETS.map((p, i) => '<button type="button" class="sbct-mini" data-act="preset" data-i="' + i + '" title="' + esc(p[1]) + '">' + esc(p[0]) + '</button>').join('') + '<button type="button" class="sbct-mini" data-act="zero">Clear</button></div>';
-    if (!subjIds().some(s => S.sel[s])) return h + '<div class="sbct-msg">Tick at least one subject above.</div></section>';
-    h += '<div class="sbct-kinds"><div class="sbct-krow head"><span>Kind</span><span>How many</span><span>Marks each</span><span>Available</span></div>';
-    KINDS.forEach(([k, name]) => {
-      h += '<div class="sbct-krow"><span>' + esc(name) + '</span><input type="number" min="0" max="' + av[k] + '" value="' + (S.counts[k] || 0) + '" data-act="count" data-k="' + k + '" aria-label="How many ' + esc(name) + '"' + (av[k] ? '' : ' disabled') + '><input type="number" min="0" max="50" step="0.5" value="' + marks[k] + '" data-act="marks" data-k="' + k + '" aria-label="Marks for each ' + esc(name) + '"><span class="sbct-avail">' + av[k] + '</span></div>';
+  function sourceHtml() {
+    const n = srcCount(), busy = wantSlo() && !SLO[S.cls];
+    const cnt = k => k === 'ex' ? n.ex : k === 'slo' ? (SLO[S.cls] ? n.slo : null) : (SLO[S.cls] ? n.ex + n.slo : null);
+    let h = '<section class="sbct-card"><h3><b>3</b> Where the questions come from</h3><div class="sbct-srcs" role="group" aria-label="Where the questions come from">';
+    SOURCES.forEach(([k, name, about]) => {
+      const c = cnt(k);
+      h += '<button type="button" class="sbct-src" data-act="src" data-k="' + k + '" aria-pressed="' + (S.src === k) + '"><b>' + esc(name) + '</b><span>' + esc(about) + (c != null && subjIds().some(s => S.sel[s]) ? ' · ' + c + ' in this scope' : '') + '</span></button>';
     });
-    return h + '</div><div class="sbct-row"><label><input type="checkbox" data-act="onlyans"' + (S.onlyAnswered ? ' checked' : '') + '> Only questions that have a written answer</label><span class="sbct-avail">' + total + ' questions in this scope</span></div></section>';
+    h += '</div>';
+    if (busy) h += '<div class="sbct-msg" role="status">Loading the SLO questions of class ' + S.cls + '…</div>';
+    else if (S.error2) h += '<div class="sbct-msg" role="alert">' + esc(S.error2) + '</div>';
+    else if (wantSlo() && subjIds().some(s => S.sel[s]) && !n.slo) h += '<div class="sbct-msg">The chosen subjects and chapters have no SLO questions yet' + (S.src === 'both' ? '; the test uses the exercise questions.' : '. Pick “Exercise based” or “Both”.') + '</div>';
+    return h + '</section>';
   }
+  function kindsHtml() {
+    let h = '<section class="sbct-card"><h3><b>4</b> Questions to include</h3>';
+    if (!subjIds().some(s => S.sel[s])) return h + '<div class="sbct-msg">Tick at least one subject above.</div></section>';
+    if (!sloReady()) return h + '<div class="sbct-msg" role="status">Waiting for the SLO questions…</div></section>';
+    const av = available(), want = plan(), total = scoped().length, marks = allMarks();
+    const box = ([k, name]) => { const on = !!S.kinds[k], none = !av[k] && !on; return '<label class="' + (on ? 'on' : none ? 'off' : '') + '"><input type="checkbox" data-act="kind" data-k="' + k + '"' + (on ? ' checked' : '') + (none ? ' disabled' : '') + '> <span>' + esc(name) + '</span><span class="sbct-avail">' + (on ? (want[k] | 0) + ' of ' : '') + av[k] + '</span></label>'; };
+    h += '<p class="sbct-avail" style="margin:0 0 .3rem">Tick the kinds of questions the test should have. The number next to each is how many there are in this scope.</p>';
+    h += '<div class="sbct-checks" role="group" aria-label="Kinds of questions">' + KINDS.map(box).join('') + '</div>';
+    h += '<div class="sbct-sub">More kinds</div><div class="sbct-checks" role="group" aria-label="More kinds of questions">' + EXTRA.map(box).join('') + '</div>';
+    const ks = ticked(), most = ks.length ? new Set(scoped().filter(it => catOf(it, S.kinds)).map(it => it.i)).size : 0;
+    h += '<div class="sbct-row"><label>How many questions in the test <input type="number" min="1" max="200" data-act="total" value="' + (S.total || '') + '" style="width:5.5rem"></label>' + (ks.length ? '<span class="sbct-avail">up to ' + most + ' with these kinds; shared out evenly between them</span>' : '') + '</div>';
+    if (ks.length) h += '<details class="sbct-marks"><summary>Marks for each question</summary><div class="sbct-row">' + ks.map(k => '<label>' + esc(KNAME[k]) + ' <input type="number" min="0" max="50" step="0.5" value="' + marks[k] + '" data-act="marks" data-k="' + k + '" aria-label="Marks for each ' + esc(KNAME[k]) + '"></label>').join('') + '</div></details>';
+    return h + '<div class="sbct-row"><label><input type="checkbox" data-act="onlyans"' + (S.onlyAnswered ? ' checked' : '') + '> Only questions that have a written answer</label><span class="sbct-avail">' + total + ' questions in this scope</span></div></section>';
+  }
+  const planned = () => Object.values(plan()).reduce((a, b) => a + (b | 0), 0);
   function detailsHtml() {
-    const n = Object.values(S.counts).reduce((a, b) => a + (b | 0), 0);
-    return '<section class="sbct-card"><h3><b>4</b> Test details</h3><div class="sbct-row"><label>Name <input type="text" data-act="title" value="' + esc(S.title) + '" placeholder="e.g. Chapter 1 test" size="26"></label><label>Time (minutes) <input type="number" min="0" max="300" data-act="minutes" value="' + (S.minutes || '') + '" placeholder="auto" style="width:5.5rem"></label></div>' +
+    const n = sloReady() && subjIds().some(s => S.sel[s]) ? planned() : 0;
+    return '<section class="sbct-card"><h3><b>5</b> Test details</h3><div class="sbct-row"><label>Name <input type="text" data-act="title" value="' + esc(S.title) + '" placeholder="e.g. Chapter 1 test" size="26"></label><label>Time (minutes) <input type="number" min="0" max="300" data-act="minutes" value="' + (S.minutes || '') + '" placeholder="auto" style="width:5.5rem"></label></div>' +
       '<div class="sbct-row"><label><input type="checkbox" data-act="shq"' + (S.shuffleQ ? ' checked' : '') + '> Mix the order of questions</label><label><input type="checkbox" data-act="sho"' + (S.shuffleO ? ' checked' : '') + '> Mix the options of MCQs</label><label><input type="checkbox" data-act="bi"' + (S.bilingual ? ' checked' : '') + '> Show the Urdu and Pashto lines under each question (where the book has them)</label><label><input type="checkbox" data-act="key"' + (S.key ? ' checked' : '') + '> Answer key page in the print-out</label></div>' +
-      '<div class="sbct-row"><button type="button" class="sbct-btn go" data-act="create"' + (n ? '' : ' disabled') + '>Create the test</button>' + (n ? '' : '<span class="sbct-avail">Choose how many questions of at least one kind.</span>') + '</div></section>';
+      '<div class="sbct-row"><button type="button" class="sbct-btn go" data-act="create"' + (n ? '' : ' disabled') + '>Create the test</button>' + (n ? '<span class="sbct-avail">' + n + ' questions</span>' : '<span class="sbct-avail">Tick at least one kind of question and say how many.</span>') + '</div></section>';
   }
   function mineHtml(st) {
     let h = '';
@@ -343,10 +457,10 @@
       (S.msg ? '<div class="sbct-msg" role="status">' + esc(S.msg) + '</div>' : '') +
       '<div class="sbct-row"><label><input type="checkbox" data-act="showkey"' + (S.showKey ? ' checked' : '') + '> Show the answers</label></div><div class="sbct-list">';
     secs.forEach(sec => {
-      const mk = t.marks[sec.k] == null ? 1 : t.marks[sec.k];
-      h += '<h3 class="sbct-sech">' + esc(KNAME[sec.k]) + ' <small>· ' + sec.list.length + ' × ' + mk + ' marks</small></h3>';
+      const mk = secMarks(t, sec);
+      h += '<h3 class="sbct-sech">' + esc(KNAME[sec.k]) + ' <small>· ' + (mk.each != null ? sec.list.length + ' × ' + mk.each : mk.sum) + ' marks</small></h3>';
       let last = '';
-      sec.list.forEach(({it, i}) => { no++; if (it.h && it.h !== last && sec.k !== 'mcq') h += '<p class="sbct-instr2" dir="' + dirOf(it.h) + '">' + fmt(it.h) + '</p>'; last = it.h || ''; h += itemHtml(t, it, no, sec, {i, showKey: S.showKey, edit: true}); });
+      sec.list.forEach(({it, i}) => { no++; if (it.h && it.h !== last && it.y !== 'mcq') h += '<p class="sbct-instr2" dir="' + dirOf(it.h) + '">' + fmt(it.h) + '</p>'; last = it.h || ''; h += itemHtml(t, it, no, sec, {i, showKey: S.showKey, edit: true}); });
     });
     return h + '</div>';
   }
@@ -371,7 +485,7 @@
       let last = '';
       sec.list.forEach(({it, i}) => {
         no++;
-        if (it.h && it.h !== last && sec.k !== 'mcq') h += '<p class="sbct-instr2" dir="' + dirOf(it.h) + '">' + fmt(it.h) + '</p>'; last = it.h || '';
+        if (it.h && it.h !== last && it.y !== 'mcq') h += '<p class="sbct-instr2" dir="' + dirOf(it.h) + '">' + fmt(it.h) + '</p>'; last = it.h || '';
         h += '<div class="sbct-item" data-i="' + i + '"><div class="sbct-qtext" dir="' + dirOf(it.q) + '"><span class="sbct-no">' + no + '.</span> ' + fmt(it.q) + '</div>';
         if (t.bilingual) [it.q2, it.q3].filter(Boolean).forEach(a => { h += '<div class="sbct-alt" dir="' + dirOf(a) + '">' + fmt(a) + '</div>'; });
         if (it.y === 'mcq') h += it.o.map((o, k) => '<label class="sbct-o" dir="' + dirOf(o) + '"><input type="radio" name="q' + i + '" data-act="pick" data-i="' + i + '" data-v="' + k + '"' + (R.answers[i] === k ? ' checked' : '') + '> <span><b>' + LETTER[k] + '.</b> ' + fmt(o) + '</span></label>').join('');
@@ -443,19 +557,23 @@
     root.addEventListener('input', onInput);
   }
   function setClass(n) {
-    S.cls = n; S.sel = {}; S.chapters = {}; S.topics = {}; S.general = null; S.counts = {}; S.error = '';
-    loading = loadClass(n).then(() => { loading = null; }).catch(e => { loading = null; S.error = INDEX && !INDEX.classes[n] ? 'There are no questions for class ' + n + ' yet: its textbooks carry no answer keys, so a test cannot be marked. Pick another class.' : 'The questions of class ' + n + ' could not be loaded (' + e.message + '). Check the connection and try again.'; });
+    S.cls = n; S.sel = {}; S.chapters = {}; S.topics = {}; S.general = null; S.error = ''; S.error2 = '';
+    loading = loadClass(n).then(() => { loading = null; if (wantSlo()) ensureSlo(); }).catch(e => { loading = null; S.error = INDEX && !INDEX.classes[n] ? 'There are no questions for class ' + n + ' yet: its textbooks carry no answer keys, so a test cannot be marked. Pick another class.' : 'The questions of class ' + n + ' could not be loaded. Check the connection and try again.'; });
     paint();
     loading && loading.then(() => { try { if (S.view === 'setup') paint(); } catch (e) { /* page left */ } });
   }
-  function applyPreset(p) { S.counts = {}; const av = available(); Object.keys(p).forEach(k => { S.counts[k] = Math.min(p[k], av[k] || 0); }); }
+  // the SLO sets of the class, fetched when a source that needs them is picked
+  function ensureSlo() {
+    const n = S.cls; if (!n || SLO[n] || !INDEX || !INDEX.classes[n]) return;
+    S.error2 = '';
+    loadSlo(n).catch(e => { S.error2 = 'The SLO questions could not be loaded. Check the connection, or pick “Exercise based”.'; SLO[n] = []; }).then(() => { try { if (S.view === 'setup' && S.cls === n) paint(); } catch (e) { /* page left */ } });
+  }
   function onClick(e) {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act, i = +b.dataset.i;
     if (act === 'cls') setClass(+b.dataset.n);
     else if (act === 'all') { const ids = subjIds(), all = ids.every(s => S.sel[s]); ids.forEach(s => { S.sel[s] = !all; }); S.chapters = {}; S.topics = {}; paint(); }
-    else if (act === 'preset') { applyPreset(PRESETS[+b.dataset.i][2]); paint(); }
-    else if (act === 'zero') { S.counts = {}; paint(); }
+    else if (act === 'src') { S.src = b.dataset.k; if (wantSlo()) ensureSlo(); paint(); }
     else if (act === 'create') create();
     else if (act === 'take') startRun();
     else if (act === 'print') printNow(false);
@@ -483,7 +601,8 @@
     else if (act === 'onlyans') { S.onlyAnswered = el.checked; paint(); }
     else if (act === 'shq') S.shuffleQ = el.checked; else if (act === 'sho') S.shuffleO = el.checked; else if (act === 'bi') S.bilingual = el.checked; else if (act === 'key') S.key = el.checked;
     else if (act === 'showkey') { S.showKey = el.checked; paint(); }
-    else if (act === 'count') { const av = available(); S.counts[el.dataset.k] = Math.max(0, Math.min(+el.value || 0, av[el.dataset.k])); paint(); }
+    else if (act === 'kind') { if (el.checked) S.kinds[el.dataset.k] = true; else delete S.kinds[el.dataset.k]; paint(); }
+    else if (act === 'total') { S.total = Math.max(0, Math.min(200, Math.round(+el.value || 0))); paint(); }
     else if (act === 'marks') { S.marks[el.dataset.k] = Math.max(0, +el.value || 0); }
     else if (act === 'pick') { S.run.answers[+el.dataset.i] = +el.dataset.v; }
   }
@@ -492,18 +611,19 @@
     if (act === 'title') S.title = el.value; else if (act === 'minutes') S.minutes = Math.max(0, +el.value || 0); else if (act === 'text') S.run.answers[+el.dataset.i] = el.value;
   }
   function create() {
-    const n = Object.values(S.counts).reduce((a, b) => a + (b | 0), 0); if (!n) return;
+    if (!sloReady() || !planned()) return;
     if (!S.title) S.title = 'Class ' + S.cls + ' test';
     S.seed = (S.seed || 1) + 1; S.test = build(); S.msg = ''; S.showKey = false; S.view = 'preview'; paint(); window.scrollTo(0, 0);
-    const short = Object.keys(S.counts).filter(k => (S.counts[k] | 0) > S.test.items.filter(it => it.y === k).length);
-    if (short.length) { S.msg = 'Fewer questions than asked for were found for: ' + short.map(k => KNAME[k]).join(', ') + '.'; paint(); }
+    const got = S.test.items.length, none = ticked().filter(k => !S.test.items.some(it => it.g === k));
+    if (got < S.total || none.length) { S.msg = (got < S.total ? 'Only ' + got + ' of the ' + S.total + ' questions asked for were found in this scope. ' : '') + (none.length ? 'None found for: ' + none.map(k => KNAME[k]).join(', ') + '.' : ''); paint(); }
   }
   function swap(i) {        // another question of the same kind from the same scope, not already in the test
     const t = S.test, it = t.items[i], have = new Set(t.items.map(x => x.i));
     const r = rng(Date.now() & 0xffffff);
-    const cands = shuffle(pool(it.y).filter(x => !have.has(x.i)), r);
-    if (!cands.length) { S.msg = 'There is no other ' + KNAME[it.y].toLowerCase() + ' question in this scope.'; paint(); return; }
-    t.items[i] = withOrder(cands[0], r); S.msg = ''; paint();
+    const k = catKey(it), kinds = t.want ? Object.fromEntries(Object.keys(t.want).map(x => [x, true])) : {[k]: true};
+    const cands = shuffle(pool(k, kinds).filter(x => !have.has(x.i)), r);
+    if (!cands.length) { S.msg = 'There is no other ' + KNAME[k].toLowerCase() + ' question in this scope.'; paint(); return; }
+    t.items[i] = withOrder(Object.assign({}, cands[0], {g: k}), r); S.msg = ''; paint();
   }
 
   // ---------- page ----------
@@ -517,8 +637,8 @@
     addCss();
     if (S.view === 'take' || S.view === 'result') S.view = S.test ? 'preview' : 'setup';
     paint();
-    if (S.pending) { const o = S.pending; S.pending = null; S.title = ''; setClass(o.cls); loading && loading.then(() => { if (!sh() || !sh().subjects[o.s]) return; S.sel = {[o.s]: true}; S.chapters = o.u != null && o.u >= 0 ? {[o.s]: {[o.u]: true}} : {}; S.topics = {}; S.general = null; applyPreset({mcq: 5, short: 3, fill: 2}); paint(); }); window.scrollTo(0, 0); return; }
-    loadIndex().then(() => { if (!S.cls) { let c = 0; try { const m = /^cls(\d+)$/.exec(state.selectedClass || ''); c = m ? +m[1] : 0; } catch (e) { c = 0; } if (c >= 1 && c <= 12 && INDEX.classes[c]) setClass(c); } else paint(); }).catch(e => { S.error = 'The question files could not be loaded (' + e.message + ').'; paint(); });
+    if (S.pending) { const o = S.pending; S.pending = null; S.title = ''; setClass(o.cls); loading && loading.then(() => { if (!sh() || !sh().subjects[o.s]) return; S.sel = {[o.s]: true}; S.chapters = o.u != null && o.u >= 0 ? {[o.s]: {[o.u]: true}} : {}; S.topics = {}; S.general = null; S.kinds = {mcq: true, short: true, fill: true}; S.total = 10; paint(); }); window.scrollTo(0, 0); return; }
+    loadIndex().then(() => { if (!S.cls) { let c = 0; try { const m = /^cls(\d+)$/.exec(state.selectedClass || ''); c = m ? +m[1] : 0; } catch (e) { c = 0; } if (c >= 1 && c <= 12 && INDEX.classes[c]) setClass(c); } else paint(); }).catch(e => { S.error = 'The question files could not be loaded. Check the connection and try again.'; paint(); });
     window.scrollTo(0, 0);
   }
   // "Make a test on this chapter" (from the tutor): this class, this subject and chapter ticked, a short test ready to create

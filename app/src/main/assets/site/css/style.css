@@ -947,7 +947,7 @@ ul { list-style: none; }
 .modal-overlay.show { display: flex; }
 .modal-box {
   background: var(--card-bg); border-radius: 16px;
-  max-width: 640px; width: 100%; max-height: 82vh;
+  max-width: 640px; width: 100%; max-height: max(82vh, 60%);
   overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.25);
   border: 1px solid var(--border);
 }
@@ -5529,8 +5529,52 @@ body:has(.math-unified-view) #page-content {
 }
 
 @media (max-width: 768px) {
-  .mch-titles {
+  .math-compact-header-bar {
+    display: flex !important;
     flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 0.45rem 0.75rem !important;
+    gap: 0.35rem 0.5rem !important;
+  }
+
+  .mch-left {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 0.35rem 0.5rem !important;
+    width: 100% !important;
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+  }
+
+  .sb-class-pill, .mch-unit-pill {
+    flex-shrink: 0 !important;
+    font-size: 0.76rem !important;
+    padding: 0.2rem 0.55rem !important;
+  }
+
+  .sbct-dl {
+    margin-left: auto !important;
+    margin-inline-start: auto !important;
+    flex-shrink: 0 !important;
+    order: 2 !important;
+  }
+
+  .sbct-btn {
+    padding: 0.25rem 0.65rem !important;
+    font-size: 0.78rem !important;
+  }
+
+  .mch-titles {
+    flex-basis: 100% !important;
+    width: 100% !important;
+    order: 10 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: baseline !important;
+    gap: 0.25rem 0.6rem !important;
+    margin-top: 0.2rem !important;
     white-space: normal !important;
     overflow: visible !important;
   }
@@ -5540,8 +5584,19 @@ body:has(.math-unified-view) #page-content {
     min-width: 0;
   }
 
-  .mch-titles > :not(.mch-title) {
+  .mch-title {
+    font-size: 0.95rem !important;
+    font-weight: 700 !important;
     white-space: normal !important;
+    line-height: 1.35 !important;
+    display: inline !important;
+  }
+
+  .mch-urdu {
+    font-size: 0.92rem !important;
+    line-height: 1.4 !important;
+    white-space: normal !important;
+    display: inline !important;
   }
 }
 
@@ -5951,17 +6006,6 @@ body:has(.papers-creator-view) #main-wrapper {
   color: #94a3b8;
 }
 
-.psb-pill {
-  font-size: 0.7rem;
-  font-weight: 700;
-  background: rgba(56, 189, 248, 0.18);
-  color: #38bdf8;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  padding: 0.15rem 0.55rem;
-  border-radius: 9999px;
-  white-space: nowrap;
-}
-
 /* 5-column Jewel Cards Grid (scrolls inside the window; the page itself does not) */
 .preps-jewel-grid {
   display: grid;
@@ -6074,9 +6118,27 @@ body:has(.papers-creator-view) #main-wrapper {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+@media (max-width: 768px) {
+  body:has(.preps-one-look-view) {
+    overflow-y: auto !important;
+  }
+  .preps-jewel-grid {
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+}
 @media (max-width: 700px) {
   .preps-jewel-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+}
+@media (max-width: 380px) {
+  .preps-jewel-grid {
+    grid-template-columns: 1fr !important;
   }
 }
 
@@ -6959,7 +7021,7 @@ body:has(.papers-creator-view) #main-wrapper {
   border-radius: 12px;
   width: 95%;
   max-width: 920px;
-  max-height: 88vh;
+  max-height: max(88vh, 60%);
   display: flex;
   flex-direction: column;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
@@ -7003,44 +7065,6 @@ body:has(.papers-creator-view) #main-wrapper {
 }
 
 /* ─── OFFICIAL PRINTING MEDIA QUERY ──────────────────────── */
-@media print {
-  @page {
-    size: A4;
-    margin: 10mm;
-  }
-  body * {
-    visibility: hidden !important;
-  }
-  #printableExamPaper,
-  #printableExamPaper *,
-  #printableTopicPaper,
-  #printableTopicPaper * {
-    visibility: visible !important;
-  }
-  #printableExamPaper,
-  #printableTopicPaper {
-    display: block !important;
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: none !important;
-    box-shadow: none !important;
-    background: transparent !important;
-  }
-  #sidebar,
-  #top-header,
-  #footer,
-  .paper-creator-sidebar,
-  .paper-preview-toolbar,
-  .qbank-modal-overlay {
-    display: none !important;
-  }
-}
-
 /* ─── REUSABLE DATA-DRIVEN ACADEMIC WORKSPACE STYLES ────────────── */
 .topic-sub-tabs-bar {
   display: flex;
@@ -7482,7 +7506,7 @@ body:has(.papers-creator-view) #main-wrapper {
   border-radius: 14px;
   width: 95%;
   max-width: 880px;
-  max-height: 90vh;
+  max-height: max(90vh, 60%);
   display: flex;
   flex-direction: column;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
@@ -8155,7 +8179,7 @@ body:has(.papers-creator-view) #main-wrapper {
   padding: 0 0.04em;
 }
 /* Class 1 Drawing workbook viewer */
-.drawing-workspace { height:calc(100vh - var(--top-total-h) - 78px); max-height:calc(100vh - var(--top-total-h) - 78px); min-height:62vh; }
+.drawing-workspace { height:max(calc(100vh - var(--top-total-h) - 78px), 520px); max-height:max(calc(100vh - var(--top-total-h) - 78px), 520px); min-height:62vh; }
 .drawing-workspace .math-ch-list { max-height: calc(100vh - 190px); overflow-y: auto; }
 .drawing-workspace .math-topic-area { min-width: 0; }
 .drawing-view-tabs { display:flex; gap:.55rem; margin:0 0 .7rem; }
@@ -8521,3 +8545,178 @@ body:has(.cls1-cover-stage-grid) #footer {
 @media (max-width: 640px) { .bio11-page h3 { font-size: 1.05rem; } .bio11-heading-translations { font-size: .85rem; } }
 .bio11-list li.bio11-labelled { list-style: none; position: relative; }
 .bio11-list li.bio11-labelled::before { content: attr(data-label); position: absolute; left: -1.6em; }
+
+/* Back button stays visible when the header tabs overflow */
+.header-nav-tabs .nav-tab-back{position:sticky;left:0;z-index:5;flex:0 0 auto;background:var(--bg-card,#fff)}
+
+
+
+/* ==========================================================================
+   SpaceBook Universal MCQ Design System (Aligned with Mobile App & Web Spec)
+   ========================================================================== */
+.class12-question,
+.universal-mcq-card {
+  margin: 1.25rem 0 !important;
+  padding: 1.25rem 1.4rem !important;
+  border: 2px solid #38bdf8 !important;
+  border-radius: 16px !important;
+  background: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.08) !important;
+  box-sizing: border-box !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.class12-question:hover,
+.universal-mcq-card:hover {
+  border-color: #0284c7 !important;
+  box-shadow: 0 6px 20px rgba(2, 132, 199, 0.12) !important;
+}
+
+/* Badge (Top-left solid vibrant blue pill) */
+.math-badge.mcq-pill-badge,
+.class12-question .math-badge,
+.universal-mcq-card .math-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #0284c7 !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  font-size: 0.85rem !important;
+  padding: 0.28rem 0.95rem !important;
+  border-radius: 9999px !important;
+  margin-bottom: 0.85rem !important;
+  letter-spacing: 0.02em !important;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25) !important;
+}
+
+/* Question stem text */
+.class12-question-text,
+.universal-mcq-card .class12-question-text {
+  font-size: 1.02rem !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  line-height: 1.65 !important;
+  margin-bottom: 0.9rem !important;
+}
+
+/* Options column layout: strictly vertical stack */
+.class12-choices,
+.universal-mcq-options-col {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.7rem !important;
+  width: 100% !important;
+  margin: 0.85rem 0 !important;
+}
+
+/* Each Option Row Button */
+.class12-choices .math-mcq-opt,
+.universal-mcq-opt-btn {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.85rem !important;
+  width: 100% !important;
+  padding: 0.8rem 1.15rem !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  color: #1e293b !important;
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  text-align: left !important;
+  box-sizing: border-box !important;
+  transition: all 0.15s ease !important;
+}
+
+.class12-choices .math-mcq-opt:hover,
+.universal-mcq-opt-btn:hover {
+  border-color: #0284c7 !important;
+  background: #f0f9ff !important;
+}
+
+/* Radio circle inside option */
+.mcq-radio-circle {
+  width: 20px !important;
+  height: 20px !important;
+  border: 2px solid #94a3b8 !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
+  transition: all 0.15s ease !important;
+}
+
+/* Letter badge inside option (A, B, C, D) */
+.mcq-letter-badge {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 50% !important;
+  background: #e0e7ff !important;
+  color: #3730a3 !important;
+  font-weight: 800 !important;
+  font-size: 0.82rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
+  transition: all 0.15s ease !important;
+}
+
+/* Option text */
+.mcq-opt-text {
+  flex: 1 !important;
+  font-weight: 600 !important;
+  color: #1e293b !important;
+  line-height: 1.45 !important;
+}
+
+/* Correct feedback state */
+.class12-choices .math-mcq-opt.class12-correct,
+.universal-mcq-opt-btn.correct,
+.universal-mcq-opt-btn.class12-correct {
+  background: #dcfce7 !important;
+  border-color: #16a34a !important;
+  color: #14532d !important;
+}
+
+.class12-choices .math-mcq-opt.class12-correct .mcq-radio-circle,
+.universal-mcq-opt-btn.correct .mcq-radio-circle,
+.universal-mcq-opt-btn.class12-correct .mcq-radio-circle {
+  border-color: #16a34a !important;
+  background: #16a34a !important;
+  box-shadow: inset 0 0 0 3px #ffffff !important;
+}
+
+.class12-choices .math-mcq-opt.class12-correct .mcq-letter-badge,
+.universal-mcq-opt-btn.correct .mcq-letter-badge,
+.universal-mcq-opt-btn.class12-correct .mcq-letter-badge {
+  background: #15803d !important;
+  color: #ffffff !important;
+}
+
+/* Incorrect feedback state */
+.class12-choices .math-mcq-opt.class12-incorrect,
+.universal-mcq-opt-btn.wrong,
+.universal-mcq-opt-btn.class12-incorrect {
+  background: #fee2e2 !important;
+  border-color: #dc2626 !important;
+  color: #7f1d1d !important;
+}
+
+.class12-choices .math-mcq-opt.class12-incorrect .mcq-radio-circle,
+.universal-mcq-opt-btn.wrong .mcq-radio-circle,
+.universal-mcq-opt-btn.class12-incorrect .mcq-radio-circle {
+  border-color: #dc2626 !important;
+  background: #dc2626 !important;
+  box-shadow: inset 0 0 0 3px #ffffff !important;
+}
+
+.class12-choices .math-mcq-opt.class12-incorrect .mcq-letter-badge,
+.universal-mcq-opt-btn.wrong .mcq-letter-badge,
+.universal-mcq-opt-btn.class12-incorrect .mcq-letter-badge {
+  background: #b91c1c !important;
+  color: #ffffff !important;
+}

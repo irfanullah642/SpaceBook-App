@@ -264,12 +264,13 @@
       ${hasW ? `<td class="w"><span class="bise-bar"><i style="width:${Math.round(((c.w || 0) / maxW) * 100)}%"></i></span><b>${c.w != null ? c.w + '%' : '–'}</b></td>` : ''}
       ${hasI ? `<td class="c" title="MCQs in Section A">${c.m != null ? c.m : '–'}</td><td class="c" title="Short questions in Section B">${c.r != null ? c.r : '–'}</td><td class="c" title="Long-question parts in Section C${c.ep ? ' (' + c.ep + ' marks)' : ''}">${c.e != null ? c.e + (c.ep && c.e ? ' <small>(' + c.ep + ')</small>' : '') : '–'}</td>` : ''}
       <td class="c">${(c.slos || []).length || '–'}</td>
+      <td class="c" title="Times studied">${c.app != null && window.SBBiseSheet ? (window.SBBiseSheet.studied(s.id, c.app) || '–') : '–'}</td>
       <td class="a">${c.app != null && s.inApp ? `<button class="bise-link" data-bise="chapter" data-sid="${esc(s.id)}" data-v="${c.app}">Open ▸</button>` : ''}</td></tr>`).join('');
     const sect = (s.sections || []).map(x => `<span class="bise-pill">${esc(x.name)} <b>${x.w}%</b></span>`).join('');
     return `<div class="bise-card">
       <div class="bise-card-title">Chapter weightage — where the marks come from</div>
       ${sect ? `<div class="bise-pills">${sect}</div>` : ''}
-      <div class="bise-tablewrap"><table class="bise-table"><thead><tr><th>${chs.some(c => c.sk) ? '#' : 'Ch'}</th><th>${chs.some(c => c.sk) ? 'Skill group' : 'Chapter'}</th>${hasW ? '<th>Weightage</th>' : ''}${hasI ? '<th title="MCQs">MCQ</th><th title="Short questions">Short</th><th title="Long-question parts">Long</th>' : ''}<th title="Student Learning Outcomes">SLOs</th><th></th></tr></thead><tbody>${rows}</tbody>
+      <div class="bise-tablewrap"><table class="bise-table"><thead><tr><th>${chs.some(c => c.sk) ? '#' : 'Ch'}</th><th>${chs.some(c => c.sk) ? 'Skill group' : 'Chapter'}</th>${hasW ? '<th>Weightage</th>' : ''}${hasI ? '<th title="MCQs">MCQ</th><th title="Short questions">Short</th><th title="Long-question parts">Long</th>' : ''}<th title="Student Learning Outcomes">SLOs</th><th title="How many times this chapter's Open window was finished on this device">Studied</th><th></th></tr></thead><tbody>${rows}</tbody>
         ${tot && hasI ? `<tfoot><tr><td></td><td>Total (items)</td>${hasW ? '<td></td>' : ''}<td class="c">${tot.m}</td><td class="c">${tot.r}</td><td class="c">${tot.e}</td><td></td><td></td></tr></tfoot>` : ''}</table></div>
       <div class="bise-small">${hasI ? 'MCQ / Short / Long = number of items the Board’s table of specification takes from the chapter. A long question has two parts (for example 3 + 4 marks), each part taken from a chapter.' : ''}${chs.some(c => c.sk) ? 'English is examined by skill, not by lesson. Weightage is the share of Paper A (reading, vocabulary) or Paper B (writing, grammar) that the National Curriculum gives each group; groups with no figure are assessed through classwork.' : (hasW ? ' Weightage is the share of the marks given by the Board.' : '')}</div>
     </div>`;
@@ -504,60 +505,32 @@
       <details class="bise-more"><summary>Other groups</summary>${rest.map(tbl).join('')}</details>`;
   }
 
-  // ── Papers: the BISE Swat pattern preset ───────────────────────────────
+  // ── Papers: the BISE Swat pattern preset (the Papers tab is js/sb_paper.js; it lands on the Questions step with the board's sections filled in)
   function applyPaperPreset(sid) {
-    if (!D) return false;
+    if (!D || !window.SBPaper) return false;
     const s = D.subjects[sid], p = s && s.pattern;
-    if (!p || typeof paperCreationState === 'undefined') return false;
+    if (!p) return false;
     const cls = classIdOf(s);
     if (!(DATA.subjects[cls] || []).some(x => x.id === sid)) return false;
-    const P = paperCreationState, B = p.B || {}, C = p.C || {};
+    const B = p.B || {}, C = p.C || {};
     const sec = (X, defEach, defCount) => {
       const each = X.each || (X.parts && X.parts[0] && X.parts[0].each) || defEach;
       const count = X.n || defCount, att = X.attempt || Math.round((X.marks || 0) / each) || count;
-      return { count: Math.max(count, att), attempt: att, marksPerQ: each, totalMarks: att * each, manuallyEdited: true };
+      return { n: Math.max(count, att), attempt: att, marks: each };
     };
-    P.classId = cls; P.subjectId = sid;
-    P.categoriesOrder = ['mcqs', 'sqs', 'lqs'];
-    P.categoryAllocations.mcqs = { count: p.A.n, attempt: p.A.n, marksPerQ: 1, totalMarks: p.A.n, manuallyEdited: true };
-    P.categoryAllocations.sqs = sec(B, 4, 8);
-    P.categoryAllocations.lqs = sec(C, 8, 3);
-    P.totalMarks = p.total; P.totalMarksOverride = '';
-    P.mcqSettings = Object.assign({}, P.mcqSettings, { samePage: false, omrBased: true, count: p.A.n, marksPerMcq: 1, columns: 1 });
-    P.institutionName = 'BOARD OF INTERMEDIATE & SECONDARY EDUCATION, SAIDU SHARIF SWAT';
-    P.examTitle = s.exam.toUpperCase() + ' · MODEL PAPER';
-    P.subTitle = s.name + ' · Section A ' + (p.A.min || 20) + ' minutes · Sections B & C ' + p.time.replace(' (B + C)', '') + ' · BISE Swat pattern';
-    P.academicYear = 'PRACTICE'; P.paperCode = 'BISE-SWAT'; P.duration = p.time.replace(' (B + C)', '');
-    P.generalInstructions = ['Attempt all questions of Section A on the MCQs response sheet with a black ballpen; return the sheet within the time.', 'Answer every question of Sections B and C in its allocated space; leave an unattempted question blank.', 'Do not leave a blank line between lines; no page may be torn off.'];
-    P.selectedQuestionsByCategory = {}; P.workflowStage = 'selection'; P.activeCategoryIndex = 0; P.showAnswerKey = false;
-    P.boardPreset = sid;
-    try { if (typeof autoFillPaperQuestions === 'function') autoFillPaperQuestions(); } catch (e) { /* the paper stays empty; the student can pick */ }
+    const cards = { mcq: { n: p.A.n, marks: 1, attempt: p.A.n } };
+    if (B.marks || B.n) cards.short = sec(B, 4, 8);
+    if (C.marks || C.n) cards.long = sec(C, 8, 3);
     S.from = { type: 'papers' };
-    if (typeof renderPapersView === 'function') renderPapersView();
-    return true;
+    return window.SBPaper.preset(sid, { cards, board: 'BOARD OF INTERMEDIATE & SECONDARY EDUCATION, SAIDU SHARIF SWAT', exam: s.exam.toUpperCase() + ' · MODEL PAPER', time: p.time.replace(' (B + C)', '') });
   }
 
-  function paperBanner() {
-    const host = root();
-    if (!host) return;
-    const old = host.querySelector('.bise-pbar'); if (old) old.remove();
-    loadData().then(() => {
-      if (typeof paperCreationState === 'undefined') return;
-      const P = paperCreationState, s = D.subjects[P.subjectId];
-      const wrap = host.querySelector('.papers-universe-wrapper');
-      if (!wrap || host.querySelector('.bise-pbar')) return;
-      const bar = document.createElement('div');
-      bar.className = 'bise-pbar';
-      if (s && s.pattern && P.classId === classIdOf(s)) {
-        const on = P.boardPreset === P.subjectId;
-        bar.innerHTML = `<span>🏛️ <b>BISE Swat pattern</b> for ${esc(s.name)}, Class ${s.cls}: ${s.pattern.A.n} MCQs + ${s.pattern.B.marks || '–'} + ${s.pattern.C.marks || '–'} marks = <b>${s.pattern.total}</b>, ${esc(s.pattern.time.replace(' (B + C)', ''))} for Sections B and C.</span>
-          <button class="bise-btn ${on ? '' : 'primary'}" data-bise="preset" data-v="${esc(s.id)}">${on ? '↻ Apply again' : 'Use this pattern'}</button>
-          <button class="bise-btn" data-bise="open" data-v="${esc(s.id)}" data-from="papers">Board centre ▸</button>`;
-      } else {
-        bar.innerHTML = `<span>🏛️ The Board publishes a paper pattern for Classes 9–12 Physics, Chemistry, Biology, Maths, English, Computer Science, Urdu, Islamiat and Pakistan Studies.</span><button class="bise-btn" data-bise="open" data-from="papers">Board centre ▸</button>`;
-      }
-      wrap.parentNode.insertBefore(bar, wrap);
-    }).catch(() => { /* optional */ });
+  // the pattern of the chosen subject, shown by the Papers tab above its cards
+  function paperBanner(sid) {
+    if (!D) return '';
+    const s = D.subjects[sid]; if (!s || !s.pattern) return '';
+    return `<div class="bise-pbar"><span>🏛️ <b>BISE Swat pattern</b> for ${esc(s.name)}, Class ${s.cls}: ${s.pattern.A.n} MCQs + ${s.pattern.B.marks || '–'} + ${s.pattern.C.marks || '–'} marks = <b>${s.pattern.total}</b>, ${esc(s.pattern.time.replace(' (B + C)', ''))} for Sections B and C.</span>
+      <button class="bise-btn primary" data-bise="preset" data-v="${esc(s.id)}">Use this pattern</button><button class="bise-btn" data-bise="open" data-v="${esc(s.id)}" data-from="papers">Board centre ▸</button></div>`;
   }
 
   // ── chapter strip ───────────────────────────────────────────────────────
@@ -615,6 +588,8 @@
   }
 
   function classBanner(classId) {   // on a class's subject list (Classes 9-12): one card that opens the Board centre
+    // removed at the owner's request (2026-11-02): the subject list shows only the books; the Board centre opens from a chapter's "Board centre" button
+    if (classId !== 'show-banner') return;
     if (!/^cls(9|10|11|12)$/.test(String(classId))) return;
     const grid = document.querySelector('.subjects-compact-grid');
     if (!grid || document.querySelector('.bise-banner')) return;
@@ -654,7 +629,7 @@
         else if (from === 'papers') f = { type: 'papers' };
         else if (from === 'class') f = { type: 'class', classId: 'cls' + t.getAttribute('data-cls') };
         const clsAttr = t.getAttribute('data-cls');
-        const sid = v || (clsAttr ? 'cls' + clsAttr : (typeof paperCreationState !== 'undefined' ? paperCreationState.subjectId : null));
+        const sid = v || (clsAttr ? 'cls' + clsAttr : null);
         const tab = t.getAttribute('data-tab') || 'pattern';
         const ch = t.getAttribute('data-ch');
         open(sid, tab, ch ? +ch : null, f);
@@ -671,7 +646,14 @@
         if (body) { body.hidden = !body.hidden; t.setAttribute('aria-expanded', String(!body.hidden)); }
         break;
       }
-      case 'chapter': goChapter(t.getAttribute('data-sid'), v); break;
+      case 'chapter': {
+        // "Open ▸" in the weightage table: the chapter in the Study Plan's sheet, ending with the Board's questions for it (js/sb_bise_sheet.js)
+        const sid = t.getAttribute('data-sid'), sd = D && D.subjects[sid];
+        const c = sd && (sd.chapters || []).find(x => String(x.app) === String(v));
+        if (t.classList.contains('bise-link') && c && window.SBBiseSheet && window.SBBiseSheet.open({sid, classId: classIdOf(sd), subject: sd.name || sd.subject || '', ch: c, onBook: () => goChapter(sid, v)})) break;
+        goChapter(sid, v);
+        break;
+      }
       case 'preset': applyPaperPreset(v); break;
       case 'drill': startDrill(v); break;
       case 'drillend': endDrill(); break;
@@ -747,31 +729,6 @@
         return out;
       }; }, { id: 'sb_bise.js' });
     }
-    if (typeof window.renderPapersView === 'function') {
-      SBHooks.use('renderPapersView', function (next) { return function () {
-        const out = next.apply(this, arguments);
-        try { paperBanner(); } catch (e) { /* optional */ }
-        return out;
-      }; }, { id: 'sb_bise.js' });
-      ['onPaperClassSelect', 'onPaperSubjectSelect'].forEach(fn => {
-        if (typeof window[fn] === 'function') SBHooks.use(fn, function (next) { return function () {
-          const out = next.apply(this, arguments);
-          try { paperBanner(); } catch (e) { /* optional */ }
-          return out;
-        }; }, { id: 'sb_bise.js' });
-      });
-    }
-    if (typeof window.renderLiveExamPaperHtml === 'function') {
-      SBHooks.use('renderLiveExamPaperHtml', function (next) { return function () {
-        const html = next.apply(this, arguments);
-        try {
-          if (typeof paperCreationState !== 'undefined' && paperCreationState.boardPreset && paperCreationState.boardPreset === paperCreationState.subjectId) {
-            return String(html).replace('KPK<br>DCTE', 'BISE<br>SWAT');
-          }
-        } catch (e) { /* keep the original */ }
-        return html;
-      }; }, { id: 'sb_bise.js' });
-    }
   }
 
   // Ticked SLOs and finished drills follow the student to every device (user items "slo" and "drill", js/core/items.js).
@@ -802,5 +759,5 @@
     document.addEventListener('spacebook:auth', () => { store = null; adoptAll(); });
   }
 
-  window.SBBise = { open, close, applyPaperPreset, data: () => D };
+  window.SBBise = { open, close, applyPaperPreset, paperBanner, ready: () => loadData(), data: () => D };
 })();

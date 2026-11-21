@@ -95,6 +95,15 @@
       if (med.text !== 'en') return count(stripMath(t), ARS) || k !== 'en' ? med.text : 'en';
       return count(stripMath(t), LAT) || !isRtl(k) ? 'en' : k === 'ra' ? 'ur' : k;
     };
+    // a solution whose "answer" is only the word Answer / جواب (1,549 of them in Classes 9 and 12) keeps its real answer in its one
+    // step: that step is the answer (owner, 2026-11-03: the Answer box said only "جواب")
+    if (/^(جواب|ځواب|الجواب|answer|ans)[\s.:۔]*$/i.test(String(sol.answer || '').trim())) {
+      const only = (sol.steps || []).filter(hasText);
+      if (only.length === 1 && !only[0].m && !only[0].svg) {
+        const s0 = only[0];
+        sol = Object.assign({}, sol, {answer: ['en', 'ur', 'ps'].map(k => typeof s0[k] === 'string' ? s0[k].trim() : '').filter(Boolean).join(' || '), steps: []});
+      }
+    }
     const a = String(sol.answer || '').trim();
     if (a.includes('||')) {
       a.split('||').map(x => x.trim()).filter(Boolean).forEach((p, i) => {
@@ -127,7 +136,33 @@
       }
       steps = [];
     }
+    if (steps.some(s => s.m) && !steps.some(s => s.h || s.r)) steps = board(steps, med, sol);
     return {steps, lines, note};
+  }
+  // Owner fix 9: a maths explanation written before the board layout (Classes 9-11 and the other classes: {en, m} steps) is drawn like
+  // the hand-laid ones: "Step n" over each step's working, and the last working line in the ✓ result box. A record may carry the
+  // hand-written parts of the layout: given {en, m} and req (text) open it, a step's t is its title ("Step 2: Factorise").
+  const STEP = {en: 'Step', ur: 'مرحلہ', ps: 'پړاو', ar: 'الخطوة'};
+  const GIVEN = {en: 'Given', ur: 'دیا گیا', ps: 'ورکړل شوي', ar: 'المعطى'}, REQ = {en: 'Required', ur: 'مطلوب', ps: 'غوښتل شوي', ar: 'المطلوب'};
+  const toDigits = (n, l) => l === 'en' ? String(n) : String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+  function board(steps, med, sol) {
+    const l = STEP[med.text] ? med.text : 'en';
+    const head = [];
+    if (sol && sol.given) {
+      const one = !sol.given.m && /^\$([^$]+)\$$/.exec(String(sol.given.en || '').trim());          // a lone formula sits centred like a working line
+      head.push(one ? {h: GIVEN[l], m: one[1]} : {h: GIVEN[l], en: sol.given.en || '', m: sol.given.m});
+    }
+    if (sol && sol.req) head.push({h: REQ[l], en: sol.req});
+    return head.concat(steps.map((s, i) => {
+      const o = Object.assign({}, s, {h: STEP[l] + ' ' + toDigits(i + 1, l) + (s.t ? ': ' + s.t : '')});
+      const ms = [].concat(s.m || []).filter(Boolean), r = ms[ms.length - 1];
+      // a short last line goes in the box; a long one or a matrix stays a working line (the box is one inline line)
+      if (i === steps.length - 1 && r && !s.svg && r.length <= 90 && !/\\begin|\\\\/.test(r)) {
+        o.r = ms.pop();
+        o.m = ms.length ? ms : undefined;
+      }
+      return o;
+    }));
   }
 
   // ---- styles ----
@@ -159,21 +194,35 @@
   .sbs-teacher{position:absolute;inset-inline-start:.4rem;top:2.05rem;font-size:.95rem;opacity:0;transition:opacity .3s}
   .sbs-step.cur .sbs-teacher{opacity:1;animation:sbsbob 1s ease-in-out infinite}
   .sbs-say{min-height:1.4em}
+  .sbs-h{font-weight:800;color:#0f766e;margin:0 0 .25rem}
+  .sbs-lay .sbs-show{text-align:center;margin:.1rem 0}.sbs-lay .sbs-show .katex-display{margin:.25em 0}
+  .sbs-res{margin:.45rem 0 .2rem;padding:.45rem .8rem;border-radius:8px;background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;font-weight:700;text-align:center}
   @media (min-width:760px){.sbs-step.sbs-hasm{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);column-gap:1.1rem;align-items:start}.sbs-step.sbs-hasm .sbs-show{grid-column:1;grid-row:1;margin:0}.sbs-step.sbs-hasm .sbs-say{grid-column:2;grid-row:1;align-self:center;padding-inline-start:.9rem;border-inline-start:3px solid #99f6e4;color:#334155}}
   .sbs-say[dir="rtl"],.sbs-line[dir="rtl"]{font-size:1.1rem;line-height:2.05}
   .sbs-show{margin:.3rem 0;overflow-x:auto;direction:ltr}
-  .sbs-show svg{max-width:100%;height:auto}
+  .sbs-show>svg{max-width:100%;height:auto}
   .sbs-final{margin-top:.5rem;border:1px solid #86efac;border-radius:12px;background:#f0fdf4;overflow:hidden}
   .sbs-final-h{padding:.25rem .7rem;background:#dcfce7;color:#14532d;font-weight:800;font-size:.92rem}
   .sbs-line{margin:0;padding:.35rem .7rem;border-top:1px solid #dcfce7;color:#14532d}
   .sbs-line:first-of-type{border-top:none}
   .sbs-line.sel{background:#fff;font-weight:650}
   .sbs-chip{display:inline-block;margin-inline-end:.5rem;padding:0 .45rem;border-radius:999px;background:#bbf7d0;color:#166534;font-size:.68rem;font-weight:800;vertical-align:middle;font-family:system-ui,sans-serif;line-height:1.6}
+  .sbs-rich{color:#1e293b}
+  .sbs-rh{font-weight:800;color:#0f766e;margin:.35rem 0 .15rem}
+  .sbs-rp{margin:.2rem 0}
+  .sbs-li{display:flex;gap:.45rem;margin:.15rem 0;align-items:baseline}.sbs-n{flex:none;min-width:1.4em;color:#0f766e}
+  .sbs-tblw{overflow-x:auto;margin:.35rem 0}
+  .sbs-tbl{border-collapse:collapse;width:100%;font-size:.95em;line-height:1.5;background:#fff}
+  .sbs-tbl th,.sbs-tbl td{border:1px solid #bbf7d0;padding:.3rem .5rem;text-align:start;vertical-align:top;word-break:normal;overflow-wrap:normal;hyphens:auto}
+  .sbs-tbl td:first-child,.sbs-tbl th:first-child{min-width:5.5em}
+  .sbs-tbl th{background:#dcfce7;color:#14532d;font-weight:800}
+  .sbs-tbl td:first-child{font-weight:700;color:#334155;background:#f8fafc}
   .sbs-note{margin:.5rem 0 0;font-size:.72rem;color:#64748b}
   .sbs-src{margin:.1rem 0 .45rem;font-size:.85rem;color:#475569}
   .sbs-help{margin:.6rem .7rem;font-size:.85rem;color:#64748b}
   /* answers in place: the word in the dash, or a small box right under the question */
   .sbs-fill{display:inline;padding:0 .3em;margin:0 .1em;border-radius:5px;background:#dcfce7;color:#14532d;font-weight:800;border-bottom:2px solid #16a34a;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  .sbs-tf{white-space:nowrap;margin:0 .35em}.sbs-tf-no{background:#fee2e2;color:#7f1d1d;border-bottom-color:#dc2626}
   .sb-solve.sbs-inline{margin:.45rem 0 .8rem;border:1px solid #bbf7d0;border-radius:12px;background:#f7fef9;box-shadow:none;font-size:.95rem}
   .sb-solve.sbs-inline .sbs-final{margin:0;border:0;border-radius:0;background:transparent}
   .sbs-exp{margin:0;padding:.4rem .8rem;border-top:1px dashed #bbf7d0;color:#475569;font-size:.9rem;line-height:1.9}
@@ -204,6 +253,14 @@
   const defaultPlain = text => String(text || '').replace(/\*\*/g, '').replace(/\$([^$]*)\$/g, (_, m) => m.replace(/\\times/g, '×').replace(/\\div/g, '÷').replace(/\^\{([^}]*)\}/g, '^$1').replace(/\\text\{([^}]*)\}/g, '$1').replace(/[{}\\]/g, ''));
   function panelFor(btn) {
     if (!btn._panel) btn._panel = btn.nextElementSibling;
+    // an Ans button drawn without its answer box after it (the Board SLO question bank cards, class12_study_views.js): give it one,
+    // so the click opens the answer instead of failing (owner, 2026-11-04: "I am clicking on the Ans here but it does not show")
+    if (!btn._panel || !btn._panel.classList || !btn._panel.classList.contains('sb-solve')) {
+      const box = document.createElement('div');
+      box.className = 'sb-solve'; box.hidden = true;
+      btn.insertAdjacentElement('afterend', box);
+      btn._panel = box;
+    }
     return btn._panel;
   }
   const stepText = (panel, i) => String(rawStepText(panel, i) || '').replace(/\s*##\s*/g, ' — ');
@@ -242,13 +299,44 @@
     el.dir = LANG[l].dir; el.lang = l;
     el.innerHTML = '📖 ' + panel._inline(t, false);
   }
+  // Owner fix (answer pedagogy, 2026-11-04): a written answer may be laid out like a teacher's board, its lines joined by ¶:
+  // "a | b | c" rows make a table (the first row is the header), "1. …" / "۱۔ …" numbered points, "- …" bullets, "# …" a heading,
+  // any other line a short paragraph. One line with no ¶ stays the plain answer it always was.
+  const RICH = /¶/;
+  function richHtml(text, inl) {
+    const out = [], rows = [];
+    const flush = () => {
+      if (!rows.length) return;
+      const n = Math.max(...rows.map(r => r.length));
+      const cells = (r, tag) => r.concat(Array(n - r.length).fill('')).map(c => `<${tag}>${inl(c, false)}</${tag}>`).join('');
+      out.push(`<div class="sbs-tblw"><table class="sbs-tbl"><thead><tr>${cells(rows[0], 'th')}</tr></thead><tbody>${rows.slice(1).map(r => `<tr>${cells(r, 'td')}</tr>`).join('')}</tbody></table></div>`);
+      rows.length = 0;
+    };
+    String(text).split(/\s*¶\s*/).filter(Boolean).forEach(line => {
+      if (/\s\|\s/.test(line)) { rows.push(line.split(/\s*\|\s*/).map(c => c.trim())); return; }
+      flush();
+      let m;
+      if ((m = /^#\s*(.+)$/.exec(line))) out.push(`<div class="sbs-rh">${inl(m[1], false)}</div>`);
+      else if ((m = /^([\d۰-۹]+[.)۔]|[(（][\d۰-۹a-z]+[)）])\s*(.+)$/.exec(line))) out.push(`<div class="sbs-li"><b class="sbs-n">${esc(m[1])}</b><span>${inl(m[2], false)}</span></div>`);
+      else if ((m = /^[-•]\s+(.+)$/.exec(line))) out.push(`<div class="sbs-li"><b class="sbs-n">•</b><span>${inl(m[1], false)}</span></div>`);
+      else out.push(`<p class="sbs-rp">${inl(line, false)}</p>`);
+    });
+    flush();
+    return out.join('');
+  }
+  const lineHtml = (panel, text) => RICH.test(text) ? richHtml(text, panel._inline) : panel._inline(text, false);
   function finalHtml(panel) {
     const lines = Object.assign({}, panel._lines);
     if (!lines.ar && panel._sol._arAns && panel._lang === 'ar') lines.ar = panel._sol._arAns;
-    const order = [panel._med.text, 'en', 'ur', 'ps', 'ar'].filter((l, i, a) => a.indexOf(l) === i && lines[l]);
+    let order = [panel._med.text, 'en', 'ur', 'ps', 'ar'].filter((l, i, a) => a.indexOf(l) === i && lines[l]);
+    // a laid-out answer shows once, in the selected language; its hand-written translations open under it on a click (sb_trilingual.js)
+    const rich = order.some(l => RICH.test(lines[l]));
+    if (rich) order = [lines[panel._lang] ? panel._lang : order[0]];
     const multi = order.length > 1;
+    panel._handTr = {};
+    Object.keys(lines).forEach(l => { panel._handTr[l] = RICH.test(lines[l]) ? {html: richHtml(lines[l], panel._inline)} : lines[l]; });
     return `<div class="sbs-final-h" dir="${LANG[panel._med.label].dir}">✅ ${LANG[panel._med.label].label}</div>` + order.map(l =>
-      `<p class="sbs-line${multi && l === panel._lang ? ' sel' : ''}" lang="${l}" dir="${LANG[l].dir}">${multi ? `<span class="sbs-chip">${LANG[l].name}</span>` : ''}${panel._inline(lines[l], false)}</p>`).join('');
+      `<${rich ? 'div' : 'p'} class="sbs-line${multi && l === panel._lang ? ' sel' : ''}${rich ? ' sbs-rich' : ''}" lang="${l}" dir="${LANG[l].dir}">${multi ? `<span class="sbs-chip">${LANG[l].name}</span>` : ''}${lineHtml(panel, lines[l])}</${rich ? 'div' : 'p'}>`).join('');
   }
 
   // the panel's buttons are icons (the title and aria-label say what they do): the answer box takes as little of the page as it can
@@ -276,6 +364,8 @@
   // keeps the answer window for every answer).
   const IN_PLACE = ['*'];
   const inPlaceBook = () => typeof state !== 'undefined' && !!state && (IN_PLACE.includes('*') || IN_PLACE.includes(state.selectedClass + ':' + state.activeSubject));
+  // every Mathematics book (Classes 1-12) shows its answer in the answer window, with the animated board and the worked steps
+  const isMathBook = () => { try { return typeof state !== 'undefined' && !!state && /math/i.test(String(state.activeSubject || '')); } catch (e) { return false; } };
   const hasMaths = sol => (sol.steps || []).some(s => s.m || s.svg || SLOTS.some(k => typeof s[k] === 'string' && s[k].includes('$')));
   const BLANK_G = /_{3,}|\.{4,}|…+|-{3,}|[—–]{2,}/g;                // a run of underscores, dots or dashes that stands for the missing word
   const SENT_RX = /(?:^|\s)[a-z]+\d*-s(?:\s|$)/, TR_RX = /(?:^|\s)[a-z]+\d*-tr(?:\s|$)/;
@@ -324,18 +414,156 @@
     return spans;
   }
   function unfill(btn) {
-    (btn._fills || []).forEach(sp => { const p = sp.parentNode; if (!p) return; sp.replaceWith(document.createTextNode(sp.dataset.blank)); p.normalize(); });
+    (btn._fills || []).forEach(sp => { const p = sp.parentNode; if (!p) return; if (p.dataset && p.dataset.sbsAdded) { p.remove(); return; } sp.replaceWith(document.createTextNode(sp.dataset.blank)); p.normalize(); });
     btn._fills = null;
   }
   // one answer for several dashes: "a, b" / "a ; b" / "a … b" / "a اور b" for two dashes
   const splitAnswer = (text, n) => (n === 1 ? [text] : String(text).split(/\s*(?:[،,;؛…]|\.{3}|\s+(?:اور|and|و)\s+)\s*/).filter(Boolean));
+  // a table with empty cells (or ? / dashes): the answer goes into those cells, in reading order
+  function fillTable(btn, panel, info, host) {
+    // the table is in the question, or drawn right after it (a page book puts a question's table in the block after the question)
+    const q = btn.closest('[class$="-q"],[class*="-q "],.lesson-question');
+    const near = el => el && (el.matches('table') ? el : el.querySelector('table'));
+    const after = [];                                        // the blocks after the question, up to the next question (activity cards may sit between)
+    for (let e = q && q.nextElementSibling, k = 0; e && k < 4 && !e.matches('[class$="-q"],[class*="-q "],.lesson-question'); e = e.nextElementSibling, k++) after.push(e);
+    const tbl = [host, host.nextElementSibling, q].concat(after).reduce((t, el) => t || near(el), null);
+    if (!tbl || tbl.closest('.sb-solve')) return false;
+    const isEmpty = c => { const t = (c.textContent || '').replace(/\s+/g, ''); return !c.querySelector('.sbs-fill') && (t === '' || /^(?:\?+|_{2,}|\.{3,}|…+|-{2,}|[—–]+)$/.test(t)); };
+    const cells = [...tbl.querySelectorAll('td')].filter(isEmpty);
+    if (!cells.length) return false;
+    const med = panel._med, lines = info.lines, line = lines[med.text] || lines.en || Object.values(lines)[0];
+    if (!line) return false;
+    const put = new Map();                                   // cell → value
+    // 1. the answer written row by row ("construct — constructed — constructed; create — created — created"): a row of the answer
+    //    that holds the words already in a table row fills that row's empty cells with its other words, in order
+    const norm = s => String(s || '').toLowerCase().replace(/<[^>]*>|[\s.,;:!?'"“”‘’()[\]]+/g, ' ').trim();
+    const ansRows = String(line).split(/\s*(?:[;؛·•]|\n|\.\s+(?=[A-Z]))\s*/).map(r => r.split(/\s*(?:—|–|→|←|=|:|,|،|\s-\s)\s*/).map(x => x.trim()).filter(Boolean)).filter(r => r.length);
+    const trs = [...tbl.querySelectorAll('tr')];
+    const ownText = c => { const k = c.cloneNode(true); k.querySelectorAll('[class*="hsub"],[lang="ur"],[lang="ps"],button').forEach(x => x.remove()); return k.textContent; };
+    const cols = trs[0] ? [...trs[0].children].length : 0;
+    // the words of an answer row that are not already in the table row; "glorious 3 (glo-ri-ous)" starts with the given "glorious"
+    const restOf = (r, known) => {
+      const items = [];
+      r.forEach(x => { const n = norm(x), k = known.find(k => n !== k && n.startsWith(k + ' ')); if (k) items.push(k, x.trim().split(/\s+/).slice(k.split(' ').length).join(' ')); else items.push(x); });
+      const n = items.map(norm);
+      return known.every(k => n.includes(k)) ? items.filter(x => x && !known.includes(norm(x))) : null;
+    };
+    const fillRow = (tr, tds, empt, rest) => {
+      if (rest.length < empt.length) return false;
+      // a row printed shorter than the header row gets the cells it is missing
+      for (let k = tds.length; k < cols && empt.length < rest.length; k++) { const td = document.createElement('td'); td.dataset.sbsAdded = '1'; tr.appendChild(td); empt.push(td); }
+      empt.forEach((c, i) => put.set(c, rest[i]));
+      return true;
+    };
+    const open = trs.map(tr => { const tds = [...tr.children]; return {tr, tds, empt: tds.filter(c => c.matches('td') && isEmpty(c)), known: tds.filter(c => !isEmpty(c)).map(c => norm(ownText(c))).filter(Boolean)}; }).filter(o => o.empt.length);
+    open.forEach(o => {
+      if (!o.known.length) return;
+      const rest = ansRows.map(r => restOf(r, o.known)).find(Boolean);
+      if (rest) fillRow(o.tr, o.tds, o.empt, rest);
+    });
+    // the answer gives only the missing words, one answer row for each table row ("asked, asked · needed, needed")
+    if (!put.size && open.length > 1 && open.length === ansRows.length && open.every((o, i) => ansRows[i].length >= o.empt.length)) {
+      open.forEach((o, i) => fillRow(o.tr, o.tds, o.empt, restOf(ansRows[i], o.known) || ansRows[i]));
+    }
+    // 2. the answer written column by column ("Short: cat, pen. Long: cake, tree"): a label that names a column header fills that column
+    if (!put.size) {
+      const head = trs[0] ? [...trs[0].children] : [];
+      String(line).split(/\s*(?:[;؛]|\n|\.\s+(?=[A-Z]))\s*/).forEach(part => {
+        const m = /^([^:：]{1,40})[:：]\s*(.+)$/.exec(part); if (!m) return;
+        const lab = norm(m[1]), col = head.findIndex(h => { const t = norm(ownText(h)); return t && (t === lab || t.startsWith(lab + ' ') || lab.startsWith(t + ' ')); });
+        if (col < 0) return;
+        const vals = m[2].split(/\s*(?:,|،|·)\s*/).filter(Boolean);
+        const empt = trs.slice(1).map(tr => tr.children[col]).filter(c => c && c.matches('td') && isEmpty(c));
+        if (vals.length >= empt.length) empt.forEach((c, i) => put.set(c, vals[i]));
+      });
+    }
+    // 3. one value for each empty cell, in reading order
+    if (!put.size) {
+      const vals = splitAnswer(line, cells.length);
+      if (vals.length !== cells.length) return false;
+      cells.forEach((c, i) => put.set(c, vals[i]));
+    }
+    if (!put.size) return false;
+    btn._fills = [...put].map(([c, v]) => {
+      const sp = document.createElement('span'); sp.className = 'sbs-fill sbs-enter'; sp.dataset.blank = c.textContent; sp.innerHTML = panel._inline(v, false);
+      c.textContent = ''; c.appendChild(sp); return sp;
+    });
+    btn._remark = '';
+    btn._partial = put.size < cells.length;          // some cells stay empty: the whole answer is shown under the question too
+    return true;
+  }
+  // ---- true / false: the T or F mark goes into the statement (in its "( )" or dash, else at its end), the reason under it ----
+  const TF_Q = /true\s*(?:or|\/|and)\s*false|\bT\s*(?:or|\/)\s*F\b|T for true|(?:correct|right)\s*(?:or|\/)\s*(?:wrong|incorrect)|درست.{0,12}غلط|صحیح.{0,12}غلط|سم.{0,8}ناسم|ټیک.{0,12}غلط/i;
+  const TF_YES = /^(?:t|true|correct|right|✓|✔|درست|صحیح|ص|سم|سمه|ټیک)$/i, TF_NO = /^(?:f|false|wrong|incorrect|✗|✘|غلط|غلطه|غ|ناسم|ناسمه)$/i;
+  const TF_TOK = /^[\s(]*([^\s().,;:!?\[\]—–\-۔،]+)[\s)]*(.*)$/;
+  // "False — stomata are …" / "غلط (لفظی معنی …)۔" / "ص (صحیح)" → {yes, word, why}
+  function verdictOf(line) {
+    const m = TF_TOK.exec(String(line || '').trim()); if (!m) return null;
+    const yes = TF_YES.test(m[1]) ? true : TF_NO.test(m[1]) ? false : null;
+    if (yes === null) return null;
+    let why = m[2].replace(/^[\s.,;:!—–\-۔،]+/, '').replace(/^\((.*)\)[\s.۔]*$/, '$1').trim();
+    if (TF_YES.test(why) || TF_NO.test(why)) why = '';
+    return {yes, word: m[1], why};
+  }
+  // the question an Ans button belongs to, and whether it is a true / false question (and the button is on one of its statements)
+  function tfContext(btn) {
+    const q = btn.closest('[class$="-q"],[class*="-q "],.lesson-question,li');
+    if (!q) return null;
+    const own = q.cloneNode(true); own.querySelectorAll('.sb-solve,button,[class*="-tr"],.sb-tri-drawer').forEach(x => x.remove());
+    if (!TF_Q.test((own.textContent || '').slice(0, 400))) return null;
+    const part = btn.closest('[class~="m6-part"],[class$="-part"],li');
+    return {q, part: part && part !== q && q.contains(part) ? part : null};
+  }
+  // returns null when this is not a true / false statement; true when the mark was put in place; 'none' when no T / F is stored for it
+  function fillTrueFalse(btn, panel, info, tf) {
+    const lines = info.lines, med = panel._med;
+    const line = lines[med.text] || lines.en || Object.values(lines)[0];
+    const v = verdictOf(line) || Object.values(lines).map(verdictOf).find(Boolean);
+    if (!v) return tf.part ? 'none' : null;           // a statement must never show a line that is not its own true / false answer
+    const host = tf.part || sentenceOf(btn) || btn.parentElement;
+    const mark = document.createElement('span');
+    mark.className = 'sbs-fill sbs-tf sbs-enter ' + (v.yes ? 'sbs-tf-yes' : 'sbs-tf-no'); mark.dataset.blank = '';
+    mark.innerHTML = (v.yes ? '✔ ' : '✘ ') + esc(v.word.length === 1 && /[a-z]/i.test(v.word) ? (v.yes ? 'T' : 'F') : v.word);
+    // an empty bracket or a dash in the statement is where the mark is written
+    const slot = blanksOf(host, n => ownTextNode(n, host)).concat((() => {
+      const out = [], w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+      for (let n; (n = w.nextNode());) { if (!ownTextNode(n, host)) continue; const m = /\(\s*\)|\[\s*\]/.exec(n.data); if (m) out.push({node: n, at: m.index, len: m[0].length}); }
+      return out;
+    })())[0];
+    if (slot) {
+      const n = slot.node, after = n.splitText(slot.at);
+      mark.dataset.blank = after.data.slice(0, slot.len); after.data = after.data.slice(slot.len);
+      n.parentNode.insertBefore(mark, after);
+    } else {
+      const se = sentenceOf(btn);
+      // right after the statement's words, before its 🔊 / Ans buttons
+      const box = se && (host.contains(se) || se.contains(btn)) ? se : host;
+      const first = [...box.children].find(e => e.matches('button') && !e.closest('.sb-solve'));
+      if (first && first.parentElement === box) box.insertBefore(mark, first);
+      else if (se && host.contains(se)) se.after(mark); else btn.before(mark);
+    }
+    btn._fills = [mark];
+    btn._remark = v.why;
+    return true;
+  }
   function fillQuestion(btn, panel, info) {
-    const se = sentenceOf(btn), host = se || btn.parentElement; if (!host) return false;
+    btn._partial = false;
+    const tf = tfContext(btn);
+    if (tf) { const r = fillTrueFalse(btn, panel, info, tf); if (r !== null) return r; }
+    let se = sentenceOf(btn), host = se || btn.parentElement; if (!host) return false;
     const med = panel._med, lines = info.lines;
-    const main = blanksOf(host, n => ownTextNode(n, host));
-    if (!main.length) return false;
+    let main = blanksOf(host, n => ownTextNode(n, host));
+    if (!main.length && se) {
+      // the Ans button sits in the question's last sentence ("(cry)") while the dash is in an earlier one: look in the whole question
+      const q = se.closest('[class$="-q"],[class*="-q "],[class~="m6-part"],[class$="-part"],li,p');
+      if (q) { const qb = blanksOf(q, n => ownTextNode(n, q)); if (qb.length) { main = qb; host = q; se = null; } }
+    }
+    if (!main.length) return fillTable(btn, panel, info, host);
     const mainLang = ((se && se.getAttribute('lang')) || '').slice(0, 2) || med.text;
-    const line = lines[mainLang] || lines[med.text] || lines.en || Object.values(lines)[0];
+    let line = lines[mainLang] || lines[med.text] || lines.en || Object.values(lines)[0];
+    // "laughed (opposite of cry)": the word goes into the dash, the remark is shown under the question
+    const remark = line && /\S\s*\(([^()]{2,})\)\s*$/.exec(line);
+    if (remark) { btn._remark = remark[1]; line = line.slice(0, remark.index + 1).trim(); } else btn._remark = '';
     if (!line || line.length > 90) return false;                           // a paragraph does not go into a dash: it shows under the question
     const vals = splitAnswer(line, main.length);
     if (vals.length !== main.length) return false;
@@ -357,7 +585,19 @@
       return `<p class="sbs-exp" dir="${dirOf(t, panel)}">📖 ${panel._inline(t, false)}</p>`;
     }).join('');
   }
+  // Answers written by SpaceBook carry no label of their own (owner, 2026-11-04: remove "SpaceBook answer (the textbook prints no answers):" and
+  // "SpaceBook explanation · not printed in the textbook" from every answer). The data of many books still begins its answers with the label,
+  // so it is taken off here, for every book at once; a printed (book) answer is still marked as the textbook's.
+  const LABEL = /^\s*SpaceBook\s+(?:model\s+)?(?:answer|explanation)(?:\s*\((?:the textbook prints no answers?|not printed in the textbook)\))?\s*[:：]\s*/i;
+  function scrub(v) {
+    if (typeof v === 'string') return v.replace(LABEL, '');
+    if (Array.isArray(v)) return v.map(scrub);
+    if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach(k => { o[k] = scrub(v[k]); }); return o; }
+    return v;
+  }
+  const flat = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/[📖✅]/gu, '').replace(/\s+/g, ' ').trim();
   function toggleInPlace(btn, sol, cfg) {
+    sol = scrub(sol);
     const panel = panelFor(btn);
     const closing = btn.getAttribute('aria-expanded') === 'true';
     if (closing) { unfill(btn); panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); return; }
@@ -368,17 +608,66 @@
     Object.assign(panel, {_sol: sol, _med: med, _declared: declared, _inline: (cfg && cfg.inline) || esc, _plain: (cfg && cfg.plain) || defaultPlain,
       _lang: med.text, _steps: info.steps, _lines: info.lines, _note: info.note});
     const filled = fillQuestion(btn, panel, info);
+    if (filled === 'none') {
+      const ur = med.text !== 'en';
+      panel.innerHTML = `<p class="sbs-note" dir="${ur ? 'rtl' : 'ltr'}">${ur ? 'اس بیان کا درست / غلط جواب ابھی درج نہیں۔' : 'The true / false answer of this statement is not written yet.'}</p>`;
+      panel.hidden = false; btn.setAttribute('aria-expanded', 'true');
+      return;
+    }
     const src = (() => { const n = info.note, l = n[med.text] ? med.text : Object.keys(n)[0], t = l ? cleanNote(n[l]) : ''; return t ? `<p class="sbs-exp" dir="${LANG[l].dir}">📖 ${panel._inline(t, false)}</p>` : ''; })();
-    const foot = `<p class="sbs-note" dir="ltr">${sol.src === 'book' ? 'Printed answer from the textbook' : `SpaceBook ${info.steps.length ? 'explanation' : 'answer'} · not printed in the textbook`}</p>`;
-    panel.innerHTML = (filled ? '' : `<div class="sbs-final">${finalHtml(panel)}</div>`) + explainHtml(panel) + src + foot;
+    const foot = sol.src === 'book' ? '<p class="sbs-note" dir="ltr">Printed answer from the textbook</p>' : '';
+    const remark = filled && btn._remark ? `<p class="sbs-exp" dir="${dirOf(btn._remark, panel)}">📖 ${panel._inline(btn._remark, false)}</p>` : '';
+    const fin = filled && !btn._partial ? '' : finalHtml(panel), rest = remark + explainHtml(panel) + src;
+    const cut = fin && flat(rest).length > flat(fin).length && flat(rest).startsWith(flat(fin));      // a cut-off copy ("The Holy") of the answer below
+    panel.innerHTML = (fin && !cut ? `<div class="sbs-final">${fin}</div>` : '') + rest + foot;
     panel.hidden = false;
     btn.setAttribute('aria-expanded', 'true');
   }
 
   // Open or close the panel that belongs to an Ans button. cfg: {inline, plain, langs}
+  // Owner fix 9 (Classes 8 → 1 and any maths answer without hand-written ones): Given and Required in the book's own words, read from the
+  // question the Ans button belongs to — the part's text is what is given, the question's instruction what is required (the rule the
+  // Class 11 detail file used). Formulas come back as $TeX$ from KaTeX's annotation; buttons, translations and other parts are left out.
+  // the TeX of a KaTeX annotation; a page that turned "\frac" into fraction spans inside it gives them back as \frac{a}{b}
+  function texOf(el) {
+    let t = '';
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3) t += n.data;
+      else if (n.nodeType === 1 && n.classList.contains('math-fraction')) {
+        const a = n.querySelector('.math-fraction-numerator'), b = n.querySelector('.math-fraction-denominator');
+        t += '\\frac{' + (a ? texOf(a) : '') + '}{' + (b ? texOf(b) : '') + '}';
+      } else if (n.nodeType === 1) t += texOf(n);
+    }
+    return t;
+  }
+  function textOf(root) {
+    let out = '';
+    const walk = el => {
+      for (const n of el.childNodes) {
+        if (n.nodeType === 3) { out += n.data; continue; }
+        if (n.nodeType !== 1) continue;
+        if (n.classList.contains('katex')) { const a = n.querySelector('annotation[encoding="application/x-tex"]'); if (a) out += ' $' + texOf(a).trim() + '$ '; continue; }
+        if (n.matches('button,script,style,template,svg,.sb-solve,.sbs-fill,.sbq,[id^="sent-trans-"],[class$="-qno"],[class*="-parts"],[class~="m6-part"],[class$="-part"],[class*="-tr"]') || n.hidden) continue;
+        walk(n);
+      }
+    };
+    walk(root);
+    return out.replace(/\s+/g, ' ').replace(/^\(?[ivx]+\)\s*|^\(?[a-z]\)\s*/i, '').trim();
+  }
+  function givenReqOf(btn) {
+    try {
+      const q = btn.closest('[class$="-q"]');
+      if (!q || !/^m\d+-q$/.test(q.className.split(/\s+/).find(c => /-q$/.test(c)) || '')) return null;
+      const part = btn.closest('[class$="-part"]');
+      const req = textOf(q), given = part && q.contains(part) ? textOf(part) : '';
+      if (!req || req.length > 400) return null;
+      return given && given !== req && given.length <= 300 ? {req, given: {en: given}} : {req};
+    } catch (e) { return null; }
+  }
   function toggle(btn, sol, cfg) {
     addCss();
-    if (sol && !hasMaths(sol) && inPlaceBook()) return toggleInPlace(btn, sol, cfg);
+    sol = scrub(sol);
+    if (sol && !hasMaths(sol) && inPlaceBook() && !isMathBook()) return toggleInPlace(btn, sol, cfg);
     const panel = panelFor(btn);
     const open = panel.hidden || !panel._sol;
     if (!open) { if (panel.classList.contains('sbs-fs')) setFs(panel, false); panel.hidden = true; btn.setAttribute('aria-expanded', 'false'); stop(panel); return; }
@@ -388,6 +677,7 @@
     btn.setAttribute('aria-expanded', 'true');
     panel.classList.add('sb-solve');
     if (!sol) { panel.innerHTML = '<p class="sbs-help">Answer not available.</p>'; return; }
+    if (isMathBook() && hasMaths(sol) && !sol.given && !sol.req) { const gr = givenReqOf(btn); if (gr) sol = Object.assign({}, sol, gr); }
     const med = medium(rootOf(btn));
     const declared = cfg && cfg.langs ? String(cfg.langs).split(',') : (btn.dataset.langs ? btn.dataset.langs.split(',') : null);
     const info = analyse(sol, med, declared);
@@ -402,10 +692,12 @@
       <span class="sbs-langs" role="group" aria-label="Language">${Object.keys(LANG).map(k => `<button type="button" data-l="${k}" lang="${k}" title="${LANG[k].name}" aria-label="${LANG[k].name}" aria-pressed="${k === med.text}">${k.toUpperCase()}</button>`).join('')}</span>
       <span class="sbs-tools" role="group" aria-label="Tools">${hasSteps ? `<button type="button" data-a="voice" aria-pressed="false" title="Read aloud" aria-label="Read aloud">${sicon('voice')}</button>` : ''}<button type="button" data-a="fs" aria-pressed="false" title="Full screen" aria-label="Full screen">${sicon('fs')}</button></span></div>
       <div class="sbs-body" dir="${LANG[med.text].dir}">
-      ${hasSteps ? `<ol class="sbs-steps">${panel._steps.map(s => `<li class="sbs-step${s.m ? ' sbs-hasm' : ''}" hidden><span class="sbs-teacher" aria-hidden="true">🧑‍🏫</span><div class="sbs-say" aria-live="polite"></div>${s.m ? `<div class="sbs-show" hidden>${inl('$$' + s.m + '$$', false)}</div>` : ''}${s.svg ? `<div class="sbs-show" hidden>${s.svg}</div>` : ''}</li>`).join('')}</ol>` : ''}
+      ${hasSteps ? `<ol class="sbs-steps">${panel._steps.map(s => `<li class="sbs-step${s.m && !s.h && !s.r && !Array.isArray(s.m) ? ' sbs-hasm' : ''}${s.h || s.r || Array.isArray(s.m) ? ' sbs-lay' : ''}" hidden>${s.h ? `<div class="sbs-h">${inl(s.h, false)}</div>` : ''}<span class="sbs-teacher" aria-hidden="true">🧑‍🏫</span><div class="sbs-say" aria-live="polite"></div>${[].concat(s.m || []).map(m => `<div class="sbs-show" hidden>${inl('$$' + (s.h || s.r || Array.isArray(s.m) ? '\\begin{gathered}' + m + '\\end{gathered}' : m) + '$$', false)}</div>`).join('')}${s.svg ? `<div class="sbs-show" hidden>${s.svg}</div>` : ''}${s.r ? `<div class="sbs-show sbs-res" hidden><span aria-hidden="true">✓</span> ${inl('$' + s.r + '$', false)}</div>` : ''}</li>`).join('')}</ol>` : ''}
       <p class="sbs-src"></p>
       <div class="sbs-final"${hasSteps ? ' hidden' : ''}>${finalHtml(panel)}</div>
-      <p class="sbs-note" dir="ltr">${sol.src === 'book' ? 'Printed answer from the textbook' : `SpaceBook ${hasSteps ? 'explanation' : 'answer'} · not printed in the textbook`}</p></div>`;
+      ${sol.src === 'book' ? '<p class="sbs-note" dir="ltr">Printed answer from the textbook</p>' : ''}</div>`;
+    // a "draw / sketch / plot the graph" question shows its graph under the answer (js/sb_auto_graph.js)
+    if (window.SBAutoGraph) { try { window.SBAutoGraph.attach(panel, btn); } catch (e) { /* never break the panel */ } }
     // Visual reasoning (additive): when the English steps hold equations, offer the animated board next to the language buttons
     if (hasSteps && window.SBVR && window.SBVR.autoFromSolve) { try { window.SBVR.autoFromSolve(panel, panel._steps, declared, slots); } catch (e) { /* never break the panel */ } }
     const playBtn = panel.querySelector('[data-a="play"]');

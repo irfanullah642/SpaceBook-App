@@ -242,7 +242,7 @@
     let a = '';
     if (showAns) {
       const hit = ans[q.no];
-      a = hit ? `<div class="m5-ans"><strong>Textbook answer:</strong> ${inline(hit.a, false)} <span style="color:#64748b">(p. ${esc(hit.printed)})</span></div>` : '';
+      a = '';   // the printed textbook answer line is not shown; the solved answer (Ans) is
     }
     if (mcq) a = '';
     const head = mcq || (q.en ? (q.ur ? sentence(q, 'span') : inline(q.en, true)) : '');
@@ -271,7 +271,7 @@
         case 'ul': return `<ul class="m5-ul">${b.items.map(i => `<li class="lv${i.lv || 1}">${sentence(i, 'span')}</li>`).join('')}</ul>`;
         case 'box': {
           const label = b.title ? b.title : (BOX_LABEL[b.kind] ? {en: BOX_LABEL[b.kind]} : null);
-          return `<aside class="m5-box ${esc(b.kind)}">${label ? `<div class="m5-box-t">${label.ur ? sentence(label, 'span') : esc(label.en)}</div>` : ''}${blocks(b.blocks, ctx)}</aside>`;
+          return `<div role="note" class="m5-box ${esc(b.kind)}">${label ? `<div class="m5-box-t">${label.ur ? sentence(label, 'span') : esc(label.en)}</div>` : ''}${blocks(b.blocks, ctx)}</div>`;
         }
         case 'example': return `<section class="m5-example"><div class="m5-example-t">${/^\d/.test(b.no) ? 'Example ' + esc(b.no) : esc(b.no)}${b.title ? ': ' : ''}${b.title ? (b.title.ur ? sentence(b.title, 'span') : inline(b.title.en, true)) : ''}</div>${blocks(b.blocks, ctx)}</section>`;
         case 'exercise': {
@@ -337,7 +337,7 @@
     if (!ch.exercises.length) return pending(ch);
     const reviewedAnswers = (BOOK.answerPdfPages || []).length > 0;
     return ch.exercises.map(ex => card('ex-' + ex.id, /^\d/.test(ex.id) ? `Exercise ${ex.id}` : ex.id, `Textbook page ${ex.printed}`,
-      root((reviewedAnswers ? '' : '<p class="m5-help">Textbook answers (printed from page 175) are attached as their pages are reviewed.</p>') + blocks([ex], {showAnswers: true, noPages: true})), false)).join('');
+      root('' + blocks([ex], {showAnswers: true, noPages: true})), false)).join('');
   }
   function slos(ch) {
     if (!ch.slos.length) return pending(ch);

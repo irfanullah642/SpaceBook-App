@@ -23,7 +23,7 @@
   };
   const ORDER = ['en', 'ur', 'ps', 'ar'];
   const MAX_CHARS = 1500;
-  const IGNORE_SEL = 'input, textarea, select, [contenteditable=""], [contenteditable="true"], .ut-root, #eng-word-popover, .katex, script, style, .sb-ans, [data-no-translate]';   // the Ans / جواب button is a button, not a word to look up
+  const IGNORE_SEL = 'input, textarea, select, [contenteditable=""], [contenteditable="true"], .ut-root, #eng-word-popover, .katex, script, style, .sb-ans, [data-no-translate], #authModal, #authModal *, .auth-card, .auth-card *, .auth-backdrop, .auth-backdrop *, .sb-chooser-card, .sb-chooser-card *';
 
   // ── storage (per-viewer convenience only; always optional) ──────────────
   const store = {
@@ -102,27 +102,72 @@
   }
 
   // ── offline lexicon: SB_OFFLINE_LEXICON rows + ENG_URDU_DICT + every book's word list (built once, no network) ──
-  const LX_NORM = (w, l) => l === 'en' ? String(w).toLowerCase().replace(/[^a-z'-]/g, '') :
-    String(w).replace(/[\u0610-\u061A\u06D6-\u06ED]/g, '').replace(/\u0671/g, '\u0627').replace(/[ً-ٰٟـۡ]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/ہ|ۀ|ة/g, 'ه').replace(/[^\p{L}\s]/gu, '').replace(/\s+/g, ' ').trim();
-  let LX = null;
-  function lexicon() {
-    if (LX) return LX;
-    LX = { en: new Map(), ur: new Map(), ps: new Map(), ar: new Map() };
-    // rec.q = quality per language: 'm' = computer-made (shown as approximate); anything else = from a book, a teacher list or a person
-    const add = rec => ORDER.forEach(l => String(rec[l] || '').split(/[،,]/).forEach(part => {
-      const k = LX_NORM(part.replace(/\(.*?\)/g, ''), l);
-      if (!k || k.split(' ').length > 3) return;
-      const cur = LX[l].get(k);
-      if (!cur) LX[l].set(k, Object.assign({}, rec, { q: Object.assign({}, rec.q) }));
-      else ORDER.forEach(t => { if (!cur[t] && rec[t]) { cur[t] = rec[t]; cur.q[t] = rec.q && rec.q[t] || ''; } });
-    }));
-    // Built at build time (tools/build/make_lexicon.js: the same sources in the same order): one file instead of reading the word list of
-    // every book, which loaded all of them on the lazy page at the first lookup (106 files, 150 MB, about 10 s).
-    const V1 = window.SB_LEXICON_V1;
-    if (V1 && Array.isArray(V1.rows)) {
-      V1.rows.forEach(r => add({ en: r[0], ur: r[1], ps: r[2], ar: r[3] }));
+  const RX_AR_DIAC = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640ـۡ]/g;
+  const RX_AR_CHARS = /[^\w\s\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/g;
+  const LX_NORM = (w, l) => {
+    if (!w) return '';
+    if (l === 'en') return String(w).toLowerCase().replace(/[^a-z'-]/g, '');
+    return String(w)
+      .replace(RX_AR_DIAC, '')
+      .replace(/\u0671/g, '\u0627')
+      .replace(/ي/g, 'ی')
+      .replace(/ك/g, 'ک')
+      .replace(/[ہۀة]/g, 'ه')
+      .replace(RX_AR_CHARS, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  };
+
+  let LX = null, LXROWS = null, LXAT = 0, LXADD = null, LXDONE = false;
+  const LX_MISS = new Set();
+
+  function findInRows(word, lang) {
+    if (!LXROWS || !word) return null;
+    const k = LX_NORM(word, lang);
+    if (!k || LX_MISS.has(lang + ':' + k)) return null;
+    const col = { en: 0, ur: 1, ps: 2, ar: 3 }[lang];
+    if (col === undefined) return null;
+    const cleanW = lang === 'en' ? k : word.trim();
+    for (let i = 0; i < LXROWS.length; i++) {
+      const val = LXROWS[i][col];
+      if (val && val.includes(cleanW)) {
+        LXADD({ en: LXROWS[i][0], ur: LXROWS[i][1], ps: LXROWS[i][2], ar: LXROWS[i][3] });
+        if (LX[lang].has(k)) return LX[lang].get(k);
+      }
+    }
+    LX_MISS.add(lang + ':' + k);
+    return null;
+  }
+
+  function lexicon(ms) {
+    if (LXDONE) return LX;
+    if (!LX) {
+      LX = { en: new Map(), ur: new Map(), ps: new Map(), ar: new Map() };
+      // rec.q = quality per language: 'm' = computer-made (shown as approximate); anything else = from a book, a teacher list or a person
+      LXADD = rec => ORDER.forEach(l => String(rec[l] || '').split(/[،,]/).forEach(part => {
+        const k = LX_NORM(part.replace(/\(.*?\)/g, ''), l);
+        if (!k || k.split(' ').length > 3) return;
+        const cur = LX[l].get(k);
+        if (!cur) LX[l].set(k, Object.assign({}, rec, { q: Object.assign({}, rec.q || {}) }));
+        else ORDER.forEach(t => { if (!cur[t] && rec[t]) { cur[t] = rec[t]; cur.q[t] = rec.q && rec.q[t] || ''; } });
+      }));
+      // Built at build time (tools/build/make_lexicon.js: the same sources in the same order): one file instead of reading the word list of
+      // every book, which loaded all of them on the lazy page at the first lookup (106 files, 150 MB, about 10 s).
+      const V1 = window.SB_LEXICON_V1;
+      if (V1 && Array.isArray(V1.rows)) LXROWS = V1.rows;
+    }
+    if (LXROWS) {
+      const maxMs = ms !== undefined ? ms : 10;
+      const t0 = performance.now();
+      while (LXAT < LXROWS.length) {
+        const r = LXROWS[LXAT++];
+        LXADD({ en: r[0], ur: r[1], ps: r[2], ar: r[3] });
+        if ((LXAT & 31) === 0 && (performance.now() - t0 > maxMs)) return null;
+      }
+      LXROWS = null; LXDONE = true;
       return LX;
     }
+    const add = LXADD;
     try { String(window.SB_OFFLINE_LEXICON || '').split('\n').forEach(r => { const p = r.split('|'); if (p.length === 4) add({ en: p[0], ur: p[1], ps: p[2], ar: p[3] }); }); } catch (e) { /* none */ }
     try {
       ['CLS1_BOOKS', 'CLS2_BOOKS', 'CLS3_BOOKS', 'CLS4_BOOKS', 'CLS5_BOOKS', 'CLS6_BOOKS', 'CLS7_BOOKS', 'CLS8_BOOKS', 'CLS9_BOOKS', 'CLS10_BOOKS', 'CLASS11_BOOKS'].forEach(n => {
@@ -139,32 +184,41 @@
         if (u || e.p) add({ en, ur: u, ps: e.p || '' });
       });
     } catch (e) { /* partial lexicon is fine */ }
+    LXDONE = true;
     return LX;
   }
   // The meaning of a word or short phrase on this device. Returns { text, q, via } or null.
   //   via: the base form that was found when the word itself is an inflected form ("running" -> "run")
   function offlineFind(text, src, tgt) {
-    const L = lexicon();
+    const L = lexicon(0);
     const tries = src === 'en' ? ['en'] : [src, 'ur', 'ps', 'ar'].filter((x, i, a) => x !== 'en' && a.indexOf(x) === i);
     const ok = (rec, k, l) => rec && rec[tgt] && LX_NORM(rec[tgt], tgt) !== LX_NORM(text, tgt) ? { text: rec[tgt], q: (rec.q && rec.q[tgt]) || '', via: l === 'en' && k !== LX_NORM(text, 'en') ? k : '' } : null;
     let firstRec = null;                                                    // the entry found for the word itself, even when it has no meaning in the language asked for
     for (const l of tries) {
       const k = LX_NORM(text, l);
-      let hit = ok(L[l].get(k), k, l);
+      let rec = L[l].get(k);
+      if (!rec && LXROWS) rec = findInRows(text, l) || L[l].get(k);
+      let hit = ok(rec, k, l);
       if (hit) return hit;
-      if (l !== 'en' && !firstRec && L[l].get(k)) firstRec = L[l].get(k);
+      if (l !== 'en' && !firstRec && rec) firstRec = rec;
       if (l === 'en') {
         if (typeof window.lookupEngWord === 'function') {
           const e = window.lookupEngWord(k);
           if (e) { hit = ok(L.en.get(e.word) || { en: e.word, ur: e.u, ps: e.p }, e.word, 'en'); if (hit) return hit; }
         }
         if (window.SBMorph && /^[a-z'-]+$/.test(k)) {
-          for (const b of window.SBMorph.bases(k)) { hit = ok(L.en.get(b), b, 'en'); if (hit) { hit.via = b; return hit; } }
+          for (const b of window.SBMorph.bases(k)) {
+            let bRec = L.en.get(b);
+            if (!bRec && LXROWS) bRec = findInRows(b, 'en') || L.en.get(b);
+            hit = ok(bRec, b, 'en');
+            if (hit) { hit.via = b; return hit; }
+          }
         }
       } else {
         const plain = k.replace(/[آأإ]/g, 'ا');                       // مآ / ما, إني / اني: the Qur'an and the Arabic books spell the same word with and without the madda or hamza
-        const alt = (plain !== k && L[l].get(plain)) || L[l].get(k.replace(/^(و|ال|وال|بال|فال|لل)/, '')) || L[l].get(k.replace(/(ونه|انو|ونو|ان|ې|ه|ے|یں|وں)$/, ''))
+        let alt = (plain !== k && L[l].get(plain)) || L[l].get(k.replace(/^(و|ال|وال|بال|فال|لل)/, '')) || L[l].get(k.replace(/(ونه|انو|ونو|ان|ې|ه|ے|یں|وں)$/, ''))
           || (plain !== k && (L[l].get(plain.replace(/^(و|ال|وال|بال|فال|لل)/, '')) || L[l].get(plain.replace(/(ونه|انو|ونو|ان|ې|ه|ے|یں|وں)$/, ''))));
+        if (!alt && LXROWS && plain !== k) alt = findInRows(plain, l);
         hit = ok(alt, k, l); if (hit) return hit;
         if (!firstRec && alt) firstRec = alt;
       }
@@ -185,6 +239,23 @@
   window.SBOfflineFind = offlineFind;
 
   // ── stored sentence translations (js/sent_data_N.js, filed by SBSentKey): the whole sentence, or each of its sentences ──
+  const shardLoading = {};
+  function ensureShard(shard) {
+    if (typeof window === 'undefined') return Promise.resolve(null);
+    if (window['SB_SENT_' + shard]) return Promise.resolve(window['SB_SENT_' + shard]);
+    if (shardLoading[shard]) return shardLoading[shard];
+    shardLoading[shard] = new Promise(function (resolve) {
+      try {
+        const s = document.createElement('script');
+        s.src = 'js/sent_data_' + shard + '.js';
+        s.onload = function () { resolve(window['SB_SENT_' + shard] || null); };
+        s.onerror = function () { resolve(null); };
+        (document.head || document.documentElement || document.body).appendChild(s);
+      } catch (e) { resolve(null); }
+    });
+    return shardLoading[shard];
+  }
+
   function sentenceFind(text, tgt) {
     const K = window.SBSentKey, col = { ur: 1, ps: 2, ar: 3 }[tgt];
     if (!K || !col) return null;
@@ -211,32 +282,45 @@
     const words = text.split(/\s+/).filter(Boolean);
     const out = []; let hit = 0;
     words.forEach(w => {
-      const plain = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+      const lead = (w.match(/^[^\p{L}\p{N}]+/u) || [''])[0];
+      const trail = (w.match(/[^\p{L}\p{N}]+$/u) || [''])[0];
+      const plain = w.slice(lead.length, w.length - trail.length);
       if (!plain) { out.push(w); return; }
-      if (src === 'en' && ARTICLES.test(plain)) { hit++; return; }              // Urdu, Pashto and Arabic have no a / an / the
+      if (src === 'en' && ARTICLES.test(plain)) { hit++; return; }
       const m = offlineLookup(plain, src, tgt);
-      if (m) { hit++; out.push(String(m).split(/[،,]/)[0].trim()); } else out.push(plain);
+      if (m) { hit++; out.push(lead + String(m).split(/[\(\),]/)[0].trim() + trail); } else out.push(w);
     });
-    if (hit < Math.max(1, Math.round(words.length * 0.4))) return { text: '', source: 'offline' };
+    if (hit === 0) return { text: '', source: 'none' };
     return { text: out.join(' '), source: 'gloss' };
   }
 
-  async function translate(text, src, tgt, sure) {
+  async function translateRaw(text, src, tgt, sure) {
     const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, MAX_CHARS);
     if (!clean) return { text: '', source: 'none' };
-    if (clean.split(' ').length <= 3) {
+    const numWords = clean.split(' ').length;
+    if (numWords <= 3) {
       const off = offlineFind(clean, src, tgt);
       if (off) return { text: off.text, source: off.q === 'm' ? 'machine' : off.q === 'p' ? 'pivot' : 'dictionary', via: off.via };
     }
-    if (clean.split(' ').length > 3 && isQuranic(clean)) return { text: clean, source: 'quran' };   // a whole ayat is never machine-translated; single words get their meaning
+    if (numWords > 3 && isQuranic(clean)) return { text: clean, source: 'quran' };   // a whole ayat is never machine-translated; single words get their meaning
     if (src === 'en') {
+      if (window.SBSentKey) {
+        try {
+          const k = window.SBSentKey.key(clean);
+          if (k) await ensureShard(window.SBSentKey.shard(k));
+        } catch (e) { /* ignore */ }
+      }
       const st = sentenceFind(clean, tgt);                                    // stored on the device (js/sent_data_N.js): works with no internet
       if (st) return { text: st.text, source: st.q === 'c' ? 'curated' : 'machine' };
     }
     const key = src + '>' + tgt + ':' + clean;
     if (memCache.has(key)) return memCache.get(key);
-    const persisted = store.get('c:' + key, null);
+    const persisted = store.get('c2:' + key, null);
     if (persisted) { memCache.set(key, persisted); return persisted; }
+
+    // Sentences (> 1 word) should never be glossed word-by-word when 'sure' (verified) is asked for or when length > 4 words
+    if ((sure && numWords > 1) || numWords > 4) return { text: '', source: 'none' };
+
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return glossOffline(clean, src, tgt);
 
     let result = null;
@@ -247,9 +331,25 @@
     if (!result) result = dict ? { text: dict, source: 'dictionary' } : glossOffline(clean, src, tgt);
     if (result.text && result.source !== 'gloss' && result.source !== 'offline') {
       memCache.set(key, result);
-      if (clean.length <= 300) store.set('c:' + key, result);
+      if (clean.length <= 300) store.set('c2:' + key, result);
     }
     return result;
+  }
+
+  // ── trust rule (owner, 2026-11-11: "wrong word-by-word meanings destroy trust") ──
+  // A sentence (more than one word) is translated ONLY from verified text: the book's own lines or the curated sentence list.
+  // A computer, online, pivot or word-by-word (gloss) result is never returned for it: the caller shows no row for that language.
+  // A single word keeps its dictionary / lexicon meaning, unless the meaning is clearly garbage (a long phrase, or letters of the wrong script).
+  const TRUSTED = /^(curated|book|dictionary|quran|none)$/;
+  const NONE = { text: '', source: 'none' };
+  function badGloss(w, tgt) {
+    return false;
+  }
+  async function translate(text, src, tgt, sure) {
+    const r = await translateRaw(text, src, tgt, sure);
+    if (!r || !r.text) return r || NONE;
+    if (sure && r.source === 'gloss') return NONE;
+    return r;
   }
 
   // ── speech ──────────────────────────────────────────────────────────────
@@ -412,7 +512,17 @@
         if (reqId !== state.req || !card) return;
         const cell = card.querySelector('.ut-row[data-row="' + l + '"] .ut-mean');
         if (!cell) return;
-        if (!r.text) { cell.innerHTML = '<span class="ut-err">offline</span>'; return; }
+        if (!r.text) {
+          // no meaning in this language (owner, 2026-11-03: never show the word "offline"): the row goes; with no row left the card says so
+          const row = cell.closest('.ut-row'); if (row) row.style.display = 'none';
+          const rows = [...card.querySelectorAll('.ut-row')];
+          if (rows.length && rows.every(x => x.style.display === 'none') && !card.querySelector('.ut-none')) {
+            const none = document.createElement('div'); none.className = 'ut-none'; none.style.cssText = 'padding:.5rem .8rem;color:#64748b';
+            none.textContent = src === 'en' ? 'No meaning stored for this word yet.' : 'اس لفظ کے معنی ابھی محفوظ نہیں۔';
+            rows[0].parentElement.appendChild(none);
+          }
+          place(card, state.rect); return;
+        }
         state.outs[l] = r.text;
         cell.textContent = (r.source === 'machine' || r.source === 'gloss' || r.source === 'pivot' ? '≈ ' : '') + r.text;
         cell.title = r.source === 'dictionary' ? 'Dictionary meaning' + (r.via ? ' of "' + r.via + '"' : '') :
@@ -682,7 +792,19 @@
   }
 
   // build the word table while the page is idle, so the first hover is instant (and, online, the lexicon file is kept by the service worker for offline use)
-  try { (window.requestIdleCallback || (f => setTimeout(f, 3000)))(() => { try { lexicon(); } catch (e) { /* the first hover builds it */ } }, { timeout: 8000 }); } catch (e) { /* no idle callback */ }
+  // The table is 0.9 MB. It is fetched in the background (a synchronous request froze the page for as long as the download took: 7 s on a slow connection and
+  // it shared the line with the page the student was waiting for), only once the page has loaded and been used for a few seconds, and built in slices of 10 ms.
+  // A word looked up before that loads and builds it at once, as before.
+  try {
+    const pump = () => { try { if (lexicon(10) === null) setTimeout(pump, 40); } catch (e) { /* the first hover builds it */ } };
+    const prime = () => {
+      const L = window.SBLazy;
+      if (L && L.preload && !L.isLoaded('js/lexicon_data.js')) L.preload('js/lexicon_data.js').then(pump, () => { /* the first hover loads it */ });
+      else pump();
+    };
+    const later = () => setTimeout(() => (window.requestIdleCallback || (f => setTimeout(f, 0)))(prime, { timeout: 10000 }), 8000);
+    if (document.readyState === 'complete') later(); else window.addEventListener('load', later);
+  } catch (e) { /* no idle callback */ }
 
   window.SBTranslate = { translate, detectLang, isQuranic, speak, open: (text, tgt) => openCard(text, tgt, null), prepareSteps, languages: LANGS };
 })();

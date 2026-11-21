@@ -12,7 +12,7 @@
  * the account (SBConsent, never merged silently) and stay on the device if the answer is no. Like every other use of api/v2/sync.php
  * this follows the owner's one switch (SBSync.isEnabled(), published by the server as flags.syncV2, api/lib/flags.php): with it off
  * nothing is sent and no request is made, the items simply stay on this device; when it is turned on everything not yet sent is queued.
- * Merge rule, the same as the server's: the later `at` wins; equal times: the server's copy; best game runs (gbest) only go up.
+ * Merge rule, the same as the server's: the later `at` wins; equal times: the server's copy; best game runs (gbest) and Board studied counts (bstudy) only go up.
  * Node tests: tests/sync/items.js.  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -130,8 +130,9 @@
       Object.keys(items).forEach(kind => Object.keys(items[kind]).forEach(key => {
         const r = items[kind][key], l = (d[kind] || {})[key];
         if (!l) { slot(d, kind)[key] = { v: r.v, at: r.at, s: 1 }; changed++; fire('change', { kind, key, value: r.v, at: r.at, origin: 'remote' }); return; }
-        if (kind === 'gbest') {
-          if (l.d || !l.v || r.v.b > l.v.b) { slot(d, kind)[key] = { v: r.v, at: r.at, s: 1 }; changed++; fire('change', { kind, key, value: r.v, at: r.at, origin: 'remote' }); }
+        if (kind === 'gbest' || kind === 'bstudy') {                  // these only go up: a best run (b), a studied count (n)
+          const f = kind === 'bstudy' ? 'n' : 'b';
+          if (l.d || !l.v || r.v[f] > l.v[f]) { slot(d, kind)[key] = { v: r.v, at: r.at, s: 1 }; changed++; fire('change', { kind, key, value: r.v, at: r.at, origin: 'remote' }); }
           return;
         }
         if (r.at > l.at || (r.at === l.at && !l.d && JSON.stringify(l.v) !== JSON.stringify(r.v) && l.s)) {

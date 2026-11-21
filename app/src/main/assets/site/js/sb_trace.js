@@ -18,7 +18,8 @@
   .sbt-tip{position:fixed;z-index:10001;pointer-events:none;background:#fff;border:3px solid #22c55e;border-radius:16px;padding:.25rem .8rem;font:800 1.15rem system-ui,sans-serif;color:#14532d;box-shadow:0 6px 16px rgba(0,0,0,.18);animation:sbtUp 1.5s ease forwards}
   @keyframes sbtUp{0%{opacity:0;transform:translateY(8px) scale(.8)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
   .sbt-count{pointer-events:none}
-  .sbt-badge{position:absolute;top:.45rem;left:50%;transform:translateX(-50%);z-index:5;background:#fff;border:2px solid #f59e0b;color:#92400e;border-radius:999px;padding:.15rem .7rem;font:800 .8rem system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.12);pointer-events:none}
+  .c1-drawbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.4rem;margin:.35rem 0 .6rem;clear:both}
+  .sbt-badge{position:static;z-index:5;background:#fff;border:2px solid #f59e0b;color:#92400e;border-radius:999px;padding:.15rem .7rem;font:800 .8rem system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.12);pointer-events:none}
   .sbt-badge.sbt-done{border-color:#16a34a;color:#14532d;background:#f0fdf4}
   `;
   function addCss() { if (document.getElementById('sbt-css')) return; const s = document.createElement('style'); s.id = 'sbt-css'; s.textContent = css; document.head.appendChild(s); }
@@ -123,15 +124,16 @@
     let badge = null, reset = null;
     if (fig) {
       if (getComputedStyle(fig).position === 'static') fig.style.position = 'relative';
-      badge = document.createElement('div'); badge.className = 'sbt-badge'; badge.hidden = true; fig.appendChild(badge);
-      reset = document.createElement('button'); reset.type = 'button'; reset.className = 'c1-drawbtn sbt-reset'; reset.style.cssText = 'right:auto;left:.4rem';
+      const nx = fig.nextElementSibling; const bar = nx && nx.matches('.c1-drawbar') ? nx : Object.assign(document.createElement('div'), {className: 'c1-drawbar'}); if (bar !== nx) fig.after(bar);   // one control row under the figure: steps chip, Trace again, Draw / Colour
+      badge = document.createElement('div'); badge.className = 'sbt-badge'; badge.hidden = true; bar.prepend(badge);
+      reset = document.createElement('button'); reset.type = 'button'; reset.className = 'c1-drawbtn sbt-reset';
       reset.addEventListener('click', ev => {
         ev.stopPropagation();
         const rec = window.SBRewards && SBRewards.get(key);
         run.repeat = !!(rec && rec.times > 0); run.done.clear();
         ui.resetAll(); paint();
       });
-      fig.appendChild(reset);
+      bar.prepend(reset); bar.prepend(badge);      // below the picture, never over the part the child traces
     }
     const fmt = d => { if (!d) return ''; const t = new Date(String(d).replace(' ', 'T')); return isNaN(t) ? '' : t.toLocaleDateString(undefined, {day: 'numeric', month: 'short'}); };
     function paint() {
@@ -316,9 +318,16 @@
     }, true);
   }
 
+  // tracing and counting are worksheets for the young classes (1-5). From Class 6 up a dotted line in a figure is science
+  // (a hydrogen bond, a field line, a ray), not something to trace: no moving start dots there (owner, 2026-11-04, Class 11 Chemistry)
+  function youngClass() {
+    let st = {}; try { st = state; } catch (e) { /* no app state */ }
+    const n = parseInt(String(st.selectedClass || '').replace(/\D/g, ''), 10);
+    return !n || n <= 5;
+  }
   function scan() {
     addCss();
-    document.querySelectorAll(AREA).forEach(a => a.querySelectorAll('svg:not([data-sbt])').forEach(attach));
+    if (youngClass()) document.querySelectorAll(AREA).forEach(a => a.querySelectorAll('svg:not([data-sbt])').forEach(attach));
     document.querySelectorAll('.c1-tools').forEach(addFill);
   }
   const obs = new MutationObserver(() => { clearTimeout(obs.t); obs.t = setTimeout(scan, 80); });

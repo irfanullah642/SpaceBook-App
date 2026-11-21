@@ -257,23 +257,30 @@
   }
 
   // ── Part 3: one set of Mathematics tab names in every class ─────────────
-  // Classes use three namings for the same five tabs; show the same words everywhere
-  // (counts such as "(21)" are kept). Only the visible label changes.
-  const MATH_TABS = ['Lessons', 'Worked Examples', 'Exercises', 'SLOs & MCQs', 'Summary & Formulas'];
+  // (Concepts & Examples and Summary & Formulas tabs removed project-wide)
+  const MATH_TABS = ['Lessons', 'Exercises', 'SLOs & MCQs'];
   function mathTabs() {
     const cur = window.SBContinue && window.SBContinue.current && window.SBContinue.current();
     if (!cur || !/-math$/.test(cur.subjId)) return;
-    const tabs = [...document.querySelectorAll('.math-topic-area .math-top-tab, .math-topic-area .math-tab-btn')]
+    const all = [...document.querySelectorAll('.math-topic-area .math-top-tab, .math-topic-area .math-tab-btn, .math-nav-tabs .math-tab-btn')]
       .filter(b => !b.closest('#subjTabContent'));
-    if (tabs.length !== 5) return;
+    all.forEach(b => {
+      const t = (b.textContent || '').toLowerCase();
+      if (b.dataset.tab === 'examples' || b.dataset.tab === 'formulas' || b.dataset.tab === 'concepts' || b.dataset.tab === 'summary' || /example|formula|summary|خلاصہ|نکات/i.test(t)) {
+        b.style.display = 'none';
+        b.hidden = true;
+      }
+    });
+    const tabs = all.filter(b => !b.hidden && b.style.display !== 'none');
     tabs.forEach((b, i) => {
       const want = MATH_TABS[i];
+      if (!want) return;
       const text = [...b.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim());
       const node = text[text.length - 1];
       if (!node) return;
       const raw = node.textContent.trim();
       const count = (raw.match(/\(\d+\)\s*$/) || [''])[0];
-      const label = ' ' + want + (count ? ' ' + count : '');
+      const label = ' ' + (i + 1) + '. ' + want + (count ? ' ' + count : '');
       if (node.textContent !== label && raw.replace(/^\d+\.\s*/, '') !== want + (count ? ' ' + count : '')) node.textContent = label;
     });
   }
@@ -369,10 +376,10 @@
     (PAIRS[src] || ['ur', 'ps']).forEach(lang => {
       const t = line(box, lang, '…');
       if (!window.SBTranslate) { t.textContent = 'Translation not available'; return; }
+      const gone = () => { const row = t.closest('.sh-sline'); if (row) row.remove(); if (!box.querySelector('[lang]') && !box.querySelector('.sb-tri-note')) { const n = document.createElement('div'); n.className = 'sb-tri-note'; n.textContent = 'Translation for this sentence is not available yet.'; box.appendChild(n); } };
       window.SBTranslate.translate(list[i], src, lang, true).then(res => {
-        t.textContent = res && res.text ? (res.source === 'gloss' || res.source === 'machine' ? '≈ ' : '') + res.text : 'No stored translation for this sentence yet.';
-        if (res && res.text && (res.source === 'gloss' || res.source === 'machine')) { const tag = document.createElement('span'); tag.className = 'sh-tag'; tag.textContent = res.source === 'gloss' ? 'Word by word' : 'Computer translation'; t.parentNode.appendChild(tag); }
-      }, () => { t.textContent = 'No stored translation for this sentence yet.'; });
+        if (res && res.text && (res.source === 'curated' || res.source === 'book' || res.source === 'dictionary')) t.textContent = res.text; else gone();   // never a computer or word-by-word line
+      }, gone);
     });
   }
   document.addEventListener('click', onSentenceClick);

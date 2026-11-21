@@ -29,11 +29,19 @@
     return out;
   }
   const NOISE = '.sb-tri-drawer, .sh-sdrawer, [id^="sent-trans-"], .sb-topic-tools, .para-lang-tabs-bar, button, script, style, .m6-tr';
-  function textOf(el) {
-    const c = el.cloneNode(true);
-    c.querySelectorAll(NOISE).forEach(x => x.remove());
-    return c.textContent || '';
+  // The text of an element without the parts that match `sel`, read straight from the nodes. This used to clone the whole element, delete the noise from the
+  // clone and take its textContent: for every card of every tab of every chapter (a third of the time to open a Class 5 Maths chapter on a phone).
+  function textWithout(el, sel) {
+    let out = '';
+    (function walk(n) {
+      for (let c = n.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === 3) out += c.data;
+        else if (c.nodeType === 1 && !c.matches(sel)) walk(c);
+      }
+    })(el);
+    return out;
   }
+  const textOf = el => textWithout(el, NOISE);
   // word level: short Urdu options and Qur'anic lines are rarely 30-character "sentences", so a textbook
   // exercise page can repeat the structured bank without sharing one sentence key. Diacritics are ignored.
   const words = text => String(text || '').replace(/[ً-ٰٟۖ-ۭـ]/g, '')
@@ -45,10 +53,15 @@
   }
   // when the target tab already holds a structured question bank (cards, MCQ widgets) a raw copy of the
   // printed exercise only needs to share half its words with it: the bank shows one question type at a time
-  const repeats = (own, text, target, wset, bank) => overlap(own, target) >= 0.5 || wordOverlap(text, wset) >= (bank ? 0.5 : 0.7);
+  const repeats = (own, text, target, getWset, bank) => {
+    if (overlap(own, target) >= 0.5) return true;
+    const wset = typeof getWset === 'function' ? getWset() : getWset;
+    return wset ? wordOverlap(text, wset) >= (bank ? 0.5 : 0.7) : false;
+  };
   const BANK_ITEM = '.class12-question, .math12-study-question, .tb-mcq-card, .interactive-mcq-card, .slo-accordion-card, .sbq, .math-mcq-opt, .universal-mcq-opt-btn, .tb-qa-card, .c2-mcq-box';
   // text for word overlap keeps option buttons (textOf drops every button)
-  const fullText = el => { const c = el.cloneNode(true); c.querySelectorAll('.sb-tri-drawer, .sh-sdrawer, [id^="sent-trans-"], script, style, template, .sb-topic-tools').forEach(x => x.remove()); return c.textContent || ''; };
+  const FULL_NOISE = '.sb-tri-drawer, .sh-sdrawer, [id^="sent-trans-"], script, style, template, .sb-topic-tools';
+  const fullText = el => textWithout(el, FULL_NOISE);
   function overlap(set, ref) {
     if (!set.size) return 0;
     let n = 0; set.forEach(k => { if (ref.has(k)) n++; });
@@ -132,23 +145,25 @@
     try {
       for (const id of ids) {
         try { original(subjKey, id, chIdx, classId); } catch (e) { continue; }
-        html[id] = container.innerHTML;
-        sets[id] = sentences(textOf(container));
-        wsets[id] = new Set(words(fullText(container)));
+        const txt = textOf(container), flat = strip(txt);        // read once: a big lesson is megabytes of text
+        sets[id] = sentences(txt);
+        // calculate wsets lazily only when word-overlap is evaluated
+        const rawFullText = fullText(container);
+        Object.defineProperty(wsets, id, {
+          get() {
+            const val = new Set(words(rawFullText));
+            Object.defineProperty(wsets, id, { value: val, writable: true, configurable: true });
+            return val;
+          },
+          configurable: true,
+          enumerable: true
+        });
         banks[id] = container.querySelectorAll(BANK_ITEM).length >= 3;
-        sets[id].len = strip(textOf(container)).length;
-        sets[id].head = strip(textOf(container)).slice(0, 600);
-      }
-      // a tab that shows the same text in the next (or previous) chapter is a generic template, not this chapter's content
-      const n = (getSubjectChapterList(subjKey, classId) || []).length;
-      const other = chIdx + 1 < n ? chIdx + 1 : chIdx - 1;
-      if (other >= 0 && other !== chIdx) {
-        for (const id of ids) {
-          if (KEEP.has(id) || !sets[id] || id === 'slos') continue;
-          try { original(subjKey, id, other, classId); } catch (e) { continue; }
-          const o = sentences(textOf(container)), s = sets[id];
-          sets[id].template = s.size >= 2 && o.size >= 2 && overlap(s, o) >= 0.8 && overlap(o, s) >= 0.8;
-        }
+        sets[id].len = flat.length;
+        sets[id].head = flat.slice(0, 600);
+        // the lesson's own nodes are kept for the plan below (the next tab replaces them anyway): writing them out as HTML and parsing that again
+        // cost a second build of the whole lesson
+        if (id === 'lesson') { const keep = document.createElement('div'); while (container.firstChild) keep.appendChild(container.firstChild); html.lesson = keep; }
       }
     } finally { planning = false; }
     state.activeScienceLessonSubTab = saved.sci; state.activeSubjLessonSubTab = saved.lang; state.activeSubjTab = saved.tab;
@@ -156,7 +171,7 @@
     const plan = {cards: [], inner: [], moved: {exercise: [], formulas: [], slos: []}, hidden: new Set()};
     // 1. lesson cards and inner blocks
     if (html.lesson != null) {
-      const box = document.createElement('div'); box.innerHTML = html.lesson;
+      const box = html.lesson;
       const cards = topCards(box);
       const keptLesson = new Set();
       let inExercise = false;
@@ -166,7 +181,7 @@
         const target = TARGET[kind];
         if (kind === 'exercise') inExercise = true;
         if (kind && target && ids.includes(target)) {
-          plan.cards[i] = repeats(own, textOf(card), sets[target], wsets[target], banks[target]) || !own.size && words(textOf(card)).length < 12 ? 'drop' : 'move:' + target;
+          plan.cards[i] = repeats(own, textOf(card), sets[target], () => wsets[target], banks[target]) || !own.size && words(textOf(card)).length < 12 ? 'drop' : 'move:' + target;
           if (plan.cards[i].startsWith('move')) plan.moved[target].push(card.outerHTML);
           return;
         }
@@ -180,7 +195,7 @@
           if (!target2 || !ids.includes(target2)) return;
           const s = new Set(); blk.nodes.forEach(n => sentences(textOf(n)).forEach(k => s.add(k)));
           const blkText = blk.nodes.map(n => textOf(n)).join(' ');
-          const act = repeats(s, blkText, sets[target2], wsets[target2], banks[target2]) || !s.size && words(blkText).length < 12 ? 'drop' : 'move:' + target2;
+          const act = repeats(s, blkText, sets[target2], () => wsets[target2], banks[target2]) || !s.size && words(blkText).length < 12 ? 'drop' : 'move:' + target2;
           plan.inner.push({card: i, block: j, act});
           if (act.startsWith('move')) plan.moved[target2].push('<div class="sb-moved-block">' + blk.nodes.map(n => n.outerHTML).join('') + '</div>');
           chosen.push(blk);
@@ -272,7 +287,8 @@
     let container = document.getElementById('subjTabContent');
     // Some banks load after the chapter opens (Class 11/12 question banks): a plan made before they arrived
     // saw an empty tab. When a tab now shows clearly more (or less) text than when planned, plan again once.
-    if (container && !plan.rechecked && plan.lens && plan.lens[tabId] != null) {
+    // (the lesson's length is a stand-in of 1e9, set while planning: it is no measure, and comparing with it planned every chapter twice)
+    if (container && !plan.rechecked && plan.lens && plan.lens[tabId] != null && plan.lens[tabId] < 1e9) {
       const was = plan.lens[tabId], now = strip(textOf(container)).length;
       if (Math.abs(now - was) > Math.max(400, was * 0.3)) {
         let fresh = null;

@@ -112,7 +112,7 @@
     loadIndex().then(() => S.topic ? loadLang(S.lang).then(() => lessonHtml()) : Promise.resolve(listHtml())).then(html => {
       h.innerHTML = '<div class="sbgr">' + html + '</div>';
       const root = h.querySelector('.sbgr'); root.addEventListener('click', onClick);
-    }).catch(e => { h.innerHTML = '<div class="sbgr"><div class="sbgr-note" role="alert">The grammar files could not be loaded (' + esc(e.message) + '). Check the connection and try again.</div></div>'; });
+    }).catch(e => { h.innerHTML = '<div class="sbgr"><div class="sbgr-note" role="alert">The grammar files could not be loaded. Check the connection and try again.</div></div>'; });
   }
   function tabs() {
     return '<div class="sbgr-tabs" role="group" aria-label="Language">' + Object.keys(INDEX.langs).map(l => '<button type="button" class="sbgr-tab" data-act="lang" data-l="' + l + '" aria-pressed="' + (l === S.lang) + '">' + esc(INDEX.langs[l].name) + (INDEX.langs[l].native !== INDEX.langs[l].name ? ' <span dir="auto">' + esc(INDEX.langs[l].native) + '</span>' : '') + '</button>').join('') + '</div>';

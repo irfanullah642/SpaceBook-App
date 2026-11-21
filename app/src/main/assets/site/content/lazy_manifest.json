@@ -152,8 +152,8 @@
   },
   {
    "src": "js/data_chem.js",
-   "bytes": 9725352,
-   "sha256": "3fe33695a029dd6b27524c18f7b5c1a69e86cb9f71a8c02092553cc725daba9e",
+   "bytes": 9725193,
+   "sha256": "f6b71ccbe46f42047e3ae52d97b4be443308d0d4d8b4941e01f8a185055f48de",
    "stubs": [],
    "keys": {},
    "fns": [],
@@ -172,8 +172,8 @@
   },
   {
    "src": "js/chemistry_10_book_data.js",
-   "bytes": 2292021,
-   "sha256": "fe66587f95a9d3afbfa4db4ad69c1a097ed86213e52f54e2490899be4d943633",
+   "bytes": 2466369,
+   "sha256": "27f0bf4e975b32c336fa1bcff90b39be63940e27ab4f872346fb8e9ad092ce4c",
    "stubs": [
     {
      "name": "CHEMISTRY_10_BOOK_DATA",
@@ -216,15 +216,15 @@
    "after": [
     {
      "src": "js/physics_10_source_data.js",
-     "bytes": 979352,
-     "sha256": "0cee898f0b6bb4b33dbd422f81c11c6457c5112c0e33643e5dcbe9c4c214955a"
+     "bytes": 979334,
+     "sha256": "c5f865e4c77279746a60057b685089fe9ac6da24f3cfcb50f075c119ac01e68e"
     }
    ]
   },
   {
    "src": "js/physics_10_book_data.js",
-   "bytes": 2527880,
-   "sha256": "781146a10ec8f64d77a5542dc4fc9c16c0a5b759c02535847ec74e082b49d009",
+   "bytes": 2700560,
+   "sha256": "e298990884fcdcc4c0cd775420cf7724da905777ce9af3d3a8b2615d5ed90a32",
    "stubs": [
     {
      "name": "PHYSICS_10_BOOK_DATA",
@@ -243,8 +243,8 @@
   },
   {
    "src": "js/biology_10_book_data.js",
-   "bytes": 2523902,
-   "sha256": "ec860519ba4bfc94427e1a10d2324632a8b75b80b22dda909b25ae1192f7cb47",
+   "bytes": 2769705,
+   "sha256": "8d89d6673dc19d9165719bc0d9d7dd37656e5f8c28e9dd4eb1ab66da78eeac55",
    "stubs": [
     {
      "name": "BIOLOGY_10_BOOK_DATA",
@@ -283,7 +283,7 @@
   },
   {
    "src": "js/data_eng.js",
-   "bytes": 2542177,
+   "bytes": 2556103,
    "sha256": "60d3b57cfe30c58719d6a884b4dc69fcd7549f160a675f782d1af6e8c3d735b6",
    "stubs": [
     {
@@ -573,8 +573,8 @@
    "also": [
     {
      "src": "js/english_10_data.js",
-     "bytes": 1837701,
-     "sha256": "34448e28bef7079dbd38a9c246bd1ca353e2351fdac7307274ace2960e8d3165"
+     "bytes": 1851627,
+     "sha256": "780b25c7b6e49f9ecac60d80fddeb530e5e6f3bc32508aa8b7cc9f4725da08a4"
     }
    ],
    "after": [
@@ -630,8 +630,8 @@
     },
     {
      "src": "js/biology_10_unit15_source.js",
-     "bytes": 180970,
-     "sha256": "422ee95889a78779a5b190d7eec321ab491fb0401c120cca736f9be4b9821e9b"
+     "bytes": 180953,
+     "sha256": "a19daaf39a502d819b8285079dcad6091dda7ad86bc3afa57939ae59823d42cd"
     },
     {
      "src": "js/biology_10_unit16_source.js",
@@ -670,8 +670,8 @@
   },
   {
    "src": "js/dictionary_data.js",
-   "bytes": 515529,
-   "sha256": "e963b9aea411c0814fe056334d244dee09d35e94d9e57c7601970fbd1edc2fd6",
+   "bytes": 480920,
+   "sha256": "b3f029544f9d1c32913478792f228c2af62152a5baef273cff1652829aeab120",
    "stubs": [
     {
      "name": "ENG_URDU_DICT",
@@ -717,9 +717,29 @@
    "after": []
   },
   {
+   "src": "js/urdu_9_book.js",
+   "bytes": 1439610,
+   "sha256": "4993876c7028bd310a4a9dfa910c1d89f6a601ff16fe77e79b57857cb514b5f6",
+   "stubs": [
+    {
+     "name": "URDU_9_BOOK",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS9_BOOKS": [
+     "urdu"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
    "src": "js/urdu_10_data.js",
-   "bytes": 1489049,
-   "sha256": "02b78ae567793f805431b7109dc74956d57d02ea608254ab1c1647e854a59121",
+   "bytes": 1601322,
+   "sha256": "abdf923fc3b99490752dc1a8ac8738e9eb04b22a61ec972f96a4023a25ddc332",
    "stubs": [
     {
      "name": "URDU_10_DATA",
@@ -772,8 +792,8 @@
   },
   {
    "src": "js/english_1_book.js",
-   "bytes": 1393914,
-   "sha256": "e3103e4b7b040a7709107068252f0218b66d5d584c8caa91c94c47b09bf1966e",
+   "bytes": 1405838,
+   "sha256": "38f27473a41944d1a39efeb91212d873579f4fcfd582d447221fcceb1ef5cce5",
    "stubs": [
     {
      "name": "ENGLISH_1_BOOK",
@@ -919,8 +939,8 @@
   },
   {
    "src": "js/math_1_book.js",
-   "bytes": 2126375,
-   "sha256": "a88e7ea943ee2a52138c578bdb90312825e23de6301c0fe284ff831bbe7d4059",
+   "bytes": 2137569,
+   "sha256": "d0a089cce4bceed1ee4efa931949c4e79898e5029ce8559084d5a251400ab42d",
    "stubs": [
     {
      "name": "MATH_1_BOOK",
@@ -939,8 +959,8 @@
   },
   {
    "src": "js/math_2_data.js",
-   "bytes": 2158839,
-   "sha256": "efe025f74e59d004afabc40c107b426d46c2052439c997dcc4accd7783c2325f",
+   "bytes": 2161126,
+   "sha256": "cf7e5c5ef7b8e678d2d866433fe1bf25270e7da8809d2fd87c149fa90643c4de",
    "stubs": [
     {
      "name": "MATH_2_DATA",
@@ -975,8 +995,8 @@
   },
   {
    "src": "js/math_3_data.js",
-   "bytes": 1843074,
-   "sha256": "53d63eb0702d8debf92cfc31bce329ab365c5524fcac5b8889fa87e2fea9c114",
+   "bytes": 1847387,
+   "sha256": "e553570318d92d0c24909484f2c125829cec24df8cc4aeb4aa50aa619b4eb070",
    "stubs": [
     {
      "name": "MATH_3_DATA",
@@ -1048,8 +1068,8 @@
   },
   {
    "src": "js/hpe_9_data.js",
-   "bytes": 845211,
-   "sha256": "025e021e086b55b456e74d9de8e0725a94d3ee2009f40c4ea8f6a75222a8ed77",
+   "bytes": 857873,
+   "sha256": "6f08534b2f2fcb39d7a13d14cae04e67df3c58c8b6f35064e71bb4f1b66fe0a2",
    "stubs": [
     {
      "name": "HPE_9_DATA",
@@ -1067,9 +1087,29 @@
    "after": []
   },
   {
+   "src": "js/physics_9_book.js",
+   "bytes": 3527885,
+   "sha256": "b31b8af4cb1b2f2837f85f7a3f9c977635c556025ba62f9ba1c4a2483f60ef85",
+   "stubs": [
+    {
+     "name": "PHYSICS_9_BOOK",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS9_BOOKS": [
+     "phys"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
    "src": "js/biology_9_book.js",
-   "bytes": 2381117,
-   "sha256": "d4d6f38728d41dab0f8dfcc1686eb1bf58c829adf2b8f2606750aa2966202491",
+   "bytes": 2395002,
+   "sha256": "b101dec6d5d97080118c118732f638f4c9f9fed56c6b4ab2509c1beb9176fa7d",
    "stubs": [
     {
      "name": "BIOLOGY_9_BOOK",
@@ -1088,8 +1128,8 @@
   },
   {
    "src": "js/chemistry_9_book.js",
-   "bytes": 2710210,
-   "sha256": "6b9dd3594d569a65d4fad3a5bf018d83319d512a783808d2850a7e4316e3146a",
+   "bytes": 2762025,
+   "sha256": "3c351a6c751319f531751c71531c95b4cf3067fcbad26ee1247031156024d567",
    "stubs": [
     {
      "name": "CHEMISTRY_9_BOOK",
@@ -1108,8 +1148,8 @@
   },
   {
    "src": "js/math_9_book_data.js",
-   "bytes": 1192764,
-   "sha256": "0209791d4824a4201b7f779b6a3a6c6d79fb976ac70f0df9eafbebda67deea46",
+   "bytes": 1193356,
+   "sha256": "db5fec773fed6c9bbc30900429b0d7031e1ce556fca4d9eb3a44949546929e8b",
    "stubs": [
     {
      "name": "MATH_9_BOOK_DATA",
@@ -1128,8 +1168,8 @@
   },
   {
    "src": "js/english_9_book.js",
-   "bytes": 1251129,
-   "sha256": "8cfd4696b3e2394c9138fde2f36e68f76547addb43c86f4a3c64801927347f50",
+   "bytes": 1376933,
+   "sha256": "66447ebacbb4e16956c5bbf9a163a7c4923acbbb6713ebab428d9a3ddad93b17",
    "stubs": [
     {
      "name": "ENGLISH_9_BOOK",
@@ -1148,8 +1188,8 @@
   },
   {
    "src": "js/pakstudy_9_book.js",
-   "bytes": 1125677,
-   "sha256": "7cd6a3358a16f63fc73980d6bba0db6819e89282ef437eeebc9d389c79e563b1",
+   "bytes": 1130048,
+   "sha256": "a04aade55f81a92f0594dfb0dc299be9ca92586729414d78469063bc3591aabc",
    "stubs": [
     {
      "name": "PAKSTUDY_9_BOOK",
@@ -1188,8 +1228,8 @@
   },
   {
    "src": "js/computer_9_data.js",
-   "bytes": 1372635,
-   "sha256": "dfa557c518859075c51417492a7a6cf23b4fe2d6a7c4ceb89650021130c09397",
+   "bytes": 1462039,
+   "sha256": "b13a86da4c2c6bd31758b8766a536c84d02b770cdb55cbfcd47ac4ed7a70da3e",
    "stubs": [
     {
      "name": "COMPUTER_9_DATA",
@@ -1228,8 +1268,8 @@
   },
   {
    "src": "js/drawing_9_data.js",
-   "bytes": 713529,
-   "sha256": "9544806f1a33f64ad56a9b326f28c5a5ac0403ac63d4f8f26e570d3021cc1c2d",
+   "bytes": 714543,
+   "sha256": "b0543058ee401bd7be8ed0808aaa439ecc4836178a7a34966e5aa670e4b5f38c",
    "stubs": [
     {
      "name": "DRAWING_9_DATA",
@@ -1266,8 +1306,8 @@
   },
   {
    "src": "js/mutalia_quran_9_data.js",
-   "bytes": 2355640,
-   "sha256": "88edb2fde69ae26406bbc0f067ff8d9013645055706e500de81c933086991fa9",
+   "bytes": 2496729,
+   "sha256": "c7d93b0c93ea08ccdb32ec20bdbeed8964af6551d31d12efcf07db9f0fa221c2",
    "stubs": [
     {
      "name": "MUTALIA_QURAN_9_DATA",
@@ -1286,8 +1326,8 @@
   },
   {
    "src": "js/pakstudy_10_data.js",
-   "bytes": 1222479,
-   "sha256": "b0e97ef1fcbcad9501b37fde31fea0552ccac3b023c0a94a50cc319d9fdb3dbb",
+   "bytes": 1223482,
+   "sha256": "9ad9af908e7c33aacd754b8eb10d7ec796038dbe1c451b5471a41652d7b5d91a",
    "stubs": [
     {
      "name": "PAKSTUDY_10_DATA",
@@ -1306,8 +1346,8 @@
   },
   {
    "src": "js/computer_10_data.js",
-   "bytes": 1699859,
-   "sha256": "1a105762ba0fbb7142d786ee99faf4791f4480944a8109652c5ed890f11591ff",
+   "bytes": 1699147,
+   "sha256": "868a9f538263eb778332f821b2bd26526c971a256246620bc1b47771d83863d4",
    "stubs": [
     {
      "name": "COMPUTER_10_DATA",
@@ -1326,8 +1366,8 @@
   },
   {
    "src": "js/general_science_10_data.js",
-   "bytes": 1552428,
-   "sha256": "be01a96c3ab7730bd0ad02552451c300b219d7608e1dbe6fc7066bef7c651c35",
+   "bytes": 1606828,
+   "sha256": "aee6506cdf03aa68516a20455eaee8b0a5510de3fea12c3b7f1ee9a12202e519",
    "stubs": [
     {
      "name": "GENERAL_SCIENCE_10_DATA",
@@ -1346,8 +1386,8 @@
   },
   {
    "src": "js/hpe_10_data.js",
-   "bytes": 1257365,
-   "sha256": "35e8dbcad5cb7e2ca9bcac883f78be9f14981b116e8a7da17c481279dac95b9b",
+   "bytes": 1255102,
+   "sha256": "2838fd0a3a6f283688f713106eb8663109092d71b097127cef5555fe6446d7c0",
    "stubs": [
     {
      "name": "HPE_10_DATA",
@@ -1366,8 +1406,8 @@
   },
   {
    "src": "js/drawing_10_data.js",
-   "bytes": 501394,
-   "sha256": "d02218b253d152af44ec7614cd17fb9e5fd4a094a263f4b37ea73f42a38ec03d",
+   "bytes": 515248,
+   "sha256": "1e4185f73eb0c4ce4990b62bfe26a2a620b7472c59b186e971a6aff8cc588505",
    "stubs": [
     {
      "name": "DRAWING_10_DATA",
@@ -1386,8 +1426,8 @@
   },
   {
    "src": "js/islamiat_ikhtiari_10_data.js",
-   "bytes": 2090368,
-   "sha256": "989f8736d83f30254ef3ceb7b96d90932968973d0ecbc21b949c856d5d771dcc",
+   "bytes": 2093770,
+   "sha256": "e87eecc733ce8f649da53115df7921c49cc723774f0b8b5c85996bdfcda074f9",
    "stubs": [
     {
      "name": "ISLAMIAT_IKHTIARI_10_DATA",
@@ -1406,8 +1446,8 @@
   },
   {
    "src": "js/mutalia_quran_10_data.js",
-   "bytes": 3031357,
-   "sha256": "5d0e06716e15c5c5a459cbe44cbc54629b31d50345140d4b15fb973e02f987ac",
+   "bytes": 2894445,
+   "sha256": "87d147bf3b2339d99becd058fc339c034936e9442869c96bbc25f0c885d3ebea",
    "stubs": [
     {
      "name": "MUTALIA_QURAN_10_DATA",
@@ -1496,8 +1536,8 @@
   },
   {
    "src": "js/islamyat_1_book.js",
-   "bytes": 268061,
-   "sha256": "3c74feb1dc322f7b05d7ce722ed2e578e6e222f883762b24a8c3bc54183a92a7",
+   "bytes": 270955,
+   "sha256": "a0784f133ec850bae5c6977c7f1084a79e738d3337c0f07bc8a25e99dcd0f291",
    "stubs": [
     {
      "name": "ISLAMYAT_1_BOOK",
@@ -1538,8 +1578,8 @@
   },
   {
    "src": "js/nazira_1_book.js",
-   "bytes": 1123974,
-   "sha256": "a1ef900a718308013fca23d2646f4bd28a46df839dacb52a4e4adc59776fb0e4",
+   "bytes": 1140393,
+   "sha256": "3f1d83dd6221d01e633bcb48e29047bf03ecdd13196b2210101e318db1be86c3",
    "stubs": [
     {
      "name": "NAZIRA_1_BOOK",
@@ -1576,8 +1616,8 @@
   },
   {
    "src": "js/pashto_1_book.js",
-   "bytes": 511069,
-   "sha256": "dadd38534a02d716700bcc4e39493fd49cab5d3d1e0fa81fc5fc060920a3fae4",
+   "bytes": 513279,
+   "sha256": "4ee09575f17b2ea54fd7eb39b28dc5bf544c46602b90665aed563fad0de69338",
    "stubs": [
     {
      "name": "PASHTO_1_BOOK",
@@ -1596,8 +1636,8 @@
   },
   {
    "src": "js/english_2_data.js",
-   "bytes": 1192829,
-   "sha256": "d343332a7bfb40918eeab462fcb1386787e69a8e1eb5c303be65c94d85fdd845",
+   "bytes": 1215009,
+   "sha256": "7d2f96a109671f404b4f91db75f58ab92d804a7bf7750b40d7af652a1eef5b5b",
    "stubs": [
     {
      "name": "ENGLISH_2_DATA",
@@ -1616,8 +1656,8 @@
   },
   {
    "src": "js/urdu_2_data.js",
-   "bytes": 843615,
-   "sha256": "76898a2fd98b0d1df4746b3bccdfcb7700aaa6ef59434174eb0270cdaab780e4",
+   "bytes": 851334,
+   "sha256": "495306a36f09c7d470b1c6adb547b363247c16360c9bfdef5e21988d02a774da",
    "stubs": [
     {
      "name": "URDU_2_DATA",
@@ -1636,8 +1676,8 @@
   },
   {
    "src": "js/islamyat_2_data.js",
-   "bytes": 333498,
-   "sha256": "9ff007e12ee77aa404f5c9bd70e17177681a0a17e0c89f5c8ce7df875330bece",
+   "bytes": 337272,
+   "sha256": "8e8937c6548ffc8900e9db0b660d7f081702e5549294a21e28183fabaa8f3500",
    "stubs": [
     {
      "name": "ISLAMYAT_2_DATA",
@@ -1676,8 +1716,8 @@
   },
   {
    "src": "js/gk_2_data.js",
-   "bytes": 468458,
-   "sha256": "571d4876f475b230b0de0f0497fec22c05a359b643a91e66b1ea7f4554f86c63",
+   "bytes": 485144,
+   "sha256": "0231de8cb1b7f80fa6d7f0afd323b62ae28542e4ec4b62fb78c3765d044e8597",
    "stubs": [
     {
      "name": "GK_2_DATA",
@@ -1696,8 +1736,8 @@
   },
   {
    "src": "js/pashto_2_data.js",
-   "bytes": 704659,
-   "sha256": "c57fc42809dbcb8b21de5a3e196c046d7407655e202d812f03c348372c94b573",
+   "bytes": 706797,
+   "sha256": "491937ed3604ffd97429eb66d767b145459b9d8d32c988ffc0327b3a2cf0b7ee",
    "stubs": [
     {
      "name": "PASHTO_2_DATA",
@@ -1716,8 +1756,8 @@
   },
   {
    "src": "js/islamyat_3_data.js",
-   "bytes": 776721,
-   "sha256": "e7dd3dbfcececf1c36e82a535068fddf56d3abd356f0b2a1ac0b363e972ce6fe",
+   "bytes": 785874,
+   "sha256": "a96683c36c5464460a39715687dfbc31c21a16c94f333cb3403419a8628523c5",
    "stubs": [
     {
      "name": "ISLAMYAT_3_DATA",
@@ -1756,8 +1796,8 @@
   },
   {
    "src": "js/english_3_data.js",
-   "bytes": 829687,
-   "sha256": "56ff6561174c1255196ebadf57e48a4a381a07297cdc7f5ba04f74b04368df3f",
+   "bytes": 877960,
+   "sha256": "715ec23890738428d78a86f53c2ad05e75093b1ab493e6346a9ba8fb5f5a04c4",
    "stubs": [
     {
      "name": "ENGLISH_3_DATA",
@@ -1776,8 +1816,8 @@
   },
   {
    "src": "js/gk_3_data.js",
-   "bytes": 731709,
-   "sha256": "1f48486b0bb0d30815f04c9b1cac6de7f11ae34f4491a046b265f9f1bddeecf0",
+   "bytes": 743583,
+   "sha256": "7a2b7be94bf1486876c39bd32b8ad6a44c21c51a89a3afaa1654baef0e91ce64",
    "stubs": [
     {
      "name": "GK_3_DATA",
@@ -1796,8 +1836,8 @@
   },
   {
    "src": "js/pashto_3_data.js",
-   "bytes": 907642,
-   "sha256": "5aab4e602b86333644aa50ee1f96847152071bdd195333fb4461db81410854b2",
+   "bytes": 912371,
+   "sha256": "05b1a2062a015898caa457afd241081cb75814b1fe8d1a1b4566aad11368170c",
    "stubs": [
     {
      "name": "PASHTO_3_DATA",
@@ -2801,8 +2841,8 @@
   },
   {
    "src": "js/math_12_pagebook_data.js",
-   "bytes": 1408790,
-   "sha256": "cd67f69fc74e2279a205f5281c6d2b68ef1f29bf5ba4416c544aa8843b8eda3c",
+   "bytes": 2528105,
+   "sha256": "9af8a3cc22086dfa69f3148f94829ba954c510bce5bfb6051320ff5435f43976",
    "stubs": [
     {
      "name": "MATH_12_PAGEBOOK_DATA",
@@ -2820,10 +2860,58 @@
    "after": [
     {
      "src": "js/math12_pagebook_answers.js",
-     "bytes": 3792,
-     "sha256": "e9232bdff1e1990007e1644d217c25b0cfc65e771973d86cfbd8a762c814e293"
+     "bytes": 6289,
+     "sha256": "ef2ba20acf8aa171dd8c1f2d543297b7c4337bccefb08cc482237dbd669e51c7"
     }
    ]
+  },
+  {
+   "src": "js/math12_solutions_detail.js",
+   "bytes": 396317,
+   "sha256": "722d3f90a00f83d72075d50141ef39447de32c946c1e368fa5462472d455fd53",
+   "stubs": [
+    {
+     "name": "MATH12_DETAIL",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/math10_solutions_detail.js",
+   "bytes": 307260,
+   "sha256": "c9b36804c78ce490a5ab215ae69f1ade20079020ba1052c477c3ae0731ea7654",
+   "stubs": [
+    {
+     "name": "MATH10_DETAIL",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/math9_solutions_detail.js",
+   "bytes": 373213,
+   "sha256": "e68844d920678db9ec008f73ef04274059996acbd331dea5926f346392415637",
+   "stubs": [
+    {
+     "name": "MATH9_DETAIL",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
   },
   {
    "src": "js/statistics_12_book_data.js",
@@ -2847,8 +2935,8 @@
   },
   {
    "src": "js/phys_11_data.js",
-   "bytes": 2489656,
-   "sha256": "714c276fa2ba357586ec73d2417b44cb56c29e1947e4046a50637ffd201bc27b",
+   "bytes": 2489135,
+   "sha256": "ac18502a22327bdad9d5a57c91484a134b5c8658e024b77007d05c29954180e5",
    "stubs": [
     {
      "name": "PHYS_11_DATA",
@@ -4109,8 +4197,8 @@
   },
   {
    "src": "js/phys_11_book.js",
-   "bytes": 2302365,
-   "sha256": "ff2c1ed8ed043863b9259504335691e9b437317e3d2c3ca6eca5f833eaeefdbc",
+   "bytes": 2613100,
+   "sha256": "a8c5d6ea1c4b9af8e4b9c0aba9ab61da69805c38532658161193d1a54bc20429",
    "stubs": [
     {
      "name": "PHYS_11_BOOK",
@@ -4910,8 +4998,8 @@
   },
   {
    "src": "js/chem_11_book.js",
-   "bytes": 4476499,
-   "sha256": "363914dedb4047092fa66053859c6d2d86cc728378efcd055ae774ab8e7b0a40",
+   "bytes": 4430790,
+   "sha256": "550f8a81d764021636009a025113f730f9b60201154ccb47906951130b5bdef9",
    "stubs": [
     {
      "name": "CHEM_11_BOOK",
@@ -4930,8 +5018,8 @@
   },
   {
    "src": "js/bio_11_data.js",
-   "bytes": 3945745,
-   "sha256": "5de178152571e8b6670032148fbbc47811dd5012ffc65df0c8eafa25dc7cb71b",
+   "bytes": 3945878,
+   "sha256": "8147a83be2a2dd6089be5030629d4f1a5795cc296c0fcb52d3f4bd5d5232bd88",
    "stubs": [
     {
      "name": "BIO_11_SOURCE",
@@ -5204,8 +5292,8 @@
   },
   {
    "src": "js/bio_11_book.js",
-   "bytes": 4702450,
-   "sha256": "c5dd20cfe595eee7a918ef0882fe7bd84d9a0043560b617b31ac1b1d2ec426a1",
+   "bytes": 5227720,
+   "sha256": "4604b32b6d5b814610fd39ff1987358461d9a0bca89826cea72d83d228e631c6",
    "stubs": [
     {
      "name": "BIO_11_BOOK",
@@ -5224,8 +5312,8 @@
   },
   {
    "src": "js/stat_11_data.js",
-   "bytes": 2323969,
-   "sha256": "ae997fdce6db31dc7e78eea1826815746f7dd90ef11109bc0a620df629d4d17e",
+   "bytes": 2323797,
+   "sha256": "10ecbf707a091abaa138619118e4221e8471f939bcb8b92ca8bdb80bc45ddd5f",
    "stubs": [
     {
      "name": "STAT_11_DATA",
@@ -5258,8 +5346,8 @@
   },
   {
    "src": "js/stat_11_book.js",
-   "bytes": 2167470,
-   "sha256": "f995831e9a807f6564e632fa2948c9a6f7ae38393d2c8247aec2a4a86d107471",
+   "bytes": 3469428,
+   "sha256": "8b0a2d3ab1fffa3363b29ce2ff29b933e8ea7ab18a3524cbc4aee1fe5a94afce",
    "stubs": [
     {
      "name": "STAT_11_BOOK",
@@ -5278,8 +5366,8 @@
   },
   {
    "src": "js/eng_11_data.js",
-   "bytes": 2274246,
-   "sha256": "9a7c3a1002d52ebc0b6779546b3006c0054f7859771b39f858c38c42ebb7ab3e",
+   "bytes": 2274113,
+   "sha256": "22139222462d47851afe377ea12587ee4e2353b0af521823a29ec57303a73013",
    "stubs": [
     {
      "name": "ENG_11_DATA",
@@ -5312,8 +5400,8 @@
   },
   {
    "src": "js/eng_11_book.js",
-   "bytes": 2483299,
-   "sha256": "da51a8eb4f30f5eb8793e0b37dee5ed92c66cdb07298b46826d589efb9d35334",
+   "bytes": 2721729,
+   "sha256": "f92029f305dadd8a72358dd5d8e63a24291093890a9f9799cbdf12fb90a0d70d",
    "stubs": [
     {
      "name": "ENG_11_BOOK",
@@ -5370,8 +5458,8 @@
   },
   {
    "src": "js/ishist_11_book.js",
-   "bytes": 2837551,
-   "sha256": "b5432c46dfccf2cd447ab4250e570caef4cb4aad4bf9535b82f095d8f9881ad3",
+   "bytes": 3003806,
+   "sha256": "17831dc64cc4e3e923ca3de66a035189759a8767fa9f4f99eee0ce5485226dd2",
    "stubs": [
     {
      "name": "ISHIST_11_BOOK",
@@ -5428,8 +5516,8 @@
   },
   {
    "src": "js/cs_11_book.js",
-   "bytes": 2596356,
-   "sha256": "fa18caf0ef54dd323344d575c228c3626d48ac103580cf356a2622745d81f388",
+   "bytes": 2711456,
+   "sha256": "fb5cbd61b81d68b1c4137a8bc5640aa4f3f6b0bf8d2a05dd42c73b48b898434e",
    "stubs": [
     {
      "name": "CS_11_BOOK",
@@ -5486,8 +5574,8 @@
   },
   {
    "src": "js/ikhtiari_11_book.js",
-   "bytes": 3099594,
-   "sha256": "2f9ec80fd158e8fe99f08dbdd1f528fab21c540a57c19b73d698230b10d12ada",
+   "bytes": 3229114,
+   "sha256": "3f55c2286ba0872ed061e99af1572e9a65c0d70234bf070562ceda069b7bf74a",
    "stubs": [
     {
      "name": "IKHTIARI_11_BOOK",
@@ -5544,8 +5632,8 @@
   },
   {
    "src": "js/civics_11_book.js",
-   "bytes": 2100998,
-   "sha256": "ba2be2a496b8e5efe3bab2b27ceb336449394360f56f2ff4d9f04378f95495c8",
+   "bytes": 2217568,
+   "sha256": "5cb10abc5a22b53f2554b2f1121b12e9f39015639029d010291bfab91047d2be",
    "stubs": [
     {
      "name": "CIVICS_11_BOOK",
@@ -5602,8 +5690,8 @@
   },
   {
    "src": "js/urdu_11_book.js",
-   "bytes": 1891529,
-   "sha256": "4f58a1d23b2a3fa905ebe6102c6f429b1f4cf93d9afc83f7a9b976c010c56e70",
+   "bytes": 2025962,
+   "sha256": "1a5b1687a967b71c6826fe756c0b7bc78a4564f2f562788d95b1c8d03b78a439",
    "stubs": [
     {
      "name": "URDU_11_BOOK",
@@ -5660,8 +5748,8 @@
   },
   {
    "src": "js/mq_11_book.js",
-   "bytes": 3404481,
-   "sha256": "a1a79e35d1c940a18af58ee14ee5cc56e5901bf67889af99c19f1aa9af1711b5",
+   "bytes": 3663799,
+   "sha256": "ba447413b250e27a6e387296d6adc95c43efafc784f98ca37bec07b7e89cacf1",
    "stubs": [
     {
      "name": "MQ_11_BOOK",
@@ -5718,8 +5806,8 @@
   },
   {
    "src": "js/hpe_11_book.js",
-   "bytes": 1030126,
-   "sha256": "0d2437d4b1733fe32f0233d4efde0f36eb42657c9645b1ddca24c25916731cd5",
+   "bytes": 1105829,
+   "sha256": "1132de9651920bafc90d5a4a57d4ccc73f7175ce5ac6db9b9c860e78c2f04011",
    "stubs": [
     {
      "name": "HPE_11_BOOK",
@@ -5776,8 +5864,8 @@
   },
   {
    "src": "js/isl_11_book.js",
-   "bytes": 1314138,
-   "sha256": "57fc9ea0147ea7f2d93fdaf3dc6e430de2fd4b183e1e3d8aeb03f6ffe61a0e3e",
+   "bytes": 1369073,
+   "sha256": "f6ff5aab379961dde7c3d4abcbd6587262ccfaa0d8d915301892c18b8120e196",
    "stubs": [
     {
      "name": "ISL_11_BOOK",
@@ -5796,8 +5884,8 @@
   },
   {
    "src": "js/phys_12_data.js",
-   "bytes": 17982405,
-   "sha256": "26d190d219be2b9e3a2d28c3ca2a60706219332d4ce6bdaea64f4a1cdf6f3ae1",
+   "bytes": 17981146,
+   "sha256": "7d3b19cb02a20e0c67aa011d97abbf24793662bd4d97954de891785eb3b1d34c",
    "stubs": [
     {
      "name": "PHYS_12_DATA",
@@ -5816,8 +5904,8 @@
     },
     {
      "src": "js/phys12_exercise_banks.js",
-     "bytes": 151450,
-     "sha256": "455741652fff78c097df0e7dce30bb712be57900a8ecebeb430a9a5413d66371"
+     "bytes": 191698,
+     "sha256": "53fa1ed0ff130f8eab260cedf24f242c462c0b2a6322b36146f22a1e48b36125"
     }
    ]
   },
@@ -5859,8 +5947,8 @@
     },
     {
      "src": "js/chem12_exercise_banks.js",
-     "bytes": 163167,
-     "sha256": "c3828493e21a0e2264a3da6d20cbd6ae380a86e65048b09cc03f1a0a3070d6d8"
+     "bytes": 236670,
+     "sha256": "c8bc4eda26a40888602dd081e382d29b9b4e2bf152f8426b5d1db7573b822eeb"
     }
    ]
   },
@@ -5888,8 +5976,8 @@
   },
   {
    "src": "js/english_12_data.js",
-   "bytes": 5821865,
-   "sha256": "a35966ef820ce353b84e7089a52230ae8595172a0a5babac39ee4f867055392c",
+   "bytes": 5821823,
+   "sha256": "8581d36bd2546f07ad78228bc01852181050432603f7c854ea4db455325b4ad5",
    "stubs": [
     {
      "name": "ENGLISH_12_DATA",
@@ -5912,8 +6000,8 @@
   },
   {
    "src": "js/english_12_book.js",
-   "bytes": 2096365,
-   "sha256": "20850634924e426bfe5d71045dc135e678d1f29e288d48e6ac46abbed021b208",
+   "bytes": 2179912,
+   "sha256": "f330f33bca4d389dfada4e925c191d7c53aa409dc0c68a0ae488725c6e5b0f9d",
    "stubs": [
     {
      "name": "ENGLISH_12_BOOK",
@@ -5956,8 +6044,8 @@
   },
   {
    "src": "js/pakstudy_12_book.js",
-   "bytes": 2421339,
-   "sha256": "1bde04d629a7cd91a674571706546ba9086d911d60c7cd58a4145781e3c0cc67",
+   "bytes": 2432826,
+   "sha256": "771f7021f606bc3223b5044639954086cd4d765927d5254f0d955a7c6510e2a6",
    "stubs": [
     {
      "name": "PAKSTUDY_12_BOOK",
@@ -6000,8 +6088,8 @@
   },
   {
    "src": "js/urdu_12_book.js",
-   "bytes": 2535651,
-   "sha256": "0f11f031966e095502e4c7da74cf623b1bcaec2ba7b89dcd427b8d57fcae3fbc",
+   "bytes": 2540319,
+   "sha256": "66f0474a127a77d12fa0f43ffd55ba1a2a3d577aa6dcb675e9a753f5f99bfaa4",
    "stubs": [
     {
      "name": "URDU_12_BOOK",
@@ -6035,6 +6123,23 @@
    "after": []
   },
   {
+   "src": "js/class12_page_adapter.js",
+   "bytes": 7037,
+   "sha256": "8c2281b8dc014e9ee44fa81a5c4716c0d6e0750264fec7ec5d1a961f2e3d171e",
+   "stubs": [],
+   "keys": {
+    "CLS12_BOOKS": [
+     "phys",
+     "chem",
+     "bio"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
    "src": "js/computer_12_data.js",
    "bytes": 5687643,
    "sha256": "588cff68336b13af46721e55454003f4e2a93500c85104a2cd649e154c15bcff",
@@ -6060,8 +6165,8 @@
   },
   {
    "src": "js/computer_12_book.js",
-   "bytes": 1948366,
-   "sha256": "0d7825aa3e64ffdb62401b93e762ac641bf4b48e6148524ae7af0858bb4b5538",
+   "bytes": 1951393,
+   "sha256": "895c62593667c88fdc03fbacd199ddbd580d2feea430844ba5098db292e81506",
    "stubs": [
     {
      "name": "COMP_12_BOOK",
@@ -6104,8 +6209,8 @@
   },
   {
    "src": "js/civics_12_book.js",
-   "bytes": 2298433,
-   "sha256": "3da3b113534af8118ab4a60f9605b4ce4166ddfe185605b8d11b1fb5321ad1bc",
+   "bytes": 2352417,
+   "sha256": "bb456bcb70753b0a7060b0b2599d4d5b1cc2dbc783a81a4d7e8220ceb73abf5f",
    "stubs": [
     {
      "name": "CIVICS_12_BOOK",
@@ -6124,8 +6229,8 @@
   },
   {
    "src": "js/economics_12_data.js",
-   "bytes": 17900352,
-   "sha256": "c91e6bd2342d727e2bd9fd3e75c525d0fee484ef5d158000f7a75cfdd1c165a2",
+   "bytes": 17897507,
+   "sha256": "ffb7af30732161ffe1f6fb5b1f999d5a21535c321d158c9a26e6b8b8dd253e27",
    "stubs": [
     {
      "name": "ECON_12_DATA",
@@ -6148,8 +6253,8 @@
   },
   {
    "src": "js/economics_12_book.js",
-   "bytes": 5185866,
-   "sha256": "25e7aaab7b024c67d589786fb6c5e9b0fdadf4223ef62b64cb3317b76c91fbf1",
+   "bytes": 5287503,
+   "sha256": "9701e24a76d3ebaf30e804486a083ec8ab098260082c105a953abfcfdd83d3e5",
    "stubs": [
     {
      "name": "ECON_12_BOOK",
@@ -6192,8 +6297,8 @@
   },
   {
    "src": "js/hpe_12_book.js",
-   "bytes": 1126009,
-   "sha256": "038c2c30ee8608152c55f5bcbedd276482ba17acf1735dbc25ca91b33bc741ca",
+   "bytes": 1133459,
+   "sha256": "c08f5f535cecad5e41aa6dedaf0c802c1f384cb3a0f3259b05b4be5fbd57ed89",
    "stubs": [
     {
      "name": "HPE_12_BOOK",
@@ -6212,8 +6317,8 @@
   },
   {
    "src": "js/islamiat_ikhtiari_12_data.js",
-   "bytes": 8839895,
-   "sha256": "dcb1f4146916ff328b34bd08a0651d91214dfb4058258584fdb17ff551d1cb87",
+   "bytes": 8839413,
+   "sha256": "35dcdec4cc292688b74dab6b6589c90cce21471f760da0ad6832041b3924b128",
    "stubs": [
     {
      "name": "ISLAMIAT_OPT_12_DATA",
@@ -6236,8 +6341,8 @@
   },
   {
    "src": "js/islamiat_ikhtiari_12_book.js",
-   "bytes": 2847699,
-   "sha256": "2f3ad8d162f5cbfb47cd41b68e896ed102cd6719a3347ce3341a9c2b02f65044",
+   "bytes": 2934254,
+   "sha256": "136a1e5cada8a8b841e9e52c8fb7199331288f2b052863e4ccf8104d16a1edac",
    "stubs": [
     {
      "name": "ISLAMIAT_IKHTIARI_12_BOOK",
@@ -6280,8 +6385,8 @@
   },
   {
    "src": "js/islamic_history_12_book.js",
-   "bytes": 2206961,
-   "sha256": "be4eb43ee601b03a6152eb18d319bb32171c1ce370eb5ccfb84d002a92acb745",
+   "bytes": 2233989,
+   "sha256": "0cb0cab189e69d5046170fd424ae4c97b5872a53975657285499a026e72a8245",
    "stubs": [
     {
      "name": "ISLAMIC_HISTORY_12_BOOK",
@@ -6300,8 +6405,8 @@
   },
   {
    "src": "js/quran_12_data.js",
-   "bytes": 12838203,
-   "sha256": "683d6e1b48578a62a83e5c5171caff129ffc3c4b364bcceda823ef1b29e58453",
+   "bytes": 12866662,
+   "sha256": "d989613352a366be1564fec515a7ccdf7a02ed40cf14fd2a28d94603c10d9b9b",
    "stubs": [
     {
      "name": "QURAN_12_DATA",
@@ -6324,8 +6429,8 @@
   },
   {
    "src": "js/quran_12_book.js",
-   "bytes": 4503920,
-   "sha256": "a07f8434b3ee002eebceba0cb1e2b4a028b686681413b0ecec859553c400162c",
+   "bytes": 4540371,
+   "sha256": "7499ac6fb2602a8b062ad0e3b592194aac98c928b07410b027ae57547e18ad38",
    "stubs": [
     {
      "name": "QURAN_12_BOOK",
@@ -6344,8 +6449,8 @@
   },
   {
    "src": "js/math_4_data.js",
-   "bytes": 2036965,
-   "sha256": "a352606ec643d0332b0f6cfefbb0194cb66807db1439fc2f713489f8d3889efc",
+   "bytes": 2049742,
+   "sha256": "bd598537c88a2e60775a285bda2c8f2d36be993323fd1a50b662cd0a774c812e",
    "stubs": [
     {
      "name": "MATH_4_DATA",
@@ -6364,8 +6469,8 @@
   },
   {
    "src": "js/english_4_data.js",
-   "bytes": 1750682,
-   "sha256": "7b19cb8e56073da575e36fc8e4f0217d35d1bf4a1edc78bf2b49536ec89f9b33",
+   "bytes": 1833952,
+   "sha256": "7176ca18b8a44de1ed2ef9f48114387b949fc81d6fd46c5e5c1d792a7af1a56b",
    "stubs": [
     {
      "name": "ENGLISH_4_DATA",
@@ -6384,8 +6489,8 @@
   },
   {
    "src": "js/urdu_4_data.js",
-   "bytes": 1954226,
-   "sha256": "46aeffcc57cb2d910c92fe4fa2206932364ca12448241455a01484463ac0b7b4",
+   "bytes": 2014363,
+   "sha256": "0f646d8d06692d25b24ad6b813d6021a11f2bc29fef656868dc3cc7c7cf766f1",
    "stubs": [
     {
      "name": "URDU_4_DATA",
@@ -6404,8 +6509,8 @@
   },
   {
    "src": "js/general_science_4_data.js",
-   "bytes": 1285709,
-   "sha256": "897ee6e202671d59d0cb0955195e7fcbd2223e67dd3bee35b3ba286b187fe8df",
+   "bytes": 1348623,
+   "sha256": "463727ade9561c1dc280ec209b9ccd74b93e5a8042cb0dd8f1cd5fb54be2e403",
    "stubs": [
     {
      "name": "GENERAL_SCIENCE_4_DATA",
@@ -6424,8 +6529,8 @@
   },
   {
    "src": "js/social_studies_4_data.js",
-   "bytes": 1530324,
-   "sha256": "56a3c64e90114aa0fb93ca16284fffcff57c83451f4b9e84dd0773af04046750",
+   "bytes": 1536431,
+   "sha256": "8b992ed24066b434ff579c74b4f2fa49595c38cff28212a97ad8f60504578fba",
    "stubs": [
     {
      "name": "SOCIAL_STUDIES_4_DATA",
@@ -6444,8 +6549,8 @@
   },
   {
    "src": "js/social_studies_um_4_data.js",
-   "bytes": 1719363,
-   "sha256": "7c2b9bf6ebab2b3796f63729403e4d36f10b14b644420f8cb5daf338f94506a9",
+   "bytes": 1725047,
+   "sha256": "3d38d02cae1872f16fce849f7ee1db7ddafad50d07606531bd7cbd239684c8e4",
    "stubs": [
     {
      "name": "SOCIAL_STUDIES_UM_4_DATA",
@@ -6464,8 +6569,8 @@
   },
   {
    "src": "js/islamiat_4_data.js",
-   "bytes": 1258534,
-   "sha256": "29a3125eaa33871c62439574c8ac4c73e007084a51fc2bba9ea743d54823aaa3",
+   "bytes": 1258636,
+   "sha256": "d83267f5efe6942b5e942b8bfeed786719401f46bd5ce9f452a7503eeada7e8f",
    "stubs": [
     {
      "name": "ISLAMIAT_4_DATA",
@@ -6484,8 +6589,8 @@
   },
   {
    "src": "js/pashto_4_data.js",
-   "bytes": 1117020,
-   "sha256": "6ccece1f604e67a9459c862115961023ce135eb32f9ff0315a6e93dcefd00876",
+   "bytes": 1121418,
+   "sha256": "e4261b0328cf5cf5d5f424b5d6798ae644b1f968d0004fbfb8a9c8a0c25f1a95",
    "stubs": [
     {
      "name": "PASHTO_4_DATA",
@@ -6503,9 +6608,849 @@
    "after": []
   },
   {
+   "src": "js/munawar_c1_comp_book.js",
+   "bytes": 832410,
+   "sha256": "fa849bf8b01be169541ab5fbd2d041221d8569b600c13f5eaa58e4cdb44bfb25",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C1_COMP_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS1_BOOKS": [
+     "mun-comp"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c1_compbl_book.js",
+   "bytes": 1360,
+   "sha256": "030311ba35bcb2348fee226279d3c1c81506599806f9d148f9c82f0d6bfac919",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C1_COMPBL_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS1_BOOKS": [
+     "mun-compbl"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c1_eng_book.js",
+   "bytes": 835675,
+   "sha256": "c610fe78d8ef8cad133dbcc9e6eae2468ff6afedda37ccd8c3281c633daf2a75",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C1_ENG_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS1_BOOKS": [
+     "mun-eng"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c1_gram_book.js",
+   "bytes": 175413,
+   "sha256": "aad74344bf4a4a88b4df953cf40c86886ff328f109473419d5a465591ac436a1",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C1_GRAM_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS1_BOOKS": [
+     "mun-gram"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c1_gk_book.js",
+   "bytes": 667517,
+   "sha256": "de4c8a639843a52723dbf374ed8972dc7ecfacbc60b2eec663599c553a82d6c9",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C1_GK_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS1_BOOKS": [
+     "mun-gk"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c1_isl_book.js",
+   "bytes": 1335,
+   "sha256": "79cf58314139ca0f8a4bf8e692e3810c942cff1550fba01f0b0e69ea2bba85b6",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C1_ISL_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS1_BOOKS": [
+     "mun-isl"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c1_math_book.js",
+   "bytes": 1268918,
+   "sha256": "90db34dab54e6cc9972906b1034f1ccd4377afc692dd8d0baea411784f29e474",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C1_MATH_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS1_BOOKS": [
+     "mun-math"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c1_prel_book.js",
+   "bytes": 577564,
+   "sha256": "da75b983aa89bac1f27ef4e47f79701785dc8a8fd5a25af50363eb0fd1870d59",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C1_PREL_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS1_BOOKS": [
+     "mun-prel"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c1_urdu_book.js",
+   "bytes": 1329,
+   "sha256": "c56f6f1cf074f9d10fead4165a4931f40974b55fbcb6bb046c95ab44f560cfec",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C1_URDU_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS1_BOOKS": [
+     "mun-urdu"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c1_ugram_book.js",
+   "bytes": 1358,
+   "sha256": "4714bf7791965ceb99fec35495f0923cb79953de866797114103f9b4c2dde08f",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C1_UGRAM_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS1_BOOKS": [
+     "mun-ugram"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c1_waqf_book.js",
+   "bytes": 1363,
+   "sha256": "c4dd6ff883336f18b96e6ce1103085a4ba8ecd45d3eb55353cb2ba875b15b7e5",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C1_WAQF_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS1_BOOKS": [
+     "mun-waqf"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c2_comp_book.js",
+   "bytes": 850627,
+   "sha256": "351e20773cac722dd4ad9a4e4c47f7ecaf7bae9b7addb2f9363bfcf5b2aae4f4",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C2_COMP_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS2_BOOKS": [
+     "mun-comp"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c2_compbl_book.js",
+   "bytes": 401039,
+   "sha256": "3d76f98266d0868df643511009f4b7a4a4bcef9acd563318920d067d8ceb787c",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C2_COMPBL_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS2_BOOKS": [
+     "mun-compbl"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c2_eng_book.js",
+   "bytes": 1047303,
+   "sha256": "202e52b35fca43f18c81ef160331f86af9ee6c35c398813b3c53b4bc66b426fb",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C2_ENG_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS2_BOOKS": [
+     "mun-eng"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c2_gram_book.js",
+   "bytes": 252922,
+   "sha256": "66bfeb12edf8feaa36e2ef573dcb66ed0c35acabc06c107d53422ae7169a2962",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C2_GRAM_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS2_BOOKS": [
+     "mun-gram"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c2_gk_book.js",
+   "bytes": 654500,
+   "sha256": "93645b5ac481ea0520fd6350dc5c83437c4e18bb1f36e54c1630036adeb4a34f",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C2_GK_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS2_BOOKS": [
+     "mun-gk"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c2_isl_book.js",
+   "bytes": 1335,
+   "sha256": "d3a9ef6833a90a292cb97b1e4ec1897621a2a3487d9395776d0e73c93f7068f8",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C2_ISL_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS2_BOOKS": [
+     "mun-isl"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c2_math_book.js",
+   "bytes": 258005,
+   "sha256": "848b14fe5384c5053b957b6c38680d122fed709fb9cc40f6b57de3f346830c76",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C2_MATH_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS2_BOOKS": [
+     "mun-math"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c2_prel_book.js",
+   "bytes": 629642,
+   "sha256": "bc4978ccb9a21d3884a1dbaa0f5bcd8fd0c349b56a488b751d5580694eb811af",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C2_PREL_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS2_BOOKS": [
+     "mun-prel"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c2_ugram_book.js",
+   "bytes": 1358,
+   "sha256": "ebfefc869dfa9c04b8773da4ca19848f34be20d5e2b60e896a35d19a5b5d6b09",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C2_UGRAM_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS2_BOOKS": [
+     "mun-ugram"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c2_waqf_book.js",
+   "bytes": 1363,
+   "sha256": "1de26241421810042633116ab0c6820d4491481c48d83f5475fa3fc418b3bb90",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C2_WAQF_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS2_BOOKS": [
+     "mun-waqf"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c3_comp_book.js",
+   "bytes": 565173,
+   "sha256": "c4714f95d1c50710cc117f55590f66237e680f6a61904379636302948c1fee9c",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C3_COMP_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS3_BOOKS": [
+     "mun-comp"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c3_compbl_book.js",
+   "bytes": 1360,
+   "sha256": "f347e664f544664e64adaab4731039189e4538c324df78359340c74bf7a8f1d4",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C3_COMPBL_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS3_BOOKS": [
+     "mun-compbl"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c3_eng_book.js",
+   "bytes": 808521,
+   "sha256": "7430d76a6dd944e7777f57c62d9c3abdd7fcc87a7a0d6466749bf1314c2f037d",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C3_ENG_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS3_BOOKS": [
+     "mun-eng"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c3_gram_book.js",
+   "bytes": 415496,
+   "sha256": "5147866a34f89f07d86199d18653a3fcd47108ed1706ac6c3b250804078361c3",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C3_GRAM_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS3_BOOKS": [
+     "mun-gram"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c3_gk_book.js",
+   "bytes": 1097576,
+   "sha256": "055b8fcd414e9890b84834a82e9ad1ddc3c7bca8ce5b6f78d0fbc57b7c79b0e0",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C3_GK_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS3_BOOKS": [
+     "mun-gk"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c3_isl_book.js",
+   "bytes": 1335,
+   "sha256": "e4c0de80020a0b493aff90884e5876d4774cdbab00250fdc7e19af178ea96b78",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C3_ISL_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS3_BOOKS": [
+     "mun-isl"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c3_math_book.js",
+   "bytes": 265070,
+   "sha256": "eae53bbd110f9b3cd1d0b7e25453f1cc0912757bb6a038388546508e9bfbe5e4",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C3_MATH_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS3_BOOKS": [
+     "mun-math"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c3_prel_book.js",
+   "bytes": 996301,
+   "sha256": "35c53098a76352277ccded6983f866088e8310eca652bc0408b91a90b3423f37",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C3_PREL_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS3_BOOKS": [
+     "mun-prel"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c3_urdu_book.js",
+   "bytes": 1329,
+   "sha256": "d8ea2860f2d7a1c52efa3318d2c4d3f8a0cfddaa3e3415370adb63843dca9ebc",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C3_URDU_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS3_BOOKS": [
+     "mun-urdu"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c3_ugram_book.js",
+   "bytes": 1358,
+   "sha256": "ff02f4454f9758b4e0a8b2f1cf7ee8aa61f4cb2b021f0475a6399ab997e49a23",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C3_UGRAM_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS3_BOOKS": [
+     "mun-ugram"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c3_waqf_book.js",
+   "bytes": 1363,
+   "sha256": "8c15891ddc8ae66cb5b3e99ba656c5284ae9ee937e7705e80cd7e402f0f81a37",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C3_WAQF_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS3_BOOKS": [
+     "mun-waqf"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c4_comp_book.js",
+   "bytes": 539726,
+   "sha256": "1101901452a820f9de0c05c35d6375e3d3de80578dae4d94e57291da730baadb",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C4_COMP_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS4_BOOKS": [
+     "mun-comp"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c4_compbl_book.js",
+   "bytes": 1360,
+   "sha256": "d884615b27b4af9fa7b5d0025ade6f322a068f8c150fe92063a1ae32ef7f0b92",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C4_COMPBL_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS4_BOOKS": [
+     "mun-compbl"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c4_eng_book.js",
+   "bytes": 793913,
+   "sha256": "041d3b6bdd5a715f52107290cc95d76916a059847bc7ac979d5962f1b79535e3",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C4_ENG_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS4_BOOKS": [
+     "mun-eng"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c4_gram_book.js",
+   "bytes": 392540,
+   "sha256": "b7c780898d8d07bbc1d6d895a2c09c52405ad393e174003adc7fe1d9b7610901",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C4_GRAM_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS4_BOOKS": [
+     "mun-gram"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c4_isl_book.js",
+   "bytes": 1335,
+   "sha256": "85e2699448307095b98180d990de263e5f2327adff130927a5b0b9b943add454",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C4_ISL_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS4_BOOKS": [
+     "mun-isl"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c4_math_book.js",
+   "bytes": 239857,
+   "sha256": "6b1204b01a9d2e3f23e088396e1b2be907fd2b233e37065699651389957cf67c",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C4_MATH_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS4_BOOKS": [
+     "mun-math"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c4_sci_book.js",
+   "bytes": 655315,
+   "sha256": "c124672a44bb0b73ce8ebdace03ddd1d8d0ca90a429e7b0aad1aeb9cc789407b",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C4_SCI_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS4_BOOKS": [
+     "mun-sci"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c4_sst_book.js",
+   "bytes": 653728,
+   "sha256": "4e168f0b65bd713807947f0088262a2b8ea8ac5d9aba9d14a48e2a1aeda0a413",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C4_SST_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS4_BOOKS": [
+     "mun-sst"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c4_urdu_book.js",
+   "bytes": 1319,
+   "sha256": "f66410de5af4b155a3521488ed62793e634b27214cb92f8d29c3c0b9b33037fb",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C4_URDU_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS4_BOOKS": [
+     "mun-urdu"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/munawar_c4_ugram_book.js",
+   "bytes": 1358,
+   "sha256": "16366db538f1bbfc6d6e8be3858bfa7c03a862fb224fc6158584648a2f7be376",
+   "stubs": [
+    {
+     "name": "MUNAWAR_C4_UGRAM_DATA",
+     "kind": "array"
+    }
+   ],
+   "keys": {
+    "CLS4_BOOKS": [
+     "mun-ugram"
+    ]
+   },
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
    "src": "js/math_5_data.js",
-   "bytes": 1750483,
-   "sha256": "29853c31111353ba36cccdddd8d03a1020b1fb64267668bd56a75fbfd7b78c85",
+   "bytes": 1747783,
+   "sha256": "01cf3358a4095ef40c1437f30eecf75d9a7bf912c70b0274c2d2b90c1a50948c",
    "stubs": [
     {
      "name": "MATH_5_DATA",
@@ -6528,8 +7473,8 @@
   },
   {
    "src": "js/general_science_5_data.js",
-   "bytes": 1673662,
-   "sha256": "e5bacf7c99dfaf01bc84dc43cbad311561320f1803ba30e1ad4731167e970c33",
+   "bytes": 1690874,
+   "sha256": "906fa1b51819d4d7b058e5b8111e0b9f849a9b597587747380e546a9795fd859",
    "stubs": [
     {
      "name": "GENERAL_SCIENCE_5_DATA",
@@ -6548,8 +7493,8 @@
   },
   {
    "src": "js/english_5_data.js",
-   "bytes": 1411359,
-   "sha256": "71f5df96fc40eebde60009db62dee8f5aa09bdf025bb79659327a0f03a1536e3",
+   "bytes": 1491412,
+   "sha256": "a3ad4180255e44bd878e2dd925fa542f27bcfc71b52097c33964592682bdd706",
    "stubs": [
     {
      "name": "ENGLISH_5_DATA",
@@ -6568,8 +7513,8 @@
   },
   {
    "src": "js/urdu_5_data.js",
-   "bytes": 2177142,
-   "sha256": "1467021f0ee57d997f0b84e96bbfa195613333c6dfc9769f0a8a9b349edbab03",
+   "bytes": 2221237,
+   "sha256": "af6976cdf8357f818fb04089969cfca877ed25995f3cf1387e79df215e84cf64",
    "stubs": [
     {
      "name": "URDU_5_DATA",
@@ -6588,8 +7533,8 @@
   },
   {
    "src": "js/islamiat_5_data.js",
-   "bytes": 1321188,
-   "sha256": "382ffcc461db9f369dfc9056ac951a1efa3b13c21917915f03b342b7a2d26f93",
+   "bytes": 1326021,
+   "sha256": "a2762693fcea4dd918c10dd9700044da3f3bee06c70ea3e805e7868464208d8b",
    "stubs": [
     {
      "name": "ISLAMIAT_5_DATA",
@@ -6608,8 +7553,8 @@
   },
   {
    "src": "js/social_studies_5_data.js",
-   "bytes": 1322730,
-   "sha256": "43c92c1d96a768302e3996d8235a16e3b4ac32fe5c97108180168e38c54c4931",
+   "bytes": 1329304,
+   "sha256": "80da18607953243ffb696b35b3ccdfabfa3690a578efe92c28b28d7f4d752b9f",
    "stubs": [
     {
      "name": "SOCIAL_STUDIES_5_DATA",
@@ -6628,8 +7573,8 @@
   },
   {
    "src": "js/social_studies_um_5_data.js",
-   "bytes": 1510839,
-   "sha256": "5e7fb7aab3a607388e146a04a325f9da00d0503cf754c609bf8062c0a163cf26",
+   "bytes": 1513513,
+   "sha256": "e1e15e8969300d998281f0a6d6aa5bc84afae239d13409098f175db4bb20e9a6",
    "stubs": [
     {
      "name": "SOCIAL_STUDIES_UM_5_DATA",
@@ -6648,8 +7593,8 @@
   },
   {
    "src": "js/pashto_5_data.js",
-   "bytes": 1338793,
-   "sha256": "02a34e389ed1dc6365d4706e4a96721d864086f8604b98468f36adfc731674aa",
+   "bytes": 1341741,
+   "sha256": "185219e21cfa6e4f9911467732df160affb68c5a6e0e8653da2c1e61a5d30299",
    "stubs": [
     {
      "name": "PASHTO_5_DATA",
@@ -6668,8 +7613,8 @@
   },
   {
    "src": "js/math_6_data.js",
-   "bytes": 2960907,
-   "sha256": "73c88e0d08f0ab7fbe7357d2bcfc0dd19211e4dc722304b7cf196427da718a21",
+   "bytes": 2961767,
+   "sha256": "6d8795cc89418ba50ed072429d0f029f51ac1aab6de7c6a8954eb8536fa654db",
    "stubs": [
     {
      "name": "MATH_6_DATA",
@@ -6692,8 +7637,8 @@
   },
   {
    "src": "js/math_7_data.js",
-   "bytes": 3603453,
-   "sha256": "f591635d207b5398f5cf961dc838a6a32506f70c3d41003f8cbf174ce3462b95",
+   "bytes": 3608001,
+   "sha256": "2a6ca110f0e80d02b8a9fc5c00760879c94f2345a2e3c65a12033d5f139df93d",
    "stubs": [
     {
      "name": "MATH_7_DATA",
@@ -6716,8 +7661,8 @@
   },
   {
    "src": "js/english_7_data.js",
-   "bytes": 1292332,
-   "sha256": "81ba09fc59f253ae82cc91885ef1d35696b3aba854741b45e946893dd4bf3d19",
+   "bytes": 1427337,
+   "sha256": "8efdfbafeaab1bf51a73ec0927c72af3f6693ff1fccb30577bf91acb9c3a4bf9",
    "stubs": [
     {
      "name": "ENGLISH_7_DATA",
@@ -6736,8 +7681,8 @@
   },
   {
    "src": "js/general_science_7_data.js",
-   "bytes": 1693090,
-   "sha256": "ee4441868156a2c0ba6d52b6bcf1f223a699e4bb0c8ae3797030cc1fd832a84f",
+   "bytes": 1903477,
+   "sha256": "f31e8a3a76a7198214797a40a131e53ba280fed06dab672ff284d270382fc186",
    "stubs": [
     {
      "name": "GENERAL_SCIENCE_7_DATA",
@@ -6756,8 +7701,8 @@
   },
   {
    "src": "js/computer_7_data.js",
-   "bytes": 881272,
-   "sha256": "557928df1b4e280c4f68d610ea6f7d35793da21f28888ad647ea3e5f32110589",
+   "bytes": 892772,
+   "sha256": "0546ad9cd8075f02c0177aa4134c612cfa0861ea59ed4228c63597c23e2ca323",
    "stubs": [
     {
      "name": "COMPUTER_7_DATA",
@@ -6776,8 +7721,8 @@
   },
   {
    "src": "js/geography_7_data.js",
-   "bytes": 903403,
-   "sha256": "c807151f7479869c923eb306106cede4f9dae4b4ce37adcb10d255376435991d",
+   "bytes": 904006,
+   "sha256": "6120ed89367a468d7f0099b52953e963268252794110040b9fb0f2536be262b4",
    "stubs": [
     {
      "name": "GEOGRAPHY_7_DATA",
@@ -6796,8 +7741,8 @@
   },
   {
    "src": "js/history_7_data.js",
-   "bytes": 1266573,
-   "sha256": "9457bc8d0eca12afff8fa9063a3af87b4e60f8651632d131ef0de7d149cc7a6b",
+   "bytes": 1266919,
+   "sha256": "9c6c22ddbb21e91a9495ac807df98be41a6cffb6b3e821f88965b8c1978dc70a",
    "stubs": [
     {
      "name": "HISTORY_7_DATA",
@@ -6816,8 +7761,8 @@
   },
   {
    "src": "js/urdu_7_data.js",
-   "bytes": 2129913,
-   "sha256": "8131cf154a9dc3007607cde1aa2138c21df252191e2461bab3821d5d33b4b03e",
+   "bytes": 2137368,
+   "sha256": "cf729d0bbd0ec481327a5144f1e40a6a512494cddb30dc044e8bc9c37dd1169b",
    "stubs": [
     {
      "name": "URDU_7_DATA",
@@ -6836,8 +7781,8 @@
   },
   {
    "src": "js/islamiat_7_data.js",
-   "bytes": 2253817,
-   "sha256": "ccdbca68b823e5034d392ad41303cf28a66dc5ed07b8187b142d0a62e162f929",
+   "bytes": 2250864,
+   "sha256": "be102f491306c62b53f5fc797e1d16c09858c4519c2e2ce6088f12b1b302ebae",
    "stubs": [
     {
      "name": "ISLAMIAT_7_DATA",
@@ -6856,8 +7801,8 @@
   },
   {
    "src": "js/mutalia_quran_7_data.js",
-   "bytes": 2281947,
-   "sha256": "7e9b0ba97d2fd91a10d09a6f764e022bff2e99fa59b0b036c089cb249326b085",
+   "bytes": 2285211,
+   "sha256": "8a85cd533b544b56176df5341bf3c21675b94a4d8095a872d4e4be0c1e1a6ab9",
    "stubs": [
     {
      "name": "MUTALIA_QURAN_7_DATA",
@@ -6876,8 +7821,8 @@
   },
   {
    "src": "js/arabic_7_data.js",
-   "bytes": 1489773,
-   "sha256": "5671f3afd8b441b55044689310f358d523773668e58d62f1628a0ec3b18cd03c",
+   "bytes": 1502300,
+   "sha256": "c49d54e018e140502e02c3d34d1d72e5ae8589e7cbeafd46f46010b8ef46fdcc",
    "stubs": [
     {
      "name": "ARABIC_7_DATA",
@@ -6896,8 +7841,8 @@
   },
   {
    "src": "js/drawing_7_data.js",
-   "bytes": 590836,
-   "sha256": "a252bed6e8cd56aaa42e165462a9f79d97dac5b71666fdc1fb74527fd50271bf",
+   "bytes": 676547,
+   "sha256": "8bb4a6bf33887d46e3d472188a908715223d5cf842f4c0147339d884d460bf02",
    "stubs": [
     {
      "name": "DRAWING_7_DATA",
@@ -6916,8 +7861,8 @@
   },
   {
    "src": "js/hpe_7_data.js",
-   "bytes": 1113513,
-   "sha256": "30e59543bcae2cfd4bc3fdf14d79964c769ff3531b52bf23005ea4b3dedbc6fe",
+   "bytes": 1121461,
+   "sha256": "5646156e09eeb6f7726c0b37a98ae467609dd48381232175a359ccd7b58402cd",
    "stubs": [
     {
      "name": "HPE_7_DATA",
@@ -6936,8 +7881,8 @@
   },
   {
    "src": "js/general_science_6_data.js",
-   "bytes": 1473894,
-   "sha256": "d6718f9c926ab80522b882cf6d749247b50d1df88a77cb821c6ff213933c0758",
+   "bytes": 1629406,
+   "sha256": "d5623d80844f4c183337eff828ca89e1321f6166d3f7c61aa0a487dc832c3b6e",
    "stubs": [
     {
      "name": "GENERAL_SCIENCE_6_DATA",
@@ -6956,8 +7901,8 @@
   },
   {
    "src": "js/english_6_data.js",
-   "bytes": 1407217,
-   "sha256": "60c739eced6a904f4cbab98832c66571dccc4e76645bf6ec4f507828a50c40b2",
+   "bytes": 1529823,
+   "sha256": "3860b0b43b19c996a9b851a4572e25b717e9349803d857e8c3eb0e60d048116e",
    "stubs": [
     {
      "name": "ENGLISH_6_DATA",
@@ -6976,8 +7921,8 @@
   },
   {
    "src": "js/urdu_6_data.js",
-   "bytes": 2232870,
-   "sha256": "86f22a7666eb238ce326845862e49513e17b591f32dfc2879762edbefef3a817",
+   "bytes": 2260538,
+   "sha256": "590c4a4978db33cea4eb21e3b377baef04059b0bfaee7978c820a8eda43169c2",
    "stubs": [
     {
      "name": "URDU_6_DATA",
@@ -6996,8 +7941,8 @@
   },
   {
    "src": "js/islamiat_6_data.js",
-   "bytes": 2315587,
-   "sha256": "1e5e6870edaad8f682e589d6c226a43e09da4e5be1a792fb3db634e4bb260d00",
+   "bytes": 2318270,
+   "sha256": "23379fc89cef0436bf56116f094dd64942068aeb1bb1c931b41575d26f307210",
    "stubs": [
     {
      "name": "ISLAMIAT_6_DATA",
@@ -7016,8 +7961,8 @@
   },
   {
    "src": "js/computer_6_data.js",
-   "bytes": 743985,
-   "sha256": "9f5235d2c2c0d8dfa63b5e4538e49a25ff8004eb6157f03a28942d1fb4e1f33b",
+   "bytes": 767563,
+   "sha256": "7a3ddc8a631dec0c0ec25bc6794106662b455a98f30eb347b194e04f5ecc10e5",
    "stubs": [
     {
      "name": "COMPUTER_6_DATA",
@@ -7036,8 +7981,8 @@
   },
   {
    "src": "js/geography_6_data.js",
-   "bytes": 822354,
-   "sha256": "bab63d43bf403931c37b79f4f26c94cfab49d8e75432660673c5b8e0d2e39330",
+   "bytes": 882120,
+   "sha256": "7739d4d63cc9c9fc0136d1ccfabeca10bcf1ccb341342a80acb38bb392496f82",
    "stubs": [
     {
      "name": "GEOGRAPHY_6_DATA",
@@ -7056,8 +8001,8 @@
   },
   {
    "src": "js/history_6_data.js",
-   "bytes": 1010984,
-   "sha256": "599055058802a1340592cd3c73b5f952408c19617bc24bbe6190866644e3b966",
+   "bytes": 1138069,
+   "sha256": "6b2d5d9dabe6838d3d84f8361e773fb91b14b53faae7114d619c832fa5e36ee8",
    "stubs": [
     {
      "name": "HISTORY_6_DATA",
@@ -7076,8 +8021,8 @@
   },
   {
    "src": "js/hpe_6_data.js",
-   "bytes": 808215,
-   "sha256": "1626f6e4eb60893b5581cf751ca0f811e8a50ca68ad853094d56d5bf41e10c71",
+   "bytes": 817345,
+   "sha256": "757cb6139946fefebffd1e32dddaeaddaef880e76d338dfdc709d6346187629f",
    "stubs": [
     {
      "name": "HPE_6_DATA",
@@ -7096,8 +8041,8 @@
   },
   {
    "src": "js/drawing_6_data.js",
-   "bytes": 380065,
-   "sha256": "7517f26160586d05109688abbbd8de6d55e0cdd9c4e60111361fea3caed3e385",
+   "bytes": 424911,
+   "sha256": "e272c1c9e50827bd143870e6c32a6ff65e1a8c9e65d113c9ec918bff953aca41",
    "stubs": [
     {
      "name": "DRAWING_6_DATA",
@@ -7116,8 +8061,8 @@
   },
   {
    "src": "js/arabic_6_data.js",
-   "bytes": 1249300,
-   "sha256": "0ba1bf57234b4760c946e613ca9882354e431cb3862a6e643a8e553df698d34d",
+   "bytes": 1272376,
+   "sha256": "c219458ea910d990f1dcdbf850662d87154a07f7ce2ea628117c0c22b56b0e02",
    "stubs": [
     {
      "name": "ARABIC_6_DATA",
@@ -7136,8 +8081,8 @@
   },
   {
    "src": "js/mutalia_quran_6_data.js",
-   "bytes": 1971921,
-   "sha256": "f8353f1dd29e0ecb8910d990e07750f73cabe7f0c2168a519ab5fa5dc49e4be5",
+   "bytes": 1973327,
+   "sha256": "70857d7299962d001818d9a3f4345c0ed2687658562e20a03e9062b6d387e92b",
    "stubs": [
     {
      "name": "MUTALIA_QURAN_6_DATA",
@@ -7156,8 +8101,8 @@
   },
   {
    "src": "js/pashto_6_data.js",
-   "bytes": 1178732,
-   "sha256": "e9ed5e90fa4c5e0487a53bc626167bb2393075f31fa4c4df2f1705870463c6c8",
+   "bytes": 1187428,
+   "sha256": "c363500ae7b547a77e8e7a9943694365478d8536ce1b77fd58771114ed73264e",
    "stubs": [
     {
      "name": "PASHTO_6_DATA",
@@ -7176,8 +8121,8 @@
   },
   {
    "src": "js/english_8_data.js",
-   "bytes": 1131289,
-   "sha256": "d673cf8252259480e4c0d9731ff4b6f606c6ef8aba9c7fa185c3ff8abea1be54",
+   "bytes": 1245693,
+   "sha256": "cc70193e56f792fa662f5cd8e2f596268fe04d52a82b53f8415808d29edee49e",
    "stubs": [
     {
      "name": "ENGLISH_8_DATA",
@@ -7196,8 +8141,8 @@
   },
   {
    "src": "js/math_8_data.js",
-   "bytes": 3750869,
-   "sha256": "92de15065f635d681c5980aaeccb5668793ac1e758a7169c19a752f75f836f0c",
+   "bytes": 3751357,
+   "sha256": "94e98afcbb24ff3ec892e11dbeaf8d6ea612a72712367a9378fee1a8c3d2d89a",
    "stubs": [
     {
      "name": "MATH_8_DATA",
@@ -7220,8 +8165,8 @@
   },
   {
    "src": "js/general_science_8_data.js",
-   "bytes": 2069751,
-   "sha256": "ef386f662508766489940954aeb765f4b6fee34829e7663614709fbd000d7c3c",
+   "bytes": 2215299,
+   "sha256": "67ebb373e061d95e584fd2745f737f0bcd7624439d05b3ff6e39bf95c62df8dc",
    "stubs": [
     {
      "name": "GENERAL_SCIENCE_8_DATA",
@@ -7240,8 +8185,8 @@
   },
   {
    "src": "js/computer_8_data.js",
-   "bytes": 737384,
-   "sha256": "e23465c75b48a2da762e1cee02c566a1e52840e77bcea917befa091b385eba3c",
+   "bytes": 768637,
+   "sha256": "92e41a4d7a1de2a182ffbab3c37432d29b56ac0d33322b138d91915622dfdc36",
    "stubs": [
     {
      "name": "COMPUTER_8_DATA",
@@ -7260,8 +8205,8 @@
   },
   {
    "src": "js/geography_8_data.js",
-   "bytes": 822615,
-   "sha256": "42841d84844fa7cb3c194e8c80b4a44255b5bca16488c54047d7468f75af4cef",
+   "bytes": 872629,
+   "sha256": "a2b841f07f93038e417a2289da72ff5fafee1498429866f4513b05602bb708b4",
    "stubs": [
     {
      "name": "GEOGRAPHY_8_DATA",
@@ -7280,8 +8225,8 @@
   },
   {
    "src": "js/history_8_data.js",
-   "bytes": 1202181,
-   "sha256": "4c8028179438b3af7d99b1a242e195e11a9e1fa1df6cf65b2feee506f92f24af",
+   "bytes": 1287537,
+   "sha256": "62838af08761a11fcc7cdd0e259924b5735b427dd280a411ece085f02a0ceb9b",
    "stubs": [
     {
      "name": "HISTORY_8_DATA",
@@ -7300,8 +8245,8 @@
   },
   {
    "src": "js/urdu_8_data.js",
-   "bytes": 2167220,
-   "sha256": "739db71bc6e80662781a083aed04901a8451740103176211d285b656445aa4c9",
+   "bytes": 2189115,
+   "sha256": "c3259dcf918e03858589fd05e14490383c45b28fd4d2dd76350e89e1ef0efd8f",
    "stubs": [
     {
      "name": "URDU_8_DATA",
@@ -7320,8 +8265,8 @@
   },
   {
    "src": "js/islamiat_8_data.js",
-   "bytes": 1940909,
-   "sha256": "95477d973aa3cb275c67f998ca3e9dc1985841a7739a3c386998913394855f8c",
+   "bytes": 2072190,
+   "sha256": "0aba9cc61b5ca392324faa93bf14caee36de8270aa15044b38ac5c2467cd4a83",
    "stubs": [
     {
      "name": "ISLAMIAT_8_DATA",
@@ -7340,8 +8285,8 @@
   },
   {
    "src": "js/mutalia_quran_8_data.js",
-   "bytes": 2463520,
-   "sha256": "c4c3358e660ff57ba97c395e54e4dd6ec58d7db3261dceb956d370dca26ea8f9",
+   "bytes": 2554125,
+   "sha256": "2a7de5566eedf31c561e36e465ee3ff3eb83fb1ee3b3e8259c6933eab3cbaf29",
    "stubs": [
     {
      "name": "MUTALIA_QURAN_8_DATA",
@@ -7360,8 +8305,8 @@
   },
   {
    "src": "js/pashto_8_data.js",
-   "bytes": 938818,
-   "sha256": "dfd40f4209ac37e02035417fd9cf4df2b55c05a8736729814a6e438caf902324",
+   "bytes": 976924,
+   "sha256": "0e1616414302388386317e13a3f3c69ae64c3fd18564ea3ae9118c44827ab8e7",
    "stubs": [
     {
      "name": "PASHTO_8_DATA",
@@ -7380,8 +8325,8 @@
   },
   {
    "src": "js/arabic_8_data.js",
-   "bytes": 1441760,
-   "sha256": "cc8272eb5dd007ca727510aa36948a66ff4255bd547e6c3523e22a0cf90ce2c3",
+   "bytes": 1445363,
+   "sha256": "4472aaee88b93cc824c14c673501b8c98fbcc77ee3c6136160a7bd1db9ea719f",
    "stubs": [
     {
      "name": "ARABIC_8_DATA",
@@ -7400,8 +8345,8 @@
   },
   {
    "src": "js/drawing_8_data.js",
-   "bytes": 201988,
-   "sha256": "115672cb2545976c240baaa52b26cf765a37cda55134bbc29d1d3d5661345511",
+   "bytes": 224420,
+   "sha256": "3094f483a92feff92ba04c0381d7a2d10880d316e0925b94409e7519d0ca73bb",
    "stubs": [
     {
      "name": "DRAWING_8_DATA",
@@ -7420,8 +8365,8 @@
   },
   {
    "src": "js/hpe_8_data.js",
-   "bytes": 461888,
-   "sha256": "e1d5e79d24ba90ef264b9780d30f883df51a43d12484f9374963c9d59f637446",
+   "bytes": 509893,
+   "sha256": "ccc345fd6a99b5b1454f7afe3bf67c3dc9c2e27a675f891224df47b6a781ef93",
    "stubs": [
     {
      "name": "HPE_8_DATA",
@@ -7440,8 +8385,8 @@
   },
   {
    "src": "js/answers_extra.js",
-   "bytes": 98418,
-   "sha256": "1a1e65e57ff9c5ba642804a6cb200ddfc1b66d35942fa0ac9bfb8752f10a1650",
+   "bytes": 114483,
+   "sha256": "8f248cb21e3ed187d6505d89ac5c417c4e663fe5cbbc9c897fef48d2b445a159",
    "stubs": [
     {
      "name": "SB_EXTRA_ANSWERS",
@@ -7457,7 +8402,7 @@
   {
    "src": "js/fills_data.js",
    "bytes": 116780,
-   "sha256": "81129e8aee4e631f48e6cf1e9e1b668b04b03728b2816134a927c633b3e12fa0",
+   "sha256": "98089984a9513217eeff210e3929dab4a9911980013881291c9bf2bc067d0d0f",
    "stubs": [
     {
      "name": "SB_FILLS",
@@ -7496,8 +8441,8 @@
   },
   {
    "src": "js/lexicon_data.js",
-   "bytes": 3098058,
-   "sha256": "24c1eadbab956425cb2f7235f86d82688721bb2bba33293991f248b69c025f6c",
+   "bytes": 3102258,
+   "sha256": "2adf663d82165d4cc3a0dff0275b8ba3132e7f911bd435c378798c77434321be",
    "stubs": [
     {
      "name": "SB_LEXICON_V1",
@@ -7512,8 +8457,8 @@
   },
   {
    "src": "js/sent_data_0.js",
-   "bytes": 135102,
-   "sha256": "57dcff37160eb5e4de6ed67e57a49266fa3f3917d2ad9b68a5458ac448696c20",
+   "bytes": 2209307,
+   "sha256": "45a447c790b83f38987b0986d30863edb5b5b12ad317bc07ae70d74bb13c2895",
    "stubs": [
     {
      "name": "SB_SENT_0",
@@ -7528,8 +8473,8 @@
   },
   {
    "src": "js/sent_data_1.js",
-   "bytes": 138430,
-   "sha256": "5a5fcb27cae2f5d3f886c4d6daa3068af0fcc1ad08caf4628a33d8840e230c14",
+   "bytes": 2240306,
+   "sha256": "bdc640b9b93ecc08eb8df5a53535ae40cd18a69b04ae6bfbd5dbaf856c1ceb9a",
    "stubs": [
     {
      "name": "SB_SENT_1",
@@ -7544,8 +8489,8 @@
   },
   {
    "src": "js/sent_data_2.js",
-   "bytes": 141958,
-   "sha256": "f13b44b0f2d939bbf222223bc2528408b9d0b627a84adbc1a4195b37dfed8524",
+   "bytes": 2217698,
+   "sha256": "0ebbaafd73987ff45160d2940932047c0aef07607bc30b5f811e4dfea3be7655",
    "stubs": [
     {
      "name": "SB_SENT_2",
@@ -7560,8 +8505,8 @@
   },
   {
    "src": "js/sent_data_3.js",
-   "bytes": 132638,
-   "sha256": "607d3b9c01956592a0242f7b5d1e2c864d0adf87096463ca056b75dfaca9d0f5",
+   "bytes": 2172548,
+   "sha256": "68dcd911ae94d3dc32ccf88ca85c49b580a3583ce819292799412ad0d127762e",
    "stubs": [
     {
      "name": "SB_SENT_3",
@@ -7576,8 +8521,8 @@
   },
   {
    "src": "js/sent_data_4.js",
-   "bytes": 141704,
-   "sha256": "a1037b799b23f67f8b36613a0b9e6bf0b572618ae8c2d1901ad7e8b6d42e6035",
+   "bytes": 2203408,
+   "sha256": "c4505ee66e5594c0ab968b124d202c71617ae0269531991cc0ee606f565df5ba",
    "stubs": [
     {
      "name": "SB_SENT_4",
@@ -7592,8 +8537,8 @@
   },
   {
    "src": "js/sent_data_5.js",
-   "bytes": 145964,
-   "sha256": "95bd88906c4817db074f83b17708f6db32e13093f11d993473549b5e8189a41a",
+   "bytes": 2262686,
+   "sha256": "c57723245b1c6010e2865e07eaed7f9a78512fd25d374d74c7b6cd60179c4ef4",
    "stubs": [
     {
      "name": "SB_SENT_5",
@@ -7608,8 +8553,8 @@
   },
   {
    "src": "js/sent_data_6.js",
-   "bytes": 156030,
-   "sha256": "4d353ae5e95101793f7adec717e0f53e88b690f67e8b7224c257deab5ecf6c65",
+   "bytes": 2288339,
+   "sha256": "a16116054c2bfe538f327484f85e656550bd7b0b89b28a8f45d875387c8019f6",
    "stubs": [
     {
      "name": "SB_SENT_6",
@@ -7624,8 +8569,8 @@
   },
   {
    "src": "js/sent_data_7.js",
-   "bytes": 138165,
-   "sha256": "e78c5c2a2dc4c52fa9f52ea31e24fca22ac81a85924ba416ce0c5e3c0b49d27b",
+   "bytes": 2260870,
+   "sha256": "d70a9b8f55debaa7df60c950ec8d2e5866b188cd67c842fd2a7f620f2446ab42",
    "stubs": [
     {
      "name": "SB_SENT_7",
@@ -7640,8 +8585,8 @@
   },
   {
    "src": "js/sent_data_8.js",
-   "bytes": 145622,
-   "sha256": "c65dbb23c1a0fedc1dc7cb1fb089337f8a1d439975b88ccceaaf8b33e63ea73b",
+   "bytes": 2188136,
+   "sha256": "050dd880dfd92e94cbb08c1e1576e003092928a9724f13106242ba8995a93bf9",
    "stubs": [
     {
      "name": "SB_SENT_8",
@@ -7656,8 +8601,8 @@
   },
   {
    "src": "js/sent_data_9.js",
-   "bytes": 139498,
-   "sha256": "2b032f634db54492f03aeb09954876c7b1797ccfa88745fd7e98cf48a836a4ee",
+   "bytes": 2245926,
+   "sha256": "818a5cf0d71e6d8d7f84c5b55c36527dfa5de2142d2f4647ef596f9b17b9de07",
    "stubs": [
     {
      "name": "SB_SENT_9",
@@ -7672,8 +8617,8 @@
   },
   {
    "src": "js/sent_data_10.js",
-   "bytes": 145494,
-   "sha256": "4d065881c35622ebec71b1c22a5d14256250593954cfc174b5e62a6a683d9ada",
+   "bytes": 2225054,
+   "sha256": "c2780418b985f2bc22471b467a654a6a06abbe7fa79ff1b09d45283a2b5d615a",
    "stubs": [
     {
      "name": "SB_SENT_10",
@@ -7688,8 +8633,8 @@
   },
   {
    "src": "js/sent_data_11.js",
-   "bytes": 142269,
-   "sha256": "58b5f1229daac8f5201e5100de27831486d2924a0643fbd3d4d212ed0b47fb75",
+   "bytes": 2260603,
+   "sha256": "e1ea46e7d12507eee86e82897140d34ecec16c1a1c90a8fed57afc5bde94351b",
    "stubs": [
     {
      "name": "SB_SENT_11",
@@ -7704,8 +8649,8 @@
   },
   {
    "src": "js/sent_data_12.js",
-   "bytes": 150193,
-   "sha256": "f51ee5e9684cd5b0a53971f5abcce3d1d384a87ea7290e3d351a3e847da8d15f",
+   "bytes": 2218904,
+   "sha256": "a96efcbd20eaffe478c10f5c31da0c34bb2e76f375bb7bf067335ba060ba20dd",
    "stubs": [
     {
      "name": "SB_SENT_12",
@@ -7720,8 +8665,8 @@
   },
   {
    "src": "js/sent_data_13.js",
-   "bytes": 150242,
-   "sha256": "8caefef84d3a2342bc4bba60f0d706167b77aa9754e642dc5baaaffb0a7b4cdb",
+   "bytes": 2254504,
+   "sha256": "b4d130f99f71c4c0eaf8572a3c4c6b1170f32395df5929ba3de7684c042514e0",
    "stubs": [
     {
      "name": "SB_SENT_13",
@@ -7736,8 +8681,8 @@
   },
   {
    "src": "js/sent_data_14.js",
-   "bytes": 141586,
-   "sha256": "150981a29d7b7eb0c0526d46a09aa81e751fcc6f6794430581be618c145ac966",
+   "bytes": 2212103,
+   "sha256": "49734e7035a940f74a32f381e8be4eb3a0c41b3388b6103e7d2c3b5fed6c86de",
    "stubs": [
     {
      "name": "SB_SENT_14",
@@ -7752,8 +8697,8 @@
   },
   {
    "src": "js/sent_data_15.js",
-   "bytes": 139623,
-   "sha256": "d2717bfe91a48a7cb6f35e3ef7f9aafa2751453b3b6228cfc91da2c458109f07",
+   "bytes": 2303542,
+   "sha256": "f4a2b477bd8b3a2db074b2eb6790441d861df635a65764ba601bd7178dea32df",
    "stubs": [
     {
      "name": "SB_SENT_15",
@@ -7768,11 +8713,1987 @@
   },
   {
    "src": "js/study_plan_index.js",
-   "bytes": 227010,
-   "sha256": "7d990394cc187d8a69510972d7c2d1bf3d2a6ca1b794c650b884cc5127f709ab",
+   "bytes": 264587,
+   "sha256": "7b7732286769c41554a3bafcdf6a9527df87ebde3c5fc06fc48b7bee5f00fd55",
    "stubs": [
     {
      "name": "SB_STUDY_INDEX",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls12_bio.js",
+   "bytes": 133088,
+   "sha256": "a51872888c9641f5de510980b0928a213f0cfe786340deccd3f635ff4b567cff",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS12_BIO",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls12_phys.js",
+   "bytes": 80432,
+   "sha256": "f8621bfb66285d46780ed4db502f2a6031c3ef8dd2345bf3a18cb50b88eb55fe",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS12_PHYS",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls12_chem.js",
+   "bytes": 92852,
+   "sha256": "b523aea5f182613b49ad35bf317c8c6bb952c98f4e010e745d9bb19bd6e7b700",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS12_CHEM",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls12_comp.js",
+   "bytes": 63981,
+   "sha256": "32a77519885d647015fa0e441a565a7769607ed4672acee4907c50e9a5e4452d",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS12_COMP",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls12_stat.js",
+   "bytes": 57905,
+   "sha256": "eee0f76987df503f0b40e2c58a1cb5f7328489e34a0f9a4f239db9eeeddb1d6f",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS12_STAT",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls12_urdu.js",
+   "bytes": 172673,
+   "sha256": "fd29c388dfbf28115eaccc4695bfa8312e063c37224de2f9f91c88fe5634d016",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS12_URDU",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls11_civics.js",
+   "bytes": 45182,
+   "sha256": "4023c3d7c62f1124009e09530a73c05113268a9682a7acfb05a972c50060bee2",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS11_CIVICS",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls11_hpe.js",
+   "bytes": 34983,
+   "sha256": "fe46fd3be49d85823fbc0001490bc22ec7aae1c86ac69401686bd97ee39041c6",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS11_HPE",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls11_islopt.js",
+   "bytes": 31915,
+   "sha256": "296e66a0c0f1904109aab361888a4454c53ec4bd1726ca22332e5210d0eb6b30",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS11_ISLOPT",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls11_islhist.js",
+   "bytes": 96187,
+   "sha256": "a983c0c0136a93ec62c329a05776c10c174cfbf4ccd22d415b15086b1c9ce7e6",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS11_ISLHIST",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls11_islc.js",
+   "bytes": 30945,
+   "sha256": "4249fefdc0a98e3e342acb455041f9ecb8df1ef29d8a352e569ae7198712c0e5",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS11_ISLC",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls11_quran.js",
+   "bytes": 103134,
+   "sha256": "507ad06e9d5de51ac58ba53bd41f77902404d1f6e90eae3357e27267793a1e96",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS11_QURAN",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls11_urdu.js",
+   "bytes": 112703,
+   "sha256": "fc6b6b00ad538fddfb13cb68fcb5f61ddc46cca5dfbaf9a011da8a199d468276",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS11_URDU",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls11_comp.js",
+   "bytes": 37204,
+   "sha256": "008178700c99698446b89b8a8978d01630f741bed09c50ac75ec505a88d7c3de",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS11_COMP",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls11_chem.js",
+   "bytes": 50350,
+   "sha256": "d2d3ac91dfdbce004f1657378604dd11ee650c7fda2358c9fd96a8d4b1e504cc",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS11_CHEM",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls11_bio.js",
+   "bytes": 58304,
+   "sha256": "c431a70ad132c39c9af9356af6751964cb3a56123f4d7cffe7562b204bd5061e",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS11_BIO",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls11_stat.js",
+   "bytes": 30882,
+   "sha256": "7896ef202baf5b25ef003221a5e78cbd9007798a6c259972fe903f75cb6fd034",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS11_STAT",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls11_eng.js",
+   "bytes": 95081,
+   "sha256": "a71e40824c1c9cf1808cba9bd67cfb15d182162979c69e29fea0b1238610322e",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS11_ENG",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls11_phys.js",
+   "bytes": 42275,
+   "sha256": "d7574239ba9bd3b06330de6547af565cade3d007f504a739e2dc6c205e9a3c71",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS11_PHYS",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls10_phys.js",
+   "bytes": 37752,
+   "sha256": "8994867662732b63807582e238c0fb3d989f6d4280cbc3b9e5f5c10b8a77b17e",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS10_PHYS",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls10_chem.js",
+   "bytes": 31206,
+   "sha256": "6ede11e26584c4f14445c848c4fd9f34d4f2cbe507bbc48ba314e6c130e1c9e1",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS10_CHEM",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls10_bio.js",
+   "bytes": 36056,
+   "sha256": "10732ec0480b97cc6422519253ca26af1f91f3d4e85e3c45c4ae3082bbd4896f",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS10_BIO",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls10_comp.js",
+   "bytes": 22334,
+   "sha256": "b60b5b3a0d927d14f07dd049bfaf9c114caf2fe0a5a5995d3111cac08a8c71c9",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS10_COMP",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls10_sci.js",
+   "bytes": 19824,
+   "sha256": "849ee00d4e4d6ac0c6f627d30a0c194eda2d7028b743f9c74ba199eed4daf885",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS10_SCI",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls10_pakstudy.js",
+   "bytes": 21492,
+   "sha256": "23706368f36abc6f248a96cee5cc090f7c62af63a66c4f097ec44e2af88c949b",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS10_PAKSTUDY",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls10_hpe.js",
+   "bytes": 29732,
+   "sha256": "1f06d07b5f0dcd7226393a85b5f1ee0bc2ce2492d05b90ccfda95f4db131c755",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS10_HPE",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls10_drawing.js",
+   "bytes": 13372,
+   "sha256": "2527f7576e405629ee427533bfe07b66301d6d457b8adf748409782cc6453cfa",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS10_DRAWING",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls10_islopt.js",
+   "bytes": 34334,
+   "sha256": "1fa37570ff1b7d666a6c2d01e1e8350471c81677b557f8adc05b7619c05ccdce",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS10_ISLOPT",
+     "kind": "object"
+    },
+    {
+     "name": "CHAPTER_SLO_CLS9_ISLOPT",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls10_quran.js",
+   "bytes": 86222,
+   "sha256": "1d0a0015ea69e0e1cbe5e1b17ca4906425c7851b2b7c4a34f596b43e49cbfd00",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS10_QURAN",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls10_urdu.js",
+   "bytes": 65909,
+   "sha256": "aa3d122ba27d265ee4f471e28fbad574b820e349f2f0e83dcb6c989970877032",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS10_URDU",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls10_eng.js",
+   "bytes": 49830,
+   "sha256": "f09318ec80ce9900988a89c2a93bb0552ddae2c20cb2d11790cb21d3df7ba943",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS10_ENG",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls9_isl.js",
+   "bytes": 37854,
+   "sha256": "2f1b6661f1894db45d882710b27fd2a2a9872dace8ac8ab7a141437eaedafe33",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS9_ISL",
+     "kind": "object"
+    },
+    {
+     "name": "CHAPTER_SLO_CLS10_ISL",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls9_phys.js",
+   "bytes": 26830,
+   "sha256": "d8ad8b0dba474c2140bb23386bdfa9ae169768fa6f926e54cc0feeb481099f5d",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS9_PHYS",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls9_chem.js",
+   "bytes": 25013,
+   "sha256": "bc865cb7e3aa332d6378d78a31d9796a559762d9787245655fabf2f6849457e9",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS9_CHEM",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls9_bio.js",
+   "bytes": 28589,
+   "sha256": "70cd2a947c2857bd8efb2daf8a40da68bbd93c99e0213bcc24b16a222e177a1c",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS9_BIO",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls12_eng.js",
+   "bytes": 99263,
+   "sha256": "2cf28530b309913d5fa7509373758ac5a018b915ab980e76aa60d3f3fde7bb45",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS12_ENG",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls12_pakstudy.js",
+   "bytes": 78403,
+   "sha256": "9d95a765a5cf21c28950437a2bfabf0e82b4d0a14facc5e1e9556ab2dae88a7d",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS12_PAKSTUDY",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls12_civics.js",
+   "bytes": 57810,
+   "sha256": "89e137bc66dba1f951943dcab67aa9953f1afd6d15b03cd29cdc421f50992bc6",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS12_CIVICS",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls12_hpe.js",
+   "bytes": 50902,
+   "sha256": "f80ddfb41c4f6c46c579bb3d0a8755d319d26d27f34dd9f215effedf6e37b622",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS12_HPE",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls12_islopt.js",
+   "bytes": 43076,
+   "sha256": "7330e1e1e7cbbf730785a63c8b679efd8ace2be08e48ef10f3952f1502528478",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS12_ISLOPT",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls12_econ.js",
+   "bytes": 97788,
+   "sha256": "f2554dac2152e3fd29193dd349cf5130df388e7d78701761717de03e758cd3d1",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS12_ECON",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls12_quran.js",
+   "bytes": 137787,
+   "sha256": "c9a79682c5181ca0c8027121a917d2bcd371c99fcd90927bad6b82bd0ffd9b38",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS12_QURAN",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls12_islhist.js",
+   "bytes": 191982,
+   "sha256": "8b1fafcd9e0542d8e7c94d1b01eb6d97e378439e0298422319e9ef57d7e423b8",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS12_ISLHIST",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls11_math.js",
+   "bytes": 59689,
+   "sha256": "2dae6195777d677ba5786f10d66e59cc35c3b5e6a9b9a30169c51b41bef319c4",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS11_MATH",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls10_math.js",
+   "bytes": 58264,
+   "sha256": "9088ab6a34454b304b7aa262aa8402f9320c42320de18387aeb01de0e395e1f2",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS10_MATH",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls9_math.js",
+   "bytes": 65994,
+   "sha256": "d812cd0f8e4fd6dd6d8c0b1f1fcf799ed050ba718b3f3ed558906f39ac247862",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS9_MATH",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls9_eng.js",
+   "bytes": 50175,
+   "sha256": "9c9e7c8a4d44a4ad2f7c7681e748eff5884d10f5e875c494f2aab90fc3660015",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS9_ENG",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls9_drawing.js",
+   "bytes": 24645,
+   "sha256": "9409ac7fa6ecbe46a40ed4a7fc77ea0078c0783f68fe2cde052396b3a532ac3d",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS9_DRAWING",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls9_comp.js",
+   "bytes": 34507,
+   "sha256": "d2f71d136efb68934a6666a129129daf26c244e2e7199bac8d17e2b6ea2d651d",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS9_COMP",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls9_sci.js",
+   "bytes": 29712,
+   "sha256": "47537982b4efea1d5909d069b0f59fb285cabe9b4b37ada65f3c554fe7758ba4",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS9_SCI",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls9_pakstudy.js",
+   "bytes": 34126,
+   "sha256": "747c5002738a49f720cc5794e94cc64606cc0119e25e532dd04c06a84fec30b7",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS9_PAKSTUDY",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls9_hpe.js",
+   "bytes": 65716,
+   "sha256": "82e44713a1c9c9a8560c6c23363246002b5b711ede2a06e72b804647b31e13fd",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS9_HPE",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls9_quran.js",
+   "bytes": 218246,
+   "sha256": "d45bf4c6021c1452fd00173750aee3c546f358b6b5e6c1883aea1b4a10bb96af",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS9_QURAN",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls9_urdu.js",
+   "bytes": 152271,
+   "sha256": "a85d85fe0bf064f41bd2b4519d75c8b09f9a140eb0853e9c581d6c9cd17d7e8d",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS9_URDU",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls8_sci.js",
+   "bytes": 58365,
+   "sha256": "6ce2915bbda914ced5d5ef7d713ca98f9613a6c56460ba638126f776033ea5a6",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS8_SCI",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls8_comp.js",
+   "bytes": 27002,
+   "sha256": "b45171db1a3a2d773c63091e2bf98262fb43d0e78957f6048bd95031c42bcf0e",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS8_COMP",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls8_hist.js",
+   "bytes": 30374,
+   "sha256": "c30bc7030287e9a696f9b68620bebcf30c3133fc713023c7dc1764f93d6c7ad0",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS8_HIST",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls8_geo.js",
+   "bytes": 28997,
+   "sha256": "f67a3f99ebd83bd4402fb39d2b5cb9643f04817bc8ef4eae1281b9e613d80e3e",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS8_GEO",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls8_drawing.js",
+   "bytes": 27430,
+   "sha256": "e29cef8db44b680d7e0db6d2181e8763731ff69e7ed88dfed79355195a3c9fa6",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS8_DRAWING",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls4_sci.js",
+   "bytes": 18429,
+   "sha256": "586093cc948a7e97a80510ff60e4019d6e93ce51b06111a6a58b7783dcb9c06a",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS4_SCI",
+     "kind": "object"
+    },
+    {
+     "name": "CHAPTER_SLO_CLS4_MUN_SCI",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls4_sst.js",
+   "bytes": 11748,
+   "sha256": "7771c99747f9292cc26fe7eb8e6b5ca4bf962bd18bc621a9c92e98dc00324eda",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS4_SST",
+     "kind": "object"
+    },
+    {
+     "name": "CHAPTER_SLO_CLS4_MUN_SST",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls4_sstum.js",
+   "bytes": 16991,
+   "sha256": "d0f3be521e52020b70477040095cc2913d110f961e9303ac164a2988c674df68",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS4_SSTUM",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls4_math.js",
+   "bytes": 11324,
+   "sha256": "af7b451d1b50b3a83f23669df10a8b0752e17564c6000cfbb1f567a64965715e",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS4_MATH",
+     "kind": "object"
+    },
+    {
+     "name": "CHAPTER_SLO_CLS4_MUN_MATH",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls8_hpe.js",
+   "bytes": 62939,
+   "sha256": "5685d3de88d2d9fadf6176654dc8137bbcdf9b5f3c46cccd153d9266091fa95b",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS8_HPE",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls8_eng.js",
+   "bytes": 40103,
+   "sha256": "1546403df93b0852a44d38063f6f260df12a6db7821fdfd4cb01d02822d0d25c",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS8_ENG",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls4_urdu.js",
+   "bytes": 61601,
+   "sha256": "0d756259fe1c4d4c69b36ae402fe5c335b389fab0700801c50bcd9ef6760fc20",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS4_URDU",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls8_isl.js",
+   "bytes": 183315,
+   "sha256": "74d5a2a270d29bcd290c8047276dc387aabc856c20bbcbb5dc40f4eee8f09819",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS8_ISL",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls3_math.js",
+   "bytes": 10324,
+   "sha256": "f7f6ca4a540a45c0f94c8a0af8266b1366746db98ca681bddeeb119a17efe2cc",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS3_MATH",
+     "kind": "object"
+    },
+    {
+     "name": "CHAPTER_SLO_CLS3_MUN_MATH",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls8_quran.js",
+   "bytes": 169611,
+   "sha256": "71084ec487f125f4829e273d7c9436ae4b35db911412c2237746d853042206ab",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS8_QURAN",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls3_isl.js",
+   "bytes": 55516,
+   "sha256": "5bea1437df3f1c5252d137ea58d8683542e74a00b120896582e70dacbf40ad0f",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS3_ISL",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls2_eng.js",
+   "bytes": 16872,
+   "sha256": "cae365cd54d11f3983701974e7fae380d3da62a0bc18202ae265c08177d3d8e5",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS2_ENG",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls2_gk.js",
+   "bytes": 23352,
+   "sha256": "1776ea2ac2fda80903d795ae7e5317e9b5f08e48c1ce9680514ee268df72acc9",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS2_GK",
+     "kind": "object"
+    },
+    {
+     "name": "CHAPTER_SLO_CLS2_MUN_GK",
+     "kind": "object"
+    },
+    {
+     "name": "CHAPTER_SLO_CLS2_MUN_PREL",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls2_math.js",
+   "bytes": 8125,
+   "sha256": "38183eb680109302b0e4773258c4e309e23f4d07f7119798b066dbb306927d39",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS2_MATH",
+     "kind": "object"
+    },
+    {
+     "name": "CHAPTER_SLO_CLS2_MUN_MATH",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls2_urdu.js",
+   "bytes": 46359,
+   "sha256": "4c50a66ab133b89ee97fcf3e83b3ceb3ad99e523c741462e1dc5aa8f4738119b",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS2_URDU",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls1_eng.js",
+   "bytes": 11897,
+   "sha256": "251d27e8209d3953eb0f9a49f968e8db591791a7d022abf7b7e0393b360db042",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS1_ENG",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls1_math.js",
+   "bytes": 6735,
+   "sha256": "7c8c2fc4b0ac0c7be24d91541be7e34d139ab296714e415c3c4cf6a6049e0f6a",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS1_MATH",
+     "kind": "object"
+    },
+    {
+     "name": "CHAPTER_SLO_CLS1_MUN_MATH",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls1_isl.js",
+   "bytes": 10328,
+   "sha256": "a872a097104cf1b89547f33fef8e2557defc034ff5874ddd7d6493c826c54b1a",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS1_ISL",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls1_pashto.js",
+   "bytes": 35360,
+   "sha256": "7c98facf9168dbcfc68b25cccf3445787e92f7d7e9b5151f1eeb050ba3de0e9f",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS1_PASHTO",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls1_mun_gk.js",
+   "bytes": 16195,
+   "sha256": "653f68bfe78649664656a4702a22e02d03c23d9560e060f7c4101824f966d8d1",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS1_MUN_GK",
+     "kind": "object"
+    },
+    {
+     "name": "CHAPTER_SLO_CLS1_MUN_PREL",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls1_mun_comp.js",
+   "bytes": 7815,
+   "sha256": "833512a6dd5e75fb58fcda01aeb1208c1e711835c3beb034fe7eb8b71db48009",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS1_MUN_COMP",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/mun_comp.js",
+   "bytes": 23622,
+   "sha256": "42dd96183ae0a796ee9198b4730a1931e16e745c32f2645ee4d05d5cb651176f",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS2_MUN_COMP",
+     "kind": "object"
+    },
+    {
+     "name": "CHAPTER_SLO_CLS2_MUN_COMPBL",
+     "kind": "object"
+    },
+    {
+     "name": "CHAPTER_SLO_CLS3_MUN_COMP",
+     "kind": "object"
+    },
+    {
+     "name": "CHAPTER_SLO_CLS4_MUN_COMP",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls2_mun_eng.js",
+   "bytes": 18559,
+   "sha256": "bfe7e088611c2cbeba7905158a543acc3417e1deca00355176e436c2df56201a",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS2_MUN_ENG",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls3_mun_eng.js",
+   "bytes": 19916,
+   "sha256": "269f9ed708c197bee8c0021e606caad346c5243e65856e081962e18e7797b15f",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS3_MUN_ENG",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls8_arabic.js",
+   "bytes": 160655,
+   "sha256": "35baa36d7d97c5af7e10d656bc6f511ba9e327c10a97eae9b4ea51a00949aec0",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS8_ARABIC",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls8_urdu.js",
+   "bytes": 169914,
+   "sha256": "15cf96b316999ff9c62f743807cd3b592a962e3658775590bbbdcd05e04a7d56",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS8_URDU",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls8_pashto.js",
+   "bytes": 250576,
+   "sha256": "932dfcdfd838221df573194c9dfeb97c50bc69c562343601afff423548873417",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS8_PASHTO",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls8_math.js",
+   "bytes": 44939,
+   "sha256": "e829171820d51cc290fcfd4fe28fbc5a8b43ecd139212ee2adbcca40ba3af976",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS8_MATH",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls7_comp.js",
+   "bytes": 26813,
+   "sha256": "0e0e42b790a0650201d3b5465f109c8f2b69153cc7f83c29f51c5509f2c8db46",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS7_COMP",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls7_geo.js",
+   "bytes": 27749,
+   "sha256": "fff4239a3a0885f0fbeb357867fbf2c2f3999deef9b8e0fd9e0bd93aef569bca",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS7_GEO",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls7_hist.js",
+   "bytes": 29303,
+   "sha256": "3b79ce564a7d21247a2a18ebc37319edd483712ef81f362764ed23086358dd0a",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS7_HIST",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls7_drawing.js",
+   "bytes": 21828,
+   "sha256": "6cb8f24cf481ee0342c0fc5887a0580951ae3f7179acbf6440ccf493b60c3dbb",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS7_DRAWING",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls7_eng.js",
+   "bytes": 32848,
+   "sha256": "b069c3fcc4e96bd7dd75c8e2d142637860aba4b06cf2b26be9be11fb9951661c",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS7_ENG",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls7_sci.js",
+   "bytes": 51917,
+   "sha256": "285ebcee38fd8c01c3d1d19308d59b1fb00d1719cb00baf9e7432ddb45b265a0",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS7_SCI",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls7_hpe.js",
+   "bytes": 75106,
+   "sha256": "4449ce42c767d4468254745faaae55e90a9a0cff07dfaa7f4834c481ccba3bc1",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS7_HPE",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls7_isl.js",
+   "bytes": 57794,
+   "sha256": "5479d3cdf844c53dfa08c5aac95b64a53c613f5972f03887e547c72991a8e97b",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS7_ISL",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls7_math.js",
+   "bytes": 44973,
+   "sha256": "be4379c6ba40167147447806e1cc9ef33bc65cff39ff5cc1f4cf60012157d19e",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS7_MATH",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls7_quran.js",
+   "bytes": 168458,
+   "sha256": "7bde4e7922934243b59e69e2b1f0a7e777093fb475a0f9fccd1169f9ff470974",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS7_QURAN",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls7_arabic.js",
+   "bytes": 161419,
+   "sha256": "5ecd6ef0ba52334acbdc29f1e26957e180a9e0bee470f2165342a112b5ec99e1",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS7_ARABIC",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls7_urdu.js",
+   "bytes": 188377,
+   "sha256": "ebaded125d6ac8f58912cb9a7e2d4883d3b4fe24f9b914da805b541bf584e583",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS7_URDU",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls6_comp.js",
+   "bytes": 27640,
+   "sha256": "a251ea81e8c8580f4011aa41d82a441b8eb0b69503ff530e18f028bbc435afda",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS6_COMP",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls6_hist.js",
+   "bytes": 24157,
+   "sha256": "b3cd61ac799f5de042e3ef65361d7c5eccd9e91a813c44c3227beabff462df52",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS6_HIST",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls6_geo.js",
+   "bytes": 28455,
+   "sha256": "963a07cc5966378a8c69559f032a747e4a7825f92fa3dac63e66873d81a1bf2c",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS6_GEO",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls6_drawing.js",
+   "bytes": 26495,
+   "sha256": "d4b13ffddef582d066fb8d5c582ac94e84db84937a678ccffdcfdf8b65ae8c7f",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS6_DRAWING",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls6_sci.js",
+   "bytes": 54520,
+   "sha256": "b67a17b238cc84750fce08b2f7968c95f5bbe9f97b716f44601fe1d80064ee9d",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS6_SCI",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls6_eng.js",
+   "bytes": 42282,
+   "sha256": "3f8b47bd1fab55fa6ac49f68e2960107aa63fbddbbedd8236c8bff92c43f9a4d",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS6_ENG",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls6_math.js",
+   "bytes": 37911,
+   "sha256": "036db31bb81bdd73c2cf2ff4a1417713de0ff0817534ca76b81ad5ed3f5f5b54",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS6_MATH",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls6_hpe.js",
+   "bytes": 54613,
+   "sha256": "9f90370ea123a012dcd8ae584b7373f81081d25345ac316b74ce78df92b68ce3",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS6_HPE",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls6_isl.js",
+   "bytes": 47890,
+   "sha256": "9d7d894898ddf18e540c5588f05990198e5ebef0ec6ab3e9c5078345737c16e5",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS6_ISL",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls6_quran.js",
+   "bytes": 141562,
+   "sha256": "b580adce957916b6030a6b38afb6f28f954a960c71c9c4c9de7bf329cab77594",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS6_QURAN",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls6_arabic.js",
+   "bytes": 140501,
+   "sha256": "67d83fe54f07f9d85ebcba1d67dfbd5cc44507d7b2d05000d4c85bba9ab4a533",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS6_ARABIC",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls6_urdu.js",
+   "bytes": 135655,
+   "sha256": "8d3d0f30ce2f1ba559b7a0c13dff76568d116d99d1707cb47ac9af5528db4cf9",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS6_URDU",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls6_pashto.js",
+   "bytes": 181739,
+   "sha256": "515c0d5954fcc36ead705a21cbffb0014887afba319f32b69df8e72e17481d94",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS6_PASHTO",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls5_sstum.js",
+   "bytes": 47362,
+   "sha256": "a9d3a0077ac890d2af6b9664b742c9b0b77f6f180288fee08d49475ee166c256",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS5_SSTUM",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls5_isl.js",
+   "bytes": 56542,
+   "sha256": "6afa2818262c5c752fb738a24d9a0d484bd3035ee2073ac6bd7dedf4de6d208e",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS5_ISL",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls5_eng.js",
+   "bytes": 65490,
+   "sha256": "801bf36f77247f560028003547b808b5be3e2ac168b130919c0686e632495481",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS5_ENG",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls5_urdu.js",
+   "bytes": 152285,
+   "sha256": "0d01d3853b0b1b9d2ca9adb57c229ed98397221b1d5b46d4269769d402654e40",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS5_URDU",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls5_pashto.js",
+   "bytes": 165551,
+   "sha256": "0e5d4f6ba3335c5646ae8499e07c3586943b79d9e64726023a7969be4cd8c930",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS5_PASHTO",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls5_math.js",
+   "bytes": 30985,
+   "sha256": "e9759083c88758874b5340525c52294f597cc4bfcee2f1c66391edc5e4f262d5",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS5_MATH",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls5_sci.js",
+   "bytes": 48027,
+   "sha256": "a49caa2ba521b6a90dc55560f6edc4e60d312c2053ce39175dfc05e20541189e",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS5_SCI",
+     "kind": "object"
+    }
+   ],
+   "keys": {},
+   "fns": [],
+   "dataKeys": [],
+   "also": [],
+   "after": []
+  },
+  {
+   "src": "js/chapter_slo/cls5_sst.js",
+   "bytes": 31366,
+   "sha256": "690ec651577ee392e5aae9bdddfed99c0112353f8a02f6d9a4a0dbd067577fc0",
+   "stubs": [
+    {
+     "name": "CHAPTER_SLO_CLS5_SST",
      "kind": "object"
     }
    ],

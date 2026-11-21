@@ -8,6 +8,9 @@
 (function () {
   'use strict';
   const SUM = /^(?:English\s*\/\s*)?اردو\s*\/\s*پښتو(?:\s*\/\s*All)?$/;
+  // the question banks label the box "Question in Urdu / Pashto" (Board SLO tab, class12_study_views.js / math12_class9_view.js): it also becomes a
+  // click-the-sentence translation instead of a box under the question (owner, 2026-11-04)
+  const SUM_Q = /^Question in (?:English|Urdu|Pashto)(?:\s*\/\s*(?:English|Urdu|Pashto))*$/i;
   const ORDER = ['en', 'ur', 'ps', 'ar'];
   const NAME = {en: 'English', ur: 'اردو', ps: 'پښتو', ar: 'العربية'};
   const SPEAK = {en: 'en-US', ur: 'ur-PK', ps: 'ps-AF', ar: 'ar-SA'};
@@ -20,7 +23,46 @@
   const srcOf = s => arabic(s) > latin(s) ? (window.SBTranslate && window.SBTranslate.detectLang ? window.SBTranslate.detectLang(s).lang : 'ur') : 'en';
   const usable = v => v && (v.html || (norm(v) && !PLACEHOLDER.test(norm(v))));
 
+  // ---------- verified Urdu translation of the ayat (owner, 2026-11-11: "no urdu translation shows") ----------
+  // js/quran_urdu_map.js (built by tools/quran_urdu_map/build.js) holds the Urdu translation exactly as printed in the project's own Mutalia-e-Quran books,
+  // keyed by the Arabic with every mark, space and digit removed. An ayat that is not in it gets NO Urdu row: Qur'anic Urdu is never machine-translated
+  // or glossed word by word.
+  const QBASE = ((document.currentScript && document.currentScript.src) || '').replace(/[^\/?#]*([?#].*)?$/, '') || 'js/';
+  const QN = s => String(s).replace(/[ـً-ٰٟۖ-ۭؐ-ؚ࣓-ࣿ‌-‏]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ؤ/g, 'و').replace(/[ئىيی]/g, 'ي').replace(/ک/g, 'ك').replace(/[ۃةۀہھۂ]/g, 'ه').replace(/ء/g, '')
+    .replace(/[^ء-ؿف-يٮ-ۓۺ-ۿ]/g, '');
+  let quWait = null;
+  const quLoad = () => window.SBQURDU ? Promise.resolve(window.SBQURDU) : (quWait = quWait || new Promise(res => {
+    const s = document.createElement('script'); s.src = QBASE + 'quran_urdu_map.js';
+    s.onload = () => res(window.SBQURDU || {}); s.onerror = () => { quWait = null; res({}); };
+    document.head.appendChild(s);
+  }));
+  // the whole text, or consecutive pieces of it that are each a known ayat (fewest pieces), joined in order; null when any part is unknown
+  function quranUrdu(ar) {
+    return quLoad().then(M => {
+      const w = String(ar).split(/\s+/).filter(x => QN(x)), n = w.length;
+      if (!n) return null;
+      const ks = w.map(QN), best = new Array(n + 1).fill(null); best[0] = [];
+      for (let e = 1; e <= n; e++) {
+        let k = '';
+        for (let s = e - 1; s >= 0 && e - s <= 80; s--) {
+          k = ks[s] + k;
+          if (M[k] && best[s]) { const c = best[s].concat([M[k]]); if (!best[e] || c.length < best[e].length) best[e] = c; }
+        }
+      }
+      return best[n] ? best[n].join(' ') : null;
+    });
+  }
+  window.SBQuranUrdu = {lookup: quranUrdu, key: QN};
+
   // ---------- the three-line drawer ----------
+  // a language with no verified line has no row; when no row is left, one calm line says so for the whole drawer
+  function dropRow(row) {
+    const box = row.parentElement; row.remove();
+    if (!box || box.querySelector('.sb-tri-line') || box.querySelector('.sb-tri-note')) return;
+    const n = document.createElement('div'); n.className = 'sb-tri-note';
+    n.textContent = 'Translation for this sentence is not available yet.'; box.appendChild(n);
+  }
   function fill(box, map, src) {
     box.innerHTML = '';
     box.classList.add('sb-tri-drawer');
@@ -28,6 +70,7 @@
     if (src === 'ar' && quranic(map.ar)) from = ['ur', 'en', 'ps'].find(l => typeof map[l] === 'string' && usable(map[l])) || 'ar';   // never machine-translate the ayat itself
     const source = typeof map[from] === 'string' ? norm(map[from]) : '';
     ORDER.forEach(l => {
+      if (l === src && ORDER.some(k => k !== src && (map[k] || source))) return;      // the clicked text is already shown in its own language
       const row = document.createElement('div');
       row.className = 'sb-tri-line'; row.setAttribute('lang', l); row.setAttribute('dir', l === 'en' ? 'ltr' : 'rtl');
       const b = document.createElement('b'); b.className = 'sb-tri-lang'; b.textContent = NAME[l]; row.appendChild(b);
@@ -35,18 +78,17 @@
       const v = map[l];
       if (v && v.html) t.innerHTML = v.html;
       else if (usable(v)) t.textContent = norm(v);
+      else if (l === 'ur' && src === 'ar' && quranic(map.ar)) {          // an ayat: the verified Urdu translation, or no Urdu row at all
+        t.textContent = '…';
+        quranUrdu(map.ar).then(u => { if (u) t.textContent = u; else dropRow(row); }, () => dropRow(row));
+      }
       else if (source && window.SBTranslate) {
         t.textContent = '…';
+        // only verified lines are shown (js/universal_translate.js returns nothing for a computer or word-by-word meaning): no text = no row
         window.SBTranslate.translate(source, from, l, true).then(r => {
-          const approx = r && (r.source === 'gloss' || r.source === 'machine');
-          t.textContent = r && r.text ? (r.source === 'gloss' ? '≈ ' + r.text + ' (word by word)' : r.source === 'machine' ? '≈ ' + r.text : r.text) : 'No stored translation for this sentence yet.';
-          if (approx && !box.querySelector('.sb-tri-note')) {              // say once, under the lines, what ≈ means
-            const n = document.createElement('div'); n.className = 'sb-tri-note';
-            n.textContent = '≈ = computer translation or word-by-word meaning. Check it with your teacher.';
-            box.appendChild(n);
-          }
-        }, () => { t.textContent = 'No stored translation for this sentence yet.'; });
-      } else t.textContent = 'Translation not available';
+          if (r && r.text && (r.source === 'curated' || r.source === 'book' || r.source === 'dictionary')) t.textContent = r.text; else dropRow(row);
+        }, () => dropRow(row));
+      } else return;                                      // no verified line and nothing to translate from: no row
       const say = document.createElement('button');
       say.type = 'button'; say.className = 'sb-tri-say'; say.title = 'Listen'; say.textContent = '🔊';
       say.addEventListener('click', e => {
@@ -58,8 +100,38 @@
       row.appendChild(say);
       box.appendChild(row);
     });
+    if (!box.querySelector('.sb-tri-line') && !box.querySelector('.sb-tri-note')) {
+      const n = document.createElement('div'); n.className = 'sb-tri-note';
+      n.textContent = 'Translation for this sentence is not available yet.'; box.appendChild(n);
+    }
   }
   window.SBTri = {fill};
+
+  // the answer window (js/sb_solve.js): a click on the answer, an explanation or a step opens its translation just below it,
+  // the same drawer as a book sentence (owner, 2026-11-03: "when I click on answer its translation must also come")
+  const ANS_TEXT = '.sb-solve .sbs-line, .sb-solve .sbs-exp, .sb-solve .sbs-say, .sb-solve .sbs-src';
+  const plainOf = el => { const c = el.cloneNode(true); c.querySelectorAll('.sbs-chip, .katex-mathml, button, .sb-tri-drawer').forEach(x => x.remove()); return norm(c.textContent.replace(/^[📖✅]\s*/u, '')); };
+  document.addEventListener('click', e => {
+    const t = e.target;
+    if (!t.closest || t.closest('a, button, input, select, textarea, .sb-tri-drawer')) return;
+    const el = t.closest(ANS_TEXT);
+    if (!el) return;
+    const sel = window.getSelection && window.getSelection(); if (sel && !sel.isCollapsed) return;
+    let box = el.nextElementSibling && el.nextElementSibling.classList.contains('sb-tri-drawer') && el.nextElementSibling._sbAns ? el.nextElementSibling : null;
+    if (box) { box.hidden = !box.hidden; return; }
+    const text = plainOf(el);
+    if (!text) return;
+    const own = el.getAttribute('lang');
+    const src = ORDER.includes(own) ? own : srcOf(text);
+    box = document.createElement('div');
+    box.className = 'sb-tri-drawer'; box._sbAns = true;
+    el.after(box);
+    // the answer's own hand-written translations (sb_solve.js finalHtml) come before any machine meaning
+    const pan = el.matches('.sbs-line') && el.closest('.sb-solve');
+    const hand = pan && pan._handTr ? Object.assign({}, pan._handTr) : {};
+    hand[src] = text;                          // the clicked text stays the source of any language still missing (Arabic)
+    fill(box, hand, src);
+  });
 
   // sentence spans of the shared Class 9 renderer (app.js renderInteractiveParagraphHtml)
   SBHooks.replace('toggleSentenceTranslation', function (el, event) {
@@ -88,7 +160,7 @@
   }
   function convert(d) {
     const s = d.querySelector(':scope > summary');
-    if (!s || !SUM.test(norm(s.textContent))) return;
+    if (!s || !(SUM.test(norm(s.textContent)) || SUM_Q.test(norm(s.textContent)))) return;
     const urEl = direct(d, 'ur'), psEl = direct(d, 'ps'), enEl = direct(d, 'en');
     const ur = urEl ? urEl.textContent : '', ps = psEl ? psEl.textContent : '';
     const inner = [...d.querySelectorAll(':scope > .lesson-sentence')];
@@ -240,7 +312,7 @@
 
   // ---------- Qur'anic ayat: shown alone; a click opens the translations just below ----------
   const AYAT_L = /[ء-يٱ-ەٲ-ۓ]/, AYAT_T = /[ً-ْٰۖ-ۭ]/, AYAT_MARK = /^[﴿﴾۝۞(\[]*[\d٠-٩۰-۹]*[﴿﴾۝)\]]*$/;
-  const ayatWord = w => (AYAT_L.test(w) && AYAT_T.test(w)) || /[﴿﴾۞۝]/.test(w) || (/^[ۖ-ۭ]+$/.test(w));
+  const ayatWord = w => (AYAT_L.test(w) && AYAT_T.test(w)) || /[﴿﴾۞۝]/.test(w) || (/^[ؐ-ؚۖ-ۭ]+$/.test(w));   // a lone stop/small-sign word (ؕ ۚ ۖ ...) belongs to the ayat
   // every ayat in a block with the translation that follows it: [{ayat, rest}, ...]
   function splitAyat(text) {
     const words = norm(text).split(' ');
@@ -263,11 +335,15 @@
     out[0].restWords.unshift(...lead);
     return out.map(o => ({ayat: o.ayat, rest: o.restWords.join(' ').replace(/^[\s)\]]+|[\s(\[]+$/g, '').trim()}));
   }
-  function ayatTarget(sp) {
+  function ayatTarget(sp, stored) {
+    const rest = AYAT_T.test(sp.rest) ? '' : sp.rest.replace(/^[s—–]+/, '');               // leftover Qur'anic Arabic is never a translation
+    sp = Object.assign({}, sp, {rest});
     const ur = srcOf(sp.rest) === 'ur' ? sp.rest : '';
     const en = !arabic(sp.rest) && latin(sp.rest) ? sp.rest : '';
     const map = {ar: sp.ayat, en, ur, ps: ''};
     if (sp.rest && !ur && !en && window.SBTranslate) { const d = window.SBTranslate.detectLang(sp.rest).lang; map[d === 'ar' ? 'ur' : d] = sp.rest; }
+    // the book's own translations of this ayat (the page books keep them in the hidden line block after it): never a word-by-word guess
+    Object.keys(stored || {}).forEach(l => { if (!map[l] && stored[l]) map[l] = stored[l]; });
     const box = document.createElement('div');
     box.className = 'sb-tri-drawer'; box.hidden = true; box._sbTri = {map, src: 'ar', more: null};
     const target = document.createElement('span');
@@ -283,13 +359,39 @@
     if ([...el.childNodes].some(n => !OKCHILD.test(n.nodeType === 3 ? '#text' : n.tagName))) return;
     const list = splitAyat(el.textContent.replace(/ /g, ' '));
     if (!list) return;
+    const stored = storedAyat(el, list.length);
     el.dataset.sbAyat = '1';
     el.textContent = '';
-    list.forEach(sp => el.append(...ayatTarget(sp)));
+    list.forEach((sp, k) => el.append(...ayatTarget(sp, stored[k])));
+  }
+  // A page-book ayat block (js/math6_reader.js) is followed by its hidden translation lines (.m6-tr: one line per language, each "ayat + translation").
+  // Per ayat k: {en, ur, ps} from those lines, matched by ayat number when the counts agree, else the whole translation for a single ayat.
+  function storedAyat(el, count) {
+    const tr = el.nextElementSibling;
+    const out = [];
+    if (!tr || !tr.classList || !tr.classList.contains('m6-tr')) return out;
+    tr.querySelectorAll('[lang]').forEach(line => {
+      const c = line.cloneNode(true);
+      c.querySelectorAll('.m6-lang, button, .katex-mathml').forEach(n => n.remove());
+      const text = norm(c.textContent);
+      if (!text) return;
+      const parts = splitAyat(text);
+      const rests = parts && parts.length === count ? parts.map(p => p.rest) : count === 1 ? [parts ? parts.map(p => p.rest).join(' ') : text] : [];
+      rests.forEach((r, k) => {
+        if (!r) return;
+        const d = window.SBTranslate && window.SBTranslate.detectLang ? window.SBTranslate.detectLang(r).lang : srcOf(r);
+        // the line's own lang tag says Pashto when it is (a short Pashto sentence such as "ووایه: هغه الله یو دی" reads as Urdu to the detector and must never show on the Urdu row)
+        const l = line.getAttribute('lang') === 'ps' && latin(r) <= arabic(r) ? 'ps' : latin(r) > arabic(r) ? 'en' : d === 'ps' ? 'ps' : 'ur';
+        out[k] = out[k] || {};
+        if (!out[k][l]) out[k][l] = r;
+      });
+    });
+    return out;
   }
   // an ayat that sits alone in its own block, followed by blocks that only hold its translation
   function ayatAlone(el) {
-    if (el.dataset.sbAyat || !AYAT_T.test(el.textContent) || el.children.length > 3 || el.closest('.sb-tri-drawer, .sb-ayat, .ut-root')) return;
+    // a table cell's neighbours are the other columns of its row (e.g. a word's meaning), never its translation
+    if (el.dataset.sbAyat || el.matches('td, th') || !AYAT_T.test(el.textContent) || el.children.length > 3 || el.closest('.sb-tri-drawer, .sb-ayat, .ut-root')) return;
     const own = norm(el.textContent);
     if (!quranic(own) || own.length > 900) return;
     const trans = [];
@@ -355,6 +457,10 @@
   .sb-tri-target{cursor:pointer}
   .sb-tri-drawer{display:block;margin:.35rem 0 .7rem;padding:.5rem .8rem;background:#f0fdf4;border-inline-start:3px solid #16a34a;border-radius:0 8px 8px 0;font-size:.95rem;cursor:default;text-align:start;white-space:normal}
   .sb-tri-drawer[hidden]{display:none}
+  .sb-solve .sbs-line,.sb-solve .sbs-exp,.sb-solve .sbs-say,.sb-solve .sbs-src{cursor:pointer}
+  [lang="ur"]:not(input):not(textarea):not(select),[lang="ur"] :not(.katex):not(.katex *):not(code):not(pre){font-family:"Jameel Noori Nastaleeq","Noto Nastaliq Urdu","Urdu Typesetting",serif}
+  p[lang="ur"],li[lang="ur"],div[lang="ur"],[lang="ur"] p,[lang="ur"] li{line-height:2.25}
+  .m5-w,.m6-w,.m7-w,.m8-w,.m11-w,.tts-word:hover,.quranic-word.has-meaning,.bio11-word-meaning,[data-math12-word]{text-decoration:none!important;border-bottom:0!important}
   .sb-tri-line{display:flex;align-items:baseline;gap:.5rem;line-height:1.9;padding:.1rem 0}
   .sb-tri-line+.sb-tri-line{border-top:1px dashed #bbf7d0}
   .sb-tri-note{margin-top:.3rem;font-size:.78rem;color:#64748b}

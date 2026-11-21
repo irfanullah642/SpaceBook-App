@@ -16,12 +16,19 @@
   const M = window.SB_LAZY_MANIFEST;
   if (!M || !M.files) return;
   const loaded = new Set(), log = [];
-  const fetchSync = window.SB_LAZY_FETCH || function (url) {
+  const syncCache = new Map();
+  const rawFetchSync = window.SB_LAZY_FETCH || function (url) {
     const x = new XMLHttpRequest();
     x.open('GET', url, false);
     x.send();
     if ((x.status !== 200 && x.status !== 0) || (x.status === 0 && !x.responseText)) throw new Error('SBLazy: cannot load ' + url + ' (' + x.status + ')');   // status 0 with no text = no network and nothing cached
     return x.responseText;
+  };
+  const fetchSync = function (url) {
+    if (syncCache.has(url)) return syncCache.get(url);
+    const txt = rawFetchSync(url);
+    if (txt) syncCache.set(url, txt);
+    return txt;
   };
   const byFile = {};
   M.files.forEach(f => { byFile[f.src] = f; });
@@ -31,6 +38,45 @@
 
   const CONST = /^(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/gm;                // top-level const/let/var become window properties (a script tag would make them global bindings)
   const run = (code, src) => (0, eval)(code.replace(CONST, 'window.$1 =') + '\n//# sourceURL=' + src);
+
+  // preload(src): fetch a file (and the files that go with it) in the background, without blocking the page; a later loadFile() finds the text and
+  // only has to run it. Used for data that is wanted soon but not now (the word table): the synchronous request of loadFile() freezes the page for as
+  // long as the download takes, seconds on a slow connection. Resolves when the text is here; rejects when it cannot be fetched (the sync path then
+  // behaves as before).
+  const pre = new Map();
+  // downloads under way, by URL: a background preload and the opening of the same book share ONE download (before, opening a subject while the
+  // class prefetch was fetching its file downloaded it twice at the same time, on the live site that doubled the wait)
+  const flying = new Map();
+  let opening = 0;                                    // books being opened right now (prepare): the class prefetch waits for them
+  function fetchText(o, onChunk) {
+    const u = url(o);
+    if (pre.has(u)) return Promise.resolve(pre.get(u));
+    if (flying.has(u)) { if (onChunk) flying.get(u).ears.push(onChunk); return flying.get(u); }   // joins the download, and its progress
+    const ears = onChunk ? [onChunk] : [];
+    const p = fetch(u).then(r => {
+      if (!r.ok) throw new Error('SBLazy: cannot load ' + u + ' (' + r.status + ')');
+      if (!r.body || !r.body.getReader) return r.text();
+      // count what arrives: by the bytes on the wire when the server says how many (compressed), else by the characters decoded
+      const wire = +r.headers.get('Content-Length') || 0, full = (byFile[o.src] && byFile[o.src].bytes) || 200000;
+      const rd = r.body.getReader(), dec = new TextDecoder(), chunks = [];
+      const pump = () => rd.read().then(({done, value}) => {
+        if (done) { chunks.push(dec.decode()); return chunks.join(''); }
+        const s = dec.decode(value, {stream: true}); chunks.push(s);
+        const share = wire ? value.length / wire : s.length / full;
+        ears.forEach(f => { try { f(share); } catch (e) { /* the overlay is gone */ } });
+        return pump();
+      });
+      return pump();
+    }).then(t => { pre.set(u, t); flying.delete(u); return t; }, e => { flying.delete(u); throw e; });
+    p.ears = ears;
+    flying.set(u, p);
+    return p;
+  }
+  function preload(src) {
+    const f = byFile[src];
+    if (!f || loaded.has(src) || !window.fetch) return Promise.resolve();
+    return Promise.all([f].concat(f.also || [], f.after || []).map(o => fetchText(o))).then(() => undefined);
+  }
 
   function loadFile(src) {
     if (loaded.has(src)) return;
@@ -42,7 +88,7 @@
     // scripts that only patch its data, each in the original order.
     const parts = [f].concat(f.also || [], f.after || []);
     let texts;
-    try { texts = parts.map(o => fetchSync(url(o))); }
+    try { texts = parts.map(o => { const u = url(o); if (pre.has(u)) { return pre.get(u); } return fetchSync(u); }); }   // text fetched ahead by preload(): no waiting here
     catch (e) {
       loaded.delete(src);
       try { window.dispatchEvent(new CustomEvent('sb:lazy-error', { detail: { src } })); } catch (x) { /* no events in this environment */ }
@@ -128,10 +174,97 @@
     });
   }
 
+  // ---- opening a book without freezing the page: the files a subject needs are downloaded in the background first (with a real percent), so the
+  // synchronous loadFile() that follows finds them here and only runs them. Which files: the ones the manifest files under that subject, the ones whose
+  // name carries the subject and the class number (phys_12_data.js), and the ones this device saw that subject load last time.
+  const ALIAS = {phy: 'phys|physics', phys: 'phys|physics', chem: 'chem|chemistry', bio: 'bio|biology', math: 'math', stat: 'stat|statistics', eng: 'eng|english',
+    urdu: 'urdu', pak: 'pak|pakstudy|pakstudies', pakstudy: 'pak|pakstudy|pakstudies', comp: 'comp|computer|cs', civics: 'civics', econ: 'econ|economics', hpe: 'hpe',
+    isl: 'isl|islamiat', islopt: 'islopt|ikhtiari|islamiat_ikhtiari', iski: 'iski|islamiat_ikhtiari', ishist: 'ishist|islamic_history', islhist: 'islhist|ishist|islamic_history',
+    quran: 'quran|mutalia_quran', mq: 'mq|mutalia_quran', sci: 'sci|general_science', geo: 'geo|geography', hist: 'hist|history', gk: 'gk', drawing: 'drawing',
+    arabic: 'arabic', pashto: 'pashto', nazira: 'nazira', sst: 'sst|social', sstum: 'sstum|social'};
+  const SEEN_KEY = 'sbLazySeen1';
+  const seenMap = () => { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || '{}'); } catch (e) { return {}; } };
+  function filesFor(classId, subj) {
+    const n = String(classId || '').replace(/\D/g, ''), s = String(subj || '').replace(/^cls\d+v?-/, '').toLowerCase();
+    if (!n || !s) return [];
+    const al = ALIAS[s] || s.replace(/[^a-z0-9_]/g, '');
+    const named = new RegExp('(?:^|_)(?:' + al + ')(?:_|$)'), num = new RegExp('(?:^|_)' + n + '(?:_|$)');
+    const out = new Set(seenMap()[n + ':' + s] || []);
+    M.files.forEach(f => {
+      const base = f.src.replace(/^.*\//, '').replace(/\.js$/, '');
+      const boxed = Object.keys(f.keys || {}).some(c => (c === 'CLS' + n + '_BOOKS' || (n === '11' && c === 'CLASS11_BOOKS')) && f.keys[c].some(k => k.toLowerCase() === s));
+      if (boxed || (named.test(base) && num.test(base))) out.add(f.src);
+    });
+    return [...out].filter(src => byFile[src] && !loaded.has(src));
+  }
+  // download (not run) a list of files; onProgress(0..100) by bytes
+  function prepare(srcs, onProgress) {
+    const parts = [];
+    (srcs || []).forEach(src => { const f = byFile[src]; if (f && !loaded.has(src)) [f].concat(f.also || [], f.after || []).forEach(o => { if (!pre.has(url(o))) parts.push(o); }); });
+    if (!parts.length || !window.fetch) return Promise.resolve();
+    // each file's share of the bar is its size; inside a file the share that has arrived (a file already downloading in the background
+    // counts when it is done)
+    const size = o => (byFile[o.src] && byFile[o.src].bytes) || 200000;
+    const total = parts.reduce((t, o) => t + size(o), 0), part = parts.map(() => 0);
+    const tick = () => { if (onProgress) try { onProgress(Math.min(99, 100 * part.reduce((t, x, i) => t + x * size(parts[i]), 0) / total)); } catch (e) { /* the overlay is gone */ } };
+    opening++;
+    return Promise.all(parts.map((o, i) => fetchText(o, share => { part[i] = Math.min(1, part[i] + share); tick(); })
+      .then(() => { part[i] = 1; tick(); }, () => { /* the synchronous path will try again */ })))
+      .then(() => { opening--; }, () => { opening--; });
+  }
+  // remember what a subject loaded on this device, so the next opening downloads all of it ahead
+  function remember(classId, subj, before) {
+    const n = String(classId || '').replace(/\D/g, ''), s = String(subj || '').replace(/^cls\d+v?-/, '').toLowerCase();
+    if (!n || !s) return;
+    const now = log.slice(before).map(l => l.src);
+    if (!now.length) return;
+    try { const m = seenMap(), k = n + ':' + s; m[k] = [...new Set((m[k] || []).concat(now))].slice(-12); localStorage.setItem(SEEN_KEY, JSON.stringify(m)); } catch (e) { /* private window */ }
+  }
+
+  // preload the data scripts of a class during idle time, one after the other, so a subject opens at once. Kept light, because on the live
+  // site every file comes over the student's connection: nothing on Data Saver or a 2G/3G connection, no file over 4 MB (a Class 12 class is
+  // 180 MB) and at most 12 MB per class; it waits while a book is being opened, so the download the student is waiting for gets the bandwidth.
+  const PRE_FILE_MAX = 4e6, PRE_CLASS_MAX = 12e6;
+  const slowLink = () => { const c = navigator.connection; return !!(c && (c.saveData || /(^|-)(2g|3g)$/.test(c.effectiveType || ''))); };
+  const idle = () => new Promise(res => {
+    const go = () => (opening > 0 ? setTimeout(go, 400) : ('requestIdleCallback' in window ? window.requestIdleCallback(res, { timeout: 1200 }) : setTimeout(res, 60)));
+    go();
+  });
+  function preloadClass(classId) {
+    if (!window.fetch || !M || !M.files || slowLink()) return Promise.resolve();
+    const n = String(classId || '').replace(/\D/g, '');
+    if (!n) return Promise.resolve();
+    const num = new RegExp('(?:^|_)' + n + '(?:_|$)');
+    if (classChains[n]) return classChains[n];          // the class page is shown again: the same run, not a second one
+    const matched = [];
+    let budget = PRE_CLASS_MAX;
+    M.files.forEach(f => {
+      const base = f.src.replace(/^.*\//, '').replace(/\.js$/, '');
+      const boxed = Object.keys(f.keys || {}).some(c => c === 'CLS' + n + '_BOOKS' || (n === '11' && c === 'CLASS11_BOOKS'));
+      if (!(boxed || num.test(base)) || loaded.has(f.src) || pre.has(url(f))) return;
+      const bytes = [f].concat(f.also || [], f.after || []).reduce((t, o) => t + (o.bytes || (byFile[o.src] && byFile[o.src].bytes) || 0), 0);
+      if (bytes > PRE_FILE_MAX || bytes > budget) return;
+      budget -= bytes;
+      matched.push(f.src);
+    });
+    if (!matched.length) return Promise.resolve();
+    let p = Promise.resolve();
+    matched.forEach(src => { p = p.then(idle).then(() => preload(src).catch(() => {})); });
+    classChains[n] = p.then(() => { delete classChains[n]; });
+    return classChains[n];
+  }
+  const classChains = {};
+
   window.SBLazy = {
     manifest: M,
     attachData,
     isLoaded: src => loaded.has(src),
+    preload,
+    preloadClass,
+    filesFor,
+    prepare,
+    remember,
+    logSize: () => log.length,
     loadAll() { M.files.forEach(f => loadFile(f.src)); },
     stats() {
       return { files: M.files.length, loaded: log.length, bytesLoaded: log.reduce((n, l) => n + l.bytes, 0), bytesTotal: M.files.reduce((n, f) => n + f.bytes, 0), ms: log.reduce((n, l) => n + l.ms, 0), log: log.slice() };

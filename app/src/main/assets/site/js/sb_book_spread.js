@@ -1,4 +1,6 @@
-/* Open-book view for Class 6 Mathematics exercises.
+/* Open-book view for the reviewed books (and Class 6 Mathematics exercises).
+ * Wide screens and full screen show two facing pages; a NARROW screen and the Android app show the SAME printed pages, one at a time
+ * (bk-single), so a phone reads exactly what the website reads: the same text, the same exercises, the same Ans buttons. 
  * In full screen the Exercises tab shows each exercise as the printed book does: two facing pages
  * (odd page on the left, even page on the right), question numbers in green squares, answer options in a row,
  * a green "Exercise" banner and the yellow page-number circle on a green footer bar.
@@ -10,21 +12,77 @@
   // The website's wide screens show the reader the way full screen does (thin chapter rail, tight header and tabs, the open book);
   // the Android app (html.sbapp, set after the page loads, so asked each time) and narrow screens keep their own layout.
   const wide = window.matchMedia ? window.matchMedia('(min-width:761px)') : null;
-  const look = () => !document.documentElement.classList.contains('sbapp') && !!wide && wide.matches;
+  const look = () => !!wide && wide.matches;
   const fsOn = () => realFs() || look();
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
   // One rule for the compact reader look: in full screen (every width) and, inside the page, on the website's wide screens.
   // thin = only while the chapter rail is closed; lookBody = what the in-page version says when it differs.
   const FS_HOST = ['.math-unified-view.sb-fs-host:fullscreen', '.math-unified-view.sb-fs-fallback'];
-  const LOOK_HOST = 'html:not(.sbapp) .math-unified-view.sb-fs-host';
+  const LOOK_HOST = '.math-unified-view.sb-fs-host';
   function compact(sub, body, thin, lookBody) {
     const not = thin ? ':not(.sb-rail-open)' : '', tail = sub ? ' ' + sub : '';
     return `@media(min-width:761px){${LOOK_HOST}${not}${tail}{${lookBody || body}}}${FS_HOST.map(h => h + not + tail).join(',')}{${body}}`;
   }
 
   const css = `
-  .bk-wrap{margin:0 0 2.2rem}
+  .bk-unit-banner{display:flex;flex-wrap:wrap;align-items:baseline;gap:.35rem .8rem;margin:0 0 1rem;padding:1rem 1.2rem;border-radius:12px;background:linear-gradient(135deg,#1e3a8a,#2563eb 60%,#0ea5e9);color:#fff;box-shadow:0 6px 16px rgba(30,58,138,.25)}
+  .bk-unit-no{font-size:.95rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:rgba(255,255,255,.2);padding:.15rem .6rem;border-radius:999px}
+  .bk-unit-t{font-size:1.45rem;font-weight:900;line-height:1.3}
+  .bk-unit-ur{flex-basis:100%;font-size:1.25rem;line-height:1.9;text-align:right;opacity:.95}
+  .bk-wrap{margin:0 0 2.2rem;content-visibility:auto;contain-intrinsic-size:auto 1250px}
+  .bk-wrap.bk-one{margin:0 0 1.1rem;contain-intrinsic-size:auto 900px}
+  .bk-wrap.bk-folded{margin:0 0 1.4rem;contain-intrinsic-size:auto 260px}
+  .bk-ex-sheet{margin:0 0 1.6rem}
+  .bk-ex-sheet .sb-cslo-page .c12x-sheet .bk-page.bk-ex-in{min-height:0!important;padding:0 0 .3rem!important;margin:0;background:none;border-radius:0;font-family:inherit;overflow:visible!important;max-height:none!important}
+  .bk-ex-sheet .bk-ex-in>.sbl-tools,.bk-ex-sheet .bk-ex-in>.bk-foot{display:none}
+  .bk-ex-sheet .bk-ex-in .sb-topic-head .math-badge,.bk-ex-sheet .bk-ex-in .para-lang-tabs-bar,.bk-ex-sheet .bk-ex-in .sb-topic-tools,
+  .bk-ex-sheet .bk-ex-in div>span:first-child:has(+ .para-text-box){display:none!important}
+  .bk-ex-sheet .bk-ex-in .sb-topic-head h4{margin:.2rem 0!important;color:#b91c1c!important;font:700 1.15rem 'Times New Roman',Georgia,serif!important}
+  .bk-ex-sheet .bk-ex-in .sb-topic-head{cursor:default;pointer-events:none;border:0!important;padding:0!important}
+  .bk-ex-sheet .bk-ex-in .m6-exercise-t{display:none}
+  .bk-ex-sheet .bk-ex-in .m6-exercise{margin:0;padding:0;border:0;background:none;box-shadow:none}
+  .bk-folded>.bk-head label,.bk-folded .bk-fold-btn{display:none}
+  .bk-opened>.bk-cards{display:none}
+  .bk-fold-btn{margin-inline-end:6rem;border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:999px;padding:.25rem .8rem;font:700 .82rem system-ui,sans-serif;cursor:pointer}
+  .bk-fold-btn:hover{background:#f1f5f9}
+  .bk-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.1rem 1.4rem;max-width:1500px;margin:0 auto}
+  @media(max-width:900px){.bk-cards{grid-template-columns:1fr}}
+  .bk-card{position:relative;display:flex;align-items:center;gap:1.1rem;min-height:7.2rem;padding:1.1rem 1.2rem 1.1rem 1.35rem;border:0;border-left:5px solid var(--bk-c);border-radius:14px;
+    background:linear-gradient(170deg,#fff 62%,var(--bk-t) 100%);box-shadow:0 6px 18px rgba(15,23,42,.08),0 0 0 1px #e2e8f0;text-align:left;cursor:pointer;font:inherit;color:#0f172a;overflow:hidden;transition:transform .12s,box-shadow .12s}
+  .bk-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,23,42,.13),0 0 0 1px #cbd5e1}
+  .bk-card:focus-visible{outline:3px solid var(--bk-c);outline-offset:2px}
+  .bk-card-ic{flex:0 0 4.6rem;height:4.6rem;display:grid;place-items:center;border-radius:14px;background:var(--bk-t);font-size:2.3rem;font-weight:900;font-style:italic;color:var(--bk-c);font-family:Georgia,serif}
+  .bk-card-tx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:.3rem}
+  .bk-card-no{background:var(--bk-c);color:#fff;font:800 .85rem system-ui,sans-serif;padding:.12rem .6rem;border-radius:999px}
+  .bk-card-t{font:800 1.15rem/1.3 system-ui,'Segoe UI',sans-serif;color:#0f172a}
+  .bk-card-t[dir=rtl],.bk-card-s[dir=rtl]{align-self:stretch;text-align:right;font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq',serif;line-height:2}
+  .bk-card-s{font:500 .95rem/1.4 system-ui,sans-serif;color:#475569}
+  .bk-card-ch{flex:0 0 2.6rem;height:2.6rem;display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(15,23,42,.15);color:var(--bk-c)}
+  /* folded pages are thin rows (owner, 2026-11-04: six rows on the first view) and flow as one list across the spreads, so a page with
+     two headings leaves no hole beside it; the "Textbook pages" line comes back when a page is opened (every card already says its page) */
+  :has(>.bk-wrap.bk-folded){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:.5rem 1rem;align-items:start}
+  :has(>.bk-wrap.bk-folded)>:not(.bk-folded){grid-column:1/-1}
+  @media(max-width:900px){:has(>.bk-wrap.bk-folded){grid-template-columns:minmax(0,1fr)}}
+  .bk-wrap.bk-folded,.bk-wrap.bk-folded>.bk-cards{display:contents}
+  .bk-wrap.bk-folded>.bk-head{display:none}
+  .bk-card{min-height:0;gap:.7rem;padding:.45rem .8rem .45rem .9rem;border-left-width:4px;border-radius:10px;box-shadow:0 2px 6px rgba(15,23,42,.06),0 0 0 1px #e2e8f0}
+  .bk-card:hover{transform:none;box-shadow:0 4px 12px rgba(15,23,42,.12),0 0 0 1px #cbd5e1}
+  .bk-card-ic{flex:0 0 2.3rem;height:2.3rem;border-radius:9px;font-size:1.2rem}
+  .bk-card-tx{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:.5rem;row-gap:0}
+  .bk-card-no{font-size:.72rem;padding:.05rem .45rem}
+  .bk-card-t{flex:1;min-width:0;font-size:.98rem;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bk-card-t[dir=rtl]{line-height:1.7}
+  .bk-card-s{flex-basis:100%;min-width:0;font-size:.85rem;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bk-card-ch{flex:0 0 1.8rem;height:1.8rem;box-shadow:0 1px 4px rgba(15,23,42,.15)}
+  .bk-card-ch svg{width:16px;height:16px}
+  .bk-single{display:block;max-width:760px;box-shadow:0 2px 10px rgba(15,23,42,.18),0 0 0 1px #cbd5e1}
+  .bk-single::before{display:none}
+  .bk-single .bk-page,.bk-page.bk-solo{border-radius:6px;background:#fff;min-height:0;padding:1rem .85rem 3.4rem}
+  .bk-one .bk-head{font-size:.85rem;margin-bottom:.35rem}
+  .bk-single .bk-page table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .bk-single .bk-page td,.bk-single .bk-page th{overflow-wrap:normal;word-break:normal;min-width:3.2em}
+  @media print{.bk-wrap{content-visibility:visible}}
   .bk-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.6rem 1.2rem;max-width:1500px;margin:0 auto .55rem;font:700 .92rem system-ui,sans-serif;color:#334155}
   .bk-head b{color:#15803d}
   .bk-head label{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;cursor:pointer}
@@ -45,6 +103,7 @@
   .bk-page .m6-exercise-t{display:block;width:max-content;margin:.1rem auto .7rem;padding:.4rem 2.2rem;background:linear-gradient(180deg,#34b36b,#17894b);color:#fff;font-size:1.2rem;font-weight:800;border-radius:0;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%)}
   .bk-page .m6-q{margin:.7rem 0;font-weight:700}
   .bk-page .m6-qno{display:inline-flex;align-items:center;justify-content:center;min-width:1.55rem;height:1.55rem;padding:0 .2rem;margin-inline-end:.55rem;background:#16a34a;color:#fff;border-radius:3px;font-weight:800;font-size:.95rem;vertical-align:.05em;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+  .bk-page .m6-qno:empty{display:none}
   .bk-page .m6-parts{display:flex;flex-wrap:wrap;gap:.25rem 1.9rem;margin:.35rem 0 .2rem 2.2rem;font-weight:400}
   .bk-page .m6-parts.block{display:block}
   .bk-page .m6-part{margin:.25rem 0}
@@ -72,7 +131,7 @@
   .bk-page .katex-display>.katex{text-align:left}
   .bk-spread:not(.bk-ans) .sb-ans,.bk-spread:not(.bk-ans) .sb-solve,.bk-spread:not(.bk-ans) .m6-ans{display:none!important}
   ${compact('', 'grid-template-columns:76px minmax(0,1fr)!important')}
-  @media(min-width:761px){html:not(.sbapp) .math-unified-view.sb-fs-host.sb-rail-open,.math-unified-view.sb-fs-host.sb-rail-open:is(:fullscreen,.sb-fs-fallback){grid-template-columns:292px minmax(0,1fr)!important}}
+  @media(min-width:761px){.math-unified-view.sb-fs-host.sb-rail-open,.math-unified-view.sb-fs-host.sb-rail-open:is(:fullscreen,.sb-fs-fallback){grid-template-columns:292px minmax(0,1fr)!important}}
   ${compact('.math-ch-sidebar :is(.mcb-info,.math-sidebar-title-wrap,.rt-filter,.mcb-check)', 'display:none!important', 1)}
   ${compact('.math-ch-sidebar .math-ch-btn', 'justify-content:center;padding:.55rem 0;gap:0', 1)}
   ${compact('.math-ch-sidebar-header', 'justify-content:center;padding:.8rem .3rem', 1)}
@@ -96,7 +155,7 @@
   ${compact('.topic-sub-tabs-bar-fixed:empty', 'display:none!important')}
   ${compact('.topic-sub-tabs-bar-fixed', 'margin-bottom:.3rem!important')}
   ${compact('.math-tab-content-scroll', 'padding-top:.3rem!important')}
-  @media(min-width:761px){html:not(.sbapp) .math-unified-view.sb-fs-host:not(.sb-fs-fallback){margin:-14px -22px 0!important}}
+  @media(min-width:761px){.math-unified-view.sb-fs-host:not(.sb-fs-fallback){margin:-14px -22px 0!important}}
   .bk-page{min-height:0!important;padding:.55rem 1.6rem 3.4rem!important}
   .bk-page .m6-root{font-size:.96rem;line-height:1.5}
   .bk-wrap{margin:0 0 .6rem}
@@ -107,6 +166,15 @@
   .bk-modal-x{border:0;border-radius:999px;background:#ef4444;color:#fff;font:700 .9rem system-ui,sans-serif;padding:.35rem 1rem;cursor:pointer}
   .bk-modal-body{flex:1 1 auto;min-height:0;overflow:auto;padding:1rem 1.4rem 1.6rem}
   .bk-modal-body .sb-solve{display:block!important;max-width:none;margin:0}
+  /* owner, 2026-11-04: each of the two facing pages has its own scroll bar, so scrolling one page leaves the other where it is, and a short page
+     is not a blank column beside a long one. The spread is as tall as the reading area (--bk-vh, set by fitPages); the page number bar heads its page (it scrolls with the page: the page tabs bar is the one that stays in view). */
+  @media (min-width:901px){
+    .bk-spread:not(.bk-single){height:calc(var(--bk-vh,80vh) - 2.6rem);min-height:22rem;overflow:hidden}
+    .bk-spread:not(.bk-single)>.bk-page{min-height:0!important;height:100%;overflow-y:auto;overscroll-behavior-y:auto;scrollbar-width:none;padding-bottom:1.6rem!important}
+    /* owner, 2026-11-04 (later): no scroll bars on the pages; each page still scrolls on its own with the wheel, a swipe or the keys */
+    .bk-spread:not(.bk-single)>.bk-page::-webkit-scrollbar{display:none;width:0}
+    .bk-spread:not(.bk-single)>.bk-page>.bk-foot{position:relative;left:auto;right:auto;bottom:auto;display:block;margin:.6rem 0 1.6rem}
+  }
   @media (max-width:900px){.bk-spread{grid-template-columns:1fr}.bk-spread::before{display:none}.bk-page{min-height:0}}
   `;
   function addCss() { if (document.getElementById('sb-book-spread-css')) return; const s = document.createElement('style'); s.id = 'sb-book-spread-css'; s.textContent = css; document.head.appendChild(s); }
@@ -121,6 +189,13 @@
     cls8: () => typeof MATH_8_DATA !== 'undefined' ? MATH_8_DATA : null,
     cls11: () => typeof MATH_11_DATA !== 'undefined' ? MATH_11_DATA : null
   };
+
+  // the book of one Maths class: its own word list and printed key, and its class number, so that the Class 6 renderer that draws the pages reads that class's
+  // answers (the SpaceBook solution ids repeat from class to class: "s814" is a different answer in Class 5, 6, 7 and 8)
+  function mathRes(classId, arr, ch) {
+    const n = String(classId).replace('cls', '');
+    return {key: classId + ':math', units: arr, ch, wrap: n !== '6', cls: n, words: window['MATH_' + n + '_WORDS'], book: window['MATH_' + n + '_BOOK'], rtl: false};
+  }
 
   // which reviewed book (units of sections of blocks) a workspace is showing
   function resolve(subjKey, classId, chIdx) {
@@ -142,7 +217,7 @@
       const arr = MATHD[classId]();
       const ch = arr && (arr[chIdx] || arr[0]);
       if (!ch || ch.legacy) return null;
-      return {key: classId + ':math', units: arr, ch, wrap: false, rtl: false};
+      return mathRes(classId, arr, ch);
     }
     return null;
   }
@@ -159,40 +234,104 @@
       cur = byKey.get(key);
       if (u != null) cur.units.add(u);
     };
-    const put = (b, u) => {
+    const put = (b, u, si) => {
       if (!cur) { cur = {key: 'x0', printed: null, pdf: null, blocks: [], units: new Set()}; byKey.set('x0', cur); pages.push(cur); }
       if (u != null) cur.units.add(u);
       cur.blocks.push(b);
+      (cur.from || (cur.from = [])).push(u == null ? null : u + ':' + si);
     };
-    const feed = (list, u) => (list || []).forEach(b => {
+    // MCQ option lines are folded into their question first (js/math6_reader.js), also when the options are printed on the next page
+    const fold = l => window.M6FoldOptions ? window.M6FoldOptions(l) : l;
+    const feed = (list, u, si) => (fold(list) || []).forEach(b => {
       if (b.t === 'page') { enter(b, u); return; }
       // an exercise / box that runs over a page break is cut at its page markers, one piece per page
       if (b.blocks && b.blocks.some(x => x.t === 'page')) {
         let chunk = [], first = true;
-        const flush = () => { if (chunk.length) put(Object.assign({}, b, {blocks: chunk, id: first || b.t !== 'exercise' ? b.id : ''}), u); first = false; chunk = []; };
-        b.blocks.forEach(x => { if (x.t === 'page') { flush(); enter(x, u); } else chunk.push(x); });
+        const flush = () => { if (chunk.length) put(Object.assign({}, b, {blocks: chunk, id: first || b.t !== 'exercise' ? b.id : ''}), u, si); first = false; chunk = []; };
+        fold(b.blocks).forEach(x => { if (x.t === 'page') { flush(); enter(x, u); } else chunk.push(x); });
         flush();
         return;
       }
-      put(b, u);
+      put(b, u, si);
     });
     feed(res.front, null);
-    res.units.forEach((u, i) => (u.sections || []).forEach(sec => feed(sec.blocks, i)));
+    // a unit with no page marker at all (a 'pages not available' placeholder) stands on a page of its own; it must not be appended to the last page of
+    // the unit before it, which would show that unit's lesson under the placeholder's heading (Class 2 Urdu: pages 67-68 under lessons 11-16)
+    const hasMarker = u => (u.sections || []).some(sec => JSON.stringify(sec.blocks || []).indexOf('"t":"page"') >= 0);
+    const paged = res.units.some(hasMarker);
+    res.units.forEach((u, i) => {
+      if (paged && !hasMarker(u)) { cur = null; const key = 'n' + (anon++); const pg = {key, printed: null, pdf: null, blocks: [], units: new Set()}; byKey.set(key, pg); pages.push(pg); cur = pg; }
+      (u.sections || []).forEach((sec, si) => feed(sec.blocks, i, si));
+    });
     feed(res.back, null);
-    cache.set(res.key, {units: res.units, pages});
-    return pages;
+    openerAlone(pages, res.units);
+    // a page with nothing on it (only its number) is not shown: no blank page in the book
+    const kept = pages.filter(p => p.blocks.length);
+    cache.set(res.key, {units: res.units, pages: kept});
+    return kept;
   }
 
-  // odd printed page on the first side, even on the second; gaps and unnumbered pages stand alone
+  // A unit's first page shows only its opening (the unit title and Student Learning Outcomes); the Introduction and the lesson that the
+  // printed book starts on that same page begin on the unit's second page, ahead of what that page already holds. Same rule for every
+  // book, and the phone draws the same pages.
+  const OPENER = /learning outcomes|حاصلاتِ? ?تعل|حاصلات|زده کړې پایلې|^\s*(unit|chapter|lesson|باب|سبق|څپرکی)\s*[\w؀-ۿ]+\s*[:：]/i;
+  const INTRO = /introduction|تعارف|پېژندنه|^\s*\d+\.[01]\s/i;
+  const textOf = b => String(b.en || b.ur || b.ps || b.ar || b.text || '');
+  function isOpener(sec) {
+    if (!sec) return false;
+    if (/-opening$/.test(String(sec.id || '')) || OPENER.test(String(sec.title || ''))) return true;
+    return (sec.blocks || []).some(b => b.slo || (b.t === 'h' || b.t === 'p') && OPENER.test(textOf(b)));
+  }
+  function openerAlone(pages, units) {
+    units.forEach((u, i) => {
+      if (!isOpener((u.sections || [])[0])) return;
+      const tag = i + ':0';
+      const at = pages.findIndex(p => p.from && p.from.some(f => f != null && f.indexOf(i + ':') === 0));
+      if (at < 0) return;
+      const pg = pages[at], start = pg.from.indexOf(tag);
+      if (start < 0) return;
+      // the first block of a later section of this unit; or, inside the opening section, an Introduction heading after its outcomes list
+      let cut = pg.from.findIndex((f, k) => k > start && f !== tag && f != null && f.indexOf(i + ':') === 0);
+      if (cut < 0) {
+        const lastSlo = pg.blocks.reduce((m, b, k) => b.slo && pg.from[k] === tag ? k : m, -1);
+        if (lastSlo >= 0) cut = pg.blocks.findIndex((b, k) => k > lastSlo && b.t === 'h' && INTRO.test(textOf(b)));
+      }
+      if (cut <= start) return;
+      const moved = pg.blocks.splice(cut), from = pg.from.splice(cut);
+      let next = pages.slice(at + 1).find(p => p.units.has(i));
+      if (!next) { next = {key: pg.key + '-2', printed: null, pdf: null, blocks: [], from: [], units: new Set([i])}; pages.splice(at + 1, 0, next); }
+      next.blocks.unshift(...moved);
+      next.from = from.concat(next.from || []);
+    });
+  }
+
+  // odd printed page on the first side, even on the second, whatever order the data lists them in (a unit's sections need not follow the printed order, and
+  // pairing only the next item left pages 5, 8, 9, 6, 7, 10 each beside an empty side); a page whose partner is not in the book stands alone and is drawn as a
+  // single page (book()), never beside a blank half
   function spreadsOf(pages) {
-    const out = [];
+    const out = [], used = new Set(), byNo = new Map();
+    pages.forEach(p => { if (p.printed != null && !byNo.has(p.printed)) byNo.set(p.printed, p); });
     for (let i = 0; i < pages.length; i++) {
-      const p = pages[i], n = pages[i + 1];
-      if (p.printed != null && p.printed % 2 === 1 && n && n.printed === p.printed + 1) { out.push([p, n]); i++; }
-      else if (p.printed != null && p.printed % 2 === 0) out.push([null, p]);
-      else out.push([p, null]);
+      const p = pages[i];
+      if (used.has(p)) continue;
+      used.add(p);
+      // pages without a printed number (the front matter: Scan 1, 3, 4 ...) face the next unnumbered page in reading order
+      const next = pages[i + 1];
+      if (p.printed == null && next && next.printed == null && !used.has(next)) { used.add(next); out.push([p, next]); continue; }
+      const mate = p.printed == null ? null : byNo.get(p.printed % 2 === 1 ? p.printed + 1 : p.printed - 1);
+      if (mate && mate !== p && !used.has(mate)) { used.add(mate); out.push(p.printed % 2 === 1 ? [p, mate] : [mate, p]); }
+      else out.push(p.printed != null && p.printed % 2 === 0 ? [null, p] : [p, null]);
     }
-    return out;
+    // two single pages next to each other face each other: a unit that opens on the book's contents pages and then an even page (Mutalia-e-Quran 12:
+    // contents scans, then page 6) showed each page beside a blank half (owner, 2026-11-03)
+    const merged = [];
+    for (let i = 0; i < out.length; i++) {
+      const a = out[i], b = out[i + 1];
+      const one = s => s && (!s[0] || !s[1]);
+      if (one(a) && one(b)) { merged.push([a[0] || a[1], b[0] || b[1]]); i++; }
+      else merged.push(a);
+    }
+    return merged;
   }
 
   // short answer lists sit in one row like the book; long equations stay one per line; the dot after the question number goes
@@ -200,60 +339,301 @@
     const t = document.createElement('template');
     t.innerHTML = html;
     t.content.querySelectorAll('.m6-qno').forEach(n => { n.textContent = n.textContent.replace(/\.$/, ''); });
+    // a part label typed with its bracket, "(i)", gets no second one: "(i))" reads "(i)"
+    t.content.querySelectorAll('.m6-part > strong, .m11-part > strong').forEach(n => { if (/^\([^()]+\)\)$/.test(n.textContent)) n.textContent = n.textContent.slice(0, -1); });
     t.content.querySelectorAll('.m6-parts.block').forEach(p => {
-      const short = [...p.querySelectorAll('.m6-part')].every(part => {
-        const c = part.cloneNode(true);
-        c.querySelectorAll('.sb-ans,.sb-solve,.katex-mathml,.m6-tr').forEach(x => x.remove());
-        return c.textContent.replace(/\s+/g, ' ').trim().length <= 30;
-      });
+      const short = [...p.querySelectorAll('.m6-part')].every(part => ownText(part, 2000).replace(/\s+/g, ' ').trim().length <= 30);
       if (short) p.classList.remove('block');
     });
     return t.innerHTML;
   }
+  // the text of a part without its Ans button, answer box, hidden MathML copy and translation line, read straight from the nodes and cut off at `max`
+  // characters (a part is "short" or it is not: there is no need to read all of a long one). The old way cloned every part, which cost 0.5 s a chapter.
+  const SKIP_TEXT = '.sb-ans,.sb-solve,.katex-mathml,.m6-tr';
+  function ownText(el, max) {
+    let s = '';
+    const walk = node => {
+      for (let c = node.firstChild; c && s.length <= max; c = c.nextSibling) {
+        if (c.nodeType === 3) s += c.data;
+        else if (c.nodeType === 1 && !c.matches(SKIP_TEXT)) walk(c);
+      }
+    };
+    walk(el);
+    return s;
+  }
 
   const label = pg => pg ? (pg.printed != null ? String(pg.printed) : pg.pdf != null ? 'Scan ' + pg.pdf : '') : '';
-  function pageHtml(pg, extra) {
+  // the front matter (cover, title, publication page, contents) of a book: hidden as a chapter, its contents page opens the first unit
+  const isFrontMatter = u => !!u && (/^(FM|0)$/i.test(String(u.number == null ? '' : u.number).trim()) || /front\s*matter|ابتدائی صفحات|ابتدائیہ|لومړنۍ پاڼې/i.test(String(u.title || '') + ' ' + String(u.titleUrdu || '')));
+  const TOC = /table\s+of\s+contents|contents|فہرست|فهرست|منځپانګه|د منځپانګې/i;
+  const pageText = p => p.blocks.map(b => [b.en, b.ur, b.ps, b.text].filter(Boolean).join(' ') + ' ' + (b.items || []).map(i => i.en || i.ur || '').join(' ')).join(' ').slice(0, 1500);
+  window.SBFrontMatter = {isFrontMatter};
+  // the first page of a unit opens with a chapter banner, so a new chapter is seen at once (owner, 2026-11-03); set by book()
+  let unitStarts = new Map();
+  function bannerHtml(pg, currentUnit) {
+    const u = unitStarts.get(pg);
+    if (!u || !String(u.title || '').trim()) return '';
+    if (currentUnit && u !== currentUnit && String(u.number) !== String(currentUnit.number)) return '';
+    const no = u.number != null && u.number !== '' ? String(u.number) : '';
+    const word = /^(FM|BM|[A-Z])$/.test(no) ? '' : (/[؀-ۿ]/.test(u.title || '') ? 'باب ' : 'Unit ');
+    return `<div class="bk-unit-banner" role="heading" aria-level="2">${no && word ? `<span class="bk-unit-no">${esc(word + no)}</span>` : ''}<span class="bk-unit-t">${esc(u.title || '')}</span>${u.titleUrdu && u.titleUrdu !== u.title ? `<span class="bk-unit-ur" lang="ur" dir="rtl">${esc(u.titleUrdu)}</span>` : ''}</div>`;
+  }
+  function pageHtml(pg, extra, currentUnit) {
     const r = R();
     if (!pg) return `<article class="bk-page bk-blank ${extra}" aria-hidden="true"></article>`;
     const body = pg.blocks.length ? r.blocks(pg.blocks, {noPages: true, showAnswers: true}) : '';
-    return `<article class="bk-page ${extra}" aria-label="Textbook page ${esc(label(pg))}">${r.root(body)}<div class="bk-foot"><span class="bk-no">${esc(label(pg))}</span></div></article>`;
+    const banner = bannerHtml(pg, currentUnit);
+    return `<article class="bk-page ${extra}${banner ? ' bk-unit-first' : ''}" data-key="${esc(pg.key)}" aria-label="Textbook page ${esc(label(pg))}">${banner}${r.root(body)}<div class="bk-foot"><span class="bk-no">${esc(label(pg))}</span></div></article>`;
   }
 
+  // ── folded pages: a card for each heading of a page (the page number, the heading, a line under it); a click builds that spread ──
+  let lazy = new Map(), lazyRes = null, cardNo = 0;
+  const plainText = t => String(t || '').replace(/\$\$?([^$]*)\$\$?/g, '$1').replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}^_*#`]/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const clip = (t, n) => { t = plainText(t); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; };
+  const CARD_LOOK = [['#2563eb', '#dbeafe', '📖'], ['#16a34a', '#dcfce7', '📚'], ['#7c3aed', '#ede9fe', '🧊'], ['#db2777', '#fce7f3', 'ƒx']];
+  // ui: the chapter on show; a page shared with the next chapter lists only this chapter's headings (the units each block came from: pg.from)
+  const norm = t => plainText(t).replace(/[\s:：،,.\-–]+/g, ' ').trim();
+  function headsOf(pg, ui, fm, titles) {
+    const out = [];
+    let cur = null;
+    // a heading printed in capitals ("LEARNING OUTCOMES") reads as a title on its card: "Learning Outcomes" (abbreviations like SI stay in capitals)
+    const SMALL = /^(and|or|of|the|its|in|on|to|a|an|for|with|by|at)$/;
+    const calm = t => /[a-z]/.test(t) || !/[A-Z]{3}/.test(t) ? t : t.toLowerCase()
+      .replace(/(^|[\s(\-–])([a-z]+)/g, (m, a, w) => a + (a && SMALL.test(w) ? w : w[0].toUpperCase() + w.slice(1)))
+      .replace(/\b(si|ii|iii|iv|vi|vii|viii|ix|dna|rna|atp)\b/gi, w => w.toUpperCase());
+    const add = (title, kind) => { cur = {title: clip(calm(plainText(title)), 70), sub: '', kind}; out.push(cur); };
+    const sub = t => { if (cur && !cur.sub && plainText(t).length > 3) cur.sub = clip(t, 90); };
+    // whose each block is: the unit the data put it in, except that a chapter's title heading starts that chapter on the page (some books keep the
+    // next chapter's title at the end of the chapter before)
+    let owner = null;
+    const own = [];
+    (pg.blocks || []).forEach((b, bi) => {
+      const from = pg.from && pg.from[bi];
+      const fromU = from == null ? null : +String(from).split(':')[0];
+      const t = b && b.t === 'h' ? norm(textOf(b)) : '';
+      const titled = t && titles ? titles.findIndex(x => x && x === t) : -1;
+      if (titled >= 0) owner = titled;
+      else if (fromU != null && (owner == null || fromU !== owner && fromU > owner)) owner = fromU;
+      if (ui != null && owner != null && owner !== ui && owner !== fm) return;     // the front matter (contents) stays
+      if (!b) return;
+      own.push(b);
+      if (b.t === 'h') add(textOf(b), 'h');
+      else if (b.t === 'example') { add(((/^\d/.test(String(b.no)) ? 'Example ' : '') + (b.no || '') + (b.title ? ': ' + textOf(b.title) : '')).trim(), 'example'); }
+      else if (b.t === 'exercise') add((/^\d/.test(String(b.id)) ? 'Exercise ' : '') + String(b.id || 'Exercise').replace(/\s*\|\|\s*/g, ' · '), 'exercise');
+      else if (b.t === 'box' && (b.title || b.kind)) {
+        const t = b.title ? textOf(b.title) : ({note: 'Note it down', check: 'Quick Check', prior: 'Previous Knowledge Check', teach: 'Teaching Point'})[b.kind];
+        if (t) add(t, 'box');
+        (b.blocks || []).some(x => { if (x && (x.t === 'p' || x.t === 'ul')) { sub(x.t === 'ul' ? textOf((x.items || [])[0] || {}) : textOf(x)); return true; } return false; });
+      } else if (b.t === 'p') sub(textOf(b));
+      else if (b.t === 'ul') sub(textOf((b.items || [])[0] || {}));
+      else if (b.t === 'q' && !cur) add('Questions', 'exercise');
+    });
+    // a page with nothing of this chapter on it (the facing page of the next chapter) gets no card
+    if (!own.length) return [];
+    if (!out.length) {
+      const first = own.find(b => b && plainText(textOf(b)).length > 3);
+      out.push({title: first ? clip(textOf(first), 70) : 'Page ' + label(pg), sub: '', kind: 'p'});
+    }
+    // a page with many small headings keeps the first four cards, so the folded list stays short
+    return out.filter(h => h.title).slice(0, 4);
+  }
+  const ICON = h => /outcome|حاصلات/i.test(h.title) ? '🎯' : h.kind === 'example' ? '💡' : h.kind === 'exercise' ? '✍️' : /summary|key points|خلاصہ/i.test(h.title) ? '📝' : null;
+  function cardsHtml(pg, res, ui) {
+    const fm = res && res.units ? res.units.findIndex(isFrontMatter) : -1;
+    const titles = res && res.units ? res.units.map(u => norm(u.title || '')) : null;
+    return headsOf(pg, ui, fm, titles).map((h, i) => {
+      const n = ++cardNo, look = CARD_LOOK[(n - 1) % CARD_LOOK.length];
+      const rtl = /[؀-ۿ]/.test(h.title);
+      return `<button type="button" class="bk-card" style="--bk-c:${look[0]};--bk-t:${look[1]}" data-page="${esc(pg.key)}" data-h="${i}" onclick="SBBookCards.open(this)" aria-expanded="false">
+        <span class="bk-card-ic" aria-hidden="true">${ICON(h) || look[2]}</span>
+        <span class="bk-card-tx"><span class="bk-card-no">${String(n).padStart(2, '0')}</span><span class="bk-card-t"${rtl ? ' dir="rtl"' : ''}>Page ${esc(label(pg))} — ${esc(h.title)}</span>${h.sub ? `<span class="bk-card-s"${/[؀-ۿ]/.test(h.sub) ? ' dir="rtl"' : ''}>${esc(h.sub)}</span>` : ''}</span>
+        <span class="bk-card-ch" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button>`;
+    }).join('');
+  }
+  function openSpread(sec) {
+    if (!sec || !sec.classList.contains('bk-folded')) return sec && sec.querySelector('.bk-spread');
+    const make = lazy.get(sec.dataset.key);
+    if (!make) return null;
+    const res = lazyRes;
+    const html = res && res.wrap && R().withBook ? R().withBook(res.words, res.book, make, res.cls) : make();
+    const t = document.createElement('template');
+    t.innerHTML = tidy(html);
+    const cb = sec.querySelector('.bk-head input[type=checkbox]');
+    const sp = t.content.firstElementChild;
+    if (sp && cb && !cb.checked) sp.classList.remove('bk-ans');
+    sec.appendChild(t.content);
+    sec.classList.remove('bk-folded');
+    sec.classList.add('bk-opened');
+    const spread = sec.querySelector('.bk-spread');
+    if (spread && typeof window.typesetChapterMath === 'function') { try { window.typesetChapterMath(spread); } catch (e) { /* maths typesetting is optional */ } }
+    fitSoon();
+    return spread;
+  }
+  window.SBBookCards = {
+    open(card) {
+      const sec = card.closest('.bk-wrap');
+      const spread = openSpread(sec);
+      if (!spread) return;
+      // bring the clicked heading into view on its page
+      const hi = +card.dataset.h || 0;
+      const page = [...spread.querySelectorAll('.bk-page[data-key]')].find(p => p.dataset.key === card.dataset.page);
+      const heads = page ? page.querySelectorAll('.m6-h3,.m6-h4,[role="heading"],.m6-example-t,.m6-exercise-t,.m6-box-t') : [];
+      const target = heads[hi] || page || spread;
+      const b = tabBox();
+      if (b) b.scrollTop += rectOf(sec).top - b.getBoundingClientRect().top - 8;
+      if (page && target !== page) page.scrollTop += target.getBoundingClientRect().top - page.getBoundingClientRect().top - 12;
+    },
+    fold(btn) {
+      const sec = btn.closest('.bk-wrap');
+      if (!sec || !sec.classList.contains('bk-opened')) return;
+      const sp = sec.querySelector('.bk-spread');
+      if (sp) sp.remove();
+      sec.classList.remove('bk-opened');
+      sec.classList.add('bk-folded');
+    }
+  };
+
   // the whole unit as facing pages in printed order; mode 'ex' also scrolls to the first exercise spread
+  // the chosen unit of a page book when it has no pages at all (null otherwise)
+  function emptyUnit(subjKey, classId, chIdx) {
+    if (classId === 'cls11v') classId = 'cls11';
+    const B = LIB_N(classId)[subjKey];
+    if (!B || !B.units || !B.units.length) return null;
+    let u;
+    if (B.book && B.book.byNumber) {
+      const list = typeof getSubjectChapterList === 'function' ? getSubjectChapterList(subjKey, classId) : [];
+      const cur = list[chIdx], no = cur ? String(cur.num || cur.number) : null;
+      u = no && B.units.find(x => String(x.number) === no);
+    } else u = B.units[chIdx];
+    return u && !(u.sections || []).some(s => (s.blocks || []).length) ? u : null;
+  }
+
+  // The Exercise tab (owner, 2026-11-04: "keep this design in all Exercise tabs and Solved Exercise tabs"): each exercise of the unit as a question page like the
+  // Board SLO tab (a band with the unit and the exercise, two facing pages on a wide screen, numbered questions with their Ans), its questions drawn
+  // in the book's own exercise style. A unit whose questions are not kept as exercises keeps the printed pages.
+  function exerciseSheets(res) {
+    const S = window.SBChapterSLO;
+    if (!S || !S.sheet || !res.ch) return null;
+    const list = [];
+    const walk = blocks => (blocks || []).forEach(b => {
+      if (!b) return;
+      if (b.t === 'exercise') {
+        const kids = (b.blocks || []).filter(x => x && x.t !== 'page');
+        const prev = list[list.length - 1];
+        if (prev && (!b.id || b.id === prev.id)) prev.blocks.push(...kids);     // an exercise that goes on in the next section or page
+        else list.push({id: b.id, blocks: kids});
+        return;
+      }
+      if (b.t !== 'example' && b.blocks) walk(b.blocks);
+    });
+    (res.ch.sections || []).forEach(sec => walk(sec.blocks));
+    // books that keep the exercise as plain blocks (Urdu, Pashto, Islamiat …: a "مشق" / "Exercise" heading and its questions): the exercise is
+    // that heading and everything after it in the unit (questions, activities); with no such heading, from the first question on
+    if (!list.length) {
+      const flat = [];
+      (res.ch.sections || []).forEach(sec => (sec.blocks || []).forEach(b => { if (b && b.t !== 'page') flat.push(b); }));
+      const EX = /^\s*(?:مشق|مشقی سوالات|تمرین|exercise|questions|سوالات|پوښتنې|تمرینونه)\b/i;
+      let at = flat.findIndex(b => b.t === 'h' && EX.test(textOf(b)));
+      if (at < 0) at = flat.findIndex(b => b.t === 'q');
+      if (at >= 0) {
+        const head = flat[at].t === 'h' ? textOf(flat[at]) : '';
+        list.push({id: head, blocks: flat.slice(flat[at].t === 'h' ? at + 1 : at)});
+      }
+    }
+    const real = list.filter(e => e.blocks.some(x => x.t === 'q' || x.t === 'parts'));
+    if (!real.length) return null;
+    S.addCss();
+    const r = R();
+    const no = res.ch.number != null ? res.ch.number : res.units.indexOf(res.ch) + 1;
+    const urdu = !!res.rtl;
+    const draw = () => real.map(ex => {
+      // a short exercise name goes in the band ("EXERCISE 1.1", "REVIEW 1"); a long one ("A. Choose the correct answers …") is the heading under it
+      const id = String(ex.id || '').replace(/\s*\|\|\s*/g, ' · ').trim();   // trilingual headings 'ur || en || ps' read as one line
+      const name = /^\d/.test(id) ? 'Exercise ' + id : id || 'Exercise';
+      const short = name.length <= 22;
+      // every question is drawn on its own inside its exercise, so it keeps the exercise's answers, and the pages can be split between questions
+      // a question keeps what follows it (its parts, its option lines, its figure) until the next question or heading
+      const groups = [];
+      ex.blocks.forEach(b => {
+        // an instruction (or heading) that comes before the first question stays with it: it is not a page of its own
+        if (!groups.length || ((b.t === 'q' || b.t === 'h') && groups[groups.length - 1].some(x => x.t === 'q'))) groups.push([b]);
+        else groups[groups.length - 1].push(b);
+      });
+      const items = groups.map(g => `<div class="bk-page bk-ex-in">${r.root(r.blocks([{t: 'exercise', id: ex.id, blocks: g}], {noPages: true, showAnswers: true}))}</div>`);
+      return `<div class="bk-ex-sheet" id="bk-ex-${esc(String(ex.id || '').replace(/[^\w.-]+/g, '_'))}">` + S.sheet({subject: THEME_OF(res), rtl: urdu, title: res.ch.title || '', band: urdu ? 'مشق' : short ? name.toUpperCase() : 'EXERCISE',
+        head: short ? '' : 'HEAD', unit: (urdu ? 'باب ' : 'Unit ') + no, items, list: false}).replace('HEAD', String(ex.id || '').split(/\s*\|\|\s*/).filter(Boolean).map(esc).join('<br>')) + '</div>';
+    }).join('');
+    const out = res.wrap && r.withBook ? r.withBook(res.words, res.book, draw, res.cls) : draw();
+    setTimeout(mountNav, 100);
+    return tidy(out);
+  }
+  const THEME_OF = res => { const k = String(res.key || ''); return /phys/.test(k) ? 'phys' : /chem/.test(k) ? 'chem' : /bio/.test(k) ? 'bio' : /math/.test(k) ? 'math' : ''; };
+
   function book(res, mode) {
     // older cached readers still call book(chapter, mode): turn the chapter into the book it belongs to
     if (res && !res.units && res.sections) {
       const k = Object.keys(MATHD).find(c => { const a = MATHD[c](); return a && a.indexOf(res) >= 0; });
-      res = k ? {key: k + ':math', units: MATHD[k](), ch: res, wrap: false, rtl: false} : null;
+      res = k ? mathRes(k, MATHD[k](), res) : null;
     }
     if (!res || !R()) return null;
     addCss();
+    if (mode === 'ex') { const sheets = exerciseSheets(res); if (sheets) return sheets; }
     const pages = pagesOf(res);
     const ui = res.units.indexOf(res.ch);
-    const all = spreadsOf(pages);
+    unitStarts = new Map();
+    res.units.forEach((u, i) => { const pg = pages.find(p => p.units.has(i)); if (pg && !unitStarts.has(pg)) unitStarts.set(pg, u); });
+    const one = !fsOn();             // a narrow screen: one printed page at a time, no facing pair
+    const all = one ? pages.map(p => [p, null]) : spreadsOf(pages);
     let first = -1, last = -1;
     all.forEach((s, k) => { if (s.some(p => p && p.units.has(ui))) { if (first < 0) first = k; last = k; } });
+    // the book starts at its Table of Contents (owner, 2026-11-03): the front-matter unit is not shown as a chapter; the first real unit
+    // opens with the contents page and anything between it and the unit's first page (cover, title and publication pages are left out)
+    const fmIdx = res.units.findIndex(isFrontMatter);
+    // a chapter's folded list holds only its own pages: the facing page of the chapter before (Chapter 2 opening beside page 123, the end of
+    // Chapter 1) is not listed as a card; it still shows beside its partner when the spread is opened (owner, 2026-11-04)
+    const ownPage = pg => pg.units.has(ui) || ![...pg.units].some(u => u !== fmIdx);
+    if (fmIdx >= 0 && ui === res.units.findIndex((u, i) => i !== fmIdx && (u.sections || []).length) && first >= 0) {
+      const toc = all.findIndex(s => s.some(p => p && p.units.has(fmIdx) && TOC.test(pageText(p))));
+      if (toc >= 0 && toc < first) first = toc;
+    }
     if (first < 0) return null;
-    const exIds = pg => { const ids = []; (pg ? pg.blocks : []).forEach(b => { if (b.t === 'exercise') ids.push(/^\d/.test(String(b.id)) ? 'Exercise ' + b.id : String(b.id)); }); return ids; };
+    // the Examples tab: the same printed pages, only those of the unit that hold a worked example (owner, 2026-11-03: every book tab is a page view)
+    const hasExample = p => !!p && p.units.has(ui) && p.blocks.some(function walk(b) { return b && (b.t === 'example' || (b.blocks || []).some(walk)); });
+    const shown = mode === 'examples' ? all.slice(first, last + 1).filter(s => s.some(hasExample)) : null;
+    if (shown && !shown.length) return null;
+    const exIds = pg => { const ids = []; (pg ? pg.blocks : []).forEach(b => { if (b.t === 'exercise') ids.push(/^\d/.test(String(b.id)) ? 'Exercise ' + b.id : String(b.id).replace(/\s*\|\|\s*/g, ' · ')); }); return ids; };
     const render = () => {
       const html = [];
-      all.slice(first, last + 1).forEach(s => {
+      (shown || all.slice(first, last + 1)).forEach(s => {
         const ids = [].concat(exIds(s[0]), exIds(s[1]));
         const nums = s.map(label).filter(Boolean);
         const title = nums.length > 1 ? 'Textbook pages ' + nums[0] + '–' + nums[1] : 'Textbook page ' + (nums[0] || '');
         const key = (s[0] || s[1]).key;
-        html.push(`<section class="bk-wrap" id="bk-spread-${esc(key)}" data-label="${esc(nums.join('–'))}"${ids.length ? ' data-ex="1"' : ''}><div class="bk-head"><span>${ids.length ? `<b>${esc(ids.join(' · '))}</b> · ` : ''}${esc(title)}</span><label><input type="checkbox" checked onchange="this.closest('.bk-wrap').querySelector('.bk-spread').classList.toggle('bk-ans',this.checked)"> Show answers &amp; solutions</label></div><div class="bk-spread bk-ans${res.rtl ? ' bk-rtl' : ''}" dir="${res.rtl ? 'rtl' : 'ltr'}">${pageHtml(s[0], 'bk-left')}${pageHtml(s[1], 'bk-right')}</div></section>`);
+        if (one) {
+          html.push(`<section class="bk-wrap bk-one" id="bk-spread-${esc(key)}" data-label="${esc(nums.join('–'))}"${ids.length ? ' data-ex="1"' : ''}><div class="bk-head"><span>${ids.length ? `<b>${esc(ids.join(' · '))}</b> · ` : ''}${esc(title)}</span></div><div class="bk-spread bk-single bk-ans${res.rtl ? ' bk-rtl' : ''}" dir="${res.rtl ? 'rtl' : 'ltr'}">${pageHtml(s[0], 'bk-solo', res.ch)}</div></section>`);
+          return;
+        }
+        // a page whose partner is not in the book: one page on its own, centred, not a page beside an empty one
+        const lone = !s[0] || !s[1];
+        const spread = () => `<div class="bk-spread${lone ? ' bk-single' : ''} bk-ans${res.rtl ? ' bk-rtl' : ''}" dir="${res.rtl ? 'rtl' : 'ltr'}">${lone ? pageHtml(s[0] || s[1], 'bk-solo', res.ch) : pageHtml(s[0], 'bk-left', res.ch) + pageHtml(s[1], 'bk-right', res.ch)}</div>`;
+        // the pages start folded as cards, one per heading (owner, 2026-11-04: "keep all pages in collapsed form ... when clicks page will load its
+        // contents fastly"): only the titles are drawn, and a spread's pages are built the first time one of its cards is opened
+        lazy.set(String(key), spread);
+        html.push(`<section class="bk-wrap bk-folded${lone ? ' bk-lone' : ''}" id="bk-spread-${esc(key)}" data-key="${esc(key)}" data-label="${esc(nums.join('–'))}"${ids.length ? ' data-ex="1"' : ''}><div class="bk-head"><span>${ids.length ? `<b>${esc(ids.join(' · '))}</b> · ` : ''}${esc(title)}</span><label><input type="checkbox" checked onchange="const s=this.closest('.bk-wrap').querySelector('.bk-spread');if(s)s.classList.toggle('bk-ans',this.checked)"> Show answers &amp; solutions</label><button type="button" class="bk-fold-btn" onclick="SBBookCards.fold(this)">▲ Fold pages</button></div><div class="bk-cards">${s.filter(pg => pg && ownPage(pg)).map(pg => cardsHtml(pg, res, ui)).join('')}</div></section>`);
       });
       return html.join('');
     };
-    const out = res.wrap && R().withBook ? R().withBook(res.words, res.book, render) : render();
+    lazy = new Map();
+    lazyRes = res;
+    cardNo = 0;
+    const out = res.wrap && R().withBook ? R().withBook(res.words, res.book, render, res.cls) : render();
     if (mode === 'ex') setTimeout(() => {
       // sb_structure draws every tab once to plan a chapter; only scroll when the Exercises tab is the one on screen
       const on = document.querySelector('.math-top-tab.active, .math-tab-btn.active');
       if (on && on.dataset.tab && !/^exercises?$/.test(on.dataset.tab)) return;
       const f = document.querySelector('#subjTabContent .bk-wrap[data-ex], #mathTabContent .bk-wrap[data-ex]');
       const b = tabBox();
-      if (f && b) b.scrollTop += f.getBoundingClientRect().top - b.getBoundingClientRect().top - 8;
+      if (f && b) b.scrollTop += rectOf(f).top - b.getBoundingClientRect().top - 8;
     }, 60);
     setTimeout(mountNav, 100);
     return tidy(out);
@@ -263,19 +643,21 @@
   let navTimer = 0;
   const box = () => tabBox();
   const wraps = () => [...document.querySelectorAll('#subjTabContent .bk-wrap, #mathTabContent .bk-wrap')];
+  // a folded spread has no box of its own (its cards flow in the list): measure its first card instead
+  const rectOf = w => { const r = w.getBoundingClientRect(); if (r.height) return r; const c = w.querySelector('.bk-card'); return c ? c.getBoundingClientRect() : r; };
   function current() {
     const b = box(), ws = wraps();
     if (!b || !ws.length) return -1;
     const top = b.getBoundingClientRect().top + 90;
     let i = 0;
-    ws.forEach((w, k) => { if (w.getBoundingClientRect().top <= top) i = k; });
+    ws.forEach((w, k) => { if (rectOf(w).top <= top) i = k; });
     return i;
   }
   function go(d) {
     const b = box(), ws = wraps(), i = current();
     if (i < 0) return;
     const t = ws[Math.max(0, Math.min(ws.length - 1, i + d))];
-    b.scrollTo({top: b.scrollTop + t.getBoundingClientRect().top - b.getBoundingClientRect().top - 8, behavior: 'auto'});
+    b.scrollTo({top: b.scrollTop + rectOf(t).top - b.getBoundingClientRect().top - 8, behavior: 'auto'});
   }
   function refreshNav() {
     const nav = document.querySelector('.bk-nav');
@@ -370,7 +752,7 @@
   setInterval(() => { try { if (!realFs() || document.fullscreenElement) ensureFsButton(); const f = document.getElementById('bk-fs-float'); if (f && (!tabBox() || document.querySelector('.sb-fs-btn:not(#bk-fs-float)'))) f.remove(); } catch (e) { /* ignore */ } }, 1500);
 
   addCss();
-  window.SBSpread6 = {on: fsOn, look, resolve, book, exercises: ch => book(ch, 'ex')};
+  window.SBSpread6 = {on: fsOn, look, resolve, book, domBook, exercises: ch => book(ch, 'ex')};
   // crossing the width where the compact look starts redraws the open tab, as entering full screen does
   if (wide && wide.addEventListener) wide.addEventListener('change', () => document.dispatchEvent(new CustomEvent('sb-fs-change')));
 
@@ -378,9 +760,10 @@
   // Books whose data is not in the shared page format (Classes 9-12 science, maths, Class 11-12 subjects): the cards the
   // reader already drew become the pages of the open book, one card per page, in the book's own order.
   function domBook(container, mode) {
+    if (!container || container.querySelector('.bk-wrap, .bk-page')) return false;
     addCss();
     // the parent that holds the most page-like cards (a section per scan, a card per topic, ...) is the book
-    const CARD = 'section, .para-card, .math-topic-card, .math-accordion-card, details, [data-source-page]';
+    const CARD = 'section:not(.bk-wrap), .para-card, .math-topic-card, .math-accordion-card, details, [data-source-page]';
     let items = [], best = 1;
     [container, ...container.querySelectorAll('*')].forEach(el => {
       const kids = [...el.children].filter(k => k.matches(CARD) && (k.textContent || '').trim().length > 12);
@@ -401,20 +784,46 @@
     };
     // topic-sized cards carry no page boundaries: leave those books in their normal view rather than invent pages
     const lens = real.map(el => (el.textContent || '').length).sort((x, y) => x - y);
-    if (real.length < 2 || lens[Math.floor(lens.length / 2)] > 5000) return false;
+    const isApp = document.documentElement.classList.contains('sbapp');
+    const one = isApp || (!realFs() && !look());
+    if (!one && (real.length < 2 || lens[Math.floor(lens.length / 2)] > 5000)) return false;
     const frag = document.createDocumentFragment();
+    if (one) {
+      for (let i = 0; i < real.length; i++) {
+        const el = real[i];
+        const sec = document.createElement('section');
+        sec.className = 'bk-wrap bk-one bk-dom';
+        const lbl = labelOf(el, i);
+        sec.dataset.label = lbl;
+        if (/exercise|مشق|تمرین|questions?/i.test((el.textContent || '').slice(0, 120))) sec.dataset.ex = '1';
+        sec.innerHTML = '<div class="bk-head"><span>Page ' + esc(lbl) + '</span></div><div class="bk-spread bk-single bk-ans' + (rtl ? ' bk-rtl' : '') + '" dir="' + (rtl ? 'rtl' : 'ltr') + '"></div>';
+        const sp = sec.querySelector('.bk-spread');
+        const art = document.createElement('article');
+        art.className = 'bk-page bk-solo';
+        el.classList.add('open');
+        el.querySelectorAll('.math-badge').forEach(b => { if (/^\s*(Scan|PDF|Pages?|p\.)\s*[\d–-]+\s*$/i.test(b.textContent)) b.style.display = 'none'; });
+        art.appendChild(el);
+        const foot = document.createElement('div');
+        foot.className = 'bk-foot';
+        foot.innerHTML = '<span class="bk-no">' + esc(lbl) + '</span>';
+        art.appendChild(foot);
+        sp.appendChild(art);
+        frag.appendChild(sec);
+      }
+    } else {
     for (let i = 0; i < real.length; i += 2) {
       const pair = [real[i], real[i + 1] || null];
       const sec = document.createElement('section');
       sec.className = 'bk-wrap bk-dom';
       const labs = pair.map((e, k) => e ? labelOf(e, i + k) : '').filter(Boolean);
       sec.dataset.label = labs.length > 1 && labs[0] !== labs[1] ? labs[0] + '–' + labs[1] : labs[0];
-      if (pair.some(e => e && /exercise|مشق|تمرین|questions?/i.test((e.innerText || '').slice(0, 120)))) sec.dataset.ex = '1';
-      sec.innerHTML = '<div class="bk-head"><span>Page ' + esc(sec.dataset.label) + '</span><label><input type="checkbox" checked onchange="this.closest(\'.bk-wrap\').querySelector(\'.bk-spread\').classList.toggle(\'bk-ans\',this.checked)"> Show answers &amp; solutions</label></div><div class="bk-spread bk-ans' + (rtl ? ' bk-rtl' : '') + '" dir="' + (rtl ? 'rtl' : 'ltr') + '"></div>';
+      if (pair.some(e => e && /exercise|مشق|تمرین|questions?/i.test((e.textContent || '').slice(0, 120)))) sec.dataset.ex = '1';
+      sec.innerHTML = '<div class="bk-head"><span>Page ' + esc(sec.dataset.label) + '</span><label><input type="checkbox" checked onchange="this.closest(\'.bk-wrap\').querySelector(\'.bk-spread\').classList.toggle(\'bk-ans\',this.checked)"> Show answers &amp; solutions</label></div><div class="bk-spread bk-ans' + (pair[1] ? '' : ' bk-single') + (rtl ? ' bk-rtl' : '') + '" dir="' + (rtl ? 'rtl' : 'ltr') + '"></div>';
       const sp = sec.querySelector('.bk-spread');
       pair.forEach((el, k) => {
+        if (!el) return;                      // the last card has no partner: it is one page on its own, not a page beside an empty one
         const art = document.createElement('article');
-        art.className = 'bk-page ' + (k ? 'bk-right' : 'bk-left') + (el ? '' : ' bk-blank');
+        art.className = 'bk-page ' + (pair[1] ? (k ? 'bk-right' : 'bk-left') : 'bk-solo');
         if (el) {
           el.classList.add('open');
           // the page number is shown once, in the footer circle: a "Page 57" / "Scan 12" chip on the card would repeat it
@@ -429,6 +838,7 @@
       });
       frag.appendChild(sec);
     }
+    }
     container.innerHTML = '';
     container.appendChild(frag);
     container.scrollTop = 0;
@@ -438,29 +848,77 @@
   }
 
   // other scripts (structure harmonizer, translations) rewrite a reader's output a moment after it is drawn;
-  // wait until the tab has stopped changing, then turn its cards into pages
-  function settled(container, mode) {
-    let last = -1, same = 0, n = 0;
-    const tick = () => {
-      if (!fsOn() || tabBox() !== container || container.querySelector('.bk-wrap')) return;
-      const len = container.innerHTML.length;
-      same = len === last ? same + 1 : 0;
-      last = len;
-      if ((same >= 2 && n >= 3) || n++ > 14) { try { domBook(container, mode); } catch (e) { console.error('book view', e); } return; }
-      setTimeout(tick, 120);
-    };
-    setTimeout(tick, 120);
+  // The Exercise / Solved Exercises tab of a book that is not in the page format (its exercise is a list of topic cards, e.g. Class 9 Physics):
+  // the cards, opened, go on the same question page as the page books and the Board SLO tab (two facing pages on a wide screen).
+  // The cards themselves are moved, not copied, so their Ans buttons, MCQ boxes and translations keep working.
+  function domSheet(container) {
+    const S = window.SBChapterSLO;
+    if (!S || !S.sheet) return false;
+    const CARD = 'section, .para-card, .math-topic-card, .math-accordion-card, details';
+    let items = [], best = 0;
+    [container, ...container.querySelectorAll('*')].forEach(el => {
+      const kids = [...el.children].filter(k => k.matches(CARD) && (k.textContent || '').trim().length > 12);
+      if (kids.length > best) { best = kids.length; items = kids; }
+    });
+    // only an exercise: the cards must hold questions (an Ans, an MCQ, numbered questions), not lesson text
+    if (!items.length || !items.some(el => el.querySelector('.sb-ans, .sb-mcq, [onclick*="SolOpen"], .c12x-ans') || /question|exercise|سوال|مشق/i.test((el.textContent || '').slice(0, 200)))) return false;
+    S.addCss();
+    const btn = document.querySelector('.math-ch-btn.active');
+    const name = btn && btn.querySelector('.mcb-name') ? btn.querySelector('.mcb-name').textContent.trim() : '';
+    const num = btn && btn.querySelector('.mcb-num') ? btn.querySelector('.mcb-num').textContent.trim() : '';
+    const rtl = getComputedStyle(container).direction === 'rtl' || /[؀-ۿ]/.test(name.slice(0, 12));
+    const subj = String(state.activeSubject || '');
+    const html = S.sheet({subject: /phys/.test(subj) ? 'phys' : /chem/.test(subj) ? 'chem' : /bio/.test(subj) ? 'bio' : subj, rtl, title: name, band: rtl ? 'مشق' : 'EXERCISE',
+      unit: num ? (rtl ? 'باب ' : 'Unit ') + num : '', items: items.map((_, i) => `<div class="bk-page bk-ex-in" data-slot="${i}"></div>`), list: false});
+    const wrap = document.createElement('div');
+    wrap.className = 'bk-ex-sheet bk-dom';
+    wrap.innerHTML = html;
+    items.forEach((el, i) => {
+      el.classList.remove('sb-topic-closed');
+      el.classList.add('open');
+      const slot = wrap.querySelector(`[data-slot="${i}"]`);
+      if (slot) slot.appendChild(el);
+    });
+    [...container.children].forEach(k => { if (!k.matches('.sh-bar, .sh-gbar, script, style')) k.remove(); });
+    container.appendChild(wrap);
+    container.scrollTop = 0;
+    return true;
   }
 
-  // in full screen the Lessons and Exercises tabs of every reviewed book open as the printed book
+  // wait until the tab has stopped changing, then turn its cards into pages
+  function settled(container, mode) {
+    if (!container) return;
+    const run = () => {
+      if (tabBox() !== container || container.querySelector('.bk-wrap, .bk-ex-sheet')) return;
+      try { if (!(mode === 'ex' && domSheet(container))) domBook(container, mode); } catch (e) { console.error('book view', e); }
+    };
+    if (container.children.length > 0) {
+      setTimeout(run, 15);
+    } else {
+      setTimeout(run, 100);
+    }
+  }
+
+  // the Lessons and Exercises tabs of every reviewed book open as the printed book: facing pages in full screen and on wide screens, one printed page at a
+  // time on a narrow screen and in the app (book() decides), so the phone and the website show the same book
   function apply(subjKey, tabId, chIdx, classId) {
-    if (!fsOn() || (tabId !== 'lesson' && tabId !== 'exercise')) return;
+    if (tabId !== 'lesson' && tabId !== 'exercise') return;
     const res = resolve(subjKey, classId, chIdx);
+    if (res && res.book && res.book.tabs && res.book.tabs.indexOf(tabId) < 0) return;
     const container = tabBox();
     if (!container) return;
     const html = res ? book(res, tabId === 'exercise' ? 'ex' : '') : null;
-    if (html) { container.innerHTML = html; container.scrollTop = 0; }
-    else settled(container, tabId === 'exercise' ? 'ex' : '');
+    if (html) { container.innerHTML = html; container.scrollTop = 0; return; }
+    const gone = emptyUnit(subjKey, classId, chIdx);
+    if (gone && tabId === 'lesson') {
+      container.innerHTML = '<div class="bk-missing" style="max-width:720px;margin:2rem auto;padding:1.4rem 1.6rem;border:2px dashed #f59e0b;border-radius:14px;background:#fffbeb;font:500 1.05rem/1.6 system-ui,sans-serif;color:#78350f">'
+        + '<div style="font-weight:800;font-size:1.2rem;margin-bottom:.4rem">📄 ' + esc(gone.title || 'This unit') + ': pages not added yet</div>'
+        + 'The scanned copy of this book we have ends before this part, so its pages are not in SpaceBook yet. They will appear here as soon as the printed pages are added.'
+        + '<div dir="rtl" style="margin-top:.6rem;font-family:\'Noto Nastaliq Urdu\',serif">اس حصے کے صفحات ابھی شامل نہیں ہوئے۔ کتاب کے صفحات ملتے ہی یہاں نظر آئیں گے۔</div></div>';
+      container.scrollTop = 0;
+      return;
+    }
+    settled(container, tabId === 'exercise' ? 'ex' : '');
   }
   if (window.SBHooks && typeof window.switchSubjectTab === 'function') {
     SBHooks.use('switchSubjectTab', function (original) { return function (subjKey, tabId, chIdx, classId) {
@@ -474,9 +932,9 @@
     SBHooks.use('switchMathTab', function (original) { return function (tab) {
       const r = original.apply(this, arguments);
       try {
-        if (fsOn() && (tab === 'lesson' || tab === 'exercises' || tab === 'exercise') && tabBox()) {
+        if ((tab === 'lesson' || tab === 'examples' || tab === 'exercises' || tab === 'exercise') && tabBox()) {
           const res = resolve(state.activeSubject || 'math', state.selectedClass, state.selectedMathChapter || 0);
-          const html = res ? book(res, tab === 'lesson' ? '' : 'ex') : null;
+          const html = res ? book(res, tab === 'lesson' ? '' : (tab === 'examples' ? 'examples' : 'ex')) : null;
           if (html) { tabBox().innerHTML = html; tabBox().scrollTop = 0; }
           else settled(tabBox(), tab === 'lesson' ? '' : 'ex');
         }
@@ -484,6 +942,27 @@
       return r;
     }; });
   }
+
+  // no "FM" (front matter) chapter in any book's chapter list (owner, 2026-11-03): its button is hidden, and a book that opens on it
+  // moves to its first real unit, which now starts at the contents page
+  const FM_NAME = /front\s*matter|ابتدائی صفحات|ابتدائیہ|لومړنۍ پاڼې/i;
+  const isFmBtn = b => { const n = b.querySelector('.mcb-num'), m = b.querySelector('.mcb-name'); return (n && /^\s*FM\s*$/i.test(n.textContent)) || (m && FM_NAME.test(m.textContent)); };
+  function hideFrontMatter() {
+    document.querySelectorAll('.math-ch-btn:not([data-sb-fm])').forEach(b => {
+      b.dataset.sbFm = isFmBtn(b) ? '1' : '0';
+      if (b.dataset.sbFm === '1') b.style.display = 'none';
+    });
+    const act = document.querySelector('.math-ch-btn.active[data-sb-fm="1"]');
+    if (act && !act._sbFmMoved) {
+      act._sbFmMoved = true;
+      let next = act.nextElementSibling;
+      while (next && !(next.matches('.math-ch-btn') && next.dataset.sbFm !== '1')) next = next.nextElementSibling;
+      if (next) next.click();
+    }
+  }
+  let fmT = 0;
+  new MutationObserver(() => { if (!fmT) fmT = setTimeout(() => { fmT = 0; try { hideFrontMatter(); } catch (e) { /* never break the page */ } }, 120); })
+    .observe(document.documentElement, {childList: true, subtree: true});
 
   // entering or leaving full screen redraws the open tab
   document.addEventListener('sb-fs-change', () => {
@@ -495,4 +974,18 @@
     const mm = btn && /switchMathTab\('([^']*)'\)/.exec(btn.getAttribute('onclick') || '');
     if (mm && typeof window.switchMathTab === 'function') window.switchMathTab(mm[1]);
   });
+  // the reading area's height (the tab's scroll box) sets the spread's height; the page number bar is moved to the top of its page so it stays in view
+  function fitPages() {
+    const w = document.querySelector('.bk-wrap'); if (!w) return;
+    let e = w.parentElement;
+    while (e && e !== document.body && !/auto|scroll/.test(getComputedStyle(e).overflowY)) e = e.parentElement;
+    const h = e && e !== document.body ? e.clientHeight : window.innerHeight;
+    if (h > 200) document.documentElement.style.setProperty('--bk-vh', h + 'px');
+    document.querySelectorAll('.bk-spread:not(.bk-single)>.bk-page>.bk-foot').forEach(f => { if (f.parentElement.firstElementChild !== f) f.parentElement.prepend(f); });
+  }
+  let fitT = 0;
+  const fitSoon = () => { if (!fitT) fitT = setTimeout(() => { fitT = 0; try { fitPages(); } catch (e) { /* never break the page */ } }, 100); };
+  new MutationObserver(fitSoon).observe(document.documentElement, {childList: true, subtree: true});
+  window.addEventListener('resize', fitSoon);
+  document.addEventListener('sb-fs-change', () => setTimeout(fitSoon, 300));
 })();

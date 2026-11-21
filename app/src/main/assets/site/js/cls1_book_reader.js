@@ -60,7 +60,7 @@
   function exercises(B, ch, i) {
     if (!ch.sections.length) return pending(B, ch);
     if (!ch.exercises.length) return note('This unit has no separate exercise in the textbook; its activities are in the Lesson tab.');
-    return ch.exercises.map((ex, k) => card(`c1-ex-${i}-${k}`, 'Exercise', (ex.id || 'Exercise') + (ex.printed != null ? ` (p. ${ex.printed})` : ''), root(blocks([ex], {showAnswers: true, noPages: true})), k === 0)).join('');
+    return ch.exercises.map((ex, k) => card(`c1-ex-${i}-${k}`, 'Exercise', String(ex.id || 'Exercise').replace(/\s*\|\|\s*/g, ' · ') + (ex.printed != null ? ` (p. ${ex.printed})` : ''), root(blocks([ex], {showAnswers: true, noPages: true})), k === 0)).join('');
   }
   function slos(B, ch) {
     if (!ch.sections.length) return pending(B, ch);

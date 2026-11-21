@@ -68,7 +68,7 @@ body.ws-modal-open { overflow: hidden; }
 }
 .ws-modal-backdrop[hidden] { display: none; }
 .ws-modal {
-  background: #fff; color: #0f172a; border-radius: 16px; width: min(1100px, 100%); max-height: calc(100vh - 32px);
+  background: #fff; color: #0f172a; border-radius: 16px; width: min(1100px, 100%); max-height: max(calc(100vh - 32px), 60%);
   display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
@@ -101,6 +101,8 @@ body.ws-modal-open { overflow: hidden; }
 }
 .ws-wtable thead th small { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 600; color: #94a3b8; font-size: 0.7rem; }
 .ws-wtable td { padding: 0.4rem 0.75rem; border-bottom: 1px solid #f1f5f9; vertical-align: middle; width: 22%; }
+/* a long meaning wraps inside its cell; it never widens its column and pushes the other meanings off-screen (owner, 2026-11-04) */
+.ws-wtable td.ws-cell { max-width: 22rem; overflow-wrap: anywhere; word-break: break-word; }
 .ws-wtable td[dir="rtl"] { text-align: right; font-size: 1.05rem; }
 .ws-wtable tbody tr:hover { background: #f8fafc; }
 .ws-wtable .ws-num { width: 1%; white-space: nowrap; text-align: right; color: #94a3b8; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
@@ -129,7 +131,7 @@ body.ws-modal-open { overflow: hidden; }
   .ws-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ws-tile-val { font-size: 1.2rem; }
   .ws-modal-backdrop { padding: 0; }
-  .ws-modal { border-radius: 0; max-height: 100vh; height: 100vh; }
+  .ws-modal { border-radius: 0; max-height: 100%; height: 100%; }
   .ws-search { min-width: 0; flex: 1 1 100%; }
   .ws-wtable { font-size: 0.85rem; }
   .ws-wtable td, .ws-wtable thead th { padding: 0.35rem 0.45rem; }
@@ -191,3 +193,278 @@ body.ws-modal-open { overflow: hidden; }
   .ws-mark span { display: none; }
 }
 .ws-tiles.ws-tiles-single { grid-template-columns: minmax(0, 380px); }
+
+/* ── View Toggle Switcher (Feed vs Table) ────────────────── */
+.ws-view-toggle { display: inline-flex; background: #e2e8f0; padding: 2px; border-radius: 9999px; gap: 2px; }
+.ws-vt-btn {
+  appearance: none; border: 0; background: transparent; color: #475569;
+  font: inherit; font-size: 0.8rem; font-weight: 700; padding: 0.32rem 0.8rem;
+  border-radius: 9999px; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 4px;
+}
+.ws-vt-btn:hover { color: #0f172a; }
+.ws-vt-btn.active { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+
+/* ── Facebook News Feed View for Word Stats ─────────────── */
+.ws-fb-feed {
+  max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px;
+  padding: 8px 4px 24px;
+}
+.ws-mode-feed .ws-table-wrap { background: #f0f2f5 !important; padding: 12px 14px; }
+
+/* ── Facebook Post Card ──────────────────────────────────── */
+.ws-fb-card {
+  background: #ffffff; border-radius: 14px; border: 1px solid #e4e6eb;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+  padding: 14px 16px 10px; display: flex; flex-direction: column; gap: 12px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color: #050505; transition: box-shadow 0.2s, transform 0.2s; position: relative;
+}
+.ws-fb-card:hover { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1); }
+
+/* Header */
+.ws-fb-header { display: flex; align-items: center; gap: 10px; position: relative; }
+.ws-fb-avatar {
+  width: 42px; height: 42px; border-radius: 50%; background: #059669;
+  display: flex; align-items: center; justify-content: center; color: #fff;
+  flex-shrink: 0; box-shadow: 0 2px 4px rgba(5, 150, 105, 0.25);
+}
+.ws-fb-avatar svg { width: 22px; height: 22px; stroke-width: 2.2; }
+.ws-fb-author-info { flex: 1; min-width: 0; }
+.ws-fb-author-name {
+  font-weight: 700; font-size: 0.98rem; color: #050505; display: flex; align-items: center; gap: 4px;
+  line-height: 1.25;
+}
+.ws-fb-verified {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #1877f2; color: #fff; width: 15px; height: 15px; border-radius: 50%;
+  font-size: 9px; font-weight: 900;
+}
+.ws-fb-time { font-size: 0.8rem; color: #65676b; display: flex; align-items: center; gap: 4px; margin-top: 1px; }
+.ws-fb-globe { font-size: 0.82rem; }
+.ws-fb-dots {
+  border: 0; background: transparent; color: #65676b; width: 34px; height: 34px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1.1rem;
+}
+.ws-fb-dots:hover { background: #f0f2f5; color: #050505; }
+
+/* Sub-header / Badge row */
+.ws-fb-badge-row { display: flex; align-items: center; gap: 8px; margin-top: -4px; margin-bottom: 2px; }
+.ws-fb-tag { font-size: 0.95rem; font-weight: 800; color: #050505; }
+.ws-fb-counter-pill {
+  background: #e4e6eb; color: #050505; font-size: 0.78rem; font-weight: 700;
+  padding: 1px 8px; border-radius: 9999px;
+}
+
+/* ── Hero Word Banner ────────────────────────────────────── */
+.ws-fb-hero {
+  border-radius: 12px; overflow: hidden; position: relative;
+  background: linear-gradient(135deg, #064e3b 0%, #047857 55%, #10b981 100%);
+  display: flex; align-items: stretch; justify-content: space-between;
+  min-height: 140px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
+}
+.ws-fb-hero-left {
+  flex: 1 1 auto; padding: 16px 18px; display: flex; flex-direction: column; justify-content: center;
+  gap: 4px; z-index: 2; position: relative; min-width: 0;
+}
+.ws-fb-hero-badge {
+  align-self: flex-start; background: rgba(255, 255, 255, 0.22); backdrop-filter: blur(4px);
+  color: #fff; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+  padding: 2px 10px; border-radius: 9999px; margin-bottom: 2px;
+}
+.ws-fb-hero-word-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ws-fb-hero-word {
+  font-size: 2.2rem; font-weight: 900; color: #ffffff; letter-spacing: -0.02em;
+  line-height: 1.1; text-shadow: 0 2px 8px rgba(0,0,0,0.2); word-break: break-word;
+}
+.ws-fb-speaker-btn {
+  appearance: none; border: 0; width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25); color: #fff; font-size: 1rem;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: background 0.15s, transform 0.1s; backdrop-filter: blur(4px);
+}
+.ws-fb-speaker-btn:hover { background: rgba(255, 255, 255, 0.4); transform: scale(1.08); }
+.ws-fb-speaker-btn:active { transform: scale(0.96); }
+.ws-fb-hero-ipa {
+  font-size: 0.95rem; color: rgba(255, 255, 255, 0.88); font-style: italic;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+.ws-fb-hero-art {
+  width: 40%; min-width: 140px; position: relative; overflow: hidden;
+  display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-start;
+  padding: 10px 12px;
+  background: radial-gradient(circle at 70% 30%, rgba(251, 191, 36, 0.6) 0%, rgba(245, 158, 11, 0.3) 30%, transparent 70%),
+              linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.3) 100%),
+              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 120" preserveAspectRatio="none"><path d="M0,120 L80,45 L130,85 L180,30 L200,60 L200,120 Z" fill="rgba(0,0,0,0.25)"/><circle cx="160" cy="35" r="14" fill="%23fef08a" opacity="0.85"/></svg>') bottom right / cover no-repeat;
+  clip-path: polygon(15% 0, 100% 0, 100% 100%, 0% 100%);
+}
+.ws-fb-hero-pill {
+  background: rgba(255, 255, 255, 0.92); color: #0f172a; font-size: 0.75rem;
+  font-weight: 800; padding: 3px 10px; border-radius: 9999px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  white-space: nowrap;
+}
+
+/* ── 4 Meanings Grid ─────────────────────────────────────── */
+.ws-fb-meanings-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+}
+@media (max-width: 640px) {
+  .ws-fb-meanings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.ws-fb-m-box {
+  border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column;
+  gap: 6px; min-height: 90px;
+}
+.ws-fb-m-head {
+  display: flex; align-items: center; gap: 5px; font-size: 0.78rem; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+.ws-fb-m-body {
+  flex: 1; display: flex; align-items: center; font-size: 1.15rem; font-weight: 700;
+  word-break: break-word; line-height: 1.35;
+}
+.ws-fb-m-body[dir="rtl"] {
+  font-family: 'Jameel Noori Nastaleeq', 'Pashto Koodak', 'Segoe UI', serif;
+  font-size: 1.35rem; justify-content: flex-end; text-align: right;
+}
+
+/* Specific language colors */
+.ws-fb-m-ur { background: #f0fdf4; border: 1.5px solid #bbf7d0; color: #166534; }
+.ws-fb-m-ur .ws-fb-m-head { color: #15803d; }
+.ws-fb-m-ps { background: #faf5ff; border: 1.5px solid #e9d5ff; color: #6b21a8; }
+.ws-fb-m-ps .ws-fb-m-head { color: #7e22ce; }
+.ws-fb-m-ar { background: #fffbeb; border: 1.5px solid #fef3c7; color: #92400e; }
+.ws-fb-m-ar .ws-fb-m-head { color: #b45309; }
+.ws-fb-m-en { background: #f0f9ff; border: 1.5px solid #bae6fd; color: #0369a1; }
+.ws-fb-m-en .ws-fb-m-head { color: #0284c7; }
+.ws-fb-m-en .ws-fb-m-body { font-size: 0.86rem; font-weight: 600; line-height: 1.35; align-items: flex-start; }
+
+/* Blank challenge state */
+.ws-fb-m-body.ws-blank {
+  color: #94a3b8 !important; font-style: italic; font-size: 0.85rem !important;
+  background: rgba(0,0,0,0.03); border-radius: 6px; padding: 4px 6px;
+  justify-content: center !important; text-align: center;
+}
+
+/* ── Example Sentence Section ────────────────────────────── */
+.ws-fb-sentence-section {
+  background: #f0f7ff; border: 1.5px solid #cbd5e1; border-radius: 10px;
+  padding: 10px 14px; display: flex; flex-direction: column; gap: 8px;
+}
+.ws-fb-s-head {
+  display: flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 800;
+  color: #1e3a8a; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.ws-fb-s-en-row { display: flex; align-items: baseline; gap: 8px; }
+.ws-fb-s-dot { color: #10b981; font-size: 1rem; line-height: 1; }
+.ws-fb-s-en { font-size: 0.98rem; font-weight: 700; color: #0f172a; flex: 1; }
+.ws-fb-s-speaker {
+  appearance: none; border: 0; background: #e0e7ff; color: #3730a3;
+  width: 26px; height: 26px; border-radius: 50%; cursor: pointer; font-size: 0.85rem;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.ws-fb-s-speaker:hover { background: #c7d2fe; }
+.ws-fb-s-translations {
+  display: flex; flex-direction: column; gap: 4px; padding-top: 4px;
+  border-top: 1px dashed #cbd5e1;
+}
+.ws-fb-st-item {
+  font-size: 0.88rem; color: #334155; display: flex; align-items: baseline; gap: 6px;
+}
+.ws-fb-st-lbl { font-size: 0.78rem; color: #64748b; font-weight: 800; min-width: 50px; }
+.ws-fb-st-item span[dir="rtl"] { font-family: 'Jameel Noori Nastaleeq', 'Segoe UI', serif; font-size: 1.05rem; }
+
+/* ── Metadata Context Strip ──────────────────────────────── */
+.ws-fb-context-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.ws-fb-cpill {
+  display: inline-flex; align-items: center; gap: 5px; background: #f8fafc;
+  border: 1px solid #e2e8f0; border-radius: 9999px; padding: 4px 10px;
+  font-size: 0.78rem; color: #475569;
+}
+.ws-fb-cpill b { color: #0f172a; }
+
+/* ── Facebook Social Engagement Bar ──────────────────────── */
+.ws-fb-social-section {
+  display: flex; flex-direction: column; border-top: 1px solid #e4e6eb;
+  padding-top: 8px; margin-top: 4px;
+}
+.ws-fb-stats-row {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 0.85rem; color: #65676b; padding-bottom: 8px;
+}
+.ws-fb-reactions { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.ws-fb-reactions:hover .ws-fb-reaction-count { text-decoration: underline; }
+.ws-fb-reaction-icons { display: flex; align-items: center; margin-right: 2px; }
+.ws-fb-r-icon {
+  width: 18px; height: 18px; border-radius: 50%; display: inline-flex;
+  align-items: center; justify-content: center; font-size: 11px; margin-right: -4px;
+  border: 2px solid #fff; z-index: 1;
+}
+.ws-fb-r-like { background: #1877f2; z-index: 3; }
+.ws-fb-r-heart { background: #fa3e3e; z-index: 2; }
+.ws-fb-r-wow { background: #f7b125; z-index: 1; }
+.ws-fb-reaction-count { font-weight: 600; color: #65676b; font-size: 0.85rem; }
+.ws-fb-comments-shares { display: flex; gap: 6px; align-items: center; }
+.ws-fb-comments-shares span:hover { text-decoration: underline; cursor: pointer; }
+
+.ws-fb-actions-row {
+  display: flex; border-top: 1px solid #e4e6eb; padding-top: 4px;
+}
+.ws-fb-act-btn {
+  flex: 1; border: 0; background: transparent; padding: 8px 4px;
+  font-family: inherit; font-size: 0.9rem; font-weight: 600; color: #65676b;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 6px; cursor: pointer; transition: background 0.15s, color 0.15s;
+}
+.ws-fb-act-btn:hover { background: #f0f2f5; color: #050505; }
+.ws-fb-act-btn.liked { color: #1877f2; font-weight: 700; }
+.ws-fb-act-btn.liked .ws-fb-act-icon { transform: scale(1.15); }
+.ws-fb-act-icon { font-size: 1.1rem; }
+
+/* ── Share & Comment Modals ──────────────────────────────── */
+.ws-fb-modal-overlay {
+  position: fixed; inset: 0; z-index: 100010; background: rgba(0, 0, 0, 0.6);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.ws-fb-dialog {
+  background: #fff; border-radius: 12px; width: min(520px, 100%); max-height: 85vh;
+  display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 12px 36px rgba(0,0,0,0.28);
+}
+.ws-fb-d-head {
+  display: flex; align-items: center; justify-content: space-between; padding: 12px 16px;
+  border-bottom: 1px solid #e4e6eb; font-weight: 700; font-size: 1.05rem;
+}
+.ws-fb-d-close {
+  appearance: none; border: 0; background: #e4e6eb; border-radius: 50%;
+  width: 32px; height: 32px; font-size: 1rem; cursor: pointer; display: grid; place-items: center;
+}
+.ws-fb-d-close:hover { background: #d8dadf; }
+.ws-fb-d-body { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.ws-fb-share-option {
+  border: 2px solid #e4e6eb; border-radius: 10px; padding: 12px 14px; cursor: pointer;
+  display: flex; gap: 12px; align-items: flex-start; transition: all 0.15s;
+}
+.ws-fb-share-option:hover { border-color: #1877f2; background: #f0f7ff; }
+.ws-fb-share-option.selected { border-color: #1877f2; background: #e7f3ff; }
+.ws-fb-opt-radio { margin-top: 3px; }
+.ws-fb-opt-title { font-weight: 700; font-size: 0.95rem; color: #050505; }
+.ws-fb-opt-desc { font-size: 0.82rem; color: #65676b; margin-top: 2px; line-height: 1.35; }
+.ws-fb-share-btn {
+  appearance: none; border: 0; background: #1877f2; color: #fff; font-weight: 700;
+  font-size: 0.95rem; padding: 10px 18px; border-radius: 8px; cursor: pointer;
+  margin-top: 6px; width: 100%; transition: background 0.15s;
+}
+.ws-fb-share-btn:hover { background: #166fe5; }
+
+/* Comments Modal styles */
+.ws-fb-comments-list { display: flex; flex-direction: column; gap: 10px; max-height: 320px; overflow-y: auto; }
+.ws-fb-c-item { display: flex; gap: 10px; }
+.ws-fb-c-avatar { width: 32px; height: 32px; border-radius: 50%; background: #3b82f6; color: #fff; font-weight: 700; font-size: 0.8rem; display: grid; place-items: center; flex-shrink: 0; }
+.ws-fb-c-bubble { background: #f0f2f5; border-radius: 14px; padding: 8px 12px; font-size: 0.88rem; flex: 1; }
+.ws-fb-c-author { font-weight: 700; font-size: 0.82rem; color: #050505; margin-bottom: 2px; }
+.ws-fb-c-text { color: #050505; line-height: 1.3; }
+.ws-fb-c-time { font-size: 0.74rem; color: #65676b; margin-top: 3px; }
+.ws-fb-c-input-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.ws-fb-c-input { flex: 1; border: 1px solid #cbd5e1; border-radius: 9999px; padding: 8px 14px; font: inherit; font-size: 0.88rem; outline: 0; }
+.ws-fb-c-input:focus { border-color: #1877f2; }
+.ws-fb-c-send { appearance: none; border: 0; background: #1877f2; color: #fff; border-radius: 9999px; padding: 8px 16px; font-weight: 700; cursor: pointer; }
+.ws-fb-c-send:hover { background: #166fe5; }

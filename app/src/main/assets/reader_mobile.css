@@ -5,7 +5,8 @@ html.sbapp, html.sbapp body { background: #fff !important; margin: 0 !important;
 html.sbapp #top-header, html.sbapp #sidebar, html.sbapp #footer, html.sbapp #subpage-nav-bar,
 html.sbapp #overlay, html.sbapp .header-nav-tabs,
 html.sbapp #navGlobalBackBtn, html.sbapp .sb-fs-btn, html.sbapp .sb-card-fs,
-html.sbapp #hamburger { display: none !important; }
+html.sbapp #hamburger,
+html.sbapp .classes-jewel-grid, html.sbapp .classes-universe-wrapper, html.sbapp #classesUniverse, html.sbapp .class-jewel-card { display: none !important; pointer-events: none !important; visibility: hidden !important; }
 html.sbapp #main-wrapper { margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; left: 0 !important; }
 html.sbapp #page-content, html.sbapp #dashboard-body { margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
 
@@ -40,13 +41,78 @@ html.sbapp .sb-pt-tab, html.sbapp .sb-pt-subtab { padding: 0 8px !important; min
 html.sbapp .math-accordion-body > .sb-pt, html.sbapp .bk-page > .sb-pt { margin: 0 !important; }
 
 /* the page: edge to edge, no card frame, text from the very edge (the direction of the book decides which side is which) */
-html.sbapp .math-tab-content-scroll { max-height: none !important; overflow: visible !important; padding: 0 0 12px !important; margin: 0 !important; }
+html.sbapp .math-tab-content-scroll,
+html.sbapp #subjTabContent,
+html.sbapp #mathTabContent {
+  max-height: none !important;
+  overflow: visible !important;
+  padding: 14px 0 16px !important;
+  margin: 0 !important;
+}
 html.sbapp .math-topic-card, html.sbapp .math-accordion-card, html.sbapp .para-card, html.sbapp .sb-pgcard, html.sbapp .bk-wrap, html.sbapp .bk-spread, html.sbapp .bk-page {
   margin: 0 !important; border-radius: 0 !important; border-width: 0 !important; box-shadow: none !important; max-width: 100% !important; }
 html.sbapp .math-accordion-body { margin: 0 !important; padding: 2px var(--sbapp-edge) 8px !important; border: 0 !important; }
 html.sbapp [class*="-root"] { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-right: 0 !important; max-width: 100% !important; }
-html.sbapp .bk-page { padding: 4px var(--sbapp-edge) !important; }
+html.sbapp .bk-page { padding: 12px var(--sbapp-edge) 14px !important; }
 html.sbapp .math-topic-card, html.sbapp .math-accordion-card, html.sbapp .para-card, html.sbapp .sb-pgcard { padding: 0 !important; }
+
+/* Chapter Title / Running Head: clear, legible, never clipped under tabs or cut off in all books, exercises and SLOs */
+html.sbapp .bk-page > .sbd-run,
+html.sbapp .bk-page > .bk-unit-banner,
+html.sbapp .c12x-page,
+html.sbapp .c12x-band,
+html.sbapp .class12-study-bank,
+html.sbapp .class12-slo-view,
+html.sbapp .slo-tab-container,
+html.sbapp #subjTabContent > *:first-child,
+html.sbapp #mathTabContent > *:first-child {
+  margin-top: 14px !important;
+}
+
+html.sbapp .bk-page > .sbd-run {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 14px 0 12px 0 !important;
+  top: 0 !important;
+  min-height: 2.25rem !important;
+  height: auto !important;
+  border-radius: 6px !important;
+  position: relative !important;
+  z-index: 10 !important;
+  overflow: hidden !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12) !important;
+  font-style: normal !important;
+}
+html.sbapp .bk-page > .sbd-run > b {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 4px 14px 4px 12px !important;
+  font-size: 0.9rem !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  white-space: nowrap !important;
+  flex: 0 0 auto !important;
+  font-style: normal !important;
+  min-height: 2.25rem !important;
+}
+html.sbapp .bk-page > .sbd-run > span {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 4px 12px !important;
+  font-size: 0.92rem !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  font-style: normal !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  min-height: 2.25rem !important;
+  padding-right: 12px !important;
+}
 /* the coloured page frame and the boxes of the picture books (Classes 1-8): thin, so the text keeps the width */
 html.sbapp [class*="-sheet"] { border-width: 3px !important; padding: 5px 4px !important; border-radius: 8px !important; margin: 0 !important; }
 html.sbapp aside[class*="-box"], html.sbapp [class$="-lo"] { padding: 6px 7px !important; margin-left: 0 !important; margin-right: 0 !important; }
@@ -126,7 +192,6 @@ html.sbapp .psb-icon { font-size: 1.9rem !important; line-height: 1; }
 html.sbapp .psb-titles { display: block !important; min-width: 0; flex: 1 1 auto; }
 html.sbapp .psb-title { display: block !important; font-size: 1.08rem !important; line-height: 1.3 !important; color: #fff !important; white-space: normal !important; word-break: normal !important; }
 html.sbapp .psb-sub { display: block !important; font-size: .76rem !important; color: rgba(255, 255, 255, .85) !important; line-height: 1.4; margin-top: 4px; white-space: normal !important; }
-html.sbapp .psb-pill { display: inline-block !important; margin-top: 10px; font-size: .72rem !important; padding: 5px 12px !important; border-radius: 999px !important; background: rgba(255, 255, 255, .2) !important; color: #fff !important; white-space: normal !important; }
 html.sbapp .preps-jewel-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
 html.sbapp .prep-jewel-card { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 8px; min-height: 116px; padding: 12px 12px 10px !important; border-radius: 18px !important; border: 0 !important; background: #fff !important; box-shadow: 0 8px 20px -14px rgba(15, 23, 42, .45) !important; position: relative; }
 html.sbapp .prep-jewel-card .pjc-arrow { position: absolute; top: 10px; right: 12px; opacity: .45; }
@@ -152,6 +217,20 @@ html.sbapp .class12-choices .class12-correct { background: #dcfce7; border-color
 html.sbapp .class12-choices .class12-incorrect { background: #fee2e2; border-color: #b91c1c; }
 html.sbapp .class12-answer { border-top: 1px solid #e2e8f0; margin-top: 10px; padding-top: 6px; line-height: 1.85; }
 html.sbapp .class12-study-note { padding: 10px 12px; background: #f1f5f9; border-radius: 10px; line-height: 1.7; color: #334155; }
+/* stray page list (owner 2026-11): one page at a time, the other pages are hidden but their section heads ("Textbook page 2",
+   "Unit 1 Activities (Pages 3-8) · Textbook page 3" ...) were left in a plain list under the page. Heads of the one-page view are not shown. */
+html.sbapp .bk-wrap:has(.bk-page.sbapp-hide):not(:has(.bk-page.sbapp-page-on)) { display: none !important; }
+html.sbapp .bk-wrap .bk-head { display: none !important; }
+/* page foot bar: it was absolutely placed over the bottom of the page and covered the last lines; it now follows the content */
+/* relative (not static): the page-number badge .bk-no is absolutely centred in the bar */
+html.sbapp .bk-page > .bk-foot { position: relative !important; display: block !important; height: 3.6rem !important; left: auto !important; right: auto !important; bottom: auto !important; margin: 10px 4px 4px !important; clear: both; }
+/* heading chips (Learning Outcomes ...) sit above their box: the box makes room so the chip never covers the first line */
+html.sbapp :has(> .c1-lo-tab) { padding-top: 1.9rem !important; }
+html.sbapp .bk-page { padding-bottom: 8px !important; }
+/* Exercise tab: with a card open the page starts at the top; the card list is read at the page's end (sb-reader-fixes.js repeats it there),
+   and the repeated title band over the page is not drawn again */
+html.sbapp .tc-open > .tc-cards { display: none !important; }
+html.sbapp .tc-open .c12x-band { display: none !important; }
 
 /* A chapter is one row of pages, not tabs: Next / Previous run through Lessons, every part of the exercises, MCQs, Short and Long
    Questions (reader_bridge.js), and the footer's page number opens the chapter's Contents. The tab strips stay in the page (the bridge

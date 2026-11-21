@@ -53,20 +53,86 @@
 
   // ---------------------------------------------------------------- answer parsing
   // "Stem? a. one b. two c. three d. four" · "(a) … (b) …" · "a) … b) …" · Urdu/Pashto "(الف) … (ب) …" / "الف۔ … ب۔ …"
-  const UR_SEQ = ['الف', 'ب', 'ج', 'د'];
+  const UR_SEQ = ['الف', 'ب', 'ج', 'د', 'ہ'];
+  // a statement that the choices complete: "The sum of … is equal to:", "… کا مطلب ہے:", "نبی کے لفظی معنی ہیں:", "… پیدا ہوئے:" (not "Construct:" or
+  // "… of the following:", which list tasks)
+  const COMPLETES = /(?:\b(?:is|are|was|were|called|known as|means?|equal to|named)|ہے|ہیں|تھا|تھے|تھی|ہوئے|ہوا|ہوئی|گیا|گئی|گئے|ہوتا|ہوتی|ہوتے|دی|دے|دي)\s*[:：]\s*$/i;
+  const BLANK = /_{2,}|(?:\\_){2,}|\.{3,}|…/;
+  // the same choices labelled another way are read as "(a) (b) (c) (d)" / "(i) (ii) (iii) (iv)" (owner fix #13, 2026-11-04):
+  // "(A) … (B) … (C) … (D)" / "A) …" / "A. …" (Class 4/5 Social Studies, Class 10 Physics, Computer 11), "i) … ii) … iii)", "(i) … ii) … iii) …)" (English 2 and 5),
+  // "i۔ … ii۔ …" (Islamiat Ikhtiari 11), "ا۔ … ب۔ … ج۔ … د۔ …" (HPE 7 and 11)
+  function relabel(t) {
+    const seq = (rx, labs) => { const hits = [...t.matchAll(rx)].map(m => m[3] || m[2]); let k = 0; hits.forEach(h => { if (k < labs.length && labs[k].split('|').includes(h)) k++; }); return k; };
+    for (const [rx, to] of [[/(^|\s|—|[(（])\(([A-D])\)(?=\s)/g, (m, p, l) => p + '(' + l.toLowerCase() + ')'], [/(^|\s|—)()([A-D])\)(?=\s)/g, null], [/(^|\s|—)()([A-D])\.(?=\s)/g, null]]) {
+      const n = seq(rx, ['A', 'B', 'C', 'D']);
+      if (n >= 3 && (to || n === 4)) return t.replace(rx, to || ((m, p, _e, l) => p + '(' + l.toLowerCase() + ')'));
+    }
+    const rr = /(^|\s|—)(\(?)(i|ii|iii|iv)[).۔](?=\s)/g;
+    if (seq(rr, ['i', 'ii', 'iii', 'iv']) >= 3) return t.replace(rr, (m, p, _e, l) => p + '(' + l + ')');
+    const ru = /(^|\s|—|[(（])()(ا|الف|ب|ج|د)۔(?=\s)/g;
+    if (seq(ru, ['ا|الف', 'ب', 'ج', 'د']) >= 3) return t.replace(ru, (m, p, _e, l) => p + '(' + (l === 'ا' ? 'الف' : l) + ')');
+    return null;
+  }
+  // an option left with the closing bracket of the list round all the choices: "(i) moon ii) sun iii) stars iv) clouds)"
+  const unclose = o => { const s = String(o).trim(); return /\)$/.test(s) && (s.match(/\)/g) || []).length > (s.match(/\(/g) || []).length ? s.slice(0, -1).trim() : s; };
   function splitInline(text) {
+    const r = splitCore(text);
+    if (r) return r;
+    // Computer 11 prints the fourth choice with a second "C." ("A. Byte B. KB C. Bit C. MB"): it is the D choice
+    const t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim().replace(/^((?:(?!\sD\.\s).)*\sA\.\s(?:(?!\sD\.\s).)+\sB\.\s(?:(?!\sD\.\s).)+\sC\.\s(?:(?!\sD\.\s).)+\s)C\.(\s(?:(?!\s[A-D]\.\s).)+)$/, '$1D.$2');
+    const t2 = relabel(t);
+    if (t2) { const r2 = splitCore(t2); if (r2) return Object.assign(r2, {opts: r2.opts.map(unclose), loose: true}); }
+    // four short choices (i) … (iv) after a plain sentence ("Find the number of plants in a row. (i) 100 (ii) 10 (iii) 5 (iv) 50", Maths 4): a card only when the key names one
+    const t3 = t2 || t, ro = [...t3.matchAll(/(?:^|\s)\((i|ii|iii|iv)\)(?=\s)/g)];
+    if (ro.length === 4 && ro.every((x, k) => x[1] === ['i', 'ii', 'iii', 'iv'][k])) {
+      const stem = t3.slice(0, ro[0].index).trim();
+      const opts = ro.map((r, k) => unclose(t3.slice(r.index + r[0].length, k + 1 < ro.length ? ro[k + 1].index : t3.length).trim().replace(/[.۔]$/, '')));
+      if (stem.length >= 4 && /[.:۔]$/.test(stem) && opts.every(o => o && o.length <= 40)) return {stem, opts, loose: true};
+    }
+    // choices split by " / " (owner fix #13): "”اوپر“ کا متضاد ہے: سامنے / نیچے / برابر / چھوٹا" · "The small apple is ______ the box. (on / in / out of)"
+    // "reception — 1st / 2nd / 3rd" · "(k / l / d) — a duck" · a spelling list "cloud / cluod / cloude" under "Choose the correct spelling"
+    const parts = s => s.split(/\s*\/\s*/).map(x => x.trim().replace(/[.۔]$/, '').trim());
+    const ok = (opts, max) => opts.length >= 2 && opts.length <= 4 && opts.every(o => o && o.length <= max) && new Set(opts).size === opts.length;
+    const two = (stem, opts) => opts.length === 2 ? {stem, opts, two: true, loose: true} : {stem, opts, loose: true};
+    let m = t.match(/^(.{4,}?[:：?؟])\s*([^/]{1,40}(?:\s\/\s[^/]{1,40}){2,3})$/);
+    if (m && ok(parts(m[2]), 40)) return {stem: m[1], opts: parts(m[2]), loose: true};
+    m = t.match(/^(.{3,}?)\s*[(（]([^()（）]+\/[^()（）]+)[)）]\s*([.۔?؟!]?)\s*(\[[^\]]*\])?$/);
+    if (m && ok(parts(m[2]), 60) && (BLANK.test(m[1]) || COMPLETES.test(m[1]) || /[.۔?؟!]$/.test(m[1].trim()) || m[3])) return two((m[1] + (m[3] || '') + (m[4] ? ' ' + m[4] : '')).trim(), parts(m[2]));
+    m = t.match(/^(.{2,}?)\s+[—–]\s+([^/—–]+(?:\s\/\s[^/—–]+){1,3})$/);
+    if (m && ok(parts(m[2]), 90)) return two(m[1] + ' —', parts(m[2]));
+    m = t.match(/^[(（]([^()（）]+\/[^()（）]+)[)）]\s*[—–-]\s*(.{2,})$/);
+    if (m && ok(parts(m[1]), 20)) return two('— ' + m[2], parts(m[1]));
+    if (/^[^\s/]{1,20}(?:\s\/\s[^\s/]{1,20}){2,3}$/.test(t) && ok(parts(t), 20)) return {stem: '', opts: parts(t), bare: true, loose: true};
+    // one choice in brackets inside the sentence: "وہ بندے جو (غافل / لاپروا) ہیں حکمِ خدا سے" (Urdu 7, inside a packed question)
+    const mid = [...t.matchAll(/[(（]([^()（）]+\s\/\s[^()（）]+)[)）]/g)];
+    if (mid.length === 1 && ok(parts(mid[0][1]), 30)) return two(t.replace(mid[0][0], '(______)'), parts(mid[0][1]));
+    return null;
+  }
+  // several numbered MCQs printed as one paragraph (Urdu 7: "درست جواب کے گرد دائرہ لگائیں۔ (۱) … ہے: (الف) … (د) … (۲) …"): the words before (۱) and one
+  // [number, text] per question, numbered 1, 2, 3 … in order; null when there are fewer than two
+  const DIG = s => String(s).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  function numbered(text) {
     const t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    const ms = [...t.matchAll(/(?:^|\s)\(([۰-۹٠-٩\d]{1,2})\)(?=\s)/g)];
+    const seq = [], first = ms.length ? +DIG(ms[0][1]) : 0;     // a question continued from the page before starts at (۳)
+    ms.forEach(m => { if (+DIG(m[1]) === first + seq.length) seq.push(m); });
+    if (seq.length < 2) return null;
+    return {intro: t.slice(0, seq[0].index).trim(), segs: seq.map((m, k) => [String(first + k), t.slice(m.index + m[0].length, k + 1 < seq.length ? seq[k + 1].index : t.length).trim().replace(/[؛;]\s*$/, ''), m[1]])};
+  }
+  function splitCore(text) {
+    // Class 5 books wrap all the choices in one more pair of brackets: "… ہے: ((الف) جنت (ب) زمین (ج) جائیداد (د) گاڑی)", "((A) 1946 (B) …)", "((ا) ۱۹۴۶ء میں …)"
+    const t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim().replace(/\s[(（]\s*([(（]\s*(?:a|A|الف|ا|i)\s*[)）][\s\S]*?)[)）]\s*[.۔]?$/, ' $1');
     if (!t) return null;
     // Class 9 / 10 review questions print the options after small circles: "Stem ○ one ○ two ○ three ○ four"
     if (t.includes('○')) {
       const seg = t.split('○').map(s => s.trim()), opts = seg.slice(1);
       if (opts.length >= 3 && opts.length <= 4 && seg[0].length >= 2 && opts.every(o => o && o.length <= 220)) return {stem: seg[0], opts, circles: true};
     }
-    const rx = /(?:^|\s|—)(?:\(([a-d])\)|([a-d])[.)]|\((الف|ا|ب|ج|د)\)|(الف|ب|ج|د)[.۔)])(?=\s)/g;
+    const rx = /(?:^|\s|—)(?:\(([a-e])\)|([a-e])[.)]|\((الف|ا|ب|ج|د|ہ)\)|(الف|ب|ج|د|ہ)[.۔)])(?=\s)/g;
     const marks = [];
     let m;
     while ((m = rx.exec(t))) {
-      const letter = m[1] || m[2] || 'abcd'[(m[3] || m[4]) === 'ا' ? 0 : UR_SEQ.indexOf(m[3] || m[4])];
+      const letter = m[1] || m[2] || 'abcde'[(m[3] || m[4]) === 'ا' ? 0 : UR_SEQ.indexOf(m[3] || m[4])];
       const lead = m[0].length - m[0].replace(/^[\s—]+/, '').length;
       marks.push({letter, at: m.index + lead, end: rx.lastIndex});
       rx.lastIndex = Math.max(rx.lastIndex - 1, m.index + 1);
@@ -74,12 +140,27 @@
     for (let i = 0; i < marks.length; i++) {
       if (marks[i].letter !== 'a') continue;
       const run = [marks[i]];
-      for (let j = i + 1; j < marks.length && run.length < 4; j++) if (marks[j].letter === 'abcd'[run.length]) run.push(marks[j]);
-      if (run.length < 3) continue;
+      for (let j = i + 1; j < marks.length && run.length < 5; j++) if (marks[j].letter === 'abcde'[run.length]) run.push(marks[j]);
+      if (run.length < 2) continue;
       const stem = t.slice(0, run[0].at).replace(/[\s—–-]+$/, '').trim();
-      const opts = run.map((r, k) => t.slice(r.end, k + 1 < run.length ? run[k + 1].at : t.length).replace(/[\s—–]+$/, '').trim());
-      if (stem.length < 4 || opts.some(o => !o || o.length > 220)) continue;
-      return {stem, opts};
+      // an option that is only a sign ("(a) – (b) = (c) + (d) *", Computer 8) keeps its sign
+      const opts = run.map((r, k) => { const o = t.slice(r.end, k + 1 < run.length ? run[k + 1].at : t.length).trim(); return o.replace(/[\s—–]+$/, '').trim() || o; });
+      if (stem.length < (run.length === 2 ? 2 : 4) || opts.some(o => !o || o.length > 220)) continue;     // "cow (a) ox (b) bull"
+      // two choices ("My younger brother plays hockey well. (a) well (b) best", "(الف) حیاتین (ب) چکنائی"): short ones after a whole sentence
+      // or a blank, so "Calculate (a) the speed … and (b) the distance" stays a question with two parts
+      // (or a word of one to three words: "body (a) bodys (b) bodies", "lass (a) lord (b) lad", Munawar Grammar 4)
+      if (run.length === 2 && (opts.some(o => o.length > 40 || /[?؟]/.test(o)) || !(/(?:[.!?؟۔]|_{2,}|\.{3}|…)\s*$/.test(stem) || stem.split(/\s+/).length <= 3))) continue;
+      return run.length === 2 ? {stem, opts, two: true} : {stem, opts};
+    }
+    // options numbered (i) (ii) (iii) (iv) after a question ("… کس شہر میں ہوئی؟ (i) مکۃ المکرمہ (ii) …", Islamiat Ikhtiari 11): only short options that
+    // close the line, after a stem that asks (? ؟ or a blank, or an Urdu sentence ending "۔"), so a list of sub-questions "(i) height … (ii) …" is never taken for choices
+    const ro = [...t.matchAll(/(?:^|\s)\((i|ii|iii|iv)\)(?=\s)/g)];
+    if (ro.length >= 3 && ro.length <= 4 && ro.every((x, k) => x[1] === ['i', 'ii', 'iii', 'iv'][k])) {
+      const at = r => r.index + r[0].length - r[0].replace(/^\s+/, '').length;
+      const stem = t.slice(0, at(ro[0])).trim();
+      const opts = ro.map((r, k) => t.slice(r.index + r[0].length, k + 1 < ro.length ? ro[k + 1].index : t.length).trim().replace(/[.۔]$/, ''));
+      // a question mark, a blank, or an Urdu sentence that ends with "۔" (not ":", which introduces a list of tasks: "Construct: (i) Histogram (ii) …")
+      if ((/(?:[?؟]|_{2,}|…)\s*$/.test(stem) || /_{2,}|\.{4,}|…/.test(stem) || (/۔\s*$/.test(stem) && /[؀-ۿ]/.test(stem)) || COMPLETES.test(stem) || BLANK.test(stem)) && stem.length >= 4 && opts.every(o => o && o.length <= (/[؀-ۿ]/.test(o) ? 90 : 60))) return {stem, opts};
     }
     // Urdu questions that print their choices in brackets at the end: "… کس سال میں کیا؟ (1863ء، 1869ء، 1875ء، 1886ء)" · "… تھے۔ (ا، ب، ج)"
     const br = t.match(/^(.{6,}?)\s*[(（]([^()（）]*،[^()（）]*)[)）]\s*[.۔]?$/);
@@ -91,15 +172,17 @@
   }
   const OPT_PREFIX = /^\s*(\(?[a-dA-D]\)|[a-dA-D][.)]|\((الف|ا|ب|ج|د)\)|(الف|ب|ج|د)[.)۔-])\s*/;
   const norm = s => strip(s).replace(OPT_PREFIX, '').toLowerCase().replace(/\$/g, '').replace(/[^\p{L}\p{N}]+/gu, '');
-  const UR_IDX = {'الف': 0, 'ا': 0, 'ب': 1, 'ج': 2, 'د': 3};
+  const UR_IDX = {'الف': 0, 'ا': 0, 'ب': 1, 'ج': 2, 'د': 3, 'ہ': 4};
   const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii', 'xiv', 'xv', 'xvi', 'xvii', 'xviii', 'xix', 'xx'];
   const UR_DIGIT = s => String(s).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
   function letterIndex(s) {
     s = String(s).trim();
-    let m = s.match(/^\(?([a-dA-D])\)?(?:[.)\s:،۔]|$)/);
-    if (m) return 'abcd'.indexOf(m[1].toLowerCase());
-    m = s.match(/^\(?(الف|ا|ب|ج|د)\)?(?:[.)\s۔:،]|$)/);
+    let m = s.match(/^\(?([a-dA-D])\)?(?:[.)\s:،۔]|$)/) || s.match(/^\(([eE])\)/);
+    if (m) return 'abcde'.indexOf(m[1].toLowerCase());
+    m = s.match(/^\(?(الف|ا|ب|ج|د)\)?(?:[.)\s۔:،]|$)/) || s.match(/^\((ہ)\)/);
     if (m) return UR_IDX[m[1]];
+    m = s.match(/^\((i|ii|iii|iv)\)(?:[.\s۔:،]|$)/) || s.match(/^(i|ii|iii|iv)[.۔:)]\s*\S/) || s.match(/^(i|ii|iii|iv)[.۔)]?$/);   // also a bare "ii" (Maths 4 key)    // a key naming a Roman-numbered option: "(iii) حضرت عثمان", "iii۔ قراءۃ"
+    if (m) return ['i', 'ii', 'iii', 'iv'].indexOf(m[1]);
     return -1;
   }
   // index of the correct option, or -1. partNo lets "i: d; ii: a; …" style keys answer one part.
@@ -187,6 +270,8 @@
   function book(b, ctx) {
     if (!b || !ctx) return '';
     const text = typeof b.en === 'string' ? b.en : '';
+    const pk = packed(b, ctx, text);
+    if (pk) return pk;
     const sp = splitInline(text);
     if (!sp) return '';
     const api = resolvers[ctx.src] || {};
@@ -204,6 +289,10 @@
     }
     if (correct === null && keyText) { const c = resolve(keyText, sp.opts, ctx.partNo); if (c >= 0) correct = c; }
     if (correct === null && solId && known) return '';   // the solution exists but names no option: leave the printed question as it is
+    // choices read another way (relabelled, or split by " / ") become a card only when the answer is known now and names one option, never a list "(i) … (ii) …"
+    if (sp.loose && (correct === null || /(?:^|\s)\(?(?:i|a|الف)[.)][\s\S]*\s\(?(?:ii|b|ب)[.)]/i.test(String((known && known.answer) || keyText)))) return '';
+    // a two-choice question needs its answer to name exactly one of them: "(a) 330 m/s (b) 132 m" answers two parts, not a choice
+    if (sp.two && (correct === null || /\((?:a|الف)\)[\s\S]*\((?:b|ب)\)/i.test(String((known && known.answer) || keyText)))) return '';
     const fmt = (t, w) => ctx.inline ? ctx.inline(t, w) : esc(t);
     const stemRec = Object.assign({}, b, {en: sp.stem});
     const stem = (b.ur && ctx.sentence ? ctx.sentence(stemRec, 'span') : fmt(sp.stem, true)) + (ctx.after || '');
@@ -212,6 +301,33 @@
       correct, explain, src: correct === null && solId ? ctx.src : '', sol: correct === null ? solId : '',
       part: ctx.partNo, textbook: correct === null ? keyText : '', lang: langOf(text), tag: true
     });
+  }
+
+  // several numbered MCQs in one paragraph become one card each, under the words before (۱); each card is checked against its own part of the
+  // answer ("(۱) (ب) لقب؛ (۲) (ج) عرف" or "(۱) غافل؛ (۲) نیک"). Every question must parse and have its answer, or the paragraph stays as printed.
+  function packed(b, ctx, text) {
+    const nb = numbered(text);
+    if (!nb) return '';
+    const api = resolvers[ctx.src] || {};
+    const solId = b.solId && !isAuto(b.solId) ? b.solId : '';
+    const known = solId && api.sols ? api.sols(solId) : undefined;
+    const ans = strip(String((known && known.answer) || ctx.textbook || ''));
+    if (!ans) return '';
+    const na = numbered(ans), part = {};
+    if (na) na.segs.forEach(([k, v]) => { part[k] = v; });
+    const fmt = (t, w) => ctx.inline ? ctx.inline(t, w) : esc(t);
+    const lang = langOf(text);
+    const cards = nb.segs.map(([k, body, label]) => {
+      const sp = splitInline(body);
+      if (!sp) return null;
+      let c = part[k] != null ? resolve(part[k], sp.opts, null, true) : -1;
+      if (c < 0) c = resolve(ans, sp.opts, k);
+      if (c < 0) return null;
+      return html({stem: `<strong>(${esc(label)})</strong> ` + fmt(sp.stem, true), stemText: sp.stem, options: sp.opts.map(o => fmt(o, false)), optionsText: sp.opts,
+        correct: c, explain: '', part: k, lang, tag: k === nb.segs[0][0]});
+    });
+    if (cards.some(x => !x)) return '';
+    return `<span class="sbq-intro">${fmt(nb.intro, true)}</span>${ctx.after || ''}` + cards.join('');
   }
 
   // ---------------------------------------------------------------- answering
@@ -315,6 +431,7 @@
       alert.innerHTML = feedback(w, chosen, correct) + retryBtn(tx);
       alert.hidden = false;
       toast(ok, lang);
+      if (window.SBStudyLog) window.SBStudyLog.answer(ok);          // Home > My Stats counts it (js/sb_study_log.js)
       if (window.renderMathInElement) { try { window.renderMathInElement(alert, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false}); } catch (e) { /* plain text stays */ } }
       // study stats once per question (the older renderers count it in their own handler)
       if (first && !w._sbqPass && !w.dataset.notrack && typeof window.recordQuestionAnswer === 'function') { try { window.recordQuestionAnswer(ok); } catch (e) { /* stats are optional */ } }
@@ -354,7 +471,6 @@
     checkUrduSloMcq: a => ({c: a[2], e: dec(a[3])}), checkIslSloMcq: a => ({c: a[2], e: dec(a[3])}),
     checkPakStudySloMcq: a => ({c: a[2], e: dec(a[3])}), checkInteractiveUniversalMcq: a => ({c: a[2], e: dec(a[3])}),
     checkTestPrepMcq: a => ({c: a[3], e: dec(a[4])}), selectMathMcqOption: a => ({c: a[4], e: a[3]}),
-    class12CheckAnswer: (a, el) => ({c: el.dataset.correct}), math12CheckStudyAnswer: (a, el) => ({c: el.dataset.correct}),
     answerDrawingMcq: a => {
       const cls = window.state && window.state.selectedClass;
       const exam = cls === 'cls3' ? window.DRAWING_3_EXAM : cls === 'cls2' ? window.DRAWING_2_EXAM : window.DRAWING_1_EXAM;
@@ -413,7 +529,7 @@
   }
   function optionInner(el) {
     const c = el.cloneNode(true);
-    c.querySelectorAll('input[type="radio"]').forEach(x => x.remove());
+    c.querySelectorAll('input[type="radio"], .mcq-radio-circle, .mcq-letter-badge, .tb-opt-letter, .math-mcq-opt-letter').forEach(x => x.remove());
     // drop the printed letter badge ("A", "A.", "(A)", "✓")
     const first = c.firstElementChild;
     if (first && /^\s*\(?([A-Fa-f]|الف|ب|ج|د|✓|✕)\)?\s*[.)]?\s*$/.test(first.textContent) && strip(c.innerHTML).length > strip(first.innerHTML).length) first.remove();
@@ -477,6 +593,11 @@
     els.forEach(el => {
       const p = el.parentElement;
       if (!p || p.dataset.sbqDone || p.closest('.sbq') || el.closest('.tp-root')) return;
+      if (p.classList.contains('universal-mcq-options-col') ||
+          p.classList.contains('class12-choices') ||
+          el.classList.contains('universal-mcq-opt-btn') ||
+          el.closest('.universal-mcq-card') ||
+          el.closest('.class12-question')) return;
       const on = el.getAttribute('onclick');
       if (!on || !HANDLER_RX.test(on)) return;
       if (!groups.has(p)) groups.set(p, []);
