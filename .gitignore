@@ -26,3 +26,16 @@ artwork/demo/timeline_*.json
 
 # books and past papers taken out of the app for the Play size limit (kept here, can be moved back)
 offline-assets-backup/
+
+# never committed: signed builds, signing keys, local config, generated content
+app/release/
+*.aab
+*.apk
+*.jks
+*.keystore
+keystore.properties
+app/google-services.json
+__pycache__/
+hs_err_pid*.log
+books-bundle/
+wip-classtest/

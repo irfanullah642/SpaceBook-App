@@ -8,12 +8,17 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
 // The offline expiry lock (see docs/EXPIRY.md): a release build stops working this many days after it was built, on every phone,
 // until the unlock code is entered. -Pspacebook.expireDays=0 builds a copy that never expires; debug builds never expire
 // unless -Pspacebook.debugExpireDays=N is given (to try the lock on a phone).
 val unlockProps = Properties().apply { file("unlock.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
 fun expiryMillis(days: Int): String = if (days > 0) "${System.currentTimeMillis() + days * 86_400_000L}L" else "0L"
-val releaseExpireDays = (providers.gradleProperty("spacebook.expireDays").orNull ?: "30").toInt()
+val releaseExpireDays = (providers.gradleProperty("spacebook.expireDays").orNull ?: "0").toInt()
 val debugExpireDays = (providers.gradleProperty("spacebook.debugExpireDays").orNull ?: "0").toInt()
 
 android {
@@ -24,8 +29,8 @@ android {
         applicationId = "pk.wantuch.spacebook"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 6
+        versionName = "1.0.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // only a salted hash of the unlock code is in the app (tools/make_unlock.js writes unlock.properties)
         buildConfigField("String", "UNLOCK_SALT", "\"${unlockProps.getProperty("salt", "00")}\"")
@@ -61,9 +66,22 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // The books are NOT inside the APK by default (small download, the shell opens at once, a book is fetched when opened and then kept
+    // for offline reading). Pass -Pspacebook.bundleBooks=true to ship them (books-bundle/books, made by tools/app/pack_books.js; ~420 MB).
+    if (providers.gradleProperty("spacebook.bundleBooks").orNull == "true") {
+        sourceSets["main"].assets.srcDir(rootProject.file("books-bundle"))
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    // lint crashes inside its own Kotlin analysis on ReaderScreen.kt ("Bad parent ... KtDeclarationModifierList", a lint bug): it must not stop
+    // the release build (Build > Generate Signed App Bundle). Run lint by hand (gradlew lint) to see its findings.
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 
     testOptions {
@@ -125,6 +143,17 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network)
     implementation(libs.androidx.webkit)
+
+    // Google Play Billing
+    implementation(libs.google.play.billing)
+
+    // Firebase (Analytics & Crashlytics) when google-services.json is present
+    if (file("google-services.json").exists()) {
+        implementation(platform(libs.firebase.bom))
+        // no Advertising ID library in the app (children's audience): Analytics then uses only its app-instance ID
+        implementation(libs.firebase.analytics) { exclude(group = "com.google.android.gms", module = "play-services-ads-identifier") }
+        implementation(libs.firebase.crashlytics)
+    }
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

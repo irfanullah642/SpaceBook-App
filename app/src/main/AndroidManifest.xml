@@ -5,8 +5,19 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- No foreground service: book downloads are a plain background job with the progress shown inside the app. WorkManager would add
+         FOREGROUND_SERVICE and its SystemForegroundService; both are removed here (no Play foreground-service declaration needed). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" tools:node="remove" />
+    <!-- Most users are school students (many under 13): no Advertising ID. Firebase Analytics would add this permission; it is removed. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" />
+
+    <queries>
+        <!-- Standard regular WhatsApp (not WhatsApp Business) -->
+        <package android:name="com.whatsapp" />
+    </queries>
 
     <application
         android:name=".SpaceBookApp"
@@ -17,6 +28,12 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.SpaceBook">
+
+        <!-- Firebase Analytics without the Advertising ID and without ad personalisation (children's audience); only the app-instance ID is used. -->
+        <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
+        <meta-data android:name="google_analytics_default_allow_ad_personalization_signals" android:value="false" />
+        <meta-data android:name="google_analytics_default_allow_ad_user_data" android:value="false" />
+        <meta-data android:name="google_analytics_ssaid_collection_enabled" android:value="false" />
 
         <activity
             android:name=".MainActivity"
@@ -51,10 +68,8 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- Book downloads run as a data-sync foreground job (a progress notification), so they survive the screen turning off. -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
-            android:foregroundServiceType="dataSync"
-            tools:node="merge" />
+            tools:node="remove" />
     </application>
 </manifest>
