@@ -42,7 +42,10 @@
   function lessonTabOn(container) {
     const b = document.querySelector('.math-top-tab.active, .math-tab-btn.active');
     const id = b && (b.dataset.tab || ((/'(lesson|lessons|exercise|exercises)'/.exec(b.getAttribute('onclick') || '') || [])[1]));
-    if (!id || !LESSON_TABS.test(id)) return false;
+    // a Maths chapter opened from the book list shows its Lessons pages with no tab button marked active (Irfan, 2026-11-21): the
+    // lesson pages on screen are the Lessons tab then
+    if (!id) return !!container.querySelector('.bk-wrap:not([data-ex]), .sb-pgcard') && !container.querySelector('#mathExerciseContent, #mathSloContentArea, .bk-ex-sheet');
+    if (!LESSON_TABS.test(id)) return false;
     // English / Urdu / Pashto: the Lessons tab has sub-tabs; only the paragraphs (the book's text) are pages
     try { const s = state; if (container.id === 'subjTabContent' && /^(eng|urdu|pashto)$/.test(s.activeSubject) && s.activeSubjLessonSubTab && !/^(paragraphs|pages)$/.test(s.activeSubjLessonSubTab)) return false; } catch (e) { /* no state */ }
     return true;
@@ -331,7 +334,7 @@
     const TT = LBL[med] || LBL.en, T = TP().L[med] || TP().L.en;
     // only tabs with content (owner, 2026-11-03: "there is nothing when I open a tab"): a tab with no question is not drawn
     const hasSlo = !!opt.slo && (total(st.slo) > 0 || st.slos.length > 0), hasEx = total(st.ex) > 0;
-    if (!opt.gamesOnly && !hasSlo && !hasEx && noGame) { unit.dataset.sbPt = '1'; return; }
+    if (!opt.gamesOnly && !hasSlo && !hasEx && noGame) { unit.dataset.sbPtNo = '1'; return; }
     const host = document.createElement('div');
     host.className = 'sb-pt'; host.setAttribute('dir', med === 'en' ? 'ltr' : 'rtl');
     let which = null, kind = 'sq';
@@ -388,6 +391,9 @@
       if (!c || !TP() || !lessonTabOn(c)) return;
       const units = unitsIn(c);
       if (!units.length) return;
+      // a page whose content was drawn again after it got its bar (maths pages re-render their formulas, chapter files arrive late)
+      // has lost the bar while keeping the flag: clear the flag so the bar goes back on (Irfan 2026-11-21: Maths 9 Unit 1 pages 1-2)
+      units.forEach(u => { if (u.dataset.sbPt && !u.dataset.sbPtNo && !u.querySelector('.sb-pt')) u.removeAttribute('data-sb-pt'); });
       if (!force && units.every(u => u.dataset.sbPt || u.dataset.sbPtNo)) return;
       if (force) { c.querySelectorAll('.sb-pt').forEach(x => x.remove()); c.querySelectorAll('[data-sb-pt], [data-sb-pt-no]').forEach(u => { u.removeAttribute('data-sb-pt'); u.removeAttribute('data-sb-pt-no'); }); }
       // exercise pages carry no bar; neither do the pages after the last exercise (summary, glossary). Lesson pages between
@@ -395,14 +401,23 @@
       // a page that only lists outcomes ("After reading this unit, the students will be able to: ...") or has too little teaching text to
       // ask anything about carries no bar at all
       const LO = /^(?:student\s+)?(?:learning\s+outcomes?|slos?(?![a-z])|سیکھنے کے نتائج|طلبہ کے سیکھنے|د زده کړې پایلې)/i;
-      const LOTXT = /(?:after\s+(?:reading|studying|completing|going\s+through)\s+(?:this|the)\s+(?:unit|chapter|lesson)|students?\s+(?:will|should)\s+be\s+able\s+to|learning\s+outcomes?|at\s+the\s+end\s+of\s+this\s+(?:unit|chapter|lesson))/i;
+      const LOTXT = /(?:after\s+(?:reading|studying|completing|going\s+through)\s+(?:this|the)\s+(?:unit|chapter|lesson)|(?:students?|you|learners?)\s+(?:will|should)\s+be\s+able\s+to|learning\s+outcomes?|at\s+the\s+end\s+of\s+this\s+(?:unit|chapter|lesson))/i;
       const clean = u => unitText(u).replace(/^(?:Page|Scan)\s*\d+\s*/i, '');
+      // an outcomes list printed without its heading (Physics 9 Unit 1: the "you should be able to" line is on the facing page): most of
+      // the page is bullet points that each start with a command verb (Describe, Explain, List ...)
+      const VERB = /^(?:describe|explain|differentiate|distinguish|list|define|state|identify|solve|use|write|interconvert|compare|calculate|determine|derive|recogni[sz]e|know|understand|apply|analy[sz]e|evaluate|draw|name|classify|demonstrate|illustrate|relate|find|prove|construct|measure|convert|investigate|discuss|recall|outline|predict|justify|interpret|express|verify|perform|show|sketch|plot|estimate|appreciate|summari[sz]e|read|give|label|tell|make|recite)\b/i;
+      const sloList = u => { const li = [...u.querySelectorAll('li')].map(l => (l.textContent || '').trim()).filter(Boolean); if (li.length < 3) return false;
+        const v = li.filter(t => VERB.test(t)).length, liLen = li.join('').replace(/\s+/g, '').length, all = clean(u).replace(/\s+/g, '').length;
+        return v / li.length >= 0.7 && liLen >= 0.55 * all; };
       const isLO = u => LO.test(headOf(u).replace(/^(?:Page|Scan|صفحہ|پاڼه)\s*\d+\s*/i, '')) || LO.test(clean(u).slice(0, 90)) || LOTXT.test(clean(u).slice(0, 260));
-      const thin = u => { try { return sentencesOf(u).list.join(' ').split(/\s+/).length < 45; } catch (e) { return false; } };
+      // "too little to ask about" is measured in characters of the page's own text: a maths or physics page of formulas has few
+      // full sentences, so a word count of whole sentences left full pages bare (2026-11-21)
+      const thin = u => clean(u).replace(/\s+/g, '').length < 250;
       const flags = units.map(startsExercise), last = flags.lastIndexOf(true);
-      const lo = units.map((u, i) => !flags[i] && (isLO(u) || thin(u)));
-      // every page carries both tabs (Irfan, 2026-11-21: "the two tabs on each page"), the outcome page and the exercise pages too
-      const pre = units.slice(); void lo; void last;
+      const lo = units.map((u, i) => !flags[i] && ((i < 3 && sloList(u)) || isLO(u) || thin(u)));
+      // every page carries both tabs (exercise pages too), except a page that only lists the unit's outcomes ("The students will be able
+      // to ...") or has too little text to ask about: the page itself decides (Irfan, 2026-11-21)
+      const pre = units.filter((u, i) => !lo[i]); void last;
       units.forEach(u => { if (!pre.includes(u)) u.dataset.sbPtNo = '1'; });
       let med = 'en'; try { med = (window.SBMedium && window.SBMedium.mediumNow()) || 'en'; } catch (e) { /* default */ }
       if (!LBL[med]) med = 'en';
