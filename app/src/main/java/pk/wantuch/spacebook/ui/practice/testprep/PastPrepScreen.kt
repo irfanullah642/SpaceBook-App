@@ -274,7 +274,8 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, onBack: () -> Unit, 
                     }
                 }
             } else {
-                item(key = "timer") {
+                // the Past Paper tab has the time and Pause in its paper line (PaperBar); the other tabs keep this row
+                if (vm.tab != Tab.PAST || paused || vm.papers.isEmpty()) item(key = "timer") {
                     TimerRow(secs, paused) { paused = !paused }
                 }
                 if (paused) item(key = "paused") {
@@ -289,7 +290,7 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, onBack: () -> Unit, 
                 } else {
                     item(key = "bar") {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                            PaperBar(vm, pp)
+                            PaperBar(vm, pp, secs, wide) { paused = !paused }
                         }
                     }
                     when {
@@ -335,6 +336,7 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, onBack: () -> Unit, 
                                     }
                                 }
                             }
+                            item(key = "nav-past") { NavRow(nav) }
                             if (pages > 1) item(key = "pager") {
                                 Pager(pages, page, qs.size, Blue) { i -> vm.selectPage(i); idx = i * PER_PAGE }
                             }
@@ -393,6 +395,16 @@ private fun Deck(nav: DeckNav, modifier: Modifier = Modifier, content: @Composab
 private fun LazyListScope.deckItem(key: String, nav: DeckNav, card: @Composable (Int) -> Unit) {
     item(key = key) {
         Deck(nav, Modifier.padding(horizontal = 12.dp).widthIn(max = 980.dp)) { i -> card(i) }
+    }
+    item(key = "$key-nav") { NavRow(nav) }
+}
+
+/** Previous / Next Question under the cards, outside them (Irfan, 2026-11-22) */
+@Composable
+private fun NavRow(nav: DeckNav) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).widthIn(max = 980.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        FilledButton("Previous", Blue, Blue2, Icons.AutoMirrored.Filled.ArrowBack, trailing = false, enabled = nav.idx > 0, modifier = Modifier.weight(1f)) { nav.prev() }
+        FilledButton("Next Question", Blue, Blue2, Icons.AutoMirrored.Filled.ArrowForward, enabled = nav.idx < nav.total - 1, modifier = Modifier.weight(1.5f)) { nav.next() }
     }
 }
 
@@ -671,14 +683,27 @@ private fun Tabs(tab: Tab, onTab: (Tab) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PaperBar(vm: PastPrepViewModel, pp: Color) {
+private fun PaperBar(vm: PastPrepViewModel, pp: Color, secs: Int, wide: Boolean, onPause: () -> Unit) {
     if (vm.papers.isEmpty()) return
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // one line (Irfan, 2026-11-22): 🎯 time · the past paper · Pause
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        val hms = "%02d:%02d:%02d".format(secs / 3600, secs / 60 % 60, secs % 60)
+        Row(
+            Modifier.shadow(2.dp, RoundedCornerShape(50)).clip(RoundedCornerShape(50)).background(Color.White)
+                .border(1.5.dp, Color(0xFFFECACA), RoundedCornerShape(50)).padding(horizontal = if (wide) 14.dp else 9.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(if (wide) "🎯 Time: " else "🎯 ", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Ink)
+            Text(hms, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = Ink, fontFamily = FontFamily.Monospace)
+        }
         val labels = vm.papers.map { "${it.board} · ${PastPapers.dateText(it.date, it.year)} · ${it.n} MCQs" }
-        Picker("📄 Past paper", labels, vm.paperIdx, pp) { vm.selectPaper(it) }
-        if (vm.tab == Tab.CLASS) Picker("Questions from", (1..12).map { "Class $it" }, vm.cls - 1, pp) { vm.selectClass(it + 1) }
+        Box(Modifier.weight(1f)) { Picker(if (wide) "📄 Past paper" else "", labels, vm.paperIdx, pp, Modifier.fillMaxWidth()) { vm.selectPaper(it) } }
+        Box(
+            Modifier.size(40.dp).shadow(4.dp, CircleShape).clip(CircleShape).background(Blue).clickable(onClick = onPause),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Filled.Pause, "Pause", tint = Color.White) }
     }
-    Hint("Left: similar MCQs from the course (Classes 1–12) · Right: the real past paper")
+    if (wide) Hint("Left: similar MCQs from the course (Classes 1–12) · Right: the real past paper")
 }
 
 @Composable
@@ -751,12 +776,13 @@ private fun BannerPart(icon: String, title: String, sub: String, modifier: Modif
 }
 
 @Composable
-private fun Picker(label: String, options: List<String>, selected: Int, pp: Color, onPick: (Int) -> Unit) {
+private fun Picker(label: String, options: List<String>, selected: Int, pp: Color, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Box {
-        Column(Modifier.shadow(2.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(Color.White).border(1.dp, Color(0xFFD5E2F3), RoundedCornerShape(14.dp)).clickable { open = true }.padding(horizontal = 14.dp, vertical = 6.dp)) {
-            Text(label, fontSize = 11.sp, color = Color(0xFF1E3A8A), fontWeight = FontWeight.SemiBold)
-            Text((options.getOrNull(selected) ?: "") + "  ▾", fontSize = 14.sp, color = Ink, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+    Box(modifier) {
+        Column(Modifier.shadow(2.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(Color.White).border(1.dp, Color(0xFFD5E2F3), RoundedCornerShape(14.dp)).clickable { open = true }.padding(horizontal = if (label.isEmpty()) 10.dp else 14.dp, vertical = if (label.isEmpty()) 9.dp else 6.dp)) {
+            if (label.isNotEmpty()) Text(label, fontSize = 11.sp, color = Color(0xFF1E3A8A), fontWeight = FontWeight.SemiBold)
+            Text((options.getOrNull(selected) ?: "") + "  ▾", fontSize = if (label.isEmpty()) 13.sp else 14.sp, color = Ink, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         DropdownMenu(open, onDismissRequest = { open = false }) {
             options.forEachIndexed { i, o ->
@@ -905,15 +931,9 @@ private fun FilledButton(text: String, c1: Color, c2: Color, icon: ImageVector, 
 @Composable
 private fun PracticeActs(vm: PastPrepViewModel, bm: RestudyItem?, canChange: Boolean, onChange: () -> Unit, onBook: (() -> Unit)?, nav: DeckNav, i: Int) {
     FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val on = vm.isBm(bm?.key)
-        OutlineBtn(if (on) "Bookmarked" else "Bookmark", if (on) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder, Color(0xFF1E40AF), Color(0xFFBCD6F5), enabled = bm != null, on = on) { vm.toggleBm(bm) }
+        // no Bookmark button, and Previous / Next Question are under the cards (NavRow), not in them (Irfan, 2026-11-22)
         OutlineBtn("Change Question", Icons.Filled.Refresh, Color(0xFF1E40AF), Color(0xFFBCD6F5), enabled = canChange, onClick = onChange)
         if (onBook != null) OutlineBtn("View in Book", Icons.AutoMirrored.Filled.MenuBook, Color(0xFF1E40AF), Color(0xFFBCD6F5), onClick = onBook)
-        // Previous beside Next (Irfan, 2026-11-20)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledButton("Previous", Blue, Blue2, Icons.AutoMirrored.Filled.ArrowBack, trailing = false, enabled = i > 0, modifier = Modifier.weight(1f)) { nav.prev() }
-            FilledButton("Next Question", Blue, Blue2, Icons.AutoMirrored.Filled.ArrowForward, enabled = i < nav.total - 1, modifier = Modifier.weight(1.5f)) { nav.next() }
-        }
     }
 }
 
@@ -925,7 +945,6 @@ private fun CourseCard(vm: PastPrepViewModel, q: PastQuestion, pp: Color, nav: D
         if (pk == null) {
             Text("🧠 No question on this topic in " + (if (vm.tab == Tab.CLASS) "the Class ${vm.cls} course" else "the course") + " yet. Same-topic practice MCQs for it are being added." +
                 if (vm.tab == Tab.CLASS) " Try another class above." else "", fontSize = 13.sp, color = Muted)
-            FilledButton("Next Question", Blue, Blue2, Icons.AutoMirrored.Filled.ArrowForward, enabled = i < nav.total - 1) { nav.next() }
             return@QCard
         }
         val it: CourseMcq = pk.item

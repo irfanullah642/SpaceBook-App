@@ -149,17 +149,31 @@ object PaperDownload {
     private var maker: WebView? = null
 
     fun save(context: Context, fileName: String, html: String, onDone: (Boolean) -> Unit) {
-        val wv = WebView(context.applicationContext)
+        // the WebView must be in the window to draw (a detached one never finishes the PDF): it goes UNDER the screen, behind the app's own view
+        val act = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()
+        val root = act?.findViewById<android.view.ViewGroup>(android.R.id.content)
+        val wv = WebView(act ?: context)
         maker = wv
         wv.settings.javaScriptEnabled = false
+        root?.addView(wv, 0, android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT))
+        var finished = false
+        val finish: (Boolean) -> Unit = { ok ->
+            if (!finished) {
+                finished = true
+                if (maker === wv) maker = null
+                runCatching { root?.removeView(wv); wv.destroy() }
+                onDone(ok)
+            }
+        }
         wv.webViewClient = object : WebViewClient() {
             var started = false
             override fun onPageFinished(view: WebView, url: String?) {
                 if (started) return
                 started = true
-                view.postDelayed({ PdfSave.save(view, fileName) { ok -> if (maker === view) maker = null; onDone(ok) } }, 300)
+                view.postDelayed({ PdfSave.save(view, fileName) { ok -> finish(ok) } }, 400)
             }
         }
+        wv.postDelayed({ if (!finished) { android.widget.Toast.makeText(context, "The PDF could not be saved. Please try again.", android.widget.Toast.LENGTH_LONG).show(); finish(false) } }, 90_000)
         wv.loadDataWithBaseURL("https://spacebook.pk/", html, "text/html", "utf-8", null)
     }
 }
