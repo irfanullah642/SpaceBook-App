@@ -69,11 +69,12 @@ fun DownloadAllChapters(subjectId: String, name: String, vm: BookDownloadViewMod
     val left = missing ?: return                       // not known yet, or a book with nothing to download
     if (left <= 0L && running == null) return          // every chapter is on the phone: no button
 
-    Column(Modifier.padding(top = 8.dp)) {
+    Column(Modifier.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (running == null) {
             Text(
-                "⬇ Download all chapters" + if (left > 0) " (${formatBytes(left)})" else "",
-                color = Color(0xFF0B2056), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                "⬇ Download all chapters to app cache" + if (left > 0) " (${formatBytes(left)})" else "",
+                color = Color(0xFF0B2056), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White)
                     .semantics { contentDescription = "Download all chapters of $name" }
                     .clickable { pressed = true; vm.start(subjectId, name) }
@@ -102,61 +103,3 @@ fun DownloadAllChapters(subjectId: String, name: String, vm: BookDownloadViewMod
     }
 }
 
-/**
- * Under the book's title, next to "Download all chapters": "Download chapters in PDF". It opens a window that says a free plan can download
- * 2 chapters, with every chapter of the book; a chapter opens with the website's PDF window over it (Only Book, Book with Answers, Board SLO
- * based), and the PDF picked there is saved to Downloads and shown in the notifications (ui/web/PdfSave.kt). A locked chapter opens the plans.
- */
-@Composable
-fun DownloadChaptersPdf(
-    subject: pk.wantuch.spacebook.data.remote.SubjectDto, classId: String, locked: (Int) -> Boolean, onPick: (Int) -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    // the saved PDF is announced in the notifications: Android 13+ asks once
-    val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
-    Text(
-        "📄 Download chapters in PDF",
-        color = Color(0xFF0B2056), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-        modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(16.dp)).background(Color.White)
-            .semantics { contentDescription = "Download chapters of ${subject.name} in PDF" }
-            .clickable {
-                open = true
-                if (android.os.Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
-                    runCatching { askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
-            }
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-    )
-    if (!open) return
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = { open = false },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = { open = false }) { Text("Close") } },
-        title = { Text("Download chapters in PDF") },
-        text = {
-            Column {
-                Text(
-                    "On the free plan you can download 2 chapters (Chapter 1 and Chapter 2). Get a plan to download every chapter.",
-                    fontSize = 13.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text("Tap a chapter, then pick Only Book, Book with Answers or Board SLO based.", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
-                androidx.compose.foundation.lazy.LazyColumn(Modifier.height(340.dp)) {
-                    items(subject.chapters.size) { i ->
-                        val t = pk.wantuch.spacebook.data.splitTitle(subject.chapters[i].t)
-                        val lock = locked(i)
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable {
-                                open = false
-                                if (lock) pk.wantuch.spacebook.billing.PlansRequest.open("{\"cls\":\"$classId\",\"subject\":\"${subject.id}\"}") else onPick(i)
-                            }.padding(horizontal = 8.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(t.number.ifBlank { "${i + 1}" }, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.padding(end = 10.dp))
-                            Text(t.primary.ifBlank { subject.chapters[i].t }, fontSize = 14.sp, maxLines = 2, modifier = Modifier.weight(1f))
-                            Text(if (lock) "🔒" else "📄", fontSize = 16.sp)
-                        }
-                    }
-                }
-            }
-        },
-    )
-}

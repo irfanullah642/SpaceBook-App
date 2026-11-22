@@ -234,8 +234,11 @@ internal fun SubjectContent(
                             Text(subject.name, color = Color.White, style = MaterialTheme.typography.titleLarge)
                             if (subject.ur.isNotBlank()) Text(subject.ur, color = Color.White, style = MaterialTheme.typography.titleSmall)
                             Text(listOfNotNull(cls?.name, "${subject.chapters.size} chapters").joinToString(" · "), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
-                            DownloadAllChapters(subject.id, subject.name)
-                            DownloadChaptersPdf(subject, cls?.id.orEmpty(), locked, onPick = { i -> onOpenChapter(i, "pdf") })
+                            // the two download buttons sit centred on each other (Irfan, 2026-11-22)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                DownloadAllChapters(subject.id, subject.name)
+                                DownloadChaptersPdf(subject, cls?.id.orEmpty(), locked)
+                            }
                         }
                     }
                     ChapterStrips(subject, focus, info, tabPick, onTab = { tabPick = it }, onBoard = { onOpenChapter(focus, "bise") })

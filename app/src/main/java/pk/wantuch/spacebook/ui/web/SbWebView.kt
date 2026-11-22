@@ -224,7 +224,7 @@ class WebController(
         // a chapter PDF's page view (js/sb_chapter_tools.js) is saved straight to Downloads, shown in the notifications (ui/web/PdfSave.kt)
         wv.evaluateJavascript("document.documentElement.classList.contains('sbdl-viewing')?(document.title||'SpaceBook chapter'):''") { r ->
             val title = runCatching { json.decodeFromString<String>(r ?: "\"\"") }.getOrDefault("")
-            if (title.isNotBlank()) PdfSave.save(wv, title) else printDialog(wv)
+            if (title.isNotBlank()) PdfSave.save(wv, title) { ok -> runCatching { wv.evaluateJavascript("window.SBPdfSaved&&SBPdfSaved($ok)", null) } } else printDialog(wv)
         }
     }
 

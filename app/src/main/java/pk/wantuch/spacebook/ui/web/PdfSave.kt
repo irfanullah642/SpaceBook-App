@@ -27,7 +27,8 @@ import java.io.File
 object PdfSave {
     private const val CHANNEL = "downloads"
 
-    fun save(wv: WebView, title: String) {
+    /** [onDone] runs on the main thread once the file is saved (true) or could not be (false) */
+    fun save(wv: WebView, title: String, onDone: (Boolean) -> Unit = {}) {
         val ctx = wv.context.applicationContext
         val name = title.replace(Regex("[\\\\/:*?\"<>|]+"), " ").replace(Regex("\\s+"), " ").trim().take(120).ifBlank { "SpaceBook chapter" } + ".pdf"
         val id = (System.currentTimeMillis() % 100000).toInt() + 7000
@@ -35,7 +36,7 @@ object PdfSave {
         Toast.makeText(ctx, "Downloading $name", Toast.LENGTH_SHORT).show()
         val tmp = File(File(ctx.cacheDir, "exports").apply { mkdirs() }, "chapter-${id}.pdf")
         val fd = runCatching { ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_WRITE or ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE) }.getOrNull()
-        if (fd == null) { failed(ctx, id, name); return }
+        if (fd == null) { failed(ctx, id, name); onDone(false); return }
         val attrs = android.print.PrintAttributes.Builder()
             .setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4)
             .setResolution(android.print.PrintAttributes.Resolution("pdf", "pdf", 300, 300))
@@ -45,22 +46,23 @@ object PdfSave {
         runCatching {
             android.print.SbPdfWriter.write(adapter, attrs, fd) { ok ->
                 runCatching { fd.close() }
-                if (!ok || tmp.length() == 0L) { Handler(Looper.getMainLooper()).post { failed(ctx, id, name) }; return@write }
+                if (!ok || tmp.length() == 0L) { Handler(Looper.getMainLooper()).post { failed(ctx, id, name); onDone(false) }; return@write }
                 Thread {
                     val uri = runCatching { publish(ctx, tmp, name) }.getOrNull()
                     Handler(Looper.getMainLooper()).post {
-                        if (uri == null) failed(ctx, id, name)
+                        if (uri == null) { failed(ctx, id, name); onDone(false) }
                         else {
                             val open = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf")
                                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
                             val pi = PendingIntent.getActivity(ctx, id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                             notify(ctx, id, name, "Download complete · tap to open", pi, ongoing = false)
                             Toast.makeText(ctx, "Saved in Downloads: $name", Toast.LENGTH_LONG).show()
+                            onDone(true)
                         }
                     }
                 }.start()
             }
-        }.onFailure { runCatching { fd.close() }; failed(ctx, id, name) }
+        }.onFailure { runCatching { fd.close() }; failed(ctx, id, name); onDone(false) }
     }
 
     /** copies the made file into the phone's Downloads (Android 10+: MediaStore; older: the app's own files, opened through FileProvider) */
