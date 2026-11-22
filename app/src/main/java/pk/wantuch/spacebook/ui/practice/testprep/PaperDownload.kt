@@ -223,7 +223,7 @@ fun PaperDownloadRow(vm: PastPrepViewModel, track: TestTrack, paper: PastPaper, 
                 Text("The free plan downloads one Past Paper and one Practice Paper (up to ${PaperDownload.FREE_MCQS} MCQs each). You downloaded $had.\n\n" +
                     "Get the Teacher plan (Menu › Plans) to download every paper of every test, in full.")
             },
-            confirmButton = { TextButton(onClick = { blocked = null; pk.wantuch.spacebook.billing.PlansRequest.open("") }) { Text("⭐ See Student & Teacher plans") } },
+            confirmButton = { TextButton(onClick = { blocked = null; pk.wantuch.spacebook.billing.PlansRequest.open("{\"plan\":\"teacher\"}") }) { Text("⭐ See Student & Teacher plans") } },
             dismissButton = { TextButton(onClick = { blocked = null }) { Text("Close") } },
         )
     }
@@ -238,7 +238,7 @@ fun PaperDownloadRow(vm: PastPrepViewModel, track: TestTrack, paper: PastPaper, 
                         "With a paid plan you get much more: the Teacher plan downloads every paper of every test in full, with all Tests Preps; the Student plan opens all chapters of one class.")
                     DlButton(side, if (kind == "past") listOf(Color(0xFFF97316), Color(0xFFDC2626)) else listOf(Color(0xFF2563EB), Color(0xFF7C3AED)), false, true,
                         Modifier.fillMaxWidth(), "Download my free paper") { notice = null; start(kind, true) }
-                    TextButton(onClick = { notice = null; pk.wantuch.spacebook.billing.PlansRequest.open("") }, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = { notice = null; pk.wantuch.spacebook.billing.PlansRequest.open("{\"plan\":\"teacher\"}") }, modifier = Modifier.fillMaxWidth()) {
                         Text("⭐ See Student & Teacher plans", fontWeight = FontWeight.Bold)
                     }
                 }

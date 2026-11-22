@@ -92,7 +92,7 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 private val tabs = listOf(
     Tab(Routes.HOME, "Home", Icons.Rounded.Home),
     Tab(Routes.LIBRARY, "Library", Icons.AutoMirrored.Rounded.MenuBook),
-    Tab(Routes.PRACTICE, "Practice", Icons.Rounded.Quiz),
+    Tab(Routes.PRACTICE, "Tests", Icons.Rounded.Quiz),
     Tab(Routes.ME, "Me", Icons.Rounded.Person),
 )
 
@@ -130,7 +130,9 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
     // a web page inside the app asked for the plans (js/sb_billing.js of the app → "openPlans"): the app's own Plans screen
     val plansAsk by pk.wantuch.spacebook.billing.PlansRequest.pending.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(plansAsk) {
-        plansAsk?.let { go(Routes.plans(it.cls, it.subject, it.plan)); pk.wantuch.spacebook.billing.PlansRequest.handled() }
+        // asked from the Tests tab (the test pages): the Teacher plan comes first, as it holds all Tests Preps (Irfan, 2026-11-22)
+        val fromTests = route == Routes.PRACTICE || route?.startsWith(Routes.TEST_PREP) == true
+        plansAsk?.let { go(Routes.plans(it.cls, it.subject, it.plan.ifBlank { if (fromTests) "teacher" else "" })); pk.wantuch.spacebook.billing.PlansRequest.handled() }
     }
     // Like the website's landing page: every app start with no account signed in opens the sign-in screen first
     // (Login / Create account / Demo user); "Continue as demo user" goes back to Home. Signed-in users go straight in.
