@@ -313,6 +313,7 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, onBack: () -> Unit, 
                             }
                         }
                         else -> {
+                            item(key = "dl-past") { PaperDownloadRow(vm, track, paper, wide) }   // "Download Paper" over both sides (PaperDownload.kt)
                             item(key = "deck-past") {
                                 Deck(nav, Modifier.padding(horizontal = 12.dp)) { i ->
                                     val q = qs.getOrNull(i) ?: return@Deck
@@ -953,7 +954,6 @@ private fun CourseCard(vm: PastPrepViewModel, q: PastQuestion, pp: Color, nav: D
 private fun PastCard(vm: PastPrepViewModel, q: PastQuestion, nav: DeckNav, i: Int, onOther: () -> Unit, onOpenBook: (String, Int) -> Unit) {
     val paper = vm.paper ?: return
     val chosen = vm.done["p:${paper.id}:${q.n}"]
-    val course = vm.pick(q)?.item
     QCard(true, nav, i) {
         Meta("${paper.board} - ${paper.year ?: ""}", Color(0xFFFDE7B0), Color(0xFF7C2D12), "${paper.folder} • ${PastPapers.dateText(paper.date, paper.year)}", "")
         QText(q.q, 17, true)
@@ -961,12 +961,7 @@ private fun PastCard(vm: PastPrepViewModel, q: PastQuestion, nav: DeckNav, i: In
         Options(q.o, q.a, chosen, true) { k -> vm.answerPast(q, k) }
         if (chosen != null && q.a >= 0) Feedback(chosen == q.a, q.o.getOrNull(q.a).orEmpty(), "The answer is ", q.ex)
         if (q.a < 0) Text("The answer to this one is not known yet.", fontSize = 12.sp, color = Muted)
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
-            OutlineBtn("Change Question", Icons.Filled.Refresh, Color(0xFFC2410C), Color(0xFFFBB67A), enabled = nav.total > 1, modifier = Modifier.weight(1f), onClick = onOther)
-            FilledButton("View in Book", Org, Org2, Icons.AutoMirrored.Filled.MenuBook, trailing = false, enabled = course != null && course.s.isNotBlank(), modifier = Modifier.weight(1f)) {
-                course?.let { c -> onOpenBook(c.s, maxOf(0, c.u)) }
-            }
-        }
+        // no Change Question / View in Book on the past paper side (Irfan, 2026-11-22), as on the website
     }
 }
 
