@@ -515,6 +515,22 @@
     return out;
   }
 
+  // the reader plays a short tone on every Ans / heading tap (js/sb_book_skin.js pop(), read-aloud buttons): while the PDF opens hundreds
+  // of answers itself, every sound of the page is held, so the student does not hear a long run of beeps (Irfan, 2026-11-22)
+  let quiet = false;
+  function hush(on) {
+    quiet = !!on;
+    if (!window.__sbdlHush) {
+      window.__sbdlHush = 1;
+      const wrap = (obj, name) => { if (!obj || typeof obj[name] !== 'function') return; const f = obj[name]; obj[name] = function () { if (quiet) return name === 'play' ? Promise.resolve() : undefined; return f.apply(this, arguments); }; };
+      try { if (window.OscillatorNode) wrap(OscillatorNode.prototype, 'start'); } catch (e) { /* no Web Audio */ }
+      try { if (window.AudioBufferSourceNode) wrap(AudioBufferSourceNode.prototype, 'start'); } catch (e) { /* no Web Audio */ }
+      try { if (window.HTMLMediaElement) wrap(HTMLMediaElement.prototype, 'play'); } catch (e) { /* no media */ }
+      try { if (window.speechSynthesis) wrap(window.speechSynthesis, 'speak'); } catch (e) { /* no speech */ }
+    }
+    if (on) { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* no speech */ } }
+  }
+
   let busy = false;
   async function gather(mode, step) {
     // a chapter that was just opened (the app's unseen page) may still be drawing its tabs
@@ -734,10 +750,14 @@
     const step = t => status(`<span class="sbdl-spin" aria-hidden="true"></span><span>${esc(t)}</span>`);
     activeMode = mode;
     try {
-      if (before) { step('Opening the chapter…'); await before(); before = null; }
-      const L2 = labels();
-      step('Preparing the lesson pages…');
-      const parts = await gather(mode, step);
+      hush(true);
+      let parts, L2;
+      try {
+        if (before) { step('Opening the chapter…'); await before(); before = null; }
+        L2 = labels();
+        step('Preparing the lesson pages…');
+        parts = await gather(mode, step);
+      } finally { setTimeout(() => hush(false), 400); }
       if (!isDownloadOnly) {
         step('Opening the page view…');
         await wait(60);
