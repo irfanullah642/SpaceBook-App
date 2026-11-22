@@ -63,13 +63,14 @@ import pk.wantuch.spacebook.ui.web.SbWebView
 import pk.wantuch.spacebook.ui.web.WebController
 import pk.wantuch.spacebook.ui.web.WebPool
 
-/** One of the website's three chapter PDFs (js/sb_chapter_tools.js EDITIONS). */
+/** One of the website's four chapter PDFs (js/sb_chapter_tools.js EDITIONS). */
 private data class Edition(val mode: String, val name: String, val tag: String, val desc: String, val color: Color)
 
 private val EDITIONS = listOf(
     Edition("book_only", "Only Book", "Practice Edition", "The lesson pages and the exercises without answers, for self practice.", Color(0xFF0284C7)),
     Edition("with_answers", "Book with Answers", "Solved Edition", "Every lesson page plus the exercises with their step-by-step solutions.", Color(0xFF16A34A)),
     Edition("with_slos", "Board SLO Based", "Conceptual Q&A", "Board SLO questions of this chapter: MCQs, short and long questions, with answers.", Color(0xFF7C3AED)),
+    Edition("ex_answers", "Only Exercise with Answers", "Exercise Edition", "Only the exercise of this chapter, every question with its answer and step-by-step solution.", Color(0xFFEA580C)),
 )
 
 /** js/sb_access.js canRead and the plans window answer "allowed" while __sbPdfOpen is on (only on the unseen PDF page) */
@@ -132,7 +133,7 @@ class ChapterPdfViewModel @javax.inject.Inject constructor(private val pool: Web
             delay(400)
             if (withTimeoutOrNull(60_000) { snapshotFlow { !c.loading }.first { it } } == null || c.error != null) { fail("The chapter did not open. Check your internet and try again."); return@launch }
             delay(2000)
-            line(mode, if (mode == "with_slos") "Preparing the Board SLO questions…" else "Preparing the lesson pages…", busy = true)
+            line(mode, when (mode) { "with_slos" -> "Preparing the Board SLO questions…"; "ex_answers" -> "Preparing the exercise…"; else -> "Preparing the lesson pages…" }, busy = true)
             c.run("window.SBHandleChapterPdf&&SBHandleChapterPdf('$mode',true)")
             // nothing came back (the chapter needs a plan: the plans open instead)
             delay(240_000)
@@ -151,8 +152,8 @@ class ChapterPdfViewModel @javax.inject.Inject constructor(private val pool: Web
 
 /**
  * Under the book's title, next to "Download all chapters": "Download chapters in PDF". It opens a window nearly the size of the screen:
- * a free plan can download 2 chapters, and every chapter of the book is a button; a chapter shows its three PDFs at once (Only Book,
- * Book with Answers, Board SLO based), each with one Download PDF button. A locked chapter opens the plans.
+ * a free plan can download 2 chapters, and every chapter of the book is a button; a chapter shows its four PDFs at once (Only Book,
+ * Book with Answers, Board SLO based, Only Exercise with Answers), each with one Download PDF button. A locked chapter opens the plans.
  */
 @Composable
 fun DownloadChaptersPdf(
@@ -225,7 +226,7 @@ private fun ChapterGrid(subject: SubjectDto, locked: (Int) -> Boolean, onPick: (
             modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp))
                 .background(Color(0xFFFFFBEB)).border(1.dp, Color(0xFFFDE68A), RoundedCornerShape(10.dp)).padding(10.dp),
         )
-        Text("Tap a chapter, then pick Only Book, Book with Answers or Board SLO based.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
+        Text("Tap a chapter, then pick Only Book, Book with Answers, Board SLO based or Only Exercise with Answers.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
         LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(subject.chapters.size) { i ->
                 val t = splitTitle(subject.chapters[i].t)
@@ -260,7 +261,7 @@ private fun EditionList(vm: ChapterPdfViewModel, onDownload: (String) -> Unit) {
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(1.5.dp, if (l != null) e.color else Color(0xFFE2E8F0), RoundedCornerShape(14.dp)).padding(12.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(e.name, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                    Text(e.name, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, modifier = Modifier.weight(1f, fill = false))
                     Text(e.tag.uppercase(), color = e.color, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(10.dp)).background(e.color.copy(alpha = 0.12f)).padding(horizontal = 6.dp, vertical = 2.dp))
                 }
                 Text(e.desc, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))

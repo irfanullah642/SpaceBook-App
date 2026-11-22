@@ -104,7 +104,10 @@
     with_answers: {name: 'Book with Answers', tag: 'Solved Edition', desc: 'Every lesson page plus the exercises with their step-by-step solutions.', chips: ['Lesson pages', 'Solved exercises', 'Answers'],
       c: '#16a34a', d: '#166534', t: '#dcfce7', icon: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="m8.5 10.5 2.2 2.2 4.8-4.8"/>'},
     with_slos: {name: 'Only SLO Based', tag: 'Conceptual Q&A', desc: 'Board SLO questions of this chapter: MCQs, short and long questions, with answers.', chips: ['MCQs', 'Short questions', 'Long questions'],
-      c: '#7c3aed', d: '#5b21b6', t: '#ede9fe', icon: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>'}
+      c: '#7c3aed', d: '#5b21b6', t: '#ede9fe', icon: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/>'},
+    // just the chapter's exercise (its questions) with their answers and solutions, no lesson pages (Irfan, 2026-11-22)
+    ex_answers: {name: 'Only Exercise with Answers', tag: 'Exercise Edition', desc: 'Only the exercise of this chapter, every question with its answer and step-by-step solution.', chips: ['Exercise only', 'Answers', 'Solutions'],
+      c: '#ea580c', d: '#9a3412', t: '#ffedd5', icon: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3.5h6v2.5H9z"/><path d="m8.5 12 1.6 1.6 3-3"/><path d="M14.5 12.5H16M8.5 17h7"/>'}
   };
   const SVG = (inner, w) => `<svg viewBox="0 0 24 24" width="${w || 22}" height="${w || 22}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
   const IC_DL = '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>';
@@ -153,6 +156,14 @@
   .sbdl-get{width:40px;padding:0;border:1.5px solid var(--c);background:#fff;color:var(--c)}
   .sbdl-get:hover{background:var(--t)}
   .sbdl-opt.busy .sbdl-view{pointer-events:none;opacity:.75}
+  .sbdl-get.sbdl-get-l{width:auto;padding:0 16px;gap:8px;background:var(--c);color:#fff;border:0;box-shadow:0 6px 14px -8px var(--c)}
+  .sbdl-get.sbdl-get-l:hover{filter:brightness(1.08);background:var(--c)}
+  .sbdl-opt.busy .sbdl-get{pointer-events:none;opacity:.75}
+  .sbdl-ostatus{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;font-size:.8rem;font-weight:700;background:var(--t);color:var(--d)}
+  .sbdl-ostatus[hidden]{display:none}
+  .sbdl-ostatus.err{background:#fef2f2;color:#991b1b}
+  .sbdl-ostatus.ok{background:#dcfce7;color:#14532d}
+  .sbdl-viewer.sbdl-silent{opacity:0!important;pointer-events:none!important}
   .sbdl-status{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:.8rem;font-weight:600;display:flex;align-items:center;gap:10px;background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
   .sbdl-status[hidden]{display:none}
   .sbdl-status.err{background:#fef2f2;color:#991b1b;border-color:#fecaca}
@@ -174,6 +185,7 @@
     .sbdl-opt{grid-template-columns:auto minmax(0,1fr);gap:10px 12px;padding:12px}
     .sbdl-act{grid-column:1/-1}
     .sbdl-view{flex:1}
+    .sbdl-get.sbdl-get-l{flex:1}
     .sbdl-ic{width:40px;height:40px}
   }
   @media (prefers-reduced-motion:reduce){.sbdl-ov,.sbdl-dlg,.sbdl-opt{transition:none;animation:none;opacity:1}}
@@ -257,7 +269,7 @@
   @media print{
     html.sbdl-printing,html.sbdl-printing body{background:#fff!important;height:auto!important;overflow:visible!important}
     html.sbdl-printing body>*:not(#sbdlViewer){display:none!important}
-    html.sbdl-printing #sbdlViewer{position:static!important;display:block!important;background:#fff!important;inset:auto!important}
+    html.sbdl-printing #sbdlViewer{position:static!important;display:block!important;background:#fff!important;inset:auto!important;opacity:1!important}
     html.sbdl-printing #sbdlViewer .sbdl-vbar{display:none!important}
     html.sbdl-printing #sbdlViewer .sbdl-vscroll{overflow:visible!important;padding:0!important;height:auto!important}
     html.sbdl-printing .sbdl-doc{max-width:none!important;margin:0!important;zoom:.86}
@@ -309,9 +321,9 @@
                 <div class="sbdl-tags">${e.chips.map(c => `<span>${esc(c)}</span>`).join('')}</div>
               </div>
               <div class="sbdl-act">
-                <button type="button" class="sbdl-view" data-act="view">${SVG(IC_EYE, 18)} View PDF</button>
-                <button type="button" class="sbdl-get" data-act="get" title="Download PDF" aria-label="Download ${esc(e.name)} PDF">${SVG(IC_DL, 18)}</button>
+                <button type="button" class="sbdl-get sbdl-get-l" data-act="get" title="Download PDF" aria-label="Download ${esc(e.name)} PDF">${SVG(IC_DL, 18)} Download PDF</button>
               </div>
+              <div class="sbdl-ostatus" role="status" aria-live="polite" hidden></div>
             </div>`; }).join('')}
           </div>
           <div class="sbdl-status" role="status" aria-live="polite" hidden></div>
@@ -323,32 +335,38 @@
       const act = e.target.closest('[data-act]');
       const opt = e.target.closest('.sbdl-opt');
       if (act && act.dataset.act === 'close') { closeDownloadModal(); return; }
-      if (opt) handleChapterPdf(opt.dataset.mode, !!(act && act.dataset.act === 'get'));
+      if (opt) handleChapterPdf(opt.dataset.mode, true);
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && modalEl && !modalEl.hidden && !busy) closeDownloadModal(); });
     document.body.appendChild(modalEl);
     return modalEl;
   }
 
-  function openChapterDownloadModal() {
-    const L = labels();
+  let before = null;           // a chapter picked from the book's list: opened in the reader (under this window) only when its PDF is made
+  function openChapterDownloadModal(opts) {
+    opts = opts || {};
+    before = typeof opts.before === 'function' ? opts.before : null;
+    const L = Object.assign({}, labels());
+    ['unit', 'title', 'urdu'].forEach(k => { if (opts[k] != null) L[k] = opts[k]; });
     const m = ensureModal();
+    m.querySelectorAll('.sbdl-ostatus').forEach(n => { n.hidden = true; n.innerHTML = ''; });
     const set = (f, v) => m.querySelectorAll(`[data-f="${f}"]`).forEach(el => { el.textContent = v; el.hidden = !v; });
     set('icon', L.icon); set('cls', L.clsNo ? 'Class ' + L.clsNo : ''); set('classLine', L.classLine); set('unit', L.unit); set('title', L.title); set('urdu', L.urdu && L.urdu !== L.title ? L.urdu : '');
     status('');
     m.hidden = false;
     requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('on')));
-    const first = m.querySelector('.sbdl-view'); if (first) setTimeout(() => { try { first.focus({preventScroll: true}); } catch (e) { /* focus is optional */ } }, 60);
+    const first = m.querySelector('.sbdl-get'); if (first) setTimeout(() => { try { first.focus({preventScroll: true}); } catch (e) { /* focus is optional */ } }, 60);
   }
   function closeDownloadModal() {
     if (!modalEl || busy) return;
     modalEl.classList.remove('on');
     setTimeout(() => { if (!modalEl.classList.contains('on')) modalEl.hidden = true; }, 200);
   }
-  function status(html, err) {
-    const n = modalEl && modalEl.querySelector('.sbdl-status');
-    if (!n) return;
-    n.hidden = !html; n.classList.toggle('err', !!err); n.innerHTML = html || '';
+  let activeMode = '';
+  function status(html, err, ok) {
+    const n = modalEl && (activeMode && modalEl.querySelector(`.sbdl-opt[data-mode="${activeMode}"] .sbdl-ostatus`) || modalEl.querySelector('.sbdl-status'));
+    if (n) { n.hidden = !html; n.classList.toggle('err', !!err); n.classList.toggle('ok', !!ok); n.innerHTML = html || ''; }
+    try { if (window.SBHost && typeof window.SBHost.onAction === 'function') window.SBHost.onAction('pdfStatus', JSON.stringify({text: String(html || '').replace(/<[^>]*>/g, '').trim(), err: !!err, ok: !!ok})); } catch (e) { /* the app's own screen only */ }
   }
 
   /* ---------------------------------------------------------------- 5. the reader's own pages, gathered for the page view / PDF
@@ -372,11 +390,20 @@
     }
   }
   async function showTab(kind) {
-    const b = tabBtn(kind);
+    let b = tabBtn(kind);
     if (!b) return null;
     b.click();
-    const box = tabBox();
+    let box = tabBox();
     if (box) await settle(box);
+    // the app's page can put its own tab back a moment after a chapter opens (reader_bridge.js): the tab is asked for again until it stays
+    for (let i = 0; i < 4; i++) {
+      await wait(250);
+      b = tabBtn(kind);
+      if (!b || b.classList.contains('active')) break;
+      b.click();
+      box = tabBox();
+      if (box) await settle(box);
+    }
     return box;
   }
   // folded page cards (js/sb_book_spread.js) are opened into their pages
@@ -388,8 +415,8 @@
     return own;
   }
   // every Ans of the tab is opened, so the copy carries the answers and step-by-step solutions
-  async function reveal(box, step) {
-    const btns = [...box.querySelectorAll('.sb-ans:not([aria-expanded="true"]), .c12x-ans:not([aria-expanded="true"])')];
+  async function reveal(box, step, only) {
+    const btns = [...box.querySelectorAll('.sb-ans:not([aria-expanded="true"]), .c12x-ans:not([aria-expanded="true"])')].filter(b => !only || b.closest(only));
     for (let i = 0; i < btns.length; i++) {
       try { btns[i].click(); } catch (e) { /* one answer that fails stays closed */ }
       if (i % 20 === 19) { if (step) step(`Adding the answers and solutions… ${i + 1} of ${btns.length}`); await wait(0); }
@@ -397,9 +424,20 @@
     if (btns.length) await settle(box, 9000);
   }
   // a clean copy: no tools, tabs, buttons or bars; the answers kept or taken out by the edition
-  function copyOf(box, answers, own) {
+  function copyOf(box, answers, own, only) {
     const c = box.cloneNode(true);
+    c.querySelectorAll('.sbapp-hide').forEach(n => n.classList.remove('sbapp-hide'));
+    c.querySelectorAll('.sbapp-page-on').forEach(n => n.classList.remove('sbapp-page-on'));
     if (own && own.size) c.querySelectorAll('.bk-page[data-key]').forEach(pg => { if (!own.has(pg.dataset.key)) pg.remove(); });
+    // only these blocks (the exercise pages): everything else goes, the wrappers around them stay for their look
+    if (only) {
+      const keep = [...c.querySelectorAll(only)].filter(k => !(k.parentElement && k.parentElement.closest(only)));
+      const inKeep = n => keep.some(k => k.contains(n));
+      [...c.querySelectorAll('*')].forEach(n => { if (c.contains(n) && !inKeep(n) && !keep.some(k => n.contains(k))) n.remove(); });
+      const tw = document.createTreeWalker(c, NodeFilter.SHOW_TEXT), stray = [];
+      while (tw.nextNode()) if (!inKeep(tw.currentNode)) stray.push(tw.currentNode);
+      stray.forEach(t => t.remove());
+    }
     // a page card ends with its page number (the reader's footer bar); a page with nothing on it is left out
     c.querySelectorAll('.bk-page').forEach(pg => {
       const foot = pg.querySelector(':scope > .bk-foot');
@@ -450,8 +488,37 @@
     return open + html + close;
   }
 
+  // the Exercises tab can come in parts (Comprehension / Long Questions / Numericals …, its own MCQs-like bar): each part is drawn in turn
+  // and copied, so the PDF has the whole exercise and not only the part that was on screen; the part the student was on is put back
+  async function exParts(answers, only, step, noBar) {
+    const bar = () => { if (noBar) return null; const b = tabBox(); return (b && b.querySelector('.category-sub-tabs-bar')) || document.querySelector('.category-sub-tabs-bar'); };
+    const b0 = bar();
+    const cats = b0 ? [...b0.querySelectorAll('[data-cat]')].map(b => [b.dataset.cat, (b.textContent || '').replace(/\s+/g, ' ').replace(/\s*\(\d+\)\s*$/, '').replace(/^[^\p{L}\p{N}]+/u, '').trim()]) : [];
+    if (!cats.length) cats.push([null, '']);
+    const was = b0 && b0.querySelector('[data-cat].active');
+    const out = [];
+    for (const [cat, name] of cats) {
+      if (cat) {
+        const b = bar() && bar().querySelector(`[data-cat="${cat}"]`);
+        if (!b) continue;
+        if (step && cats.length > 1) step('Preparing the exercise: ' + name + '…');
+        if (!b.classList.contains('active')) { b.click(); const bx = tabBox(); if (bx) await settle(bx); }
+      }
+      const box = tabBox();
+      if (!box) break;
+      const own = unfold(box);
+      await settle(box, 4000);
+      if (answers) await reveal(box, step, only);
+      out.push({name, box, html: copyOf(box, answers, own, only)});
+    }
+    if (was && cats.length > 1) { const b = bar() && bar().querySelector(`[data-cat="${was.dataset.cat}"]`); if (b) { try { b.click(); } catch (e) { /* the reader redraws it on the next tap */ } } }
+    return out;
+  }
+
   let busy = false;
   async function gather(mode, step) {
+    // a chapter that was just opened (the app's unseen page) may still be drawing its tabs
+    for (let i = 0; i < 40 && !(tabBox() && (tabBtn('lesson') || tabBtn('slos'))); i++) await wait(200);
     const box0 = tabBox();
     if (!box0) throw new Error('Open a chapter first.');
     const was = document.querySelector('.math-top-tab.active[data-tab], .math-tab-btn.active[data-tab]');
@@ -471,7 +538,8 @@
             if (st) st.sbCsloCat = cat;
             const box = await showTab('slos');
             if (!box) break;
-            const bar = box.querySelector('.category-sub-tabs-bar');
+            // the MCQs / SQs / LQs bar: in the tab, or (the app moves the tab bars to the top of the page) anywhere on the page
+            const bar = box.querySelector('.category-sub-tabs-bar') || document.querySelector('.category-sub-tabs-bar');
             if (!bar && any) break;
             const btn = bar && bar.querySelector(`[data-cat="${cat}"]`);
             if (bar && !btn) continue;
@@ -480,7 +548,31 @@
             any = true;
             if (!bar) break;
           }
+          // a bar without those three: the SLO tab as it is (never the book pages)
+          if (!any) {
+            const box = await showTab('slos');
+            if (box) { await reveal(box); parts.push({kind: 'slo', title: 'Board SLO questions', html: wrapLike(box, copyOf(box, true))}); }
+          }
         }
+        if (!parts.length) throw Object.assign(new Error('This chapter has no Board SLO questions.'), {code: 'noslo'});
+      } else if (mode === 'ex_answers') {
+        // the Exercises tab: a sheet of the exercise questions, or (books shown as printed pages) the unit's pages, of which only the
+        // exercise pages are kept; with no Exercises tab, the exercise pages among the lesson pages
+        const EX = '.bk-wrap[data-ex="1"], .m6-exercise';
+        const take = async (kind, whole) => {
+          const box = await showTab(kind);
+          if (!box || box.querySelector('.sb-tab-none')) return false;
+          const paged = !!box.querySelector('.bk-wrap');
+          if ((paged || !whole) && !box.querySelector(EX)) return false;
+          const only = paged || !whole ? EX : null;
+          step('Adding the answers and step-by-step solutions…');
+          const got = (await exParts(true, only, step, kind !== 'exercise')).filter(x => x.html.replace(/<[^>]*>/g, '').trim() || /<(img|svg|table)/i.test(x.html));
+          got.forEach(x => parts.push({kind: 'exonly', title: x.name && got.length > 1 ? 'Exercise: ' + x.name : 'Exercise with answers', html: wrapLike(x.box, x.html)}));
+          return got.length > 0;
+        };
+        step('Preparing the exercise…');
+        if (!(tabBtn('exercise') && await take('exercise', true)) && tabBtn('lesson')) await take('lesson', false);
+        if (!parts.length) throw Object.assign(new Error('This chapter has no exercise.'), {code: 'noex'});
       } else {
         if (tabBtn('lesson')) {
           step('Preparing the lesson pages…');
@@ -497,10 +589,10 @@
         if (tabBtn('exercise') && !(parts[0] && parts[0].hasEx)) {
           step(answers ? 'Preparing the solved exercises…' : 'Preparing the exercises…');
           const box = await showTab('exercise');
-          if (box) {
-            const own = unfold(box);
-            if (answers) await reveal(box, step);
-            parts.push({kind: 'exercise', title: answers ? 'Solved exercises' : 'Exercises', html: wrapLike(box, copyOf(box, answers, own))});
+          if (box && !box.querySelector('.sb-tab-none')) {
+            const got = await exParts(answers, null, step);
+            const head = answers ? 'Solved exercises' : 'Exercises';
+            got.forEach(x => parts.push({kind: 'exercise', title: x.name && got.length > 1 ? head + ': ' + x.name : head, html: wrapLike(x.box, x.html)}));
           }
         }
       }
@@ -555,7 +647,7 @@
       @bottom-right{content:"Page " counter(page) " of " counter(pages);font:700 8pt Arial,sans-serif;color:#0f172a}}}`;
     document.head.appendChild(pageCss);     // last, so it wins over the other print layouts' @page
   }
-  function openViewer(mode, parts, L, andPrint) {
+  function openViewer(mode, parts, L, andPrint, silent) {
     addCss();
     const e = EDITIONS[mode];
     if (!viewer) {
@@ -583,6 +675,7 @@
       </div>
       <div class="sbdl-vscroll">${docHtml(mode, parts, L)}</div>`;
     setPageCss(L, e);
+    viewer.classList.toggle('sbdl-silent', !!silent);
     viewer.hidden = false;
     // the print layout is on for as long as the page view is open (all its rules are print-only), so the browser's own Print / Ctrl+P and the
     // phone's print window, which lays the page out again whenever its settings change, always print just this view
@@ -639,17 +732,41 @@
     const opt = modalEl.querySelector(`.sbdl-opt[data-mode="${mode}"]`);
     if (opt) opt.classList.add('busy');
     const step = t => status(`<span class="sbdl-spin" aria-hidden="true"></span><span>${esc(t)}</span>`);
+    activeMode = mode;
     try {
-      step('Preparing the pages…');
+      if (before) { step('Opening the chapter…'); await before(); before = null; }
+      const L2 = labels();
+      step('Preparing the lesson pages…');
       const parts = await gather(mode, step);
-      step('Opening the page view…');
-      await wait(60);
-      busy = false;
-      closeDownloadModal();
-      openViewer(mode, parts, L, !!isDownloadOnly);
+      if (!isDownloadOnly) {
+        step('Opening the page view…');
+        await wait(60);
+        busy = false;
+        closeDownloadModal();
+        openViewer(mode, parts, L2, false);
+        return;
+      }
+      step('Making the PDF of the whole chapter…');
+      openViewer(mode, parts, L2, false, true);
+      await ready();
+      const inApp = !!(window.SBHost && typeof window.SBHost.onAction === 'function');
+      if (inApp) {
+        // the app writes the PDF from this page (ui/web/PdfSave.kt) and says when it is done: the page view stays until then
+        const saved = new Promise(r => { window.SBPdfSaved = ok => { window.SBPdfSaved = null; r(ok !== false); }; setTimeout(() => r(null), 120000); });
+        printNow();
+        const ok = await saved;
+        closeViewer();
+        if (ok === false) status('The PDF could not be saved. Please try again.', true);
+        else status('Downloaded. The PDF is in Downloads, see your notifications.', false, true);
+      } else {
+        printNow();                                     // the browser's print window: Save as PDF (it waits here until it is closed)
+        closeViewer();
+        status('Done. Choose "Save as PDF" in the print window to keep the file.', false, true);
+      }
     } catch (err) {
       console.error('Chapter PDF error:', err);
-      status('The pages could not be prepared. Please try again.', true);
+      closeViewer();
+      status(err && err.code === 'noslo' ? 'This chapter has no Board SLO questions yet.' : err && err.code === 'noex' ? 'This chapter has no exercise questions.' : 'The pages could not be prepared. Please try again.', true);
     } finally {
       busy = false;
       if (opt) opt.classList.remove('busy');
@@ -663,10 +780,12 @@
   /* ---------------------------------------------------------------- 6. Place Download Button in Chapter Banner */
   let placedChapterKey = '';
   function placeButton() {
-    const info = chapterInfo();
-    const key = `${info.fullSubjId}-${info.num}`;
+    // no chapter header on screen (the page is starting): nothing to place, and no chapter data is read (on lazy.html reading it loaded
+    // a whole book, js/bio_data.js, while the page started)
     const bar = document.querySelector('.math-compact-header-bar, .math-header-bar, .c12x-header-bar, .bk-top-bar, .subj-header-bar');
     if (!bar) return;
+    const info = chapterInfo();
+    const key = `${info.fullSubjId}-${info.num}`;
 
     let btn = bar.querySelector('.sbct-dl');
     if (btn && placedChapterKey === key) return;
