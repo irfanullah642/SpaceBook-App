@@ -127,11 +127,12 @@ class ChapterPdfViewModel @javax.inject.Inject constructor(private val pool: Web
             // the book page already allowed this chapter (its lock follows the plans and the owner's pass); the unseen page may not have its
             // sign-in and plans yet, and would show its plans window instead of the chapter: for this PDF it reads the chapter as allowed
             c.run(OPEN_FOR_PDF)
-            c.openChapter(classId, subjectId, call, 0, "#0")
+            // opened on the tab the PDF starts from (Lessons, or SLOs & MCQs for the Board SLO PDF), so the page does not turn it back
+            c.openChapter(classId, subjectId, call, 0, if (mode == "with_slos") "#2" else "#0")
             delay(400)
             if (withTimeoutOrNull(60_000) { snapshotFlow { !c.loading }.first { it } } == null || c.error != null) { fail("The chapter did not open. Check your internet and try again."); return@launch }
-            delay(700)
-            line(mode, "Preparing the lesson pages…", busy = true)
+            delay(2000)
+            line(mode, if (mode == "with_slos") "Preparing the Board SLO questions…" else "Preparing the lesson pages…", busy = true)
             c.run("window.SBHandleChapterPdf&&SBHandleChapterPdf('$mode',true)")
             // nothing came back (the chapter needs a plan: the plans open instead)
             delay(240_000)
