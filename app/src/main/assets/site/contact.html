@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#1554e0">
 <link rel="icon" href="favicon.ico">
 <style>
-:root{--navy:#0b2056;--blue:#1554e0;--ink:#22304f;--muted:#55627d;--line:#e3ebf7;--bg:#eef4fd;--card:#fff;--field:#f7faff;--ok:#0f8a4c}
-@media (prefers-color-scheme:dark){:root{--navy:#dbe6ff;--blue:#7aa8ff;--ink:#d5ddee;--muted:#a3afc7;--line:#26324d;--bg:#0d1424;--card:#141d31;--field:#0f1729;--ok:#4ade80}}
+:root{--navy:#0b2056;--blue:#1554e0;--ink:#22304f;--muted:#55627d;--line:#e3ebf7;--bg:#eef4fd;--card:#fff;--field:#f7faff;--ok:#0f8a4c;--wa-ink:#0d6b35}
+@media (prefers-color-scheme:dark){:root{--navy:#dbe6ff;--blue:#7aa8ff;--ink:#d5ddee;--muted:#a3afc7;--line:#26324d;--bg:#0d1424;--card:#141d31;--field:#0f1729;--ok:#4ade80;--wa-ink:#5ee597}}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
@@ -42,12 +42,20 @@ textarea{min-height:140px;resize:vertical}
 .status.err{color:#d23b3b}
 .status:empty{display:none}
 .small{font-size:14px;color:var(--muted)}
+.wa{border-color:#25d36655}
+.wa h2{display:flex;align-items:center;gap:8px}
+.wa-note{display:inline-block;margin:2px 0 12px;padding:3px 10px;border-radius:999px;font-size:14px;font-weight:600;background:rgba(37,211,102,.14);color:var(--wa-ink)}
+.btn.wa-btn{background:#25d366;border-color:#25d366;color:#0b2a17;font-size:18px;padding:12px 24px;min-height:54px}
+.btn.wa-btn:hover{filter:brightness(1.05)}
+.btn.wa-btn svg{width:26px;height:26px;flex:none}
+.wa-num{letter-spacing:.5px}
 @media (max-width:600px){
   header h1{font-size:26px}
   .card{padding:16px 15px}
   .mail{font-size:19px}
   .grid{grid-template-columns:1fr}
   .row .btn,.form-actions .btn{flex:1 1 100%}
+  .btn.wa-btn{font-size:17px;padding:12px 14px}
 }
 </style>
 </head>
@@ -59,6 +67,15 @@ textarea{min-height:140px;resize:vertical}
 </div></header>
 
 <main>
+<section class="card wa" id="whatsapp">
+  <h2>💬 WhatsApp</h2>
+  <p>For any issue you can contact us on WhatsApp. Send us a message and the SpaceBook team will reply there.</p>
+  <span class="wa-note">WhatsApp messages only, please do not call</span>
+  <div class="row">
+    <a class="btn wa-btn" id="waBtn" href="https://wa.me/923430155606" target="_blank" rel="noopener" aria-label="Message us on WhatsApp at 03430155606"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#fff" d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3.2 29l6.9-1.8c1.9 1 4 1.6 6 1.6 7 0 12.7-5.7 12.7-12.6C28.8 8.6 23 3 16 3z"/><path fill="#25d366" d="M16 5.2c5.8 0 10.5 4.6 10.5 10.4S21.8 26 16 26c-1.9 0-3.8-.5-5.4-1.5l-.4-.2-4 1 1.1-3.9-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.5C5.4 9.8 10.1 5.2 16 5.2z"/><path fill="#fff" d="M12.3 10.1c-.3-.6-.5-.6-.8-.6h-.7c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.3 3.7 5.7 5 2.8 1.1 3.4.9 4 .8.6-.1 2-.8 2.2-1.6.3-.8.3-1.4.2-1.6-.1-.1-.3-.2-.6-.4l-2.2-1.1c-.3-.1-.5-.2-.7.1-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.4.3-.6.1-.2.1-.4 0-.6l-1.2-2.7z"/></svg><span>WhatsApp <span class="wa-num">03430155606</span></span></a>
+  </div>
+</section>
+
 <section class="card">
   <p>Have a question, a suggestion, or found a mistake in a book or a test? Want help with a plan or a payment? Write to us and the SpaceBook team will get back to you.</p>
   <div class="mail"><a href="mailto:info@spacebook.pk">info@spacebook.pk</a></div>
@@ -85,7 +102,7 @@ textarea{min-height:140px;resize:vertical}
 </section>
 
 <section class="card">
-  <p class="small">Please do not send passwords or payment card details by email. To learn what SpaceBook collects and how it is used, read our <a href="privacy">Privacy Policy</a>. The rules for using SpaceBook are in our <a href="terms">Terms of Service</a>.</p>
+  <p class="small">Please do not send passwords or payment card details by email. To learn what SpaceBook collects and how it is used, read our <a href="privacy">Privacy Policy</a>. The rules for using SpaceBook are in our <a href="terms">Terms of Service</a>. To read more about SpaceBook and who makes it, see <a href="about">About SpaceBook</a>.</p>
 </section>
 </main>
 <script>
@@ -96,7 +113,7 @@ textarea{min-height:140px;resize:vertical}
   if (inApp) {
     var b = document.getElementById('back'); if (b) b.remove();
     // the bundled copy sits next to privacy.html
-    if (location.protocol === 'file:') document.querySelectorAll('a[href="privacy"],a[href="terms"]').forEach(function (a) { a.href = a.getAttribute('href') + '.html'; });
+    if (location.protocol === 'file:') document.querySelectorAll('a[href="privacy"],a[href="terms"],a[href="about"]').forEach(function (a) { a.href = a.getAttribute('href') + '.html'; });
   }
 
   var copyStatus = document.getElementById('copyStatus');

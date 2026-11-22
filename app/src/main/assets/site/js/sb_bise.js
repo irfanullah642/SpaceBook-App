@@ -533,58 +533,76 @@
       <button class="bise-btn primary" data-bise="preset" data-v="${esc(s.id)}">Use this pattern</button><button class="bise-btn" data-bise="open" data-v="${esc(s.id)}" data-from="papers">Board centre ▸</button></div>`;
   }
 
-  // ── chapter strip ───────────────────────────────────────────────────────
-  // areaId: the element that holds the chapter page; getNum() -> the chapter number the app shows
-  function insertStrip(areaId, classId, getSid, getNum) {
-    if (!/^cls(9|10|11|12)$/.test(String(classId))) return;
+  // ── Board centre tab ────────────────────────────────────────────────────
+  // Irfan (2026-11-22): no BISE line over a chapter any more (no "BISE Swat", weightage, MCQ / short / long or SLO chips); the Board centre
+  // is the LAST tab of the chapter's own tab row (Lessons, Solved Exercises, Board SLO Based ... Board centre), on web and in the app.
+  // areaId: the element that holds the chapter page; getSid() -> the Board subject of the book (Classes 9-12 only)
+  function insertStrip(areaId, classId, getSid) {
     const area = document.getElementById(areaId);
     if (!area) return;
-    const old = area.querySelector('.bise-strip'); if (old) old.remove();
+    area.querySelectorAll('.bise-strip').forEach(x => x.remove());
+    if (!/^cls(9|10|11|12)$/.test(String(classId))) { delete area.dataset.sbBoard; area.querySelectorAll('.sb-board-tab').forEach(x => x.remove()); return; }
     loadData().then(() => {
       const sid = getSid();
-      const s = sid && D.subjects[sid];
-      if (!s || !(s.chapters || []).length) return;
-      const num = getNum();
-      const c = s.chapters.find(x => String(x.app) === String(num));
       const a = document.getElementById(areaId);
-      if (!c || !a || a.querySelector('.bise-strip')) return;
-      const slos = c.slos || [];
-      const done = chapterDone(sid, c);
-      const strip = document.createElement('div');
-      strip.className = 'bise-strip'; strip.dataset.sid = sid; strip.dataset.ch = c.no;
-      strip.innerHTML = `<span class="bise-strip-b">🏛️ BISE Swat</span>
-        ${c.w != null ? `<span class="bise-strip-f">Weightage <b>${c.w}%</b></span>` : ''}
-        ${c.m != null ? `<span class="bise-strip-f"><b>${c.m}</b> MCQ · <b>${c.r || 0}</b> short · <b>${c.e || 0}</b> long</span>` : ''}
-        ${slos.length ? `<button class="bise-strip-btn" data-bise="strip" aria-expanded="false">🎯 <span class="bise-strip-n">${done}</span>/${slos.length} SLOs ▾</button>` : ''}
-        <button class="bise-strip-btn" data-bise="open" data-v="${esc(sid)}" data-tab="pattern" data-from="subject">Board centre ▸</button>
-        <div class="bise-strip-body" hidden>${slos.length ? '<ul class="bise-slos">' + slos.map((x, i) => `<li><label class="bise-slo ${db().slo[sloId(sid, c.no, i)] ? 'ok' : ''}"><input type="checkbox" data-bise="slo" data-id="${esc(sloId(sid, c.no, i))}" ${db().slo[sloId(sid, c.no, i)] ? 'checked' : ''}><span dir="auto">${esc(x.t)}${x.l ? ` <em>${esc(x.l)}</em>` : ''}</span></label></li>`).join('') + '</ul>' : ''}</div>`;
-      const bar = a.querySelector('.math-compact-header-bar');
-      if (bar && bar.nextSibling) bar.parentNode.insertBefore(strip, bar.nextSibling); else a.insertBefore(strip, a.firstChild);
+      if (!a) return;
+      if (!sid || !D.subjects[sid]) { delete a.dataset.sbBoard; a.querySelectorAll('.sb-board-tab').forEach(x => x.remove()); return; }
+      a.dataset.sbBoard = sid; a.dataset.sbBoardCls = classId;
+      boardTab(a);
+      watch(a);
     }).catch(() => { /* optional */ });
+  }
+  // the tab goes at the end of the row (after Word Stats too); a row drawn again later (Class 11/12 hooks, word_stats.js, sb_structure.js
+  // re-ordering) gets it back at the end
+  function boardTab(a) {
+    const sid = a.dataset.sbBoard, row = sid && a.querySelector('.math-nav-tabs');
+    if (!row) return;
+    let b = row.querySelector('.sb-board-tab');
+    a.querySelectorAll('.sb-board-tab').forEach(x => { if (x !== b) x.remove(); });
+    if (!b) {
+      b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'math-top-tab sb-board-tab';
+      b.setAttribute('data-bise', 'open');
+      b.setAttribute('data-from', 'subject');
+      b.title = 'BISE Swat Board centre: paper pattern, chapter weightage, SLOs, model papers';
+      b.innerHTML = '🏛️ Board centre';
+    }
+    if (b.getAttribute('data-v') !== sid) b.setAttribute('data-v', sid);
+    if (row.lastElementChild !== b) row.appendChild(b);
+  }
+  const watched = new WeakSet();
+  function watch(a) {
+    if (watched.has(a)) return;
+    watched.add(a);
+    let t = 0;
+    new MutationObserver(() => {
+      if (t) return;
+      t = setTimeout(() => {
+        t = 0;
+        if (!a.dataset.sbBoard) return;
+        if (typeof state !== 'undefined' && state && state.selectedClass && state.selectedClass !== a.dataset.sbBoardCls) return;   // another class's book drawn here
+        const row = a.querySelector('.math-nav-tabs');
+        if (row && row.lastElementChild && !row.lastElementChild.classList.contains('sb-board-tab')) boardTab(a);
+      }, 60);
+    }).observe(a, { childList: true, subtree: true });
   }
 
   function chapterStrip(subjKey, chIdx, classId, subjObj) {
     insertStrip('subjectTopicArea', classId, () => {
-      let sid = subjObj && subjObj.id;
-      if (!sid) {   // some callers (selectSubjectChapter on Class 11) pass no subject object: find it by class + the app's subject key
-        const hit = Object.values(D.subjects).find(x => classIdOf(x) === classId && x.key === subjKey);
-        sid = hit && hit.id;
-      }
-      return sid;
-    }, () => {
-      const list = typeof getSubjectChapterList === 'function' ? getSubjectChapterList(subjKey, classId) : [];
-      const ch = list[chIdx];
-      return ch ? (ch.number != null ? ch.number : (ch.num != null ? ch.num : chIdx + 1)) : null;
+      // the Board subject is found by class + the app's subject key. The subject object is not enough: some callers pass none
+      // (selectSubjectChapter on Class 11) and selectSubjectChapter can pass another subject of the class (its lookup takes the first
+      // subject with any has* flag), which put the Physics 9 strip over English 9 chapters
+      const hit = Object.values(D.subjects).find(x => classIdOf(x) === classId && x.key === subjKey);
+      if (hit) return hit.id;
+      const own = subjObj && subjObj.id && D.subjects[subjObj.id];
+      return own && (own.key == null || own.key === subjKey) ? own.id : null;
     });
   }
 
   function mathStrip(index) {   // the Maths workspaces have their own chapter page (#mathTopicArea)
     const classId = state.selectedClass;
-    insertStrip('mathTopicArea', classId, () => classId + '-math', () => {
-      const list = typeof getMathChapterList === 'function' ? getMathChapterList() : [];
-      const ch = list[index] || list[0];
-      return ch ? ch.number : null;
-    });
+    insertStrip('mathTopicArea', classId, () => classId + '-math');
   }
 
   function classBanner(classId) {   // on a class's subject list (Classes 9-12): one card that opens the Board centre

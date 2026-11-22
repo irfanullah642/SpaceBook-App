@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.practice.testprep
 
+import pk.wantuch.spacebook.ui.components.SbIcons
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -60,7 +61,7 @@ fun ExactPageViewReader(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                    Icon(SbIcons.Back, contentDescription = "Back", tint = Color.White)
                 }
                 Spacer(Modifier.width(6.dp))
                 Column {
@@ -69,7 +70,7 @@ fun ExactPageViewReader(
                 }
             }
             IconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White)
+                Icon(SbIcons.Close, contentDescription = "Close", tint = Color.White)
             }
         }
 

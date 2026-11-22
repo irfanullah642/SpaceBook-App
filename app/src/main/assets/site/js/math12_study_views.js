@@ -174,9 +174,10 @@
     // here would load the 6 MB book at start-up.
     globalThis.warmMath12StudyBanks = function () {
         if (typeof MATH_12_DATA !== 'undefined' && Array.isArray(MATH_12_DATA)) {
-            MATH_12_DATA.forEach(chapter => {
-                chapter.studyBank = makeBank(chapter, liveExercises(chapter), 'chapter', true);
-            });
+            // each chapter when its own chapter file is read (js/core/lazy.js SBChapter.ready): building all of them as the book loads
+            // read every chapter file, so opening one chapter downloaded the whole book (getMath12StudyBank builds a missing one anyway)
+            const warm = chapter => { chapter.studyBank = makeBank(chapter, liveExercises(chapter), 'chapter', true); };
+            MATH_12_DATA.forEach(chapter => (window.SBChapter && SBChapter.ready ? SBChapter.ready(chapter, warm) : warm(chapter)));
         }
     };
 })();

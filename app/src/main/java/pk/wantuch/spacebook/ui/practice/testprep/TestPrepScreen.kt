@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.practice.testprep
 
+import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -35,6 +36,8 @@ fun TestPrepMainScreen(
     onBack: (() -> Unit)? = null,
     /** "View in book" on the practice page: a subject's chapter (0-based), opened with the app's own reader */
     onOpenBook: (subjectId: String, chapter: Int) -> Unit = { _, _ -> },
+    /** the Word Bank tab of a test: the website's Word Bank page (AppNav passes a FeatureScreen) */
+    wordBank: @Composable () -> Unit = {},
 ) {
     // a card opens the practice page for that test (the website's sb-pastprep.js): past papers beside similar course MCQs
     val pastVm: PastPrepViewModel = androidx.hilt.navigation.compose.hiltViewModel()
@@ -73,7 +76,7 @@ fun TestPrepMainScreen(
     }
     val pastTrack = openTest?.let { id -> tracks.firstOrNull { it.id == id } }
     if (pastTrack != null) {
-        PastPrepScreen(pastVm, pastTrack, onBack = { pastVm.close(); openTest = null }, onOpenBook = onOpenBook)
+        PastPrepScreen(pastVm, pastTrack, onBack = { pastVm.close(); openTest = null }, onOpenBook = onOpenBook, wordBank = wordBank)
         return
     }
 
@@ -116,7 +119,7 @@ fun TestPrepMainScreen(
                             onBack != null -> onBack()
                         }
                     }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(SbIcons.Back, contentDescription = "Back")
                     }
                 },
                 actions = {

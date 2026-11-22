@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.legal
 
+import pk.wantuch.spacebook.ui.components.SbIcons
 import android.content.Intent
 import android.net.Uri
 import android.webkit.WebResourceRequest
@@ -46,12 +47,19 @@ fun TermsScreen(onBack: () -> Unit) = LegalPageScreen("Terms of Service", "terms
 @Composable
 fun ContactScreen(onBack: () -> Unit) = LegalPageScreen("Contact Us", "contact.html", onBack)
 
+/**
+ * About SpaceBook: the same page as the website's /about (public/about.html), bundled in assets/site.
+ * Its "Contact Us page" link opens the bundled contact.html inside the same screen.
+ */
+@Composable
+fun AboutScreen(onBack: () -> Unit) = LegalPageScreen("About", "about.html", onBack)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LegalPageScreen(title: String, asset: String, onBack: () -> Unit) {
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text(title) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
+            TopAppBar(title = { Text(title) }, navigationIcon = { IconButton(onClick = onBack) { Icon(SbIcons.Back, "Back") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -80,7 +88,9 @@ private fun LegalPageScreen(title: String, asset: String, onBack: () -> Unit) {
                                 if (!ok) Toast.makeText(ctx, "No email app found. Our email is info@spacebook.pk", Toast.LENGTH_LONG).show()
                                 return true
                             }
-                            runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url.toString()))) }
+                            // https links (the WhatsApp button's wa.me link opens WhatsApp when it is installed, else the browser)
+                            val ok = runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url.toString()))) }.isSuccess
+                            if (!ok && url.host == "wa.me") Toast.makeText(ctx, "WhatsApp not found. Our WhatsApp number is 03430155606", Toast.LENGTH_LONG).show()
                             return true
                         }
                     }

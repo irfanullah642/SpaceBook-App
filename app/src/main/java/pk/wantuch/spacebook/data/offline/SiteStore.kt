@@ -134,13 +134,36 @@ class SiteStore @Inject constructor(
     fun has(path: String, v: String?): Boolean =
         safe(path) && (runCatching { context.assets.open("site/$path").close(); true }.getOrDefault(false) ||
                        runCatching { context.assets.open("books/$path").close(); true }.getOrDefault(false) ||
-                       diskFile(path, v).isFile)
+                       diskFile(path, v).let { it.isFile && !dropIfWebPage(path, it) })
+
+    /**
+     * A data file (.js / .json) that holds a web page instead: a server that did not have the file answered with its own error page
+     * ("Unauthorized Access", 404) and an older version of the app kept it as the file. It is deleted, so it counts as not on the phone
+     * and is downloaded again. Chapter files (content/ch/) are always checked (they are small); other files only when [always].
+     */
+    private fun dropIfWebPage(path: String, f: File, always: Boolean = false): Boolean {
+        if (!(always || path.startsWith("content/ch/")) || !(path.endsWith(".json") || path.endsWith(".js"))) return false
+        val first = runCatching { vault.open(f).use { input -> var c: Int; do { c = input.read() } while (c >= 0 && c.toChar().isWhitespace()); c } }.getOrDefault(-1)
+        if (first != '<'.code) return false
+        f.delete()
+        return true
+    }
+
+    /**
+     * The page the reader shows is the app's own copy of the site (no newer lazy.html was downloaded). The book list that goes with it
+     * ([OfflineRepository.map]) is then the app's own too: a list from the website names other versions of the book files (older or newer
+     * than the page asks for), and the reader then offered the wrong download and opened chapters whose files it never fetched.
+     */
+    fun entryIsBundled(): Boolean = !diskFile("lazy.html", null).isFile
+
+    /** The copy of [path] that ships inside the app (assets/site/), or null. */
+    fun openBundled(path: String): InputStream? = if (!safe(path)) null else runCatching { context.assets.open("site/$path") }.getOrNull()
 
     /** A stream of the file if the phone has it (downloaded, cached or bundled), otherwise null. */
     fun open(path: String, v: String?): InputStream? {
         if (!safe(path)) return null
         val f = diskFile(path, v)
-        if (f.isFile) return runCatching { vault.open(f) }.getOrNull()
+        if (f.isFile && !dropIfWebPage(path, f, always = true)) return runCatching { vault.open(f) }.getOrNull()
         val shellAsset = runCatching { context.assets.open("site/$path") }.getOrNull()
         if (shellAsset != null) return shellAsset
         val bookAsset = runCatching { context.assets.open("books/$path") }.getOrNull()
@@ -177,6 +200,9 @@ class SiteStore @Inject constructor(
             if (viaApp && r.code == 404 && r.request.url.encodedPath.endsWith("content.php")) { r.close(); r = http.newCall(Request.Builder().url(static).header("Accept", "*/*").build()).execute() }
             r.use { r ->
                 if (!r.isSuccessful) return false
+                // a data file answered with a web page is the server's error page (file not there yet, or a blocked request), not the file
+                val html = r.header("Content-Type").orEmpty().startsWith("text/html", ignoreCase = true)
+                if (html && !path.endsWith(".html") && !path.endsWith(".htm")) return false
                 r.header("X-SB-Version")?.let { ver -> meta.edit().putString("v:$path", ver).putLong("t:$path", System.currentTimeMillis()).apply() }
                 val body = r.body
                 val md = if (sha256 != null) MessageDigest.getInstance("SHA-256") else null
@@ -318,7 +344,9 @@ class SiteStore @Inject constructor(
         if (!networkFirst && download(rel, v, shortTry = isBookData(rel))) {
             open(rel, v)?.let { return respond(rel, it, !v.isNullOrEmpty()) }
         }
-        if (isBookData(rel)) onMissing(rel)
+        // A chapter file of another chapter (a book split by tools/build/split_chapters.cjs; the page reads it when, say, a word list covers
+        // the whole book) is not a reason to hide the page: the page carries on without it. The chapter being opened was checked before.
+        if (isBookData(rel) && !rel.startsWith("content/ch/")) onMissing(rel)
         return notFound()
     }
 

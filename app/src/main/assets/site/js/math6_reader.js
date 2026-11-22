@@ -550,7 +550,7 @@
     const pb = parts.map((p, i) => isOpt[i] ? '' : button(p, labels[i], optionsOf(i)));
     const partMcq = parts.map((p, i) => isOpt[i] ? '' : mcqHtml(p, keyOf(p, labels[i]), pb[i], labels[i]));
     const hasSol = pb.some(Boolean);
-    const partsHtml = parts.length ? `<div class="m6-parts${partMcq.some(Boolean) || hasSol || parts.some(p => p.ur || (p.en || '').length > 28) ? ' block' : ''}">${parts.map((p, pi) => `<div class="m6-part">${p.no ? `<strong>${esc(p.no)})</strong> ` : ''}${partMcq[pi] || `${p.ur ? sentence(p, 'span') : inline(p.en, true)}${pb[pi]}`}</div>`).join('')}</div>` : '';
+    const partsHtml = parts.length ? `<div class="m6-parts${partMcq.some(Boolean) || hasSol || parts.some(p => p.ur || (p.en || '').length > 28) ? ' block' : ''}">${parts.map((p, pi) => `<div class="m6-part">${p.no ? `<strong>${esc(String(p.no).replace(/\)+\s*$/, ''))})</strong> ` : ''}${partMcq[pi] || `${p.ur ? sentence(p, 'span') : inline(p.en, true)}${pb[pi]}`}</div>`).join('')}</div>` : '';
     let a = '';
     if (showAns && !fromKey) {
       a = '';   // the printed textbook answer line is not shown; the solved answer (Ans) is

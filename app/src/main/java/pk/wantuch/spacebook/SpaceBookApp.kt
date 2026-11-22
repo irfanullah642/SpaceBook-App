@@ -26,13 +26,13 @@ class SpaceBookApp : Application(), Configuration.Provider {
         Thread({ runCatching { siteStore.migrate() } }, "vault-migrate").apply { priority = Thread.MIN_PRIORITY; isDaemon = true; start() }
         // the reader page is built in the background once the app is on screen, so a tap on a book finds it ready (WebPool)
         registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
-            override fun onActivityResumed(activity: android.app.Activity) { webPool.prewarm(1200) }
+            override fun onActivityResumed(activity: android.app.Activity) { webPool.onActivityResumed(activity); webPool.prewarm(1200) }
             override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) {}
             override fun onActivityStarted(a: android.app.Activity) {}
             override fun onActivityPaused(a: android.app.Activity) {}
             override fun onActivityStopped(a: android.app.Activity) {}
             override fun onActivitySaveInstanceState(a: android.app.Activity, b: android.os.Bundle) {}
-            override fun onActivityDestroyed(a: android.app.Activity) {}
+            override fun onActivityDestroyed(a: android.app.Activity) { webPool.onActivityDestroyed(a) }
         })
     }
 

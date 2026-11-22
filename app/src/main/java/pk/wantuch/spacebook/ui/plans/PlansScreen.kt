@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.plans
 
+import pk.wantuch.spacebook.ui.components.SbIcons
 import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -110,7 +111,7 @@ fun PlansScreen(app: AppViewModel, startClass: String, startSubject: String, sta
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("Plans") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
+            TopAppBar(title = { Text("Plans") }, navigationIcon = { IconButton(onClick = onBack) { Icon(SbIcons.Back, "Back") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
         },
         containerColor = MaterialTheme.colorScheme.background,

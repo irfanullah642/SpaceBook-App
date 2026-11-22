@@ -2,7 +2,7 @@
  * It is the only place that knows the web page's structure; the Kotlin side only talks to window.SBApp.
  *
  *   SBApp.open(classId, subjectId, call, startPage, tab)   open a chapter: openSubject() then the chapter's own button, then its tab ("Lessons" ...)
- *   SBApp.openPage(name)                              a web section: tests-preps | papers | create-test | assistant | study-plan | subjects | home
+ *   SBApp.openPage(name)                              a web section: tests-preps | papers | create-test | assistant | study-plan | subjects | home | word-bank
  *   SBApp.openGrammar(lang)                           the Grammar Stats page on one language: en | ur | ps | ar
  *   SBApp.go(n) / next() / prev()                     one-page view; the chapter is one row of pages: next() at the end of a section (Lessons,
  *                                                     each part of Exercises, MCQs, Short / Long Questions ...) opens the next section, prev()
@@ -24,6 +24,7 @@
   var doc = document, html = doc.documentElement;
   html.classList.add('sbapp');
   var cfg = { paginate: true };
+  var userPickAt = 0, keepToken = 0;
   var cur = 0, units = [], mode = '', lastKey = '', lastTab = '', dir = 24, pendingStart = -1, observer = null, timer = null, opening = 0, lastOpened = 0;
 
   function host(name, data) {
@@ -329,7 +330,27 @@
   var label = function (e) { return (e && e.textContent || '').replace(/\s+/g, ' ').trim(); };
   var cleanLabel = function (s) { return String(s || '').replace(/\(\d+\)\s*$/, '').replace(/^[^\p{L}\p{N}]+/u, '').trim(); };
   var isTool = function (s) { return /word\s*stats|الفاظ کے اعداد|الفاظ کا شمار|لغاتو شمېر|إحصاء/i.test(s); };   // a tool, not a reading part: listed, never turned to
-  function tabButtons() { return $$('.math-nav-tabs button').filter(function (b) { return label(b); }); }
+  // the Board centre (js/sb_bise.js, the row's last tab since 2026-11-22) opens a page over the chapter, not a part of it: never turned to
+  // Word Stats (.ws-subj-tab, js/word_stats.js) is not in the app's row (reader_mobile.css hides it: its word list cannot be read here)
+  function tabButtons() { return $$('.math-nav-tabs button').filter(function (b) { return label(b) && !b.hasAttribute('data-bise') && !b.classList.contains('ws-subj-tab'); }); }
+  // The row at the top of the pages fits a 360 px phone: long tabs get a short name the CSS shows in place of their text (the text
+  // itself is kept, the bridge and the app find tabs by it). Phone test 2026-11-22: Board centre and Word Stats were off the screen.
+  // The emoji and the place number in front ("📖 Lessons", "1. Lessons (6)") are left out; the count stays.
+  var SHORT = [[/^Solved Exercises?\b\s*(\(\d+\))?.*$/i, function (m) { return 'Exercises' + (m[1] ? ' ' + m[1] : ''); }],
+    [/^Board SLOs? Based\b.*?(\(\d+\))?\s*$/i, function (m) { return 'SLOs & Qs' + (m[1] ? ' ' + m[1] : ''); }]];
+  function shortTabs() {
+    $$('.math-nav-tabs > button').forEach(function (b) {
+      var t = label(b), s = '';
+      if (b.hasAttribute('data-bise') || b.classList.contains('ws-subj-tab') || !/^[\p{L}]/u.test(t.replace(/^[^\p{L}\p{N}]+/u, '').replace(/^\d+[.)]\s*/, ''))) s = '';
+      else {
+        s = t.replace(/^[^\p{L}\p{N}]+/u, '').replace(/^\d+[.)]\s*/, '');
+        for (var i = 0; i < SHORT.length; i++) { var m = SHORT[i][0].exec(s); if (m) { s = SHORT[i][1](m); break; } }
+        if (s === t) s = '';
+      }
+      if (s) { if (b.getAttribute('data-sbshort') !== s) b.setAttribute('data-sbshort', s); }
+      else if (b.hasAttribute('data-sbshort')) b.removeAttribute('data-sbshort');
+    });
+  }
   function subButtons() {
     var r = root(); if (!r) return [];
     var out = [];
@@ -354,6 +375,7 @@
   var moving = false;
   // open section t (sub-part s, or 'last'); land on its first page, or its last when going back
   async function openPart(t, s, atEnd, from) {
+    userPickAt = Date.now();          // the student turned to a part: a tab picked on the chapter list is not put back over it
     if (moving) return false;
     moving = true;
     try {
@@ -399,8 +421,47 @@
 
   function state() {
     return { ready: true, pages: units.length || 1, page: cur, tab: activeTab(), title: titleOf(), mode: mode || (cfg.paginate ? 'flow' : 'web'), rtl: isRtlMedium(),
-      part: partName(), parts: parts(), first: isFirst(), last: isLast() };
+      part: partName(), parts: parts(), first: isFirst(), last: isLast(), board: boardOn() };
   }
+
+  // ---------- the BISE Swat Board centre (Classes 9-12, js/sb_bise.js) ----------
+  // The website opens it from the last tab of the chapter's tab row ("Board centre", Irfan 2026-11-22; it was a strip over the chapter).
+  // The reader shows that row at the top of the pages, so a tap on it opens the Board centre here too; the reader's menu opens it as well:
+  // the tab's own button when it is there (the same subject, tab and way back as on the web), otherwise SBBise.open for this book. Its "← Back" (and the phone's Back) returns to the chapter and tab
+  // it was opened over, not to the website's subject page.
+  var lastChapter = null, boardFrom = null;
+  // the tab on screen: Maths books mark it with aria-selected only (no .active class)
+  function onTab() { return $('.math-nav-tabs button.active') || $('.math-nav-tabs button[aria-selected="true"]:not([data-bise]):not(.ws-subj-tab)'); }
+  function boardOn() { return !!$('#dashboard-body > .bise-root'); }
+  async function openBoard(ms) {
+    var at = lastChapter, on = onTab();
+    var from = at ? { a: at, tab: on ? label(on) : '', page: cur } : null;
+    var bc = await until(function () { return $('.math-nav-tabs [data-bise="open"], .bise-strip [data-bise="open"]'); }, ms || 3000, 100);
+    if (at !== lastChapter) return false;                    // another chapter opened meanwhile
+    if (bc) bc.click();
+    else if (window.SBBise && typeof window.SBBise.open === 'function' && at && /^cls(9|10|11|12)$/.test(at[0])) {
+      try { window.SBBise.open(at[1], 'pattern', null, { type: 'subject', classId: at[0], sid: at[1] }); } catch (e) { return false; }
+    } else return false;
+    boardFrom = from;
+    return true;
+  }
+  // a tap on the row at the top of the pages chooses a tab: the tab picked on the chapter list is not put back over it
+  window.addEventListener('click', function (e) {
+    if (e.isTrusted && e.target && e.target.closest && e.target.closest('.math-nav-tabs button')) userPickAt = Date.now();
+  }, true);
+  // a tap on the Board centre tab: its Back (and the phone's Back) return to this chapter and tab
+  window.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest && e.target.closest('.math-nav-tabs [data-bise="open"]');
+    if (!t || !e.isTrusted || !lastChapter) return;
+    var on = onTab();
+    boardFrom = { a: lastChapter, tab: on ? label(on) : '', page: cur };
+  }, true);
+  window.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest && e.target.closest('[data-bise="close"]');
+    if (!t || !boardFrom) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    api.boardBack();
+  }, true);
   var lastSent = '';
   function report() {
     if (opening > 0 || moving) return;   // not while a section is opening: the footer would flash the tab the page passes through
@@ -409,6 +470,7 @@
   }
 
   function refresh() {
+    try { shortTabs(); } catch (e) { /* a label is only shortened */ }
     if (!cfg.paginate) { units = []; mode = ''; report(); return; }
     var c = collect();
     var tab = activeTab();
@@ -467,10 +529,11 @@
     __v: 1,
     setMode: function (o) { cfg = Object.assign(cfg, o || {}); lastKey = ''; refresh(); },
     state: state,
-    go: function (n) { show(n, n >= cur ? 24 : -24); },
+    go: function (n) { userPickAt = Date.now(); show(n, n >= cur ? 24 : -24); },
     // the end of a section opens the next one; only the end of the last section is the end of the chapter
     next: function () {
       if (moving) return;
+      userPickAt = Date.now();
       if (cur < units.length - 1) return show(cur + 1, 24);
       var w = where();
       if (w.subs.length && w.si < w.subs.length - 1 && !isTool(label(w.tabs[w.ti]))) { dir = 24; return openPart(w.ti, w.si + 1, false); }
@@ -480,6 +543,7 @@
     },
     prev: function () {
       if (moving) return;
+      userPickAt = Date.now();
       if (cur > 0) return show(cur - 1, -24);
       var w = where();
       if (w.subs.length && w.si > 0 && !isTool(label(w.tabs[w.ti]))) { dir = -24; return openPart(w.ti, w.si - 1, true); }
@@ -503,25 +567,93 @@
     setTextZoom: function (pct) { html.style.fontSize = pct + '%'; },
     clickTab: function (label) {
       // the same whitespace as tabs() reports, so a label read from tabs() always finds its button
+      userPickAt = Date.now();
       var want = String(label).replace(/\s+/g, ' ').trim();
       var b = $$('.math-nav-tabs button, .topic-sub-tabs-bar button').find(function (x) { return (x.textContent || '').replace(/\s+/g, ' ').indexOf(want) >= 0; });
       if (b) b.click();
       return !!b;
     },
-    tabs: function () { return $$('.math-nav-tabs button').map(function (b) { return (b.textContent || '').replace(/\s+/g, ' ').trim(); }); },
+    openBoard: function () { return openBoard(3000); },
+    boardBack: function () {
+      var f = boardFrom; boardFrom = null;
+      if (!f) return false;
+      // Phone test 2026-11-22 (P2c): Back came to the chapter on another tab and page 1. The chapter is drawn again under the Board
+      // centre and its pages are counted again a moment later (cards, then the printed pages): the tab and the page the student
+      // left are put back until they hold, for a few seconds, unless the student turns a page or picks a tab meanwhile.
+      var bare = function (t) { return String(t || '').replace(/[^A-Za-z ]/g, '').replace(/\s+/g, ' ').trim(); };
+      // (the tab's count "(13)" is written after the row is drawn, so the open alone did not know the tab and opened Lessons)
+      return api.open(f.a[0], f.a[1], f.a[2], f.page, f.tab).then(async function (ok) {
+        if (!ok) return ok;
+        lastOpened = -1;                 // the open's "Select a Tab → Lessons" watcher stops: the tab is put back here
+        var mine = lastChapter, pickedAt = userPickAt, end = Date.now() + 15000, cap = Date.now() + 60000, held = 0, clicks = 0, lastClick = 0;   // a phone counts the pages ~10 s late
+        var blank = false;
+        while ((Date.now() < end || (blank && Date.now() < cap)) && lastChapter === mine && userPickAt === pickedAt && !opening && !boardOn()) {
+          await wait(200);
+          if (moving) continue;
+          var on = onTab();
+          // the tab is chosen but its pages are not drawn ("Select a Tab to View Content": a click while the book's data was still
+          // being read did nothing, Class 9 Physics on the phone): it is clicked again, at most once a second
+          var ph = $('.math-tab-placeholder');
+          blank = !!ph && /Select a Tab/i.test(ph.textContent || '') && !!ph.getClientRects().length;   // (the book's data can take most of a minute on a phone)
+          if ((f.tab && (!on || bare(label(on)) !== bare(f.tab))) || (blank && on)) {
+            held = 0;
+            var tb = f.tab ? $$('.math-nav-tabs button').find(function (x) { return bare(label(x)) === bare(f.tab); }) : on;
+            if (tb && clicks < 40 && Date.now() - lastClick > 1500) { clicks++; lastClick = Date.now(); pendingStart = f.page; tb.click(); await wait(250); refresh(); }
+            continue;
+          }
+          if (f.page > 0 && cur !== f.page) { held = 0; if (units.length > f.page) { show(f.page, 0); report(); } continue; }   // pages still being counted: wait
+          if (++held >= 5) break;
+        }
+        return ok;
+      });
+    },
+    tabs: function () { return tabButtons().map(function (b) { return (b.textContent || '').replace(/\s+/g, ' ').trim(); }); },
 
     // Open a chapter exactly the way the website's own search does: openSubject, then the chapter's button.
     open: async function (classId, subjectId, call, startPage, tab) {
       var token = ++opening;
+      var before = lastChapter;
+      lastChapter = [classId, subjectId, call]; boardFrom = null;
+      // an earlier open's "Select a Tab → Lessons" watcher (below) stops here: it clicked Lessons over the tab Back from the Board centre
+      // was putting back (phone test 2026-11-22, P2c)
+      lastOpened = token; keepToken++;
+      // a Word Stats window left open (it is not in the app's row any more) never stays over the chapter
+      try { if (window.SBWordStats && window.SBWordStats.closeExplorer) window.SBWordStats.closeExplorer(); } catch (e) { /* not loaded */ }
       // what this book runs is remembered on the phone (as the website does, js/sb_loading.js), so prepareSubject runs all of it ahead next time
       var lzBefore = window.SBLazy && window.SBLazy.logSize ? window.SBLazy.logSize() : 0;
+      // every open reports its state at the end, also when it is the same as before: the page is recycled (WebPool), so opening the same
+      // chapter again gives the same state, and without a fresh report the app's "Opening your book" never went (stuck at 97%, 2026-11-22)
+      lastSent = '';
       lastKey = ''; units = []; cur = 0; pendingStart = startPage >= 0 ? startPage : 0;
       doc.documentElement.classList.add('sbapp-opening');
+      // while this open is still at work the app hears so every 5 s: a big chapter on a slow phone (Maths 9 Unit 1) is drawn for longer than
+      // the app's 40 s watch, which then said "No connection" with nothing wrong (2026-11-22). The app keeps waiting, up to its own limit.
+      var beat = setInterval(function () { if (token !== opening) { clearInterval(beat); return; } host('onAction', ['opening', '']); }, 5000);
       try {
         var fn = await until(function () { return typeof window.openSubject === 'function'; }, 20000, 50);
         if (!fn || token !== opening) { host('onAction', ['error', 'The book did not load. Check your connection.']); return false; }
         var st = (typeof state !== 'undefined' && state) || window.state;
         var subjectAlreadyLoaded = st && st.selectedClass === classId && st.selectedSubject === subjectId && ($('#subjTabContent') || $('#mathTabContent'));
+        var want = /selectSubjectChapter\(\s*'[^']*'\s*,\s*(\d+)/.exec(call || '') || /selectMathChapter\(\s*(\d+)/.exec(call || '');
+        var stripChapter = function () {
+          var b = $('.math-nav-tabs button'), m = b && /switchSubjectTab\([^,]*,[^,]*,\s*(\d+)/.exec(b.getAttribute('onclick') || '');
+          return m ? +m[1] : -1;
+        };
+        // The same chapter again (Back, then the same chapter; or the chapter the unseen page already drew for the chapter list): this
+        // recycled page (WebPool) still has it drawn, so it is not drawn again (that took 5-6 s of the website's own work on a phone, with
+        // the loading bar up). Only the tab and page are set below. Anything else on the page (another chapter, the Board centre, a
+        // "Select a Tab" placeholder, a chapter the page moved to by itself) is drawn the full way.
+        // (not by the site's state: here `state` is this bridge's own function, so st.selectedClass is never set; the tab row's own call
+        // names the book, chapter and class)
+        var stripOf = function () { var b = $('.math-nav-tabs button'); return /switchSubjectTab\(\s*'([^']*)'[^,]*,[^,]*,\s*(\d+)\s*,\s*'([^']*)'/.exec(b && b.getAttribute('onclick') || ''); };
+        var wantBook = /selectSubjectChapter\(\s*'([^']*)'\s*,\s*(\d+)\s*,\s*'([^']*)'/.exec(call || '');
+        var so = stripOf();
+        var sameChapter = !!(before && before[0] === classId && before[1] === subjectId && before[2] === call &&
+          ($('#subjTabContent') || $('#mathTabContent')) && !boardOn() && !$('.math-tab-placeholder') &&
+          (wantBook ? !!so && so[1] === wantBook[1] && so[2] === wantBook[2] && so[3] === wantBook[3] : (!want || stripChapter() === +want[1])) &&
+          collect().units.length);
+        if (sameChapter) { /* already on screen */ }
+        else {
         if (!subjectAlreadyLoaded) {
           try { window.openSubject(classId, subjectId); } catch (e) { host('onAction', ['error', String(e && e.message || e)]); return false; }
         }
@@ -546,16 +678,12 @@
             }
           }
         }
-        var want = /selectSubjectChapter\(\s*'[^']*'\s*,\s*(\d+)/.exec(call || '') || /selectMathChapter\(\s*(\d+)/.exec(call || '');
         if (want) {
-          var stripChapter = function () {
-            var b = $('.math-nav-tabs button'), m = b && /switchSubjectTab\([^,]*,[^,]*,\s*(\d+)/.exec(b.getAttribute('onclick') || '');
-            return m ? +m[1] : -1;
-          };
           await until(function () { var c = stripChapter(); return c < 0 || c === +want[1]; }, 3000, 50);
           if (token !== opening) return false;
         }
         await until(function () { var c = collect(); return c.units.length || (root() && (root().children.length || (root().textContent || '').trim().length)); }, 3000, 50);
+        }
         observe(); refresh();
         // a chapter can open on "Select a Tab to View Content" with no tab chosen (Tests Preps "View in book" did): open its 📖 Lessons tab,
         // or its first tab, so the chapter's pages show (Irfan, 2026-11-20)
@@ -566,14 +694,25 @@
         // its own way, so the place is turned into this chapter's own label here. "bise" opens the chapter and then its Board centre.
         var boardCentre = tab === 'bise';
         if (boardCentre) tab = '';
+        // "=exercise": the tab of that id (data-tab): the tab the student last read in this book, carried to the next chapter
+        if (/^=[\w-]+$/.test(tab || '')) {
+          var tid = tab.slice(1);
+          await until(function () { return $('.math-nav-tabs button[data-tab="' + tid + '"]') || tabButtons().length; }, 3000, 50);
+          if (token !== opening) return false;
+          var byId = $('.math-nav-tabs button[data-tab="' + tid + '"]');
+          tab = byId ? label(byId) : '';
+        }
         if (/^#\d+$/.test(tab || '')) {
+          // the tab row is drawn again with the chapter: its buttons can be missing for a moment (the tab was lost, 2026-11-22)
+          var readTabs = function () { return tabButtons().filter(function (b) { return !isTool(label(b)); }); };
+          await until(function () { return readTabs().length; }, +tab.slice(1) > 0 ? 3000 : 1200, 50);   // a book with no tab row waits at most 1.2 s for #0
+          if (+tab.slice(1) > 0 && readTabs().length && readTabs().length <= +tab.slice(1)) await until(function () { return readTabs().length > +tab.slice(1); }, 1500, 50);
+          if (token !== opening) return false;
           var byPlace = tabButtons().filter(function (b) { return !isTool(label(b)); })[+tab.slice(1)];
           tab = byPlace ? label(byPlace) : '';
         }
-        if (boardCentre) setTimeout(async function () {
-          var bc = await until(function () { return $('.bise-strip [data-bise="open"]'); }, 6000, 100);
-          if (bc) bc.click();
-        }, 0);
+        // the strip is drawn once the Board's data is read (a slow book draws it seconds later): wait for it, or open the Board centre directly
+        if (boardCentre) setTimeout(function () { if (token === opening || !opening) openBoard(15000); }, 0);
         var tabClean = function (t) { return String(t || '').replace(/[^A-Za-z0-9 _-]/g, '').trim(); };
         var tabKnown = !!tab && $$('.math-nav-tabs button, .topic-sub-tabs-bar button').some(function (x) { return tabClean(x.textContent) === tabClean(tab); });
         if ((!tab || !tabKnown) && token === opening) {
@@ -620,8 +759,28 @@
             refresh();
           }
         }
+        // the chapter can finish drawing after this (a book still reading its data, or one that draws its first tab a moment later,
+        // cls9-phy / cls9-math 2026-11-22): for 8 s the tab picked on the app's chapter list is put back when the page turned to
+        // another one by itself; never once the student turns to a part, and never over a newer chapter open
+        var plain = function (t) { return clean(t).replace(/[0-9]/g, '').replace(/\s+/g, ' ').trim(); };
+        if (tab && token === opening && $$('.math-nav-tabs button').some(function (x) { return plain(x.textContent) === plain(tab); })) {
+          var keepMine = ++keepToken, pickedAt = userPickAt, fixes = 0, keepEnd = Date.now() + 8000;
+          (async function () {
+            while (Date.now() < keepEnd && keepMine === keepToken && userPickAt === pickedAt && fixes < 4) {
+              await wait(250);
+              if (keepMine !== keepToken || userPickAt !== pickedAt) return;
+              var on = $('.math-nav-tabs button.active');
+              if (!on || plain(on.textContent) === plain(tab)) continue;
+              var back = $$('.math-nav-tabs button').find(function (x) { return plain(x.textContent) === plain(tab); });
+              if (!back) return;
+              fixes++; pendingStart = 0; back.click();
+              await wait(150); refresh();
+            }
+          })();
+        }
         return true;
       } finally {
+        clearInterval(beat);
         try { if (window.SBLazy && window.SBLazy.remember) window.SBLazy.remember(classId, subjectId, lzBefore); } catch (e) { /* private storage off */ }
         if (token === opening) opening = 0;
         doc.documentElement.classList.remove('sbapp-opening');
@@ -636,7 +795,7 @@
     chapterInfo: async function (classId, subjectId, call) {
       var ok = await api.open(classId, subjectId, call, 0, '');
       if (!ok || opening) return false;
-      await until(function () { return $('.bise-strip') || !/^cls(9|10|11|12)$/.test(classId); }, 4000, 100);
+      await until(function () { return tabButtons().length; }, 9000, 100);   // Maths books draw slowly
       await wait(600);                                   // the tab counts are written a moment after the chapter is drawn
       if (opening) return false;
       var bare = function (t) { return String(t || '').replace(/[▾▸]/g, '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim(); };
@@ -672,7 +831,17 @@
       return true;
     },
     openPage: async function (name) {
-      lastKey = ''; units = []; opening++;
+      // Tests Preps' Word Bank tab (2026-11-22): the website's Word Bank page (js/sb_word_bank.js) has no menu entry of its own; it is drawn
+      // where a section is drawn, after the Study Plan section has set the page up
+      if (name === 'word-bank') {
+        if (!(await api.openPage('study-plan'))) return false;
+        var wb = await until(function () { return window.SBWordBank && typeof window.SBWordBank.page === 'function'; }, 20000, 100);
+        if (!wb) { host('onAction', ['error', 'The Word Bank did not load.']); return false; }
+        try { window.SBWordBank.page(); } catch (e) { host('onAction', ['error', String(e && e.message || e)]); return false; }
+        host('onAction', ['pageShown', name]);
+        return true;
+      }
+      lastKey = ''; units = []; opening++; lastSent = '';
       var link = await until(function () { return $('.nav-link[data-page="' + name + '"]'); }, 20000, 100);
       if (!link) { host('onAction', ['error', 'This section did not load.']); return false; }
       link.click();
@@ -794,6 +963,12 @@
   window.SBApp = api;
   // the plans window was closed by the person: the app screen that held it goes back
   doc.addEventListener('sbbilling:close', function () { host('onAction', ['plansClosed', '']); });
+  // a chapter file (content/ch/...) could not be read (not on the phone and not on the website): the page carries on with that part
+  // empty, so the app says so instead of showing a silently empty page (ReaderScreen decides whether it is the opened chapter's file)
+  window.addEventListener('sb:chapter-missing', function (e) {
+    var src = String((e && e.detail && e.detail.src) || '');
+    if (src) host('onAction', ['chapterMissing', src]);
+  });
 
   // a file the page wants the student to keep (the data download): a blob link cannot be saved in a WebView, so the phone's share sheet gets it
   window.SBDownload = function (name, mime, text) { host('onAction', ['saveFile', JSON.stringify({ name: String(name), mime: String(mime), text: String(text) })]); };

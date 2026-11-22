@@ -258,7 +258,8 @@
 
   // ── Part 3: one set of Mathematics tab names in every class ─────────────
   // (Concepts & Examples and Summary & Formulas tabs removed project-wide)
-  const MATH_TABS = ['Lessons', 'Exercises', 'SLOs & MCQs'];
+  // the same names as the science and humanities readers (Physics, Chemistry ...): no numbers, the question count on the Board tab only
+  const MATH_TABS = ['📖 Lessons', '✍️ Solved Exercises', '🎯 Board SLO Based & MCQs, SQs, LQs'];
   function mathTabs() {
     const cur = window.SBContinue && window.SBContinue.current && window.SBContinue.current();
     if (!cur || !/-math$/.test(cur.subjId)) return;
@@ -273,15 +274,14 @@
     });
     const tabs = all.filter(b => !b.hidden && b.style.display !== 'none');
     tabs.forEach((b, i) => {
-      const want = MATH_TABS[i];
+      const k = {lesson: 0, lessons: 0, exercises: 1, exercise: 1, slos: 2}[b.dataset.tab];
+      const at = k === undefined ? i : k;
+      const want = MATH_TABS[at];
       if (!want) return;
-      const text = [...b.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim());
-      const node = text[text.length - 1];
-      if (!node) return;
-      const raw = node.textContent.trim();
-      const count = (raw.match(/\(\d+\)\s*$/) || [''])[0];
-      const label = ' ' + (i + 1) + '. ' + want + (count ? ' ' + count : '');
-      if (node.textContent !== label && raw.replace(/^\d+\.\s*/, '') !== want + (count ? ' ' + count : '')) node.textContent = label;
+      const raw = (b.textContent || '').trim();
+      const count = at === 2 ? (raw.match(/\(\d+\)\s*$/) || [''])[0] : '';
+      const label = want + (count ? ' ' + count : '');
+      if (raw !== label) b.textContent = label;
     });
   }
 

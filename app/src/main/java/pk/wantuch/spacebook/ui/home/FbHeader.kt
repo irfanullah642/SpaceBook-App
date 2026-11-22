@@ -20,17 +20,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.AssignmentTurnedIn
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Sms
-import androidx.compose.material.icons.outlined.SportsEsports
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -57,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pk.wantuch.spacebook.R
+import pk.wantuch.spacebook.ui.components.SbIcons
 
 /** The brand blue the website's header and Home use (sb-header-menu.css / sb-home-fb.css). */
 internal val FbBlue = Color(0xFF0284C7)
@@ -69,15 +59,17 @@ internal val FbPage = Color(0xFFF0F2F5)
 internal class SectionTab(val key: String, val label: String, val icon: ImageVector)
 
 internal val SECTION_TABS = listOf(
-    SectionTab("home", "Home", Icons.Outlined.Home),
-    SectionTab("subjects", "Subjects", Icons.AutoMirrored.Outlined.MenuBook),
-    SectionTab("tests-preps", "Tests Preps", Icons.Outlined.AssignmentTurnedIn),
-    SectionTab("papers", "Papers", Icons.Outlined.Description),
-    SectionTab("create-test", "Create Test", Icons.Outlined.Edit),
-    SectionTab("assistant", "Ask SpaceBook", Icons.Outlined.Sms),
-    SectionTab("study-plan", "Study Plan", Icons.Outlined.CalendarMonth),
-    SectionTab("games", "Games", Icons.Outlined.SportsEsports),
+    // Home = the Study & Test Hub (HubScreen.kt), the old Home = News Feed (Irfan, 2026-11-22; the website's sb-hub.js)
+    SectionTab("hub", "Home", SbIcons.Home),
+    SectionTab("home", "News Feed", SbIcons.News),
+    SectionTab("subjects", "Subjects", SbIcons.Subjects),
+    SectionTab("tests-preps", "Tests Preps", SbIcons.TestsPreps),
+    SectionTab("papers", "Papers", SbIcons.Papers),
+    SectionTab("create-test", "Create Test", SbIcons.CreateTest),
+    SectionTab("study-plan", "Study Plan", SbIcons.StudyPlan),
+    SectionTab("games", "Games", SbIcons.Games),
 ).filter { Features.on(it.key) } // Papers and Games are switched off for now (ui/Features.kt)
+// Ask AI, Report and Me are only in the bottom bar (AppNav), not here as well (Irfan, 2026-11-22)
 
 private val TAB_MIN = 52.dp
 
@@ -87,7 +79,7 @@ private val TAB_MIN = 52.dp
  * row of their own under the logo, like the Facebook app; on a tablet everything is one row.
  */
 @Composable
-fun FbTopBar(active: String, name: String, onSearch: () -> Unit, onProfile: () -> Unit, onSection: (String) -> Unit) {
+fun FbTopBar(active: String, onSearch: () -> Unit, onSection: (String) -> Unit) {
     Surface(color = Color.White, shadowElevation = 2.dp) {
         BoxWithConstraints(Modifier.fillMaxWidth().statusBarsPadding()) {
             val wide = maxWidth >= 760.dp
@@ -95,8 +87,7 @@ fun FbTopBar(active: String, name: String, onSearch: () -> Unit, onProfile: () -
                 Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Image(painterResource(R.drawable.sb_logo), "SpaceBook", Modifier.width(118.dp), contentScale = ContentScale.FillWidth)
                     SearchPill(onSearch, Modifier.padding(start = 10.dp).width(200.dp))
-                    TabStrip(active, onSection, Modifier.weight(1f).padding(horizontal = 12.dp))
-                    Me(name, onProfile)
+                    TabStrip(active, onSection, Modifier.weight(1f).padding(start = 12.dp))
                 }
             } else {
                 Column(Modifier.fillMaxWidth()) {
@@ -106,9 +97,7 @@ fun FbTopBar(active: String, name: String, onSearch: () -> Unit, onProfile: () -
                         Box(
                             Modifier.size(38.dp).clip(CircleShape).background(FbPage).clickable(onClick = onSearch).semantics { contentDescription = "Search books" },
                             contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Rounded.Search, null, tint = FbInk, modifier = Modifier.size(22.dp)) }
-                        Spacer(Modifier.width(8.dp))
-                        Me(name, onProfile)
+                        ) { Icon(SbIcons.Search, null, tint = FbInk, modifier = Modifier.size(22.dp)) }
                     }
                     TabStrip(active, onSection, Modifier.fillMaxWidth().padding(horizontal = 4.dp))
                 }
@@ -121,18 +110,10 @@ fun FbTopBar(active: String, name: String, onSearch: () -> Unit, onProfile: () -
 private fun SearchPill(onSearch: () -> Unit, modifier: Modifier) {
     Surface(modifier.height(40.dp).clip(RoundedCornerShape(50)).clickable(onClick = onSearch), shape = RoundedCornerShape(50), color = FbPage) {
         Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Search, "Search books", tint = FbMuted, modifier = Modifier.size(20.dp))
+            Icon(SbIcons.Search, "Search books", tint = FbMuted, modifier = Modifier.size(20.dp))
             Text("Search SpaceBook", color = FbMuted, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp), maxLines = 1)
         }
     }
-}
-
-@Composable
-private fun Me(name: String, onProfile: () -> Unit) {
-    Box(
-        Modifier.size(36.dp).clip(CircleShape).background(FbBlue).clickable(onClick = onProfile).semantics { contentDescription = "My account" },
-        contentAlignment = Alignment.Center,
-    ) { Text(name.firstOrNull()?.uppercase() ?: "S", color = Color.White, fontWeight = FontWeight.Bold) }
 }
 
 /** As many tabs as fit, the open one always among them; the rest in the More menu. */
@@ -176,7 +157,7 @@ private fun RowScope.MoreTab(items: List<SectionTab>, active: String, onSection:
     var open by remember { mutableStateOf(false) }
     val activeInside = items.any { it.key == active }
     Box(Modifier.weight(1f)) {
-        Row(Modifier.fillMaxWidth()) { IconTab(Icons.Outlined.Apps, "More", activeInside) { open = true } }
+        Row(Modifier.fillMaxWidth()) { IconTab(SbIcons.More, "More", activeInside) { open = true } }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             items.forEachIndexed { i, t ->
                 if (i > 0) HorizontalDivider(color = FbLine)

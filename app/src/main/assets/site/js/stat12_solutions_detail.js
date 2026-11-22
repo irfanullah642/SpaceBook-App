@@ -10,6 +10,9 @@
  * Loaded after js/stat12_pagebook_answers.js; replaces the short bank steps of the questions written here. */
 (function () {
   'use strict';
+  // On lazy.html the page book is a lazy file (statistics_12_book_data.js): run when it runs, after js/stat12_pagebook_answers.js (which
+  // registered first), not while the page starts. Without SBLazy: at once, as before.
+  const attach = function () {
   const PB = window.CLS12_BOOKS && window.CLS12_BOOKS.stat;
   if (!PB || !PB.units) return;
   const SOL = window.CLS6_SOLUTIONS = window.CLS6_SOLUTIONS || {};
@@ -734,7 +737,9 @@
   };
   const ids = [];
   const walk = (list, fn) => (list || []).forEach(b => { fn(b); if (b.blocks) walk(b.blocks, fn); });
-  PB.units.forEach(u => (u.sections || []).forEach(sec => walk(sec.blocks, q => {
+  // each unit when its own chapter file is read (js/core/lazy.js SBChapter.ready; after js/stat12_pagebook_answers.js, which asked first):
+  // walking every unit as the book loaded downloaded every chapter file of the page book
+  const attachUnit = u => (u.sections || []).forEach(sec => walk(sec.blocks, q => {
     if (q.t !== 'q') return;
     const det = D[String(q.no).replace(/\.$/, '')];
     if (!det) return;
@@ -756,7 +761,10 @@
       put(q, id, {steps: [].concat(...ks.map(k => det.parts[k].steps.map((s, i) => (i ? s : Object.assign({}, s, {h: '(' + k + ') ' + (s.h || '')}))))),
         answer: ks.map(k => '(' + k + ') ' + (det.parts[k].answer || '')).join('; ')});
     }
-  })));
+  }));
+  PB.units.forEach(u => (window.SBChapter && SBChapter.ready ? SBChapter.ready(u, attachUnit) : attachUnit(u)));
   window.STAT12_DETAIL = D;
   window.STAT12_DETAIL_IDS = ids;
+  };
+  if (window.SBLazy && SBLazy.afterLoad) SBLazy.afterLoad('js/statistics_12_book_data.js', attach); else attach();
 })();

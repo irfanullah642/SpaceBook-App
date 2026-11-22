@@ -8,6 +8,10 @@ import retrofit2.http.Query
 
 // The PHP API of the website (api/*.php). Relative to the site address; see SiteInterceptor.
 interface ApiService {
+    /** "How to solve" on Tests Preps: the worked steps of one MCQ (kept on the server per question; see SolveModels.kt) */
+    @POST("api/ask.php?action=solve")
+    suspend fun solve(@Body body: SolveBody): Response<SolveDto>
+
     @POST("api/auth.php?action=register")
     suspend fun register(@Body body: RegisterBody): Response<AuthResponse>
 

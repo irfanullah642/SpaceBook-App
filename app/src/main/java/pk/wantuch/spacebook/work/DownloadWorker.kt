@@ -37,8 +37,11 @@ class DownloadWorker @AssistedInject constructor(
         val label = inputData.getString(KEY_LABEL) ?: "books"
         val ids = inputData.getString(KEY_SUBJECTS).orEmpty().split(',').filter { it.isNotEmpty() }
 
+        // one chapter of one book ("Download this chapter"), or whole books
+        val chapter = inputData.getInt(KEY_CHAPTER, -1)
+
         val map = offline.map(refresh = true)
-        val wanted = offline.items(map, ids)
+        val wanted = if (chapter >= 0 && ids.size == 1) offline.chapterItems(map, ids[0], chapter) else offline.items(map, ids)
         val todo = wanted.filter { !store.has(it.path, it.v) }
         val total = todo.sumOf { it.bytes }
         if (todo.isEmpty()) {
@@ -89,5 +92,6 @@ class DownloadWorker @AssistedInject constructor(
     companion object {
         const val KEY_SUBJECTS = "subjects"
         const val KEY_LABEL = "label"
+        const val KEY_CHAPTER = "chapter"
     }
 }

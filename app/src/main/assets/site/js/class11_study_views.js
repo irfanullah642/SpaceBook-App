@@ -30,6 +30,27 @@
     if (src.book) { const book = (window.CLASS11_BOOKS || {})[src.book]; return book ? book.data : null; }
     try { return window[src.global] || eval(src.global); } catch (e) { return null; }
   };
+
+  // The page book's units in the order of the chapter list. Every reader takes chapter i as CLS11_BOOKS[view].units[i] (sb_book_spread.js,
+  // cls6_book_reader.js, sb_study_sheet.js), but two book files list their units in another order than the list: Urdu puts the Farhang
+  // and the back matter before the five ghazals, Islamiat puts unit 0 after unit 4, so Urdu chapter 29 opened the Farhang. Once the book
+  // file has run its units are put in the list's order, matched by unit number; a book whose numbers do not match the list one to one is
+  // left as it is. Each unit keeps its own chapter file (SBChapter), only its place in the array changes.
+  function alignBookUnits(view) {
+    const lib = window.CLS11_BOOKS, d = lib && Object.getOwnPropertyDescriptor(lib, view);
+    const units = d && 'value' in d && d.value && d.value.units;   // a book not loaded yet is not loaded here
+    if (!Array.isArray(units)) return;
+    const data = rawData(view);
+    if (!Array.isArray(data) || data.length !== units.length) return;
+    const byNo = new Map(units.map(u => [String(u.number), u]));
+    if (byNo.size !== units.length) return;
+    const ordered = data.map(ch => byNo.get(String(ch.number)));
+    if (ordered.some(u => !u) || new Set(ordered).size !== units.length || ordered.every((u, i) => u === units[i])) return;
+    units.splice(0, units.length, ...ordered);
+  }
+  if (window.SBLazy && SBLazy.afterLoad) Object.keys(SOURCES).forEach(view => {
+    if (SOURCES[view].book) SBLazy.afterLoad('js/' + SOURCES[view].book + '_11_book.js', () => alignBookUnits(view));
+  });
   const fn = name => { try { return window[name] || eval(name); } catch (e) { return null; } };
 
   // inline maths tokens become plain notation that the chapter typesetter formats
@@ -200,21 +221,38 @@
   // only paragraphs whose `text` really is the English translation (Arabic verses etc. stay as they are)
   const latin = value => { const s = String(value || ''); return (s.match(/[A-Za-z]/g) || []).length > (s.match(/[؀-ۿ]/g) || []).length; };
   const remap = p => p && typeof p === 'object' && p.urdu && !p.sourceLanguage && latin(p.text) && !latin(p.urdu);
+  function urduChapter(ch) {
+    if (!ch || !Array.isArray(ch.sections)) return ch;
+    let touched = false;
+    const sections = ch.sections.map(sec => {
+      if (!(sec && sec.sourceLanguage === 'ur' && sec.sourceLayout && Array.isArray(sec.paras) && sec.paras.some(remap))) return sec;
+      touched = true;
+      return {...sec, paras: sec.paras.map(p => remap(p) ? {...p, text: p.urdu, english: p.text, sourceLanguage: 'ur'} : p)};
+    });
+    return touched ? {...ch, sections} : ch;
+  }
+  // A chapter whose own file is not read yet (js/core/lazy.js SBChapter): reading its sections here, for every chapter of the list, read
+  // every chapter file, so opening one chapter downloaded the whole book. It stands as a view that reads the chapter as usual and does
+  // the Urdu-medium swap the first time its sections are read.
+  function lazyUrduChapter(ch) {
+    let done = null;
+    const sections = () => (done || (done = urduChapter(ch))).sections;
+    return new Proxy(ch, {
+      get: (t, k) => (k === 'sections' ? sections() : Reflect.get(t, k)),
+      set: (t, k, v) => { if (k === 'sections' && done && done !== t) { done.sections = v; return true; } return Reflect.set(t, k, v); },
+      getOwnPropertyDescriptor: (t, k) => (k === 'sections' ? {value: sections(), writable: true, enumerable: true, configurable: true} : Reflect.getOwnPropertyDescriptor(t, k)),
+    });
+  }
   function urduMedium12(list) {
     if (!Array.isArray(list)) return list;
     if (urduOriginal12.has(list)) return urduOriginal12.get(list);
     let changed = false;
+    const S = window.SBChapter && SBChapter.pending ? SBChapter : null;
     const out = list.map(ch => {
-      if (!ch || !Array.isArray(ch.sections)) return ch;
-      let touched = false;
-      const sections = ch.sections.map(sec => {
-        if (!(sec && sec.sourceLanguage === 'ur' && sec.sourceLayout && Array.isArray(sec.paras) && sec.paras.some(remap))) return sec;
-        touched = true;
-        return {...sec, paras: sec.paras.map(p => remap(p) ? {...p, text: p.urdu, english: p.text, sourceLanguage: 'ur'} : p)};
-      });
-      if (!touched) return ch;
-      changed = true;
-      return {...ch, sections};
+      if (S && S.pending(ch)) { changed = true; return lazyUrduChapter(ch); }
+      const c = urduChapter(ch);
+      if (c !== ch) changed = true;
+      return c;
     });
     const result = changed ? out : list;
     urduOriginal12.set(list, result);

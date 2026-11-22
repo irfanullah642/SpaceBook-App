@@ -248,6 +248,19 @@
     }
   }
 
+  // what a spread draw shows: book, chapter, tab, medium and the chapter files that did not arrive (a Try again changes it)
+  function spreadKey(res, cls, chIdx, mode) {
+    var med = ''; try { med = (window.SBMedium && window.SBMedium.mediumNow && window.SBMedium.mediumNow()) || ''; } catch (e) { /* default */ }
+    var miss = 0; try { miss = (window.SBChapter && window.SBChapter.missing && window.SBChapter.missing().length) || 0; } catch (e) { /* no helper */ }
+    return [res.key || cls, chIdx, mode, med, miss, res.ch && (res.ch.number != null ? res.ch.number : res.ch.title)].join('|');
+  }
+  // that spread is on screen now, drawn in the last 15 s (one chapter open on a slow phone). The mark is on the container: the phone's
+  // one-page view splits the spread into new sections right after it is drawn.
+  function stillDrawn(container, key) {
+    return !!container && container.__sbSpreadKey === key && Date.now() - (container.__sbSpreadAt || 0) < 15000 &&
+      !!container.querySelector('.bk-wrap') && !container.querySelector('.math-tab-placeholder');
+  }
+
   /* Mathematics open-book folded spread parity (Classes 9, 12, etc.) */
   function renderMathBookSpreadTab(tabName) {
     var container = document.getElementById('mathTabContent');
@@ -270,9 +283,17 @@
 
     if (window.SBSpread6 && typeof window.SBSpread6.book === 'function') {
       var mode = (tabName === 'exercises' || tabName === 'exercise') ? 'ex' : '';
+      // One chapter open asked for the same spread up to four times within a second (openSubject's and selectMathChapter's
+      // renderMathChapter, each drawing it twice, then the Lessons tab): every draw rebuilt all its pages and ran every page watcher again,
+      // ~35 s on a slow phone for Maths 9 Unit 1, so the app called it "No connection" (2026-11-22). A spread that is still on screen,
+      // for the same book, chapter, tab and medium, drawn in the last 15 s (one open on a slow phone), is kept. A draw after a medium
+      // switch or a Try again of a chapter file that did not arrive (SBChapter.missing changes) is never skipped.
+      var drawKey = spreadKey(res, cls, chIdx, mode);
+      if (stillDrawn(container, drawKey)) return true;
       var html = window.SBSpread6.book(res, mode);
       if (html) {
         container.innerHTML = html;
+        container.__sbSpreadKey = drawKey; container.__sbSpreadAt = Date.now();
         container.scrollTop = 0;
         if (typeof window.typesetChapterMath === 'function') {
           try { window.typesetChapterMath(container); } catch (e) {}
@@ -308,6 +329,18 @@
   if (typeof window.renderMathChapter === 'function') {
     var _origRenderMathChapter = window.renderMathChapter;
     window.renderMathChapter = function (index) {
+      // A chapter open draws the chapter twice (openSubject and selectMathChapter each ask for a renderMathChapter a frame later, the
+      // second after the first has drawn it): the second is skipped while the first one's spread, of this chapter and tab, is still on
+      // screen with its tab row. A chapter tapped again rebuilds the area first (placeholder), so it is drawn as before. (2026-11-22)
+      try {
+        var st0 = S(), c0 = document.getElementById('mathTabContent'), tab0 = (window.state && window.state.activeMathTab) || 'lesson';
+        if (c0 && c0.__sbSpreadAt && st0 && st0.selectedClass && !st0._pendingMathTab && +index === +st0.selectedMathChapter &&
+            (tab0 === 'lesson' || tab0 === 'exercises' || tab0 === 'exercise') && document.querySelector('#mathTopicArea .math-nav-tabs button') &&
+            window.SBSpread6 && typeof window.SBSpread6.resolve === 'function') {
+          var res0 = window.SBSpread6.resolve('math', st0.selectedClass, +index);
+          if (res0 && stillDrawn(c0, spreadKey(res0, st0.selectedClass, +index, tab0 === 'lesson' ? '' : 'ex'))) return;
+        }
+      } catch (e) { /* draw as before */ }
       var r = _origRenderMathChapter.apply(this, arguments);
       var tab = (window.state && window.state.activeMathTab) || 'lesson';
       if (tab === 'lesson' || tab === 'exercises' || tab === 'exercise') {

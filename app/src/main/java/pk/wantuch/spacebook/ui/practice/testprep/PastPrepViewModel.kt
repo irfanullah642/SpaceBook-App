@@ -43,10 +43,13 @@ class PastPrepViewModel @Inject constructor(
     private val prefs: Prefs,
     private val entitlements: pk.wantuch.spacebook.data.repo.EntitlementsRepository,
     private val owner: pk.wantuch.spacebook.access.OwnerPass,
+    private val api: pk.wantuch.spacebook.data.remote.ApiService,
+    private val json: kotlinx.serialization.json.Json,
 ) : ViewModel() {
 
-    /** SUBJECT: one 100-MCQ paper per book; CLASS: one paper per class from all its books, fitted to the test; PAST: past papers */
-    enum class Tab { SUBJECT, CLASS, PAST }
+    /** SUBJECT: one 100-MCQ paper per book; CLASS: one paper per class from all its books, fitted to the test; PAST: past papers;
+     *  WORDS: the Word Bank, every word of the books as posts (the website's js/sb_word_bank.js in a WebView, PastPrepScreen) */
+    enum class Tab { SUBJECT, CLASS, PAST, WORDS }
 
     /** the course MCQ shown for one past question: its place among the [total] choices and the question itself */
     class Pick(val key: String, val pos: Int, val total: Int, val item: CourseMcq)
@@ -163,6 +166,7 @@ class PastPrepViewModel @Inject constructor(
         job?.cancel()
         if (tab == Tab.SUBJECT) { ctLoad(); return }
         if (tab == Tab.CLASS) { cwLoad(); return }
+        if (tab == Tab.WORDS) { loading = false; return }      // the page loads its own words
         val ref = papers.getOrNull(paperIdx)
         if (ref == null) { paper = null; loading = false; return }
         loading = true; failed = false
@@ -455,6 +459,42 @@ class PastPrepViewModel @Inject constructor(
     fun cwDownloadItems(all: Boolean, paid: Boolean): List<CtItem> {
         val c = cw ?: return emptyList()
         return ClassTests.cwDownloadRefs(c, all, paid).mapNotNull { ClassTests.cwResolve(c, cwBooks, it)?.item }
+    }
+
+    // ---------- "How to solve" (2026-11-22): the window with a maths question's working (HowToSolve.kt; the website's openSolve) ----------
+
+    /** the question whose working is shown (null = the window is closed) */
+    var solving by mutableStateOf<pk.wantuch.spacebook.data.prep.SolveItem?>(null); private set
+    /** SpaceBook AI's detailed solution: null while it loads; hidden when the AI is off */
+    var aiSolution by mutableStateOf<pk.wantuch.spacebook.data.remote.SolveDto?>(null); private set
+    var aiLoading by mutableStateOf(false); private set
+    private val aiMemo = HashMap<pk.wantuch.spacebook.data.prep.SolveItem, pk.wantuch.spacebook.data.remote.SolveDto>()
+    private var aiJob: Job? = null
+
+    fun openSolve(item: pk.wantuch.spacebook.data.prep.SolveItem?) {
+        if (item == null || item.a !in item.o.indices) return
+        solving = item
+        loadSolution(item)
+    }
+    fun closeSolve() { aiJob?.cancel(); solving = null; aiSolution = null; aiLoading = false }
+    fun retrySolve() { solving?.let { loadSolution(it) } }
+    private fun loadSolution(item: pk.wantuch.spacebook.data.prep.SolveItem) {
+        aiJob?.cancel()
+        aiMemo[item]?.let { aiSolution = it; aiLoading = false; return }
+        aiSolution = null
+        aiLoading = true
+        aiJob = viewModelScope.launch {
+            val r = pk.wantuch.spacebook.data.remote.apiCall(json) {
+                api.solve(pk.wantuch.spacebook.data.remote.SolveBody(pk.wantuch.spacebook.data.prep.PrepText.stem(item.q), item.o, item.a, item.e))
+            }
+            if (solving != item) return@launch
+            aiSolution = when (r) {
+                is pk.wantuch.spacebook.data.remote.ApiResult.Success -> r.value.also { if (it.ok || it.ai == false) aiMemo[item] = it }
+                is pk.wantuch.spacebook.data.remote.ApiResult.Failure -> pk.wantuch.spacebook.data.remote.SolveDto(
+                    ok = false, error = if (r.offline) "You are offline: the steps above are from the book." else r.message, limit = r.code == 429)
+            }
+            aiLoading = false
+        }
     }
 
     override fun onCleared() { paused() }

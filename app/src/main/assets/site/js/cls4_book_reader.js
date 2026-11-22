@@ -82,8 +82,17 @@
     if (!secs.length) return note(`The textbook has no separate “${esc(tab)}” part in this unit. All of the unit's pages are in the Lesson tab.`);
     return secs.map((sec, k) => card(`c4-${tab}-${i}-${sec.id}`, badge(sec), title(sec), root(blocks(sec.blocks, {showAnswers: true})), k === 0)).join('');
   }
+  // Urdu: the Grammar tab shows the chapter's grammar part (the exercise's "قواعد سیکھیں", a review's "قواعد" / "زبان شناسی"), not the whole
+  // exercise the data tags 'grammar' (it opened on "ذخیرۂ الفاظ · مشق"). SBGrammarParts / SBGrammarNone live in js/cls6_book_reader.js.
+  function grammar(B, ch, i) {
+    if (!ch.sections.length) return pending(B, ch);
+    const parts = window.SBGrammarParts ? window.SBGrammarParts(ch) : [];
+    if (!parts.length) return window.SBGrammarNone ? window.SBGrammarNone() : note('اس سبق میں قواعد کا کوئی حصہ نہیں ہے۔ · This lesson has no grammar part in the textbook.');
+    return '<i data-sb-keep="1" hidden></i>' + parts.map((p, k) => card(`c4-grammar-${i}-${p.sec.id}-${k}`, 'قواعد', p.title, root(blocks(p.blocks, {showAnswers: true})), k === 0)).join('');
+  }
   function render(B, ch, i, tab) {
     if (tab === 'lesson') return lesson(B, ch, i);
+    if (tab === 'grammar' && B.book && B.book.subject === 'urdu') return grammar(B, ch, i);
     if (tab === 'exercise') return exercises(B, ch, i);
     if (tab === 'slos') return slos(B, ch);
     if (tab === 'concepts' && !ch.sections.some(s => (s.tabs || []).includes('concepts'))) {

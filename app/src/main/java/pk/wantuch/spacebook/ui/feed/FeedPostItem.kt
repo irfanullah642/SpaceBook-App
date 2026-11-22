@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.feed
 
+import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -132,7 +133,7 @@ private fun PostHeader(post: FeedPostDto, now: Long, actions: PostActions) {
                 if (post.mine) {
                     DropdownMenuItem(text = { Text("Delete post", color = MaterialTheme.colorScheme.error) }, leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = MaterialTheme.colorScheme.error) }, onClick = { menu = false; actions.onDelete() })
                 } else {
-                    DropdownMenuItem(text = { Text("Report post") }, leadingIcon = { Icon(Icons.Rounded.Flag, null) }, onClick = { menu = false; actions.onReport() })
+                    DropdownMenuItem(text = { Text("Report post") }, leadingIcon = { Icon(SbIcons.Report, null) }, onClick = { menu = false; actions.onReport() })
                     DropdownMenuItem(text = { Text("Hide post") }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) }, onClick = { menu = false; actions.onHide() })
                     DropdownMenuItem(text = { Text("Block ${post.author.name}", color = MaterialTheme.colorScheme.error) }, leadingIcon = { Icon(Icons.Rounded.Block, null, tint = MaterialTheme.colorScheme.error) }, onClick = { menu = false; actions.onBlock() })
                 }

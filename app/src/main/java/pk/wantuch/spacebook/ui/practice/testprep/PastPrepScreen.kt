@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.practice.testprep
 
+import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -110,6 +112,8 @@ import pk.wantuch.spacebook.data.prep.PastPapers
 import pk.wantuch.spacebook.data.prep.PrepText
 import pk.wantuch.spacebook.data.prep.PastQuestion
 import pk.wantuch.spacebook.data.prep.RestudyItem
+import pk.wantuch.spacebook.data.prep.HowToSolve
+import pk.wantuch.spacebook.data.prep.SolveItem
 import pk.wantuch.spacebook.ui.practice.testprep.PastPrepViewModel.Tab
 
 /*
@@ -136,13 +140,13 @@ private val ChipBlue = Color(0xFFDBEAFE)
 private fun colorOf(hex: String): Color = runCatching { Color(android.graphics.Color.parseColor(hex.trim())) }.getOrDefault(Color(0xFF2563EB))
 
 @Composable
-fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, onBack: () -> Unit, onOpenBook: (subjectId: String, chapter: Int) -> Unit) {
+fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, onBack: () -> Unit, onOpenBook: (subjectId: String, chapter: Int) -> Unit, wordBank: @Composable () -> Unit = {}) {
     val pp = colorOf(track.color)
     LaunchedEffect(track.id) { vm.open(track.id) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.resumed() }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { vm.paused() }
     DisposableEffect(Unit) { vm.resumed(); onDispose { vm.paused() } }
-    BackHandler { if (vm.restudyOpen) vm.closeRestudy() else onBack() }
+    BackHandler { if (vm.solving != null) vm.closeSolve() else if (vm.restudyOpen) vm.closeRestudy() else onBack() }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val paper = vm.paper
@@ -155,7 +159,7 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, onBack: () -> Unit, 
     val deckKey = "${vm.tab}-${vm.cls}-${paper?.id}-${vm.ctBookId}-${vm.cw?.n}"
     LaunchedEffect(deckKey) { idx = vm.page * PER_PAGE }
     LaunchedEffect(vm.page) { if (idx / PER_PAGE != vm.page) idx = vm.page * PER_PAGE }
-    val total = when (vm.tab) { Tab.PAST -> qs.size; Tab.SUBJECT -> vm.ctBook?.qs?.size ?: 0; Tab.CLASS -> vm.cw?.n ?: 0 }
+    val total = when (vm.tab) { Tab.PAST -> qs.size; Tab.SUBJECT -> vm.ctBook?.qs?.size ?: 0; Tab.CLASS -> vm.cw?.n ?: 0; Tab.WORDS -> 0 }
     val go: (Int) -> Unit = { to ->
         val t = to.coerceIn(0, maxOf(0, total - 1))
         if (t != idx) {
@@ -229,6 +233,17 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, onBack: () -> Unit, 
         )
     }
 
+    vm.solving?.let { HowToSolveDialog(vm, it) }   // "How to solve" (HowToSolveUi.kt)
+    // Word Bank (2026-11-22): the header and tabs stay; under them the website's Word Bank page fills the screen (the same posts, marks and
+    // "Check my words" as on the web; the marks follow a signed-in student to every device through the page's own sync)
+    if (vm.tab == Tab.WORDS && !vm.restudyOpen) {
+        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFEEF5FF), Color(0xFFF6F9FF), Color(0xFFEEF4FD))))) {
+            Header(track, pp, vm, onBack) { spot -> applySpot(vm, spot) }
+            Tabs(vm.tab) { vm.selectTab(it) }
+            Box(Modifier.fillMaxWidth().weight(1f).padding(top = 6.dp)) { wordBank() }
+        }
+        return
+    }
     BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFEEF5FF), Color(0xFFF6F9FF), Color(0xFFEEF4FD))))) {
         val wide = maxWidth >= 900.dp
         LazyColumn(
@@ -403,7 +418,7 @@ private fun LazyListScope.deckItem(key: String, nav: DeckNav, card: @Composable 
 @Composable
 private fun NavRow(nav: DeckNav) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).widthIn(max = 980.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        FilledButton("Previous", Blue, Blue2, Icons.AutoMirrored.Filled.ArrowBack, trailing = false, enabled = nav.idx > 0, modifier = Modifier.weight(1f)) { nav.prev() }
+        FilledButton("Previous", Blue, Blue2, SbIcons.Back, trailing = false, enabled = nav.idx > 0, modifier = Modifier.weight(1f)) { nav.prev() }
         FilledButton("Next Question", Blue, Blue2, Icons.AutoMirrored.Filled.ArrowForward, enabled = nav.idx < nav.total - 1, modifier = Modifier.weight(1.5f)) { nav.next() }
     }
 }
@@ -502,7 +517,8 @@ private fun CtCard(vm: PastPrepViewModel, n: Int, nav: DeckNav, onOpenBook: (Str
         UrduPill(vm, stem, it.ur, Blue)
         Options(it.o, it.a, chosen, false) { k -> vm.ctAnswer(n, k) }
         if (chosen != null) Feedback(chosen == it.a, it.o.getOrNull(it.a).orEmpty(), "Not quite. The answer is ", it.e)
-        PracticeActs(vm, vm.bmCt(n), pk.total > 1, { vm.ctChange(n) }, { onOpenBook(b.s, maxOf(0, it.u)) }, nav, n - 1)
+        PracticeActs(vm, vm.bmCt(n), pk.total > 1, { vm.ctChange(n) }, { onOpenBook(b.s, maxOf(0, it.u)) }, nav, n - 1,
+            if (HowToSolve.isMath(it.q, it.o, b.s)) SolveItem(it.q, it.o, it.a, it.e.orEmpty()) else null)
     }
 }
 
@@ -590,7 +606,8 @@ private fun CwCard(vm: PastPrepViewModel, n: Int, nav: DeckNav, onOpenBook: (Str
         Options(it.o, it.a, chosen, false) { k -> vm.cwAnswer(n, k) }
         if (chosen != null) Feedback(chosen == it.a, it.o.getOrNull(it.a).orEmpty(), "Not quite. The answer is ", it.e)
         if (pk.total < 2 && vm.cls == 1) Text("Class 1 questions cannot be changed.", fontSize = 11.5.sp, color = Muted)
-        PracticeActs(vm, vm.bmCw(n), pk.total > 1, { vm.cwChange(n) }, { onOpenBook(pk.ref.s, maxOf(0, it.u)) }, nav, n - 1)
+        PracticeActs(vm, vm.bmCw(n), pk.total > 1, { vm.cwChange(n) }, { onOpenBook(pk.ref.s, maxOf(0, it.u)) }, nav, n - 1,
+            if (HowToSolve.isMath(it.q, it.o, pk.ref.s)) SolveItem(it.q, it.o, it.a, it.e.orEmpty()) else null)
     }
 }
 
@@ -617,11 +634,11 @@ private fun Header(t: TestTrack, pp: Color, vm: PastPrepViewModel, onBack: () ->
     Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to all tests", tint = Navy, modifier = Modifier.size(20.dp))
+                Icon(SbIcons.Back, "Back to all tests", tint = Navy, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(10.dp))
             Box(Modifier.size(48.dp).shadow(4.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(Color.White), contentAlignment = Alignment.Center) {
-                Icon(Icons.AutoMirrored.Filled.MenuBook, null, tint = Blue, modifier = Modifier.size(28.dp))
+                Icon(SbIcons.Subjects, null, tint = Blue, modifier = Modifier.size(28.dp))
             }
             Column(Modifier.padding(start = 10.dp).weight(1f)) {
                 Text("Past Papers & Practice Tests", fontWeight = FontWeight.Black, fontSize = 18.sp, color = Navy, maxLines = 2, lineHeight = 21.sp)
@@ -646,6 +663,28 @@ private fun Header(t: TestTrack, pp: Color, vm: PastPrepViewModel, onBack: () ->
             if (cw && vm.cwDone > 0) StatChip("↺ Retake", Color.White, Blue) { vm.cwRetake() }
             if (!ct && !cw && vm.paperDone > 0) StatChip("↺ Retake", Color.White, Blue) { vm.retake() }
         }
+        val context = LocalContext.current
+        val plan = StudyPlans.plan(context, t.id)
+        if (plan != null) {
+            StudyPlans.ensureTracks(plan)
+            if (plan.tracks.isNotEmpty()) {
+                var selectedTrackInHeader by remember { mutableStateOf<PlanTrack?>(null) }
+                TodayBar(
+                    plan = plan,
+                    activeTrackId = plan.tracks.firstOrNull()?.id,
+                    onTrackClick = { trk -> selectedTrackInHeader = trk },
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+                selectedTrackInHeader?.let { trk ->
+                    TrackStatsDialog(
+                        track = trk,
+                        plan = plan,
+                        onStudyNow = { onPlanContinue(plan.last) },
+                        onClose = { selectedTrackInHeader = null }
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -657,7 +696,7 @@ private fun StatChip(text: String, bg: Color, fg: Color, enabled: Boolean = true
             .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 12.dp, vertical = 6.dp))
 }
 
-/** three big pills; the open one solid blue */
+/** four big pills; the open one solid blue */
 @Composable
 private fun Tabs(tab: Tab, onTab: (Tab) -> Unit) {
     Row(
@@ -665,7 +704,7 @@ private fun Tabs(tab: Tab, onTab: (Tab) -> Unit) {
             .border(1.dp, Color(0xFFDBE6F5), RoundedCornerShape(20.dp)).padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        listOf(Triple(Tab.CLASS, "🎓", "Class Wise Test"), Triple(Tab.PAST, "📄", "Past Paper Based Test"), Triple(Tab.SUBJECT, "📚", "Subject Wise Test")).forEach { (t, icon, label) ->
+        listOf(Triple(Tab.CLASS, "🎓", "Class Wise Test"), Triple(Tab.PAST, "📄", "Past Paper Based Test"), Triple(Tab.SUBJECT, "📚", "Subject Wise Test"), Triple(Tab.WORDS, "🔤", "Word Bank")).forEach { (t, icon, label) ->
             val on = t == tab
             val shape = RoundedCornerShape(14.dp)
             Column(
@@ -819,7 +858,7 @@ private fun QCard(past: Boolean, nav: DeckNav, i: Int, content: @Composable () -
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(Color.White.copy(alpha = .22f)), contentAlignment = Alignment.Center) {
-                    Icon(if (past) Icons.Filled.Shield else Icons.AutoMirrored.Filled.MenuBook, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    Icon(if (past) Icons.Filled.Shield else SbIcons.Subjects, null, tint = Color.White, modifier = Modifier.size(20.dp))
                 }
                 Text(if (past) "Past Paper Question" else "Practice Question", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, lineHeight = 17.sp,
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp), maxLines = 2)
@@ -910,6 +949,20 @@ private fun OutlineBtn(text: String, icon: ImageVector, fg: Color, border: Color
     }
 }
 
+/** "How to solve" under a maths question: green, opens the working step by step (HowToSolveUi.kt) */
+@Composable
+internal fun SolveBtn(modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier.heightIn(min = 44.dp).clip(shape).background(Color(0xFFF0FDF4)).border(1.5.dp, Color(0xFF86EFAC), shape).clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(Icons.Filled.Calculate, null, tint = Color(0xFF047857), modifier = Modifier.size(18.dp))
+        Text("How to solve", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF047857), modifier = Modifier.padding(start = 6.dp), maxLines = 1)
+    }
+}
+
 /** a solid gradient button (Next Question, View in Book on the past card, Resume) */
 @Composable
 private fun FilledButton(text: String, c1: Color, c2: Color, icon: ImageVector, trailing: Boolean = true, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
@@ -929,11 +982,12 @@ private fun FilledButton(text: String, c1: Color, c2: Color, icon: ImageVector, 
 /** Bookmark · Change Question · View in Book · Next Question under a practice question */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PracticeActs(vm: PastPrepViewModel, bm: RestudyItem?, canChange: Boolean, onChange: () -> Unit, onBook: (() -> Unit)?, nav: DeckNav, i: Int) {
+private fun PracticeActs(vm: PastPrepViewModel, bm: RestudyItem?, canChange: Boolean, onChange: () -> Unit, onBook: (() -> Unit)?, nav: DeckNav, i: Int, solve: SolveItem? = null) {
     FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // no Bookmark button, and Previous / Next Question are under the cards (NavRow), not in them (Irfan, 2026-11-22)
         OutlineBtn("Change Question", Icons.Filled.Refresh, Color(0xFF1E40AF), Color(0xFFBCD6F5), enabled = canChange, onClick = onChange)
-        if (onBook != null) OutlineBtn("View in Book", Icons.AutoMirrored.Filled.MenuBook, Color(0xFF1E40AF), Color(0xFFBCD6F5), onClick = onBook)
+        if (onBook != null) OutlineBtn("View in Book", SbIcons.Subjects, Color(0xFF1E40AF), Color(0xFFBCD6F5), onClick = onBook)
+        if (solve != null) SolveBtn { vm.openSolve(solve) }   // maths questions only
     }
 }
 
@@ -964,7 +1018,8 @@ private fun CourseCard(vm: PastPrepViewModel, q: PastQuestion, pp: Color, nav: D
         }
         Options(it.o, it.a, chosen, false) { k -> vm.answerCourse(q, k) }
         if (chosen != null) Feedback(chosen == it.a, it.o.getOrNull(it.a).orEmpty(), "Not quite. The answer is ", it.e)
-        PracticeActs(vm, vm.bmCourse(q), pk.total > 1, { vm.change(q) }, if (it.s.isNotBlank()) ({ onOpenBook(it.s, maxOf(0, it.u)) }) else null, nav, i)
+        PracticeActs(vm, vm.bmCourse(q), pk.total > 1, { vm.change(q) }, if (it.s.isNotBlank()) ({ onOpenBook(it.s, maxOf(0, it.u)) }) else null, nav, i,
+            if (HowToSolve.isMath(it.q, it.o, it.s)) SolveItem(it.q, it.o, it.a, it.e) else null)
     }
 }
 
@@ -981,6 +1036,7 @@ private fun PastCard(vm: PastPrepViewModel, q: PastQuestion, nav: DeckNav, i: In
         if (chosen != null && q.a >= 0) Feedback(chosen == q.a, q.o.getOrNull(q.a).orEmpty(), "The answer is ", q.ex)
         if (q.a < 0) Text("The answer to this one is not known yet.", fontSize = 12.sp, color = Muted)
         // no Change Question / View in Book on the past paper side (Irfan, 2026-11-22), as on the website
+        if (q.a >= 0 && HowToSolve.isMath(q.q, q.o, null)) SolveBtn(Modifier.fillMaxWidth()) { vm.openSolve(SolveItem(q.q, q.o, q.a, q.ex.orEmpty())) }
     }
 }
 
@@ -997,6 +1053,7 @@ private fun RestudyCard(vm: PastPrepViewModel, x: RestudyItem, chosen: Int?, pp:
             (if (vm.savedMode) (if (chosen == x.a) "" else "Added to Restudy. ") else if (chosen == x.a) "Removed from Restudy. " else "It stays in Restudy. ") + x.e)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!x.s.isNullOrBlank()) SmallButton("📖 View in book", Blue, onClick = onBook)
+            if (HowToSolve.isMath(x.q, x.o, x.s)) SmallButton("🧮 How to solve", Color(0xFF047857)) { vm.openSolve(SolveItem(x.q, x.o, x.a, x.e)) }
             if (vm.savedMode) SmallButton(if (vm.isBm(x.key)) "🔖 Remove bookmark" else "🔖 Bookmark again", Color(0xFF6D28D9)) { vm.toggleBm(x) }
         }
     }

@@ -44,6 +44,26 @@ data class DayLog(var n: Int = 0, var r: Int = 0, var t: Int? = null, val h: Mut
 /** where the student last answered: the tab, class, paper, book and page (10 questions a page) */
 data class PlanSpot(val tab: String, val cls: Int, val paper: Int, val book: String?, val page: Int)
 
+data class PlanTrack(
+    val id: String,
+    val type: String,
+    val code: String,
+    val title: String,
+    val color: Long = 0xFF2563EBL,
+    var targetToday: Int = 15,
+    var doneToday: Int = 0,
+    var rightToday: Int = 0,
+    var wrongToday: Int = 0,
+    var totalPlan: Int = 100,
+    var totalDone: Int = 0,
+    var secToday: Int = 0,
+    val weakTopics: MutableList<String> = mutableListOf(),
+    var wordsSeen: Int = 0,
+    var wordsKnown: Int = 0,
+    var wordsLearnt: Int = 0,
+    var wordsMastered: Int = 0
+)
+
 data class StudyPlan(
     val test: String, var title: String,
     var start: String, var end: String, var from: String, var to: String,
@@ -52,6 +72,7 @@ data class StudyPlan(
     var sec: Double = 0.0, var lastTs: Long = 0L,
     var last: PlanSpot? = null,
     val created: Long = System.currentTimeMillis(),
+    val tracks: MutableList<PlanTrack> = mutableListOf(),
 )
 
 data class PlanStats(
@@ -128,6 +149,22 @@ object StudyPlans {
     fun save(c: Context, p: StudyPlan) { val m = readAll(c); m[p.test] = p; writeAll(c, m); schedule(c, p) }
     fun delete(c: Context, test: String) { val m = readAll(c); m.remove(test); writeAll(c, m); cancel(c, test) }
 
+    fun defaultTracksFor(test: String, total: Int): MutableList<PlanTrack> {
+        val tUp = test.uppercase(Locale.US)
+        return mutableListOf(
+            PlanTrack("past:$test", "past", tUp, "$tUp Past Paper", 0xFF2563EBL, 15, 0, 0, 0, (total * 0.35).roundToInt(), 0),
+            PlanTrack("class:$test", "class", "C9-Bio", "Class 9 Biology", 0xFF059669L, 15, 0, 0, 0, (total * 0.30).roundToInt(), 0),
+            PlanTrack("subj:$test", "subject", "Ph", "Physics MCQs", 0xFFD97706L, 15, 0, 0, 0, (total * 0.25).roundToInt(), 0),
+            PlanTrack("words:$test", "words", "Words", "Word Bank Vocabulary", 0xFF7C3AEDL, 10, 0, 0, 0, (total * 0.10).roundToInt(), 0)
+        )
+    }
+
+    fun ensureTracks(p: StudyPlan) {
+        if (p.tracks.isEmpty()) {
+            p.tracks.addAll(defaultTracksFor(p.test, p.total))
+        }
+    }
+
     private fun toJson(p: StudyPlan) = JSONObject().apply {
         put("test", p.test); put("title", p.title); put("start", p.start); put("end", p.end); put("from", p.from); put("to", p.to); put("total", p.total)
         put("notify", p.notify); put("sec", p.sec); put("lastTs", p.lastTs); put("created", p.created)
@@ -135,6 +172,29 @@ object StudyPlans {
             p.log.forEach { (d, x) -> put(d, JSONObject().apply { put("n", x.n); put("r", x.r); x.t?.let { put("t", it) }; put("h", JSONObject().apply { x.h.forEach { (k, v) -> put(k, v) } }) }) }
         })
         p.last?.let { s -> put("last", JSONObject().apply { put("tab", s.tab); put("cls", s.cls); put("paper", s.paper); s.book?.let { put("book", it) }; put("page", s.page) }) }
+        val trArr = org.json.JSONArray()
+        p.tracks.forEach { tr ->
+            trArr.put(JSONObject().apply {
+                put("id", tr.id)
+                put("type", tr.type)
+                put("code", tr.code)
+                put("title", tr.title)
+                put("color", tr.color)
+                put("targetToday", tr.targetToday)
+                put("doneToday", tr.doneToday)
+                put("rightToday", tr.rightToday)
+                put("wrongToday", tr.wrongToday)
+                put("totalPlan", tr.totalPlan)
+                put("totalDone", tr.totalDone)
+                put("secToday", tr.secToday)
+                put("weakTopics", org.json.JSONArray(tr.weakTopics))
+                put("wordsSeen", tr.wordsSeen)
+                put("wordsKnown", tr.wordsKnown)
+                put("wordsLearnt", tr.wordsLearnt)
+                put("wordsMastered", tr.wordsMastered)
+            })
+        }
+        put("tracks", trArr)
     }
     private fun fromJson(o: JSONObject): StudyPlan {
         val log = mutableMapOf<String, DayLog>()
@@ -147,8 +207,39 @@ object StudyPlans {
         }
         val last = o.optJSONObject("last")?.let { s -> PlanSpot(s.optString("tab", "PAST"), s.optInt("cls", 9), s.optInt("paper"), s.optString("book").ifBlank { null }, s.optInt("page")) }
         val test = o.getString("test")
-        return StudyPlan(test, o.optString("title", test.uppercase(Locale.US)), o.getString("start"), o.getString("end"), o.getString("from"), o.getString("to"),
-            o.optInt("total", 1000), o.optBoolean("notify", true), log, o.optDouble("sec", 0.0), o.optLong("lastTs"), last, o.optLong("created", System.currentTimeMillis()))
+        val trList = mutableListOf<PlanTrack>()
+        o.optJSONArray("tracks")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val to = arr.getJSONObject(i)
+                val wList = mutableListOf<String>()
+                to.optJSONArray("weakTopics")?.let { wArr ->
+                    for (j in 0 until wArr.length()) wList.add(wArr.getString(j))
+                }
+                trList.add(PlanTrack(
+                    to.getString("id"),
+                    to.optString("type", "past"),
+                    to.optString("code", "PST"),
+                    to.optString("title", "Past Paper"),
+                    to.optLong("color", 0xFF2563EBL),
+                    to.optInt("targetToday", 15),
+                    to.optInt("doneToday", 0),
+                    to.optInt("rightToday", 0),
+                    to.optInt("wrongToday", 0),
+                    to.optInt("totalPlan", 100),
+                    to.optInt("totalDone", 0),
+                    to.optInt("secToday", 0),
+                    wList,
+                    to.optInt("wordsSeen", 0),
+                    to.optInt("wordsKnown", 0),
+                    to.optInt("wordsLearnt", 0),
+                    to.optInt("wordsMastered", 0)
+                ))
+            }
+        }
+        val plan = StudyPlan(test, o.optString("title", test.uppercase(Locale.US)), o.getString("start"), o.getString("end"), o.getString("from"), o.getString("to"),
+            o.optInt("total", 1000), o.optBoolean("notify", true), log, o.optDouble("sec", 0.0), o.optLong("lastTs"), last, o.optLong("created", System.currentTimeMillis()), trList)
+        ensureTracks(plan)
+        return plan
     }
 
     // ---------- counting ----------

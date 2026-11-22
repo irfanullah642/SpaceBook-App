@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.assistant
 
+import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
@@ -123,7 +124,7 @@ fun AssistantSheet(app: AppViewModel, onDismiss: () -> Unit, onSignIn: () -> Uni
                                     Text("Ask SpaceBook", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                     Text("AI study assistant · Classes 1 to 12", color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp)
                                 }
-                                IconButton(onClick = ::close) { Icon(Icons.Rounded.Close, "Close the assistant", tint = Color.White) }
+                                IconButton(onClick = ::close) { Icon(SbIcons.Close, "Close the assistant", tint = Color.White) }
                             }
                         }
                         Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding()) {

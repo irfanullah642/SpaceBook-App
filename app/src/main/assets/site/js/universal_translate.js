@@ -190,7 +190,7 @@
   // The meaning of a word or short phrase on this device. Returns { text, q, via } or null.
   //   via: the base form that was found when the word itself is an inflected form ("running" -> "run")
   function offlineFind(text, src, tgt) {
-    const L = lexicon(0);
+    const L = lexicon(0) || lexicon(Infinity);         // still being built in slices (a look-up before the page primed it): finish it now
     const tries = src === 'en' ? ['en'] : [src, 'ur', 'ps', 'ar'].filter((x, i, a) => x !== 'en' && a.indexOf(x) === i);
     const ok = (rec, k, l) => rec && rec[tgt] && LX_NORM(rec[tgt], tgt) !== LX_NORM(text, tgt) ? { text: rec[tgt], q: (rec.q && rec.q[tgt]) || '', via: l === 'en' && k !== LX_NORM(text, 'en') ? k : '' } : null;
     let firstRec = null;                                                    // the entry found for the word itself, even when it has no meaning in the language asked for
@@ -802,9 +802,19 @@
       if (L && L.preload && !L.isLoaded('js/lexicon_data.js')) L.preload('js/lexicon_data.js').then(pump, () => { /* the first hover loads it */ });
       else pump();
     };
-    const later = () => setTimeout(() => (window.requestIdleCallback || (f => setTimeout(f, 0)))(prime, { timeout: 10000 }), 8000);
-    if (document.readyState === 'complete') later(); else window.addEventListener('load', later);
+    // Not on every page any more (owner, 2026-11-22: the 3 MB file came down 8 s after every chapter opened, on mobile data too): it starts
+    // loading the first time the student touches or points at the book's text (a word lookup is what follows), and only then.
+    const TEXT = '.math-topic-area, #subjTabContent, #mathTabContent, #page-content, .bk-page, .sbtu-root, #sbsr, #sbwb';
+    const first = e => {
+      const t = e.target;
+      if (!t || !t.closest || !t.closest(TEXT)) return;
+      ['pointerdown', 'mouseover', 'focusin'].forEach(k => document.removeEventListener(k, first, true));
+      (window.requestIdleCallback || (f => setTimeout(f, 0)))(prime, { timeout: 1500 });
+    };
+    ['pointerdown', 'mouseover', 'focusin'].forEach(k => document.addEventListener(k, first, { capture: true, passive: true }));
   } catch (e) { /* no idle callback */ }
 
-  window.SBTranslate = { translate, detectLang, isQuranic, speak, open: (text, tgt) => openCard(text, tgt, null), prepareSteps, languages: LANGS };
+  // openAt: the card of one word at a place on the screen (a tap on a word in Start Study, js/sb_study_run.js)
+  window.SBTranslate = { translate, detectLang, isQuranic, speak, open: (text, tgt) => openCard(text, tgt, null),
+    openAt: (text, rect) => { state.range = null; openCard(text, null, rect || null); if (card) card.dataset.via = 'touch'; }, prepareSteps, languages: LANGS };
 })();

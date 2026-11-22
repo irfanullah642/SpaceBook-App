@@ -54,6 +54,30 @@ class ReaderViewModel @Inject constructor(
 
     fun downloadBook(subjectId: String, name: String) = offline.start(listOf(subjectId), name)
 
+    /** bytes one chapter still needs (0 = it opens now; null = the book list does not know this book) */
+    suspend fun chapterMissingBytes(subjectId: String, chapter: Int): Long? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val map = offline.map()
+        if (map.subjects[subjectId] == null) null else offline.chapterMissingBytes(map, subjectId, chapter)
+    }
+
+    /** true when the book is split into chapters, so one chapter can be downloaded on its own */
+    suspend fun hasChapterFiles(subjectId: String): Boolean = offline.map().subjects[subjectId]?.chapters?.isNotEmpty() == true
+
+    /**
+     * true when [src] (a chapter file the page could not read, "content/ch/<book>/<list>-<n>.json?v=...") belongs to [chapter] of the
+     * book, or to no chapter the book list knows (a book file that names other chapter files than the list): either way the chapter
+     * on screen may be missing text. A file of another chapter (a word list covering the whole book) is false.
+     */
+    suspend fun isOpenedChapterFile(subjectId: String, chapter: Int, src: String): Boolean {
+        val i = src.indexOf("content/ch/")
+        if (i < 0) return false
+        val path = src.substring(i).substringBefore('?').substringBefore('#')
+        val s = offline.map().subjects[subjectId] ?: return true
+        return path in s.chapters.getOrElse(chapter) { emptyList() } || s.chapters.none { path in it }
+    }
+
+    fun downloadChapter(subjectId: String, name: String, chapter: Int) = offline.start(listOf(subjectId), name, chapter)
+
     suspend fun position(subjectId: String): ReadingPosition? = library.position(subjectId)
 
     fun savePosition(p: ReadingPosition) = viewModelScope.launch { library.savePosition(p) }

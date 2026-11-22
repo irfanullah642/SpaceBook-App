@@ -14,8 +14,21 @@
   try { if (typeof MATH12_DETAIL === 'object' && MATH12_DETAIL) DETAIL = MATH12_DETAIL; } catch (e) { DETAIL = {}; }
   // a detail step is a sentence, or {h: step title, en: sentence, m: maths line(s), r: the step's result} (the laid-out form, js/sb_solve.js)
   const stepOf = s => typeof s === 'string' ? {en: tex(s)} : Object.assign({}, s, {en: tex(s.en || '')});
-  const bankFor = new Map();
-  BANK.forEach(ch => (ch.exercises || []).forEach(ex => { const k = exKey(String(ex.title || ex.exercise || '').trim()); if (k) bankFor.set(k, ex); }));
+  // The bank exercises of a chapter, read the first time an exercise of that unit is looked up: the page book and the bank are split per
+  // chapter (js/core/lazy.js SBChapter), and reading every chapter's exercises as the book loaded downloaded every chapter file.
+  // "3.1" / "R3" are looked up in chapter 3; a chapter whose file is already here is searched too, as before.
+  const S = window.SBChapter && SBChapter.ready && SBChapter.pending ? SBChapter : null;
+  const bankFor = new Map(), indexed = new Set();
+  const indexChapter = ch => {
+    if (!ch || indexed.has(ch)) return;
+    indexed.add(ch);
+    (ch.exercises || []).forEach(ex => { const k = exKey(String(ex.title || ex.exercise || '').trim()); if (k && !bankFor.has(k)) bankFor.set(k, ex); });
+  };
+  const bankOf = k => {
+    if (!bankFor.has(k)) indexChapter(BANK.find(c => String(c.number) === String(k).replace(/^R/, '').split('.')[0]));
+    if (!bankFor.has(k)) BANK.forEach(c => { if (!S || !S.pending(c)) indexChapter(c); });
+    return bankFor.get(k);
+  };
   // "(a) .. (b) .." bank steps/answers -> one solution per part; steps before the first marker are shared by all parts,
   // unmarked steps after a marker continue that part. Returns null unless every part is found.
   const LET = /^\(?([a-z])\)\s*/i;
@@ -50,10 +63,10 @@
   };
   let n = 0;
   const walk = (list, fn) => (list || []).forEach(b => { fn(b); if (b.blocks) walk(b.blocks, fn); });
-  PB.units.forEach(u => (u.sections || []).forEach(sec => walk(sec.blocks, ex => {
+  const attachUnit = u => (u.sections || []).forEach(sec => walk(sec.blocks, ex => {
     if (ex.t !== 'exercise') return;
     const k = exKey(/^\d/.test(String(ex.id)) ? 'Exercise ' + ex.id : String(ex.id).replace(/^Review\s*/i, 'Review Exercise '));
-    const bank = k && bankFor.get(k);
+    const bank = k && bankOf(k);
     if (!bank) return;
     const byNo = new Map((bank.problems || []).map(p => [String(p.qNo).replace(/\.$/, ''), p]));
     walk(ex.blocks, q => {
@@ -89,6 +102,9 @@
       q.solId = sid;
       n++;
     });
-  })));
+    window.MATH12_PAGEBOOK_ANSWERS = n;
+  }));
+  // each page-book unit when its own chapter file is read
+  PB.units.forEach(u => (S ? S.ready(u, attachUnit) : attachUnit(u)));
   window.MATH12_PAGEBOOK_ANSWERS = n;
 })();

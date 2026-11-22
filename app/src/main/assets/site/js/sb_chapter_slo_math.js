@@ -41,7 +41,7 @@
         const ch = getMathChapterList()[index] || getMathChapterList()[0];
         const bank = bankOf(ch);
         const btn = bank && document.querySelector('#mathTopicArea .math-tab-btn[data-tab="slos"]');
-        if (btn) btn.textContent = '🎯 4. Board SLO Based & MCQs, SQs and LQs (' + bank.total + ')';
+        if (btn) btn.textContent = '🎯 Board SLO Based & MCQs, SQs, LQs (' + bank.total + ')';
       } catch (e) { /* the count is an extra: never block the chapter */ }
       return out;
     }; }, {id: 'sb_chapter_slo_math.js (tab count)'});

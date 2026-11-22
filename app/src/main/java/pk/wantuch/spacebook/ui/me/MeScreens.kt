@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.me
 
+import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -110,14 +111,14 @@ class SavedViewModel @Inject constructor(private val library: LibraryRepository,
 }
 
 @Composable
-fun MeScreen(app: AppViewModel, onSignIn: () -> Unit, onSaved: () -> Unit, onSettings: () -> Unit, onOffline: () -> Unit, onAccount: () -> Unit = {}, onPlans: () -> Unit = {}, onMyPlans: () -> Unit = {}, onPrivacy: () -> Unit = {}, onTerms: () -> Unit = {}, onContact: () -> Unit = {}) {
+fun MeScreen(app: AppViewModel, onSignIn: () -> Unit, onSaved: () -> Unit, onSettings: () -> Unit, onOffline: () -> Unit, onAccount: () -> Unit = {}, onPlans: () -> Unit = {}, onMyPlans: () -> Unit = {}, onPrivacy: () -> Unit = {}, onTerms: () -> Unit = {}, onContact: () -> Unit = {}, onAbout: () -> Unit = {}) {
     val state by app.state.collectAsStateWithLifecycle()
     val catalog by app.catalog.collectAsStateWithLifecycle()
     val entitlements by app.entitlements.collectAsStateWithLifecycle()
     var deleting by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
     MeContent(state.user, state.coins, catalog?.classes.orEmpty(), state.classId, onPickClass = { app.setClass(it) }, onSignIn = onSignIn, onSignOut = { app.logout() }, onSaved = onSaved, onSettings = onSettings, onOffline = onOffline, onAccount = onAccount,
-        plans = if (state.user != null) entitlements.subscriptions else emptyList(), pendingPayments = 0, onPlans = onPlans, onMyPlans = onMyPlans, onPrivacy = onPrivacy, onTerms = onTerms, onContact = onContact,
+        plans = if (state.user != null) entitlements.subscriptions else emptyList(), pendingPayments = 0, onPlans = onPlans, onMyPlans = onMyPlans, onPrivacy = onPrivacy, onTerms = onTerms, onContact = onContact, onAbout = onAbout,
         onDeleteAccount = { deleting = true })
     val user = state.user
     if (deleting && user != null) DeleteAccountDialog(
@@ -224,6 +225,7 @@ internal fun MeContent(
     onPrivacy: () -> Unit = {},
     onTerms: () -> Unit = {},
     onContact: () -> Unit = {},
+    onAbout: () -> Unit = {},
     onDeleteAccount: () -> Unit = {},
 ) {
     val navy = Color(0xFF0B2056)
@@ -248,7 +250,7 @@ internal fun MeContent(
         }
         Spacer(Modifier.height(10.dp))
         if (user == null) Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            Icon(Icons.AutoMirrored.Rounded.Login, null); Spacer(Modifier.width(8.dp)); Text("Sign in or create account")
+            Icon(SbIcons.Login, null); Spacer(Modifier.width(8.dp)); Text("Sign in or create account")
         }
         // the plans the person has bought (same as the website's My Plans)
         PlansCard(plans, pendingPayments, user != null, onPlans, onMyPlans)
@@ -272,16 +274,17 @@ internal fun MeContent(
         // the menu: one card, coloured icon squares, thin dividers
         Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, border = line, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
             Column {
-                if (user != null) MenuRow(Icons.Rounded.Person, "My Account", Color(0xFF0785FF), onAccount)
-                MenuRow(Icons.Rounded.Favorite, "Saved", Color(0xFFE8304F), onSaved)
-                MenuRow(Icons.Rounded.Download, "Books on this phone", Color(0xFF7A3FE0), onOffline)
-                MenuRow(Icons.Rounded.CalendarMonth, "My Plans", Color(0xFF12A05C), onMyPlans)
-                MenuRow(Icons.Rounded.Settings, "Settings", Color(0xFFF58220), onSettings)
-                MenuRow(Icons.Rounded.Lock, "Privacy Policy", Color(0xFF475569), onPrivacy)
-                MenuRow(Icons.Rounded.Description, "Terms of Service", Color(0xFF0F766E), onTerms)
-                MenuRow(Icons.Rounded.Email, "Contact Us", Color(0xFF1554E0), onContact, last = user == null)
-                if (user != null) MenuRow(Icons.AutoMirrored.Rounded.Logout, "Sign Out", Color(0xFFE8304F), onSignOut)
-                if (user != null) MenuRow(Icons.Rounded.Delete, "Delete my account", Color(0xFFB91C1C), onDeleteAccount, last = true)
+                if (user != null) MenuRow(SbIcons.User, "My Account", Color(0xFF0785FF), onAccount)
+                MenuRow(SbIcons.Saved, "Saved", Color(0xFFE8304F), onSaved)
+                MenuRow(SbIcons.Download, "Books on this phone", Color(0xFF7A3FE0), onOffline)
+                MenuRow(SbIcons.StudyPlan, "My Plans", Color(0xFF12A05C), onMyPlans)
+                MenuRow(SbIcons.Settings, "Settings", Color(0xFFF58220), onSettings)
+                MenuRow(SbIcons.Privacy, "Privacy Policy", Color(0xFF475569), onPrivacy)
+                MenuRow(SbIcons.Terms, "Terms of Service", Color(0xFF0F766E), onTerms)
+                MenuRow(SbIcons.Contact, "Contact Us", Color(0xFF1554E0), onContact)
+                MenuRow(SbIcons.About, "About", Color(0xFF0369A1), onAbout, last = user == null)
+                if (user != null) MenuRow(SbIcons.Logout, "Sign Out", Color(0xFFE8304F), onSignOut)
+                if (user != null) MenuRow(SbIcons.Delete, "Delete my account", Color(0xFFB91C1C), onDeleteAccount, last = true)
             }
         }
         Text("SpaceBook ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
@@ -292,9 +295,9 @@ internal fun MeContent(
 private fun MenuRow(icon: ImageVector, title: String, tint: Color, onClick: () -> Unit, last: Boolean = false) {
     Column(Modifier.clickable(onClick = onClick)) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(11.dp)).background(tint), contentAlignment = Alignment.Center) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(24.dp)) }
+            Box(Modifier.size(40.dp).clip(RoundedCornerShape(11.dp)).background(tint), contentAlignment = Alignment.Center) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp)) }
             Text(title, Modifier.weight(1f).padding(start = 14.dp), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0B2056))
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Color(0xFF0B2056))
+            Icon(SbIcons.Forward, null, tint = Color(0xFF0B2056), modifier = Modifier.size(20.dp))
         }
         if (!last) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 68.dp), color = Color(0xFFE3ECF7))
     }
@@ -309,7 +312,7 @@ fun SavedScreen(app: AppViewModel, onBack: () -> Unit, onOpen: (subjectId: Strin
     val guest by vm.guestCount.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("Saved") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
+            TopAppBar(title = { Text("Saved") }, navigationIcon = { IconButton(onClick = onBack) { Icon(SbIcons.Back, "Back") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -336,7 +339,7 @@ fun SavedScreen(app: AppViewModel, onBack: () -> Unit, onOpen: (subjectId: Strin
                             Text(b.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text("${s?.name ?: ""} · ${if (b.tab.isNotBlank()) b.tab + " · " else ""}page ${b.page + 1}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        IconButton(onClick = { vm.removeBookmark(b) }) { Icon(Icons.Rounded.Delete, "Remove bookmark") }
+                        IconButton(onClick = { vm.removeBookmark(b) }) { Icon(SbIcons.Delete, "Remove bookmark") }
                     }
                 }
             }
@@ -349,7 +352,7 @@ fun SavedScreen(app: AppViewModel, onBack: () -> Unit, onOpen: (subjectId: Strin
                             if (n.text.isNotBlank()) Text(n.text, style = MaterialTheme.typography.bodyLarge)
                             Text("${n.title} · ${if (n.tab.isNotBlank()) n.tab + " · " else ""}page ${n.page + 1}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        IconButton(onClick = { vm.removeNote(n) }) { Icon(Icons.Rounded.Delete, "Delete note") }
+                        IconButton(onClick = { vm.removeNote(n) }) { Icon(SbIcons.Delete, "Delete note") }
                     }
                 }
             }
@@ -366,7 +369,7 @@ fun SettingsScreen(app: AppViewModel, onBack: () -> Unit) {
     var scale by remember(state.fontScale) { mutableStateOf(state.fontScale.toFloat()) }
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("Settings") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
+            TopAppBar(title = { Text("Settings") }, navigationIcon = { IconButton(onClick = onBack) { Icon(SbIcons.Back, "Back") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
         },
         containerColor = MaterialTheme.colorScheme.background,

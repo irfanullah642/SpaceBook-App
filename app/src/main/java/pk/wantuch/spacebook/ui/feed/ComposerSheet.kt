@@ -2,6 +2,7 @@
 
 package pk.wantuch.spacebook.ui.feed
 
+import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -121,7 +122,7 @@ fun ComposerSheet(
     ) {
         Column(Modifier.fillMaxHeight(0.94f).imePadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { if (!busy) onDismiss() }) { Icon(Icons.Rounded.Close, "Close without posting") }
+                IconButton(onClick = { if (!busy) onDismiss() }) { Icon(SbIcons.Close, "Close without posting") }
                 Text("Create post", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Button(
                     enabled = canPost,

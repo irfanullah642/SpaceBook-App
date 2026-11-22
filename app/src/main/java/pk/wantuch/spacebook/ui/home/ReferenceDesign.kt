@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.home
 
+import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.compose.foundation.BorderStroke
 import pk.wantuch.spacebook.R
 import androidx.compose.ui.res.painterResource
@@ -36,22 +37,20 @@ private val Green = Color(0xFF079F51)
 private val Navy = Color(0xFF0B2056)
 
 @Composable
-fun ReferenceBrandHeader(name: String, onSearch: () -> Unit, onProfile: () -> Unit) {
+fun ReferenceBrandHeader(onSearch: () -> Unit) {
     Surface(color = Color.Transparent) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.sb_logo), "SpaceBook", Modifier.width(128.dp), contentScale = ContentScale.FillWidth)
             Surface(
-                modifier = Modifier.weight(1f).padding(horizontal = 10.dp).height(40.dp).clickable(onClick = onSearch), shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.weight(1f).padding(start = 10.dp).height(40.dp).clickable(onClick = onSearch), shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, Color(0xFFCFE0F5)),
             ) {
                 Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Search, "Search books", tint = Navy, modifier = Modifier.size(20.dp))
+                    Icon(SbIcons.Search, "Search books", tint = Navy, modifier = Modifier.size(20.dp))
                     Text("Search…", color = Color(0xFF6B7C9C), fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp))
                 }
             }
-            Surface(shape = RoundedCornerShape(30.dp), color = Blue, modifier = Modifier.padding(start = 8.dp).size(34.dp).clickable(onClick = onProfile)) {
-                Box(contentAlignment = Alignment.Center) { Text(name.firstOrNull()?.uppercase() ?: "S", color = Color.White, fontWeight = FontWeight.Bold) }
-            }
+            // no avatar here: Me is in the bottom bar (Irfan, 2026-11-22)
         }
     }
 }

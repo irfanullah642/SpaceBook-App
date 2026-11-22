@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.home
 
+import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.compose.foundation.background
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -71,9 +72,10 @@ import java.util.Locale
 internal class HomeTab(val label: String, val icon: ImageVector, val iconOff: ImageVector)
 
 internal val HOME_TABS = listOf(
-    HomeTab("News Feed", Icons.Rounded.Newspaper, Icons.Outlined.Newspaper),
-    HomeTab("My Stats", Icons.Rounded.BarChart, Icons.Outlined.BarChart),
-    HomeTab("Project Stats", Icons.Rounded.Public, Icons.Outlined.Public),
+    // the same line icons as the website's Home tabs (SbIcons = public/sb-icons.js); the open tab is told by its colour and underline
+    HomeTab("News Feed", SbIcons.News, SbIcons.News),
+    HomeTab("My Stats", SbIcons.Stats, SbIcons.Stats),
+    HomeTab("Project Stats", SbIcons.Project, SbIcons.Project),
 )
 internal const val TAB_FEED = 0
 internal const val TAB_STATS = 1

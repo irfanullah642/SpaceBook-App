@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.play
 
+import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,7 +60,7 @@ fun QuizContent(ui: QuizUi, onPick: (Int) -> Unit, onNext: () -> Unit, onAgain: 
     Box(Modifier.fillMaxSize().background(brush)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.Rounded.Close, "Close quiz", tint = Color.White) }
+                IconButton(onClick = onBack) { Icon(SbIcons.Close, "Close quiz", tint = Color.White) }
                 Text("⚡ Quick Quiz", style = MaterialTheme.typography.titleMedium, color = Color.White, modifier = Modifier.weight(1f))
                 StatPill("⭐", "${ui.xpGained} XP", Color.White.copy(alpha = .18f), Color.White)
             }

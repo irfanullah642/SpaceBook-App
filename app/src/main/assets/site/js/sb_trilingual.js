@@ -292,7 +292,8 @@
     if (icon) head.insertBefore(tools, icon); else head.appendChild(tools);
     if (ownToggle) { card.dataset.sbTopic = 'own'; return; }
     head.classList.add('sb-topic-head');       // keyboard and screen reader: js/core/a11y.js makes the title the button (the header holds the full-screen control, and controls may not nest in a button)
-    setTopic(card, openedTopics.has(topicKey(card)));
+    // a card that is a page of the open book (js/sb_book_spread.js) is never folded: a folded card left the page empty (Irfan, 2026-11-21)
+    setTopic(card, openedTopics.has(topicKey(card)) || !!card.closest('.bk-page'));
   }
   document.addEventListener('click', e => {
     const head = e.target.closest && e.target.closest('.sb-topic-head');

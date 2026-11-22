@@ -76,7 +76,8 @@
   .bk-card-s{flex-basis:100%;min-width:0;font-size:.85rem;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .bk-card-ch{flex:0 0 1.8rem;height:1.8rem;box-shadow:0 1px 4px rgba(15,23,42,.15)}
   .bk-card-ch svg{width:16px;height:16px}
-  .bk-single{display:block;max-width:760px;box-shadow:0 2px 10px rgba(15,23,42,.18),0 0 0 1px #cbd5e1}
+  /* .bk-spread.bk-single: .bk-spread (below, display:grid with two columns) came later and won, so a lone page (Class 6 Quran ch. 1) filled only half the width */
+  .bk-spread.bk-single{display:block;max-width:760px;box-shadow:0 2px 10px rgba(15,23,42,.18),0 0 0 1px #cbd5e1}
   .bk-single::before{display:none}
   .bk-single .bk-page,.bk-page.bk-solo{border-radius:6px;background:#fff;min-height:0;padding:1rem .85rem 3.4rem}
   .bk-one .bk-head{font-size:.85rem;margin-bottom:.35rem}
@@ -223,9 +224,19 @@
   }
 
   // every printed page of the book in order: {key, printed, pdf, blocks, units:Set}
+  // Only the chapter on show is read, with the units whose text is here already (front matter for the first chapter's contents page):
+  // a book split per chapter (js/core/lazy.js SBChapter) keeps each unit's sections in that unit's own file, and paging every unit read
+  // every chapter file, so opening one chapter downloaded the whole book. A unit left out stands as an empty unit (same index, no pages).
   const cache = new Map();
-  function pagesOf(res) {
-    if (cache.has(res.key) && cache.get(res.key).units === res.units) return cache.get(res.key).pages;
+  // the first unit with sections after the front matter; a unit whose file is not read yet counts as one (reading it to look would load it)
+  const firstUnit = (units, fm) => units.findIndex((u, i) => i !== fm && (window.SBChapter && SBChapter.pending && SBChapter.pending(u) || (u.sections || []).length));
+  function pagesOf(res, ui) {
+    const S = window.SBChapter, fm = res.units.findIndex(isFrontMatter);
+    const firstReal = firstUnit(res.units, fm);
+    const take = (u, i) => !(S && S.pending) || i === ui || !S.pending(u) || (i === fm && ui === firstReal);
+    const units = res.units.map((u, i) => (take(u, i) ? u : {number: u.number, title: u.title, sections: []}));
+    const ck = res.key + '|' + units.map((u, i) => (u === res.units[i] ? 1 : 0)).join('');
+    if (cache.has(ck) && cache.get(ck).units === res.units) return cache.get(ck).pages;
     const pages = [], byKey = new Map();
     let cur = null, anon = 0;
     const enter = (m, u) => {
@@ -258,16 +269,16 @@
     // a unit with no page marker at all (a 'pages not available' placeholder) stands on a page of its own; it must not be appended to the last page of
     // the unit before it, which would show that unit's lesson under the placeholder's heading (Class 2 Urdu: pages 67-68 under lessons 11-16)
     const hasMarker = u => (u.sections || []).some(sec => JSON.stringify(sec.blocks || []).indexOf('"t":"page"') >= 0);
-    const paged = res.units.some(hasMarker);
-    res.units.forEach((u, i) => {
+    const paged = units.some(hasMarker);
+    units.forEach((u, i) => {
       if (paged && !hasMarker(u)) { cur = null; const key = 'n' + (anon++); const pg = {key, printed: null, pdf: null, blocks: [], units: new Set()}; byKey.set(key, pg); pages.push(pg); cur = pg; }
       (u.sections || []).forEach((sec, si) => feed(sec.blocks, i, si));
     });
     feed(res.back, null);
-    openerAlone(pages, res.units);
+    openerAlone(pages, units);
     // a page with nothing on it (only its number) is not shown: no blank page in the book
     const kept = pages.filter(p => p.blocks.length);
-    cache.set(res.key, {units: res.units, pages: kept});
+    cache.set(ck, {units: res.units, pages: kept});
     return kept;
   }
 
@@ -578,8 +589,8 @@
     if (!res || !R()) return null;
     addCss();
     if (mode === 'ex') { const sheets = exerciseSheets(res); if (sheets) return sheets; }
-    const pages = pagesOf(res);
     const ui = res.units.indexOf(res.ch);
+    const pages = pagesOf(res, ui);
     unitStarts = new Map();
     res.units.forEach((u, i) => { const pg = pages.find(p => p.units.has(i)); if (pg && !unitStarts.has(pg)) unitStarts.set(pg, u); });
     const one = !fsOn();             // a narrow screen: one printed page at a time, no facing pair
@@ -591,20 +602,33 @@
     const fmIdx = res.units.findIndex(isFrontMatter);
     // a chapter's folded list holds only its own pages: the facing page of the chapter before (Chapter 2 opening beside page 123, the end of
     // Chapter 1) is not listed as a card; it still shows beside its partner when the spread is opened (owner, 2026-11-04)
-    const ownPage = pg => pg.units.has(ui) || ![...pg.units].some(u => u !== fmIdx);
-    if (fmIdx >= 0 && ui === res.units.findIndex((u, i) => i !== fmIdx && (u.sections || []).length) && first >= 0) {
+    // A page of no chapter (front or back matter) is the first chapter's (the contents page) or the last one's, not the facing page that a
+    // later chapter's opening gets when the chapters before it are not read yet (Class 5 Pashto Lesson 5 listed "Page Scan 6", 2026-11-22)
+    const firstReal = firstUnit(res.units, fmIdx);
+    const ownPage = pg => pg.units.has(ui) || (![...pg.units].some(u => u !== fmIdx) && (ui === firstReal || ui === res.units.length - 1));
+    let tocAt = -1;
+    const own1 = first;              // the spread that holds the unit's own first page
+    if (fmIdx >= 0 && ui === firstUnit(res.units, fmIdx) && first >= 0) {
       const toc = all.findIndex(s => s.some(p => p && p.units.has(fmIdx) && TOC.test(pageText(p))));
-      if (toc >= 0 && toc < first) first = toc;
+      if (toc >= 0 && toc < first) { first = toc; tocAt = toc; }
     }
     if (first < 0) return null;
+    // from the contents page to the unit's first page only the contents pages are kept: the foreword, the approval letter and the other
+    // front-matter pages between them are left out (owner, 2026-11-22: Class 11/12 chapter 1 should not open on those pages)
+    const TOC_ON = /table\s+of\s+contents?|contents|فہرست|فهرست|منځپانګه|د منځپانګې/i;
+    const tocPage = p => !!p && (p.blocks || []).slice(0, 4).some(b => b && b.t === 'h' && TOC_ON.test(textOf(b)));
+    const span = all.slice(first, last + 1).filter((s, k) => tocAt < 0 || k + first >= own1 || s.some(p => p && (p.units.has(ui) || tocPage(p))));
     // the Examples tab: the same printed pages, only those of the unit that hold a worked example (owner, 2026-11-03: every book tab is a page view)
     const hasExample = p => !!p && p.units.has(ui) && p.blocks.some(function walk(b) { return b && (b.t === 'example' || (b.blocks || []).some(walk)); });
     const shown = mode === 'examples' ? all.slice(first, last + 1).filter(s => s.some(hasExample)) : null;
     if (shown && !shown.length) return null;
     const exIds = pg => { const ids = []; (pg ? pg.blocks : []).forEach(b => { if (b.t === 'exercise') ids.push(/^\d/.test(String(b.id)) ? 'Exercise ' + b.id : String(b.id).replace(/\s*\|\|\s*/g, ' · ')); }); return ids; };
+    // the Exercise tab of a unit with no questions (exerciseSheets found none) and no exercise on its pages: a note, not the Lessons pages again
+    // (Class 10 Urdu lesson 1: its "مشق" page is a grammar note and activities, shown under Grammar)
+    if (mode === 'ex' && window.SBTabNone && window.SBChapterSLO && SBChapterSLO.sheet && !all.slice(first, last + 1).some(s => s.some(p => p && p.units.has(ui) && exIds(p).length))) return window.SBTabNone('exercise', !!res.rtl);
     const render = () => {
       const html = [];
-      (shown || all.slice(first, last + 1)).forEach(s => {
+      (shown || span).forEach(s => {
         const ids = [].concat(exIds(s[0]), exIds(s[1]));
         const nums = s.map(label).filter(Boolean);
         const title = nums.length > 1 ? 'Textbook pages ' + nums[0] + '–' + nums[1] : 'Textbook page ' + (nums[0] || '');
@@ -619,7 +643,7 @@
         // the pages start folded as cards, one per heading (owner, 2026-11-04: "keep all pages in collapsed form ... when clicks page will load its
         // contents fastly"): only the titles are drawn, and a spread's pages are built the first time one of its cards is opened
         lazy.set(String(key), spread);
-        html.push(`<section class="bk-wrap bk-folded${lone ? ' bk-lone' : ''}" id="bk-spread-${esc(key)}" data-key="${esc(key)}" data-label="${esc(nums.join('–'))}"${ids.length ? ' data-ex="1"' : ''}><div class="bk-head"><span>${ids.length ? `<b>${esc(ids.join(' · '))}</b> · ` : ''}${esc(title)}</span><label><input type="checkbox" checked onchange="const s=this.closest('.bk-wrap').querySelector('.bk-spread');if(s)s.classList.toggle('bk-ans',this.checked)"> Show answers &amp; solutions</label><button type="button" class="bk-fold-btn" onclick="SBBookCards.fold(this)">▲ Fold pages</button></div><div class="bk-cards">${s.filter(pg => pg && ownPage(pg)).map(pg => cardsHtml(pg, res, ui)).join('')}</div></section>`);
+        html.push(`<section class="bk-wrap bk-folded${lone ? ' bk-lone' : ''}" id="bk-spread-${esc(key)}" data-key="${esc(key)}" data-label="${esc(nums.join('–'))}"${ids.length ? ' data-ex="1"' : ''}><div class="bk-head"><span>${ids.length ? `<b>${esc(ids.join(' · '))}</b> · ` : ''}${esc(title)}</span><label><input type="checkbox" checked onchange="const s=this.closest('.bk-wrap').querySelector('.bk-spread');if(s)s.classList.toggle('bk-ans',this.checked)"> Show answers &amp; solutions</label><button type="button" class="bk-fold-btn" onclick="SBBookCards.fold(this)">▲ Fold pages</button></div><div class="bk-cards">${s.filter(pg => pg && ownPage(pg) && (tocAt < 0 || pg.units.has(ui) || tocPage(pg))).map(pg => cardsHtml(pg, res, ui)).join('')}</div></section>`);
       });
       return html.join('');
     };
@@ -706,7 +730,7 @@
     el.remove();
   }
   function openModal(panel) {
-    if (modal || panel.closest('.bk-modal')) return;
+    if (window.SB_BACKGROUND_READ || modal || panel.closest('.bk-modal')) return;
     const host = document.querySelector('.sb-fs-host') || document.body;
     const btn = panel._btn || (panel.previousElementSibling && panel.previousElementSibling.matches('.sb-ans') ? panel.previousElementSibling : null);
     const q = panel.closest('.m6-q');
@@ -724,6 +748,7 @@
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal) { e.stopPropagation(); closeModal(); } }, true);
   new MutationObserver(muts => muts.forEach(m => {
+    if (window.SB_BACKGROUND_READ) return;
     const t = m.target;
     // a maths solution opens the answer window wherever it is (the wide book view, a narrow window, the app); any other answer shows
     // in place (sb_solve.js: .sbs-inline)
@@ -800,7 +825,7 @@
         const sp = sec.querySelector('.bk-spread');
         const art = document.createElement('article');
         art.className = 'bk-page bk-solo';
-        el.classList.add('open');
+        el.classList.add('open'); [el, ...el.querySelectorAll('.sb-topic-closed')].forEach(c => c.classList.remove('sb-topic-closed'));   // a folded topic card (js/sb_trilingual.js) showed an empty page: a page always shows its text
         el.querySelectorAll('.math-badge').forEach(b => { if (/^\s*(Scan|PDF|Pages?|p\.)\s*[\d–-]+\s*$/i.test(b.textContent)) b.style.display = 'none'; });
         art.appendChild(el);
         const foot = document.createElement('div');
@@ -825,7 +850,7 @@
         const art = document.createElement('article');
         art.className = 'bk-page ' + (pair[1] ? (k ? 'bk-right' : 'bk-left') : 'bk-solo');
         if (el) {
-          el.classList.add('open');
+          el.classList.add('open'); [el, ...el.querySelectorAll('.sb-topic-closed')].forEach(c => c.classList.remove('sb-topic-closed'));   // a folded topic card (js/sb_trilingual.js) showed an empty page: a page always shows its text
           // the page number is shown once, in the footer circle: a "Page 57" / "Scan 12" chip on the card would repeat it
           el.querySelectorAll('.math-badge').forEach(b => { if (/^\s*(Scan|PDF|Pages?|p\.)\s*[\d–-]+\s*$/i.test(b.textContent)) b.style.display = 'none'; });
           art.appendChild(el);
@@ -885,6 +910,48 @@
     return true;
   }
 
+  // The Solved Exercises tab of a book whose printed pages are only for Lessons (book.tabs ['lesson'], Class 9 Physics): its question cards
+  // (SQ 1, SQ 2 ... in #subjExProblemsList, one category at a time under the SQs / LQs / Numericals bar) go on the same exercise page as the
+  // page books, under the bar, which stays (Irfan 2026-11-22: the tab had become a plain list of cards). Drawn again after a category switch.
+  function listSheet(container) {
+    const S = window.SBChapterSLO;
+    const list = container && container.querySelector('#subjExProblemsList');
+    if (!S || !S.sheet || !list || list.querySelector('.bk-ex-sheet')) return false;
+    let items = [];   // the cards sit in a wrapper of the list: the element with the most question cards holds them
+    [list, ...list.querySelectorAll('*')].forEach(el => {
+      const kids = [...el.children].filter(k => k.matches('.math-topic-card, .math-accordion-card, .para-card, section, details') && (k.textContent || '').trim().length > 12);
+      if (kids.length > items.length) items = kids;
+    });
+    if (!items.length) return false;
+    S.addCss();
+    const btn = document.querySelector('.math-ch-btn.active');
+    const name = btn && btn.querySelector('.mcb-name') ? btn.querySelector('.mcb-name').textContent.trim() : '';
+    const num = btn && btn.querySelector('.mcb-num') ? btn.querySelector('.mcb-num').textContent.trim() : '';
+    const rtl = getComputedStyle(container).direction === 'rtl' || /[؀-ۿ]/.test(name.slice(0, 12));
+    const subj = String(state.activeSubject || '');
+    const html = S.sheet({subject: /phys/.test(subj) ? 'phys' : /chem/.test(subj) ? 'chem' : /bio/.test(subj) ? 'bio' : subj, rtl, title: name, band: rtl ? 'مشق' : 'EXERCISE',
+      unit: num ? (rtl ? 'باب ' : 'Unit ') + num : '', items: items.map((_, i) => `<div class="bk-page bk-ex-in" data-slot="${i}"></div>`), list: false});
+    const wrap = document.createElement('div');
+    wrap.className = 'bk-ex-sheet bk-dom';
+    wrap.innerHTML = html;
+    items[0].parentElement.insertBefore(wrap, items[0]);      // in the cards' place; anything else in the list stays where it was
+    items.forEach((el, i) => {
+      el.classList.remove('sb-topic-closed');
+      el.classList.add('open');
+      const slot = wrap.querySelector(`[data-slot="${i}"]`);
+      if (slot) slot.appendChild(el);
+    });
+    return true;
+  }
+  const listSheetSoon = () => setTimeout(() => { try { listSheet(tabBox()); } catch (e) { console.error('book view', e); } }, 15);
+  if (window.SBHooks && typeof window.switchSubjectExCategory === 'function') {
+    SBHooks.use('switchSubjectExCategory', function (original) { return function () {
+      const r = original.apply(this, arguments);
+      listSheetSoon();
+      return r;
+    }; });
+  }
+
   // wait until the tab has stopped changing, then turn its cards into pages
   function settled(container, mode) {
     if (!container) return;
@@ -904,12 +971,28 @@
   function apply(subjKey, tabId, chIdx, classId) {
     if (tabId !== 'lesson' && tabId !== 'exercise') return;
     const res = resolve(subjKey, classId, chIdx);
-    if (res && res.book && res.book.tabs && res.book.tabs.indexOf(tabId) < 0) return;
+    if (res && res.book && res.book.tabs && res.book.tabs.indexOf(tabId) < 0) { if (tabId === 'exercise') listSheetSoon(); return; }
     const container = tabBox();
     if (!container) return;
     const html = res ? book(res, tabId === 'exercise' ? 'ex' : '') : null;
     if (html) { container.innerHTML = html; container.scrollTop = 0; return; }
     const gone = emptyUnit(subjKey, classId, chIdx);
+    // the unit's own file could not be read (its fields are still waiting for it): a connection problem, not a unit without pages
+    // (Class 5 Pashto Lesson 5 showed "pages not added yet" after one failed read, 2026-11-22), so say so and offer to read it again
+    if (gone && window.SBChapter && SBChapter.pending && SBChapter.pending(gone) && (SBChapter.missing ? SBChapter.missing().length : 1)) {
+      container.innerHTML = '<div class="bk-missing bk-load-failed" style="max-width:720px;margin:2rem auto;padding:1.4rem 1.6rem;border:2px dashed #ef4444;border-radius:14px;background:#fef2f2;font:500 1.05rem/1.6 system-ui,sans-serif;color:#7f1d1d">'
+        + '<div style="font-weight:800;font-size:1.2rem;margin-bottom:.4rem">⚠️ ' + esc(gone.title || 'This chapter') + ': could not be loaded</div>'
+        + 'The pages of this chapter did not arrive. Please check your internet connection and try again.'
+        + '<div dir="rtl" style="margin-top:.6rem;font-family:\'Noto Nastaliq Urdu\',serif">اس سبق کے صفحات لوڈ نہیں ہو سکے۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔</div>'
+        + '<button type="button" class="bk-retry" style="margin-top:.9rem;min-height:44px;padding:.55rem 1.3rem;border:0;border-radius:10px;background:#dc2626;color:#fff;font:700 1rem system-ui,sans-serif;cursor:pointer">↻ Try again</button></div>';
+      const btn = container.querySelector('.bk-retry');
+      if (btn) btn.onclick = () => {
+        btn.disabled = true; btn.textContent = 'Loading…';
+        setTimeout(() => { try { SBChapter.retry && SBChapter.retry(); cache.clear(); apply(subjKey, tabId, chIdx, classId); } catch (e) { console.error('book view', e); } }, 30);
+      };
+      container.scrollTop = 0;
+      return;
+    }
     if (gone && tabId === 'lesson') {
       container.innerHTML = '<div class="bk-missing" style="max-width:720px;margin:2rem auto;padding:1.4rem 1.6rem;border:2px dashed #f59e0b;border-radius:14px;background:#fffbeb;font:500 1.05rem/1.6 system-ui,sans-serif;color:#78350f">'
         + '<div style="font-weight:800;font-size:1.2rem;margin-bottom:.4rem">📄 ' + esc(gone.title || 'This unit') + ': pages not added yet</div>'

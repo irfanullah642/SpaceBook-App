@@ -86,10 +86,18 @@
     for (let i = a; i <= b; i++) {
       const lo = Math.floor((i - 1) * L / R), hi = Math.floor(i * L / R), secs = lessons.slice(lo, hi);
       const title = ss => String(ss.title || ss.heading || '').trim();
-      out.push({no: i, sections: secs.map((x, k) => lo + k + 1), title: title(secs[0]), titleUr: String(secs[0].titleUrdu || '').trim(),
+      out.push({no: i, sections: secs.map((x, k) => lo + k + 1), title: title(secs[0]), titleUr: String(secs[0].titleUrdu || '').trim(), page: pageOf(secs),
         html: () => secs.map((x, k) => (secs.length > 1 && k > 0 && title(x) ? '<h3 class="sbss-st">' + esc(title(x)) + '</h3>' : '') + renderPart(bk, x)).join('')});
     }
     return out;
+  }
+  // the printed page a part starts on (sourcePrintedPages, or the first page mark in its blocks), or null
+  function pageOf(secs) {
+    for (const x of secs) {
+      if (Array.isArray(x.sourcePrintedPages) && x.sourcePrintedPages.length) return x.sourcePrintedPages[0];
+      const b = (x.blocks || []).find(bl => bl && bl.t === 'page' && bl.printed != null); if (b) return b.printed;
+    }
+    return null;
   }
   const lessonCount = (classId, subjId, chapter) => {
     const bk = bookOf(classId, subjId), u = bk && bk.units[chapter];

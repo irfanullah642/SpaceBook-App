@@ -57,6 +57,8 @@ data class WebPageState(
     /** the first / last page of the whole chapter (not just of the section) */
     val first: Boolean = true,
     val last: Boolean = true,
+    /** the BISE Swat Board centre is on screen (opened over the chapter): Back returns to the chapter */
+    val board: Boolean = false,
 )
 
 /** One section of the chapter for the Contents list: tab [t], its sub-part [s] (-1 for the tab itself). A [tool] (Word Stats) is not turned to. */
@@ -90,10 +92,56 @@ class WebController(
         loadingSince = mark
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             if (loadingSince == mark && loadingState && error == null && missing == null) {
+                // a question of the page is on screen (it holds the page's JavaScript): not a lost connection, wait for the answer
+                if (jsDialogOpen) { armLoadWatch(); return@postDelayed }
                 loadingState = false
                 error = "This is taking too long. Check your internet connection and try again."
             }
         }, LOAD_LIMIT_MS)
+    }
+
+    /**
+     * the page asked something with confirm()/alert() (js/core/consent.js: add a guest's saved progress to the account?). Such a box stops the
+     * page's JavaScript until it is answered, so no loading watch may call that a lost connection (2026-11-22: "No connection / This is taking
+     * too long" while the box was waiting). The box is the app's own dialog; a page not on screen (the warm page) keeps its question until a
+     * screen takes the page ([attach]).
+     */
+    var jsDialogOpen by mutableStateOf(false)
+        private set
+    /** counts the page's "still opening" calls: the reader's own 45 s "taking too long" starts again on each (ReaderScreen) */
+    var busyBeat by mutableStateOf(0)
+        private set
+    private var dialogShowing = false
+    private var pendingDialog: (() -> Unit)? = null
+    private fun jsDialogDone() {
+        jsDialogOpen = false; dialogShowing = false
+        if (loadingState) armLoadWatch()   // a fresh 40 s from the answer
+    }
+    private fun showJsDialog(message: String, confirm: Boolean, result: android.webkit.JsResult) {
+        jsDialogOpen = true
+        val show = show@{
+            var c: Context? = ctxWrapper?.baseContext
+            while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+            val act = c as? android.app.Activity
+            if (act == null || act.isFinishing || act.isDestroyed) return@show false
+            dialogShowing = true
+            val guest = message.startsWith("Progress, study plans")
+            val b = android.app.AlertDialog.Builder(act)
+            if (guest) {
+                b.setTitle("Add your saved progress to your account?")
+                    .setMessage("Progress, study plans, practice, bookmarks or notes were saved on this phone while nobody was signed in.")
+                    .setPositiveButton("Add to my account") { _, _ -> result.confirm(); jsDialogDone() }
+                    .setNegativeButton("Keep on this phone") { _, _ -> result.cancel(); jsDialogDone() }
+            } else {
+                b.setTitle("SpaceBook").setMessage(message)
+                    .setPositiveButton("OK") { _, _ -> result.confirm(); jsDialogDone() }
+                if (confirm) b.setNegativeButton("Cancel") { _, _ -> result.cancel(); jsDialogDone() }
+            }
+            b.setOnCancelListener { result.cancel(); jsDialogDone() }
+            runCatching { b.show() }.onFailure { result.cancel(); jsDialogDone() }
+            true
+        }
+        if (!show()) pendingDialog = { if (!show()) { result.cancel(); jsDialogDone() } }
     }
     var error by mutableStateOf<String?>(null)
         private set
@@ -187,6 +235,13 @@ class WebController(
                 }
                 "meaningUpdate" -> runCatching { json.decodeFromString<MeaningUpdateDto>(detail) }.getOrNull()?.let { u -> main.post { meaning = meaning?.apply(u) } }
                 "chapterInfo" -> main.post { onChapterInfo(detail) }
+                // a chapter open is still at work (reader_bridge.js, every 5 s): a big chapter on a slow phone takes longer than the 40 s watch,
+                // which is not a lost connection (Maths 9 Unit 1, 2026-11-22). The watch starts again, up to [OPEN_LIMIT_MS] from the tap.
+                "opening" -> main.post {
+                    if (loadingState && error == null && missing == null && android.os.SystemClock.elapsedRealtime() - openT0 < OPEN_LIMIT_MS) {
+                        busyBeat++; armLoadWatch()
+                    }
+                }
                 "haptic" -> main.post { webView?.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) }
                 "print" -> main.post { printPage() }
                 "saveFile" -> runCatching { json.decodeFromString<SaveFileDto>(detail) }.getOrNull()?.let { f -> main.post { shareFile(f) } }
@@ -329,8 +384,12 @@ class WebController(
         loading = true; error = null; pageOpening = true
         val seq = ++pageOpenSeq
         run("SBApp.openPage(${quote(name)})")
+        watchPageOpen(seq)
+    }
+    private fun watchPageOpen(seq: Int) {
         main.postDelayed({
             if (seq == pageOpenSeq && pageOpening && loading && error == null && missing == null) {
+                if (jsDialogOpen) { watchPageOpen(seq); return@postDelayed }   // the page waits for an answer, not for the network
                 pageOpening = false; loading = false
                 error = "This is taking too long. Check your internet and try again."
             }
@@ -356,6 +415,8 @@ class WebController(
             p[0] == "study-plan" && p.size >= 2 && p[1].isNotBlank() -> openPlan(p[1])
             p[0] == "study-plan-delete" && p.size >= 2 && p[1].isNotBlank() -> deletePlan(p[1])
             p[0] == "words-reset" -> resetWords()
+            // Tests Preps' Word Bank tab: the website's Word Bank page (js/sb_word_bank.js), reported on screen with "pageShown"
+            p[0] == "word-bank" -> openPage("word-bank")
             p[0] == "account" -> { loading = true; run("SBApp.openAccount()") }
             // the website's plans window ("plans" or "plans:<class>:<subject>") and "My plans" (js/sb_billing.js): the same prices, payment and account as the website.
             // The window opens over the page without a book, so nothing else ends the loading screen: the page says when it is open ("pageShown").
@@ -389,6 +450,10 @@ class WebController(
     fun setMode(paginate: Boolean) = run("SBApp.setMode({paginate:$paginate})")
     fun clickTab(label: String) = run("SBApp.clickTab(${quote(label)})")
     fun openPart(t: Int, s: Int) = run("SBApp.openPart($t,$s)")
+    /** the BISE Swat Board centre of this chapter's book (Classes 9-12), as the strip over a chapter opens it on the website */
+    fun openBoard() = run("SBApp.openBoard&&SBApp.openBoard()")
+    /** from the Board centre back to the chapter and tab it was opened over */
+    fun boardBack() = run("SBApp.boardBack&&SBApp.boardBack()")
     /** [syncOn] is the owner's switch as the server published it: the page follows it (it does not switch sync on by itself) */
     fun signIn(user: UserDto, device: DeviceDto, syncOn: Boolean) =
         run("SBApp.setAuth(${json.encodeToString(UserDto.serializer(), user)},${json.encodeToString(DeviceDto.serializer(), device)},{syncV2:$syncOn})")
@@ -474,6 +539,12 @@ class WebController(
         wv.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView, newProgress: Int) { pageProgress = newProgress }
             override fun onPermissionRequest(request: android.webkit.PermissionRequest) = request.deny()
+            override fun onJsConfirm(view: WebView, url: String?, message: String?, result: android.webkit.JsResult): Boolean {
+                showJsDialog(message.orEmpty(), true, result); return true
+            }
+            override fun onJsAlert(view: WebView, url: String?, message: String?, result: android.webkit.JsResult): Boolean {
+                showJsDialog(message.orEmpty(), false, result); return true
+            }
         }
         webView = wv
         wv.loadUrl(entryUrl())
@@ -496,6 +567,8 @@ class WebController(
         (wv.parent as? android.view.ViewGroup)?.removeView(wv)
         store.onMissing = { path -> main.post { missing = path; loading = false } }
         t0 = android.os.SystemClock.elapsedRealtime(); perf("attached (ready=$ready)")
+        // a question the page asked while it was not on screen: shown now that a screen has it
+        pendingDialog?.let { d -> pendingDialog = null; main.post { if (!dialogShowing) d() } }
         return wv
     }
 
@@ -511,6 +584,7 @@ class WebController(
     }
 
     fun destroy() {
+        pendingDialog = null; jsDialogOpen = false; dialogShowing = false
         tts?.stop(); tts?.shutdown(); tts = null; ttsReady = false
         store.onMissing = {}
         webView?.apply { stopLoading(); removeJavascriptInterface("SBHost"); destroy() }
@@ -542,3 +616,5 @@ fun SbWebView(controller: WebController, textZoom: Int, modifier: Modifier = Mod
 
 /** the longest a loading screen of the website inside the app may stay before it says so and offers Try again */
 private const val LOAD_LIMIT_MS = 40_000L
+/** the longest a chapter open that the page says is still at work is waited for, from the tap */
+private const val OPEN_LIMIT_MS = 150_000L

@@ -217,14 +217,24 @@
     return out;
   }
   const rangeLabel = r => r.from === r.to ? fmtDate(r.from) : fmtDate(r.from) + ' – ' + fmtDate(r.to);
+  // the pieces of the editor: quick choices, weekdays, and the rest (every other day, skipped dates, calendar); the wizard shows the rest folded
+  function presetsHtml(r) {
+    const w = r.weekdays.slice().sort().join();
+    return `<div class="spx-presets">${PRESETS.map(([id, label, wd]) => `<button type="button" class="spx-chipb ${wd.join() === w && !r.alt ? 'on' : ''}" data-rule="preset" data-v="${id}">${label}</button>`).join('')}</div>`;
+  }
+  const weekdaysHtml = r => `<div class="spx-days-pick">${DAYS.map((d, i) => `<label class="spx-pill"><input type="checkbox" value="${i}" ${r.weekdays.includes(i) ? 'checked' : ''} data-rule="wd"><span>${d}</span></label>`).join('')}</div>`;
   function daysEditorHtml(rule, start, end, lockBefore) {
     const r = ruleOf(rule);
-    const w = r.weekdays.slice().sort().join();
-    const cal = calendarHtml(r, start, end, lockBefore);
     return `<div class="spx-rules">
-      <div class="spx-rl"><span class="spx-rl-h">Quick choice</span><div class="spx-presets">${PRESETS.map(([id, label, wd]) => `<button type="button" class="spx-chipb ${wd.join() === w && !r.alt ? 'on' : ''}" data-rule="preset" data-v="${id}">${label}</button>`).join('')}</div></div>
-      <div class="spx-rl"><span class="spx-rl-h">Study on</span><div class="spx-days-pick">${DAYS.map((d, i) => `<label class="spx-pill"><input type="checkbox" value="${i}" ${r.weekdays.includes(i) ? 'checked' : ''} data-rule="wd"><span>${d}</span></label>`).join('')}</div></div>
-      <label class="spx-check"><input type="checkbox" data-rule="alt" ${r.alt ? 'checked' : ''}> Every other day only (study one day, rest the next)</label>
+      <div class="spx-rl"><span class="spx-rl-h">Quick choice</span>${presetsHtml(r)}</div>
+      <div class="spx-rl"><span class="spx-rl-h">Study on</span>${weekdaysHtml(r)}</div>
+      ${moreRulesHtml(r, start, end, lockBefore)}
+    </div>`;
+  }
+  function moreRulesHtml(rule, start, end, lockBefore) {
+    const r = ruleOf(rule);
+    const cal = calendarHtml(r, start, end, lockBefore);
+    return `<label class="spx-check"><input type="checkbox" data-rule="alt" ${r.alt ? 'checked' : ''}> Every other day only (study one day, rest the next)</label>
       <div class="spx-rl"><span class="spx-rl-h">Skip dates</span>
         <div class="spx-row spx-skiprow"><label>From <input type="date" data-rule="skipFrom" min="${start}" max="${end}"></label><label>To <input type="date" data-rule="skipTo" min="${start}" max="${end}"></label>
           <button type="button" class="spx-btn spx-sm" data-rule="skipAdd">➖ Skip these dates</button></div>
@@ -232,8 +242,7 @@
         ${r.skip.length ? `<div class="spx-datechips">${ranges(r.skip).map(x => `<span class="spx-dchip spx-dchip-skip">🚫 ${esc(rangeLabel(x))}<button type="button" data-rule="unskip" data-from="${x.from}" data-to="${x.to}" aria-label="Study on these dates again">×</button></span>`).join('')}</div>` : ''}
         ${r.extra.length ? `<div class="spx-datechips">${ranges(r.extra).map(x => `<span class="spx-dchip spx-dchip-extra">➕ ${esc(rangeLabel(x))}<button type="button" data-rule="unextra" data-from="${x.from}" data-to="${x.to}" aria-label="Remove extra dates">×</button></span>`).join('')}</div>` : ''}
       </div>
-      ${cal}
-    </div>`;
+      ${cal}`;
   }
   function calendarHtml(r, start, end, lockBefore) {
     if (!start || !end || end < start) return '';
@@ -525,6 +534,7 @@
   function learntBadge(k) {
     const L = k.done >= k.n ? k.learn : null; if (!L) return '';
     if (L.mode === 'check') return `<span class="spx-learnt" title="Passed the check: ${L.asked} question${L.asked === 1 ? '' : 's'}, ${L.rounds} round${L.rounds === 1 ? '' : 's'}, ${L.fixed} mistake${L.fixed === 1 ? '' : 's'} put right">🧠 learnt${L.rounds > 1 ? ' · ' + L.rounds + ' rounds' : ''}</span>`;
+    if (L.mode === 'study') return `<span class="spx-learnt spx-study" title="Done in Start Study${L.asked ? ': ' + L.right + ' of ' + L.asked + ' questions right' : ''}">📖 studied${L.asked ? ' · ' + L.right + '/' + L.asked : ''}</span>`;
     return '<span class="spx-learnt spx-self" title="Marked as learnt by you, without a check">✋ marked by you</span>';
   }
   // what the student has proved, task by task
@@ -537,7 +547,7 @@
       const L = k.learn, t = taskText(p, k);
       return `<div class="spx-rec"><div><b>${esc(t.subj)}</b> · ${esc(t.chNo)} ${esc(t.ch)}<br><span class="spx-muted">${esc(t.work)}</span></div><div class="spx-rec-r">${L.mode === 'check'
         ? `<span class="spx-learnt">🧠 checked</span><span>${L.asked} question${L.asked === 1 ? '' : 's'} · ${L.rounds} round${L.rounds === 1 ? '' : 's'} · ${L.fixed} mistake${L.fixed === 1 ? '' : 's'} put right</span>`
-        : '<span class="spx-learnt spx-self">✋ marked by you</span>'}<span class="spx-muted">${esc(L.at ? new Date(L.at).toLocaleDateString(undefined, {day: 'numeric', month: 'short'}) : '')}</span></div></div>`;
+        : L.mode === 'study' ? `<span class="spx-learnt spx-study">📖 studied</span><span>${L.asked ? L.right + ' of ' + L.asked + ' questions right' : 'read in Start Study'}</span>` : '<span class="spx-learnt spx-self">✋ marked by you</span>'}<span class="spx-muted">${esc(L.at ? new Date(L.at).toLocaleDateString(undefined, {day: 'numeric', month: 'short'}) : '')}</span></div></div>`;
     }).join('')}</details>`;
   }
 
@@ -654,6 +664,7 @@
         .concat(view.mode === 'list' ? [] : [{label: title, active: true}]));
     } catch (e) { /* app helpers missing */ }
     addCss();
+    document.documentElement.classList.toggle('spx-heroview', view.mode === 'new');   // renderList adds it too
     return document.getElementById('dashboard-body');
   }
   function render() {
@@ -730,17 +741,14 @@
         <div class="spx-bar"><i style="width:${st.pct}%"></i></div>
         <div class="spx-chips">${Object.entries(st.byCat).map(([c, v]) => `<span title="${esc(CAT[c].en)}">${CAT[c].ic} ${v.done}/${v.n}</span>`).join('')}${st.checked ? `<span title="Tasks learnt by passing the check">🧠 ${st.checked}</span>` : ''}</div>
         ${pe ? `<p class="spx-warn">⚠️ ${pe} unfinished from earlier</p>` : ''}
-        <div class="spx-card-act"><button type="button" class="spx-btn spx-pri" data-act="open">Open</button><button type="button" class="spx-btn" data-act="print">🖨 Print</button><button type="button" class="spx-btn" data-act="reset" title="Set the statistics of this plan back to 0%">↺ Reset</button><button type="button" class="spx-btn spx-del" data-act="del">Delete</button></div>
+        <div class="spx-card-act"><button type="button" class="spx-btn spx-pri" data-act="open">Open</button><button type="button" class="spx-btn spx-startb" data-act="study" title="One screen at a time: today's lessons and questions">▶ Start Study</button><button type="button" class="spx-btn" data-act="print">🖨 Print</button><button type="button" class="spx-btn" data-act="reset" title="Set the statistics of this plan back to 0%">↺ Reset</button><button type="button" class="spx-btn spx-del" data-act="del">Delete</button></div>
       </article>`;
     };
-    root.innerHTML = `<div class="spx">
-      <div class="spx-head"><div><h2>My study plans</h2><p class="spx-muted">Make a plan for a whole class, some subjects or a few chapters. SpaceBook counts every lesson, SLO, MCQ and question and tells you what to study each day.</p></div>
-        <div class="spx-head-act">
-          <button type="button" class="spx-btn" data-act="notify">${notif === 'granted' && remindersOn() ? '🔔 Reminders on' : notif === 'granted' ? '🔕 Reminders off' : '🔔 Turn on reminders'}</button>
-          <button type="button" class="spx-btn spx-pri spx-big" data-act="new">＋ New plan</button></div></div>
-      ${!signedIn ? `<p class="spx-note">💾 Plans are saved on this device. <a href="#" data-act="login">Log in</a> to keep them in your account and see them on every device.</p>` : ''}
+    document.documentElement.classList.add('spx-heroview');
+    root.innerHTML = `<div class="spx spl">
+      ${landingTop(notif)}
       ${nowHtml}${pendHtml}
-      ${active.length ? `<div class="spx-sec-h"><h3>Plans</h3></div><div class="spx-grid">${active.map(card).join('')}</div>` : !plans.length ? `<div class="spx-empty"><div>📅</div><h3>No study plan yet</h3><p>Pick what to study, the dates and your study times — SpaceBook does the rest.</p><button type="button" class="spx-btn spx-pri spx-big" data-act="new">＋ Make my first plan</button></div>` : ''}
+      ${active.length ? `<div class="spx-sec-h"><h3>Plans</h3></div><div class="spx-grid">${active.map(card).join('')}</div>` : !plans.length ? landingEmpty() : ''}
       ${old.length ? `<details class="spx-old"><summary>Finished plans (${old.length})</summary><div class="spx-grid">${old.map(card).join('')}</div></details>` : ''}
     </div>`;
     const box = root.querySelector('.spx');
@@ -752,6 +760,7 @@
       switch (a.dataset.act) {
         case 'new': view = {mode: 'new'}; render(); break;
         case 'open': openPlan(id); break;
+        case 'study': startStudy(p); break;
         case 'print': printPlan(p); break;
         case 'reset': if (resetPlan(p)) render(); break;
         case 'del': if (p && confirm('Delete the plan "' + p.name + '"? Its progress will be lost.')) { removePlan(p); render(); } break;
@@ -814,7 +823,7 @@
     root.innerHTML = `<div class="spx">
       <div class="spx-head"><div><button type="button" class="spx-btn spx-sm" data-act="back">← All plans</button><h2>${esc(p.name)}</h2>
         <p class="spx-muted">${esc(scopeLabel(p))} · ${esc(fmtDate(p.start))} – ${esc(fmtDate(p.end))} · ${p.slots.map(s => hm(s.from) + '–' + hm(s.to)).join(', ')} · ${esc(ruleLabel(planRule(p)))}</p></div>
-        <div class="spx-head-act"><button type="button" class="spx-btn" data-act="today">Jump to today</button><button type="button" class="spx-btn" data-act="days" title="Choose study days, skip dates or add extra days">📅 Days &amp; dates</button><button type="button" class="spx-btn" data-act="replan" title="Spread everything not done yet over the remaining days">↻ Re-plan the rest</button><button type="button" class="spx-btn" data-act="reset" title="Set the statistics of this plan back to 0%">↺ Reset statistics</button><button type="button" class="spx-btn" data-act="print">🖨 Print</button></div></div>
+        <div class="spx-head-act"><button type="button" class="spx-btn spx-pri spx-startb" data-act="study" title="One screen at a time: today's lessons and questions">▶ Start Study</button><button type="button" class="spx-btn" data-act="today">Jump to today</button><button type="button" class="spx-btn" data-act="days" title="Choose study days, skip dates or add extra days">📅 Days &amp; dates</button><button type="button" class="spx-btn" data-act="replan" title="Spread everything not done yet over the remaining days">↻ Re-plan the rest</button><button type="button" class="spx-btn" data-act="reset" title="Set the statistics of this plan back to 0%">↺ Reset statistics</button><button type="button" class="spx-btn" data-act="print">🖨 Print</button></div></div>
       <div class="spx-stats">
         <div class="spx-stat"><b>${st.pct}%</b><span>done</span><div class="spx-bar"><i style="width:${st.pct}%"></i></div></div>
         <div class="spx-stat"><b>${dur(Math.round(st.done))}</b><span>of ${dur(Math.round(st.all))} studied</span></div>
@@ -822,6 +831,8 @@
         <div class="spx-stat"><b class="${pend.length ? 'spx-red' : ''}">${pend.length}</b><span>unfinished from earlier</span></div>
       </div>
       <div class="spx-chips spx-chips-lg">${Object.entries(st.byCat).map(([c, v]) => `<span>${CAT[c].ic} ${esc(CAT[c].en)} <b>${v.done}/${v.n}</b></span>`).join('')}${st.tasks ? `<span title="Tasks learnt by passing the check of questions from the book">🧠 Learnt and checked <b>${st.checked}/${st.tasks}</b> tasks</span>` : ''}</div>
+      <section class="spx-words" data-el="words"><div class="spx-sec-h"><h3>🔤 Words in this plan</h3><span class="spx-muted">Distinct words in the books of this plan's subjects. Tap a language to learn its words one post at a time.</span></div>
+        <div class="spx-wgrid">${['en', 'ur', 'ps', 'ar'].map(L => `<button type="button" class="spx-wt spx-wt-${L}" data-act="words" data-l="${L}" disabled><span class="spx-wt-ic">${WORD_LANGS[L][1]}</span><b>…</b><span>${WORD_LANGS[L][0]} words</span></button>`).join('')}</div></section>
       ${recordHtml(p)}
       <section class="spx-dayedit" data-el="dayedit" hidden></section>
       ${pend.length ? `<section class="spx-pend"><div class="spx-sec-h"><h3>⚠️ From earlier — still to learn</h3><span class="spx-muted">These were planned for days that have passed.</span></div><div class="spx-tasks">${pend.map(x => taskRow(p, x.s, x.k, true)).join('')}</div></section>` : ''}
@@ -856,7 +867,17 @@
         render();
       }
       else if (a.dataset.act === 'days') openDayEditor();
+      else if (a.dataset.act === 'study') startStudy(p);
+      else if (a.dataset.act === 'words' && window.SBWordBank) {
+        window.SBWordBank.openPosts({classId: p.classId, subjects: p.scope.map(x => x.subj), lang: a.dataset.l, title: 'Words of ' + p.name, sub: scopeLabel(p), counts: wordCounts, when: scopeLabel(p)});
+      }
     });
+    // the word counts come from small files (content/words, js/sb_word_bank.js): filled in when they arrive
+    let wordCounts = null;
+    need('SBWordBank', 'js/sb_word_bank.js').then(W => W ? W.counts(p.classId, p.scope.map(x => x.subj)) : Promise.reject(new Error('no words'))).then(c => {
+      wordCounts = c;
+      ['en', 'ur', 'ps', 'ar'].forEach(L => { const b = box.querySelector('.spx-wt[data-l="' + L + '"]'); if (b) { b.querySelector('b').textContent = Number(c[L] || 0).toLocaleString('en-US'); b.disabled = !c[L]; } });
+    }).catch(() => { const w = box.querySelector('[data-el="words"] .spx-wgrid'); if (w) w.innerHTML = '<p class="spx-muted">The word counts could not be loaded. Check the connection.</p>'; });
     function openDayEditor() {
       const ed = box.querySelector('[data-el="dayedit"]');
       if (!ed.hidden) { ed.hidden = true; return; }
@@ -899,7 +920,266 @@
     }
   }
 
+  // The two scripts of Start Study and the word posts are in lazy.html; a page whose lazy.html is older than them loads them here once
+  const LOADING = {};
+  function need(glob, src) {
+    if (window[glob]) return Promise.resolve(window[glob]);
+    if (!LOADING[src]) LOADING[src] = new Promise(res => {
+      const s = document.createElement('script'); s.src = src + '?v=sb1122b'; s.async = true;
+      s.onload = () => res(window[glob] || null); s.onerror = () => { delete LOADING[src]; res(null); };
+      document.head.appendChild(s);
+    });
+    return LOADING[src];
+  }
+
+  // ---------- Start Study (js/sb_study_run.js) ----------
+  function makeSubjectCode(name, existingCodes) {
+    const norm = String(name || '').toLowerCase().trim();
+    const known = {
+      'english': 'E', 'biology': 'B', 'chemistry': 'C', 'physics': 'Ph',
+      'mathematics': 'M', 'maths': 'M', 'pakistan studies': 'Pa', 'pak studies': 'Pa',
+      'mutalia': 'Pa', 'islamiat': 'I', 'islamiyat': 'I', 'islamic education': 'I',
+      'computer science': 'Cs', 'computer': 'Cs', 'general science': 'Gs', 'science': 'Sc',
+      'urdu': 'U', 'pashto': 'Ps', 'arabic': 'Ar', 'history': 'H', 'geography': 'G'
+    };
+    for (const k in known) {
+      if (norm.indexOf(k) >= 0) {
+        const c = known[k];
+        if (!existingCodes || !existingCodes.has(c)) return c;
+      }
+    }
+    let code = (name || 'S').trim().slice(0, 1).toUpperCase();
+    if (existingCodes && existingCodes.has(code)) {
+      const s2 = (name || 'S').trim().slice(0, 2);
+      code = s2.charAt(0).toUpperCase() + s2.charAt(1).toLowerCase();
+    }
+    return code;
+  }
+
+  // The plan's own work, one screen at a time: today's sessions first, then what is left from earlier days, then the days to come.
+  function startStudy(p) {
+    if (!p) return;
+    if (!window.SBStudyRun) { need('SBStudyRun', 'js/sb_study_run.js').then(r => { if (r) startStudy(p); else toast('Start Study could not be loaded. Check the connection and try again.'); }); return; }
+    const t = today();
+    const byTime = (a, b) => (a.date + a.from).localeCompare(b.date + b.from);
+    const todaySessions = p.sessions.filter(s => s.date === t).sort(byTime);
+    const earlierPending = pendingFromEarlier(p);
+
+    // Group today's target by subject for the Today Target Bar
+    const subjectMap = new Map();
+    const usedCodes = new Set();
+    const subjColors = ['#2563eb', '#16a34a', '#ea580c', '#7c3aed', '#0891b2', '#db2777', '#d97706'];
+
+    todaySessions.forEach(s => {
+      s.tasks.forEach(k => {
+        if (!k || k.cat === 'rev') return;
+        const sid = k.s;
+        if (!subjectMap.has(sid)) {
+          const S = subjOf(p.classId, sid);
+          const sName = S ? S.name : sid;
+          const code = makeSubjectCode(sName, usedCodes);
+          usedCodes.add(code);
+          const col = subjColors[subjectMap.size % subjColors.length];
+          subjectMap.set(sid, {
+            id: sid,
+            name: sName,
+            code: code,
+            color: col,
+            emoji: S ? S.emoji : '📖',
+            totalItems: 0,
+            doneItems: 0,
+            mins: 0,
+            cats: {}
+          });
+        }
+        const sInfo = subjectMap.get(sid);
+        const n = k.n || 1;
+        const d = Math.min(n, k.done || 0);
+        sInfo.totalItems += n;
+        sInfo.doneItems += d;
+        sInfo.mins += (k.mins || (n * 2));
+        const catKey = k.cat || 'other';
+        if (!sInfo.cats[catKey]) {
+          sInfo.cats[catKey] = { label: (CAT[catKey] || {}).en || catKey, total: 0, done: 0 };
+        }
+        sInfo.cats[catKey].total += n;
+        sInfo.cats[catKey].done += d;
+      });
+    });
+
+    // Overall plan progress for each subject in this plan
+    subjectMap.forEach(sInfo => {
+      let planTotal = 0, planDone = 0;
+      p.sessions.forEach(s => {
+        s.tasks.forEach(k => {
+          if (k.s === sInfo.id && k.cat !== 'rev') {
+            const n = k.n || 1;
+            planTotal += n;
+            planDone += Math.min(n, k.done || 0);
+          }
+        });
+      });
+      sInfo.overallPct = planTotal > 0 ? Math.min(100, Math.round((planDone / planTotal) * 100)) : 0;
+      sInfo.pct = sInfo.totalItems > 0 ? Math.min(100, Math.round((sInfo.doneItems / sInfo.totalItems) * 100)) : 0;
+    });
+
+    const subjectList = Array.from(subjectMap.values());
+
+    // Build today's active queue: ONLY today's target tasks
+    const seen = new Set(), queue = [];
+    const add = (s, k, label, review) => {
+      if (!k || k.cat === 'rev' || seen.has(k.id) || (!review && k.done >= k.n)) return;
+      seen.add(k.id);
+      const S = subjOf(p.classId, k.s), chap = S && S.chapters[k.ch];
+      queue.push({k: review ? Object.assign({}, k, {done: 0}) : k, orig: k, s, label, text: taskText(p, k), counts: chap ? chap.c : {}});
+    };
+
+    todaySessions.forEach(s => s.tasks.forEach(k => add(s, k, 'Today')));
+
+    // Only if today has no tasks or everything today is already done:
+    if (!queue.length) {
+      earlierPending.forEach(x => add(x.s, x.k, 'From earlier'));
+      if (!queue.length) {
+        p.sessions.slice().sort(byTime).forEach(s => s.tasks.forEach(k => add(s, k, 'Revise · ' + fmtDate(s.date), true)));
+      }
+    }
+
+    const C = classOf(p.classId);
+    window.SBStudyRun.open({
+      plan: p,
+      queue,
+      subjects: subjectList,
+      todayDate: t,
+      earlierTasks: earlierPending,
+      classNum: parseInt(String(p.classId).replace(/\D/g, ''), 10) || 0,
+      className: C ? C.name : p.classId,
+      subjName: id => { const S = subjOf(p.classId, id); return S ? S.name : id; },
+      chapterName: (id, ch) => { const S = subjOf(p.classId, id); return shortCh(S && S.chapters[ch] ? S.chapters[ch].t : ''); },
+      onProgress: (k, n, rec) => {
+        const real = (queue.find(x => x.k === k) || {}).orig || k;
+        if (rec && !(real.learn && real.done >= real.n)) real.learn = rec;
+        if (n > real.done) setDone(p, real, n);
+      },
+      onOpenBook: k => goBook(p, (queue.find(x => x.k === k) || {}).orig || k),
+      onClose: () => { if (onPage()) render(); }
+    });
+  }
+
+  // ---------- the landing page of Study Plan (owner's design, 2026-11-22): banner, action row, empty-state card, feature strip ----------
+  const LAND = {
+    cap: `<svg viewBox="0 0 170 140" aria-hidden="true"><defs>
+      <linearGradient id="lcB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3f8f"/><stop offset="1" stop-color="#101a4a"/></linearGradient>
+      <linearGradient id="lcT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4766d6"/><stop offset=".55" stop-color="#22358f"/><stop offset="1" stop-color="#121c55"/></linearGradient>
+      <linearGradient id="lcP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#e9d6aa"/></linearGradient>
+      <linearGradient id="lcG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>
+      <ellipse cx="88" cy="128" rx="70" ry="8" fill="#1e3a8a" opacity=".13"/>
+      <g transform="rotate(-16 100 104)"><rect x="40" y="94" width="120" height="22" rx="11" fill="url(#lcP)" stroke="#cfb57d" stroke-width="1.5"/>
+        <ellipse cx="160" cy="105" rx="6" ry="11" fill="#f6ead0" stroke="#cfb57d" stroke-width="1.5"/><ellipse cx="160" cy="105" rx="2.5" ry="6" fill="#d9c18f"/>
+        <rect x="96" y="93" width="10" height="24" fill="#dc2626"/><path d="M101 117l-7 17 7-5 7 5z" fill="#b91c1c"/></g>
+      <path d="M46 62v24c0 11 18 20 40 20s40-9 40-20V62z" fill="url(#lcB)"/>
+      <path d="M46 70c10 8 26 12 40 12s30-4 40-12" stroke="#3b54b8" stroke-width="2" fill="none" opacity=".6"/>
+      <path d="M86 20l72 28-72 28-72-28z" fill="url(#lcT)"/><path d="M86 20l72 28-72 28-72-28z" fill="none" stroke="#8ba4ff" stroke-width="1.4" opacity=".55"/>
+      <path d="M40 40l46-17" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".25"/>
+      <circle cx="86" cy="48" r="4.5" fill="url(#lcG)"/><path d="M86 48l52 14v30" stroke="url(#lcG)" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      <path d="M132 90h12l3 20h-18z" fill="url(#lcG)"/><path d="M134 110v6M138 110v8M142 110v6" stroke="#d97706" stroke-width="1.6"/></svg>`,
+    books: `<svg viewBox="0 0 200 150" aria-hidden="true"><defs>
+      <linearGradient id="lbC" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs>
+      <ellipse cx="100" cy="140" rx="90" ry="7" fill="#1e3a8a" opacity=".12"/>
+      <rect x="18" y="112" width="118" height="24" rx="5" fill="#2563eb"/><rect x="24" y="116" width="106" height="16" rx="3" fill="#fff" opacity=".9"/><rect x="18" y="112" width="12" height="24" rx="4" fill="#1d4ed8"/>
+      <rect x="28" y="88" width="104" height="24" rx="5" fill="#f97316"/><rect x="34" y="92" width="92" height="16" rx="3" fill="#fff7ed"/><rect x="28" y="88" width="12" height="24" rx="4" fill="#ea580c"/>
+      <rect x="22" y="64" width="110" height="24" rx="5" fill="#16a34a"/><rect x="28" y="68" width="98" height="16" rx="3" fill="#f0fdf4"/><rect x="22" y="64" width="12" height="24" rx="4" fill="#15803d"/>
+      <path d="M150 70h40l-5 66h-30z" fill="url(#lbC)"/><ellipse cx="170" cy="70" rx="20" ry="5" fill="#93c5fd"/>
+      <rect x="156" y="22" width="7" height="50" rx="2" fill="#facc15" transform="rotate(-10 160 50)"/><path d="M153 24l7-14 4 15z" fill="#fde68a" transform="rotate(-10 160 50)"/>
+      <rect x="168" y="30" width="7" height="44" rx="2" fill="#f43f5e" transform="rotate(8 172 50)"/><rect x="178" y="38" width="6" height="36" rx="2" fill="#22c55e" transform="rotate(16 181 56)"/></svg>`,
+    scene: `<svg viewBox="0 0 480 340" aria-hidden="true"><defs>
+      <linearGradient id="lsCal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient>
+      <linearGradient id="lsPage" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e8f0ff"/></linearGradient>
+      <linearGradient id="lsChk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#15803d"/></linearGradient>
+      <linearGradient id="lsClk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#1e40af"/></linearGradient>
+      <radialGradient id="lsGlow" cx=".5" cy=".55" r=".55"><stop offset="0" stop-color="#dbeafe"/><stop offset="1" stop-color="#dbeafe" stop-opacity="0"/></radialGradient></defs>
+      <ellipse cx="240" cy="190" rx="230" ry="150" fill="url(#lsGlow)"/>
+      <path d="M40 60c30-30 70-36 104-28" stroke="#93c5fd" stroke-width="2.5" stroke-dasharray="5 7" fill="none"/>
+      <g transform="translate(140 22) rotate(12)"><path d="M0 14L46 0 30 34z" fill="#fff" stroke="#60a5fa" stroke-width="2"/><path d="M0 14l30 20 4-16z" fill="#dbeafe" stroke="#60a5fa" stroke-width="2"/></g>
+      <g fill="#facc15"><path d="M390 46l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/><path d="M430 110l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M70 130l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></g>
+      <ellipse cx="240" cy="318" rx="210" ry="12" fill="#1e3a8a" opacity=".12"/>
+      <path d="M152 300L176 96h196l-10 204z" fill="#c7d7f5"/>
+      <rect x="164" y="84" width="200" height="214" rx="18" fill="url(#lsPage)" stroke="#bfdbfe" stroke-width="3"/>
+      <path d="M164 102a18 18 0 0 1 18-18h164a18 18 0 0 1 18 18v40H164z" fill="url(#lsCal)"/>
+      <g fill="#1e3a8a"><rect x="196" y="70" width="10" height="30" rx="5"/><rect x="236" y="70" width="10" height="30" rx="5"/><rect x="276" y="70" width="10" height="30" rx="5"/><rect x="316" y="70" width="10" height="30" rx="5"/></g>
+      <g fill="#bfdbfe">${[0, 1, 2, 3, 4].map(r => [0, 1, 2, 3, 4].map(c => `<rect x="${180 + c * 34}" y="${156 + r * 26}" width="26" height="18" rx="5"/>`).join('')).join('')}</g>
+      <rect x="214" y="182" width="26" height="18" rx="5" fill="#60a5fa"/><rect x="282" y="208" width="26" height="18" rx="5" fill="#60a5fa"/>
+      <circle cx="350" cy="276" r="34" fill="url(#lsChk)" stroke="#fff" stroke-width="6"/><path d="M334 277l11 11 22-24" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <g transform="translate(70 196)"><circle cx="50" cy="56" r="48" fill="url(#lsClk)"/><circle cx="50" cy="56" r="38" fill="#fff"/><circle cx="14" cy="14" r="15" fill="#1d4ed8"/><circle cx="86" cy="14" r="15" fill="#1d4ed8"/>
+        <path d="M50 30v27l17 10" stroke="#1e3a8a" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="50" cy="57" r="5" fill="#f97316"/><path d="M22 100l-8 12M78 100l8 12" stroke="#1e3a8a" stroke-width="7" stroke-linecap="round"/></g>
+      <g transform="translate(380 214)"><rect x="0" y="62" width="86" height="22" rx="5" fill="#2563eb"/><rect x="6" y="40" width="78" height="22" rx="5" fill="#f97316"/><rect x="2" y="18" width="82" height="22" rx="5" fill="#16a34a"/>
+        <rect x="6" y="66" width="74" height="14" rx="3" fill="#fff" opacity=".85"/><rect x="12" y="44" width="66" height="14" rx="3" fill="#fff7ed"/><rect x="8" y="22" width="70" height="14" rx="3" fill="#f0fdf4"/></g>
+      <g transform="translate(404 116)"><path d="M10 70h40l-6 34H16z" fill="#f97316"/><rect x="6" y="64" width="48" height="10" rx="4" fill="#ea580c"/>
+        <path d="M30 66C24 40 6 34 0 20c16 0 28 12 30 30 2-22 12-38 30-44-4 20-16 36-30 60" fill="#22c55e"/><path d="M30 66c0-18 4-30 10-40" stroke="#15803d" stroke-width="3" fill="none"/></g></svg>`,
+    clip: `<svg viewBox="0 0 110 110" aria-hidden="true"><defs><linearGradient id="lcl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0ecff"/><stop offset="1" stop-color="#bfd4fb"/></linearGradient></defs>
+      <path d="M20 22l-9-9M30 12l-3-10M12 34L2 32" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>
+      <rect x="22" y="18" width="62" height="80" rx="10" fill="url(#lcl)" stroke="#2563eb" stroke-width="4"/><rect x="38" y="10" width="30" height="16" rx="6" fill="#1d4ed8"/>
+      <g stroke="#2563eb" stroke-width="4" stroke-linecap="round"><path d="M34 44l5 5 9-9M54 46h20M34 62l5 5 9-9M54 64h20M54 80h16"/></g>
+      <circle cx="82" cy="86" r="17" fill="#2563eb" stroke="#fff" stroke-width="4"/><path d="M82 78v16M74 86h16" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></svg>`,
+    f1: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="22" cy="26" r="18" fill="#fee2e2"/><circle cx="22" cy="26" r="12" fill="#fff" stroke="#ef4444" stroke-width="4"/><circle cx="22" cy="26" r="4.5" fill="#ef4444"/><path d="M24 24L42 6" stroke="#1e3a8a" stroke-width="3.5" stroke-linecap="round"/><path d="M36 6h7v7" stroke="#f59e0b" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>',
+    f2: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="9" width="38" height="34" rx="7" fill="#fff" stroke="#2563eb" stroke-width="3.5"/><path d="M5 17a8 8 0 0 1 8-8h22a8 8 0 0 1 8 8v4H5z" fill="#2563eb"/><path d="M15 5v9M33 5v9" stroke="#1e3a8a" stroke-width="3.5" stroke-linecap="round"/><g fill="#93c5fd"><rect x="12" y="26" width="7" height="6" rx="1.5"/><rect x="22" y="26" width="7" height="6" rx="1.5"/><rect x="12" y="34" width="7" height="5" rx="1.5"/></g><rect x="31" y="26" width="7" height="6" rx="1.5" fill="#22c55e"/></svg>',
+    f3: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="32" width="38" height="10" rx="3" fill="#2563eb"/><rect x="8" y="22" width="34" height="10" rx="3" fill="#f97316"/><rect x="6" y="12" width="36" height="10" rx="3" fill="#16a34a"/><g fill="#fff" opacity=".85"><rect x="10" y="35" width="30" height="4" rx="1"/><rect x="12" y="25" width="26" height="4" rx="1"/><rect x="10" y="15" width="28" height="4" rx="1"/></g></svg>',
+    f4: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M30 6c8 0 12 4 12 12-4 8-12 16-20 18l-10-10C14 18 22 10 30 6z" fill="#3b82f6"/><circle cx="30" cy="18" r="4.5" fill="#fff"/><path d="M12 26l-7 2 4-9 9-2zM22 36l-2 7 9-4 2-9z" fill="#60a5fa"/><path d="M12 36c-4 0-6 4-7 7 3-1 7-3 7-7z" fill="#f97316"/><path d="M14 38l-4 4" stroke="#facc15" stroke-width="3" stroke-linecap="round"/></svg>'
+  };
+  function landingTop(notif) {
+    const on = notif === 'granted' && remindersOn();
+    return `<section class="spl-hero"><span class="spl-bokeh" aria-hidden="true"></span>
+        <div class="spl-cap">${LAND.cap}</div>
+        <div class="spl-ht"><h2><span>My</span> Study Plans</h2><p>Make a plan for a whole class, some subjects or a few chapters.</p><p>SpaceBook counts every lesson, SLO, MCQ and question and tells you what to study each day.</p></div>
+        <div class="spl-hand" aria-hidden="true"><span>Plan Smart…<br>Study Better…</span><svg viewBox="0 0 160 18"><path d="M4 12C40 2 110 2 156 9" stroke="#facc15" stroke-width="6" fill="none" stroke-linecap="round"/></svg></div>
+        <div class="spl-books">${LAND.books}</div></section>
+      <div class="spl-acts">
+        <button type="button" class="spl-rem" data-act="notify" aria-pressed="${on}"><span class="spl-bell" aria-hidden="true">🔔</span><span>${on ? 'Reminders on' : notif === 'granted' ? 'Reminders off' : 'Turn on reminders'}</span><i class="spl-sw${on ? ' on' : ''}" aria-hidden="true"></i></button>
+        <button type="button" class="spl-new" data-act="new"><span>＋ New Plan</span><i aria-hidden="true">→</i></button>
+        ${!signedIn ? `<p class="spl-info"><span aria-hidden="true">i</span><span>Plans are saved on this device. <a href="#" data-act="login">Log in</a> to keep them in your account and see them on every device.</span></p>` : '<span></span>'}
+      </div>`;
+  }
+  function landingEmpty() {
+    return `<section class="spl-empty"><div class="spl-scene">${LAND.scene}</div>
+        <div class="spl-et"><div class="spl-clip">${LAND.clip}</div><h3>No study plan yet</h3><p>Pick what to study, the dates and your study times — SpaceBook does the rest.</p>
+          <button type="button" class="spl-first" data-act="new"><span>＋ Make my first plan</span><i aria-hidden="true">→</i></button></div><span class="spl-wave" aria-hidden="true"></span></section>
+      <ul class="spl-feats">${[['f1', 'Plan Your Goals', 'Set your target'], ['f2', 'Choose Dates', 'Select your exam'], ['f3', 'Select Subjects', 'Pick chapters'], ['f4', 'Track Progress', 'See your results']]
+        .map(([k, t, s]) => `<li><span class="spl-fi">${LAND[k]}</span><div><b>${t}</b><small>${s}</small></div></li>`).join('')}</ul>`;
+  }
+
   // ---------- new plan wizard ----------
+  // Six cards, one at a time (owner's design, 2026-11-22): 1 Study Plan (the empty list), 2 What to study, 3 Dates and days, 4 Study times,
+  // 5 Name and options, 6 Plan created. Every choice of the old long form is still here; the rarer ones (kinds of work, every other day,
+  // skipped dates, the calendar) are folded so each card stays short on a phone.
+  const WORD_LANGS = {en: ['English', 'Aa'], ur: ['Urdu', 'ا'], ps: ['Pashto', 'ښ'], ar: ['Arabic', 'ع']};
+  const STEP = {
+    1: ['blue', 'Study Plan', 'No study plan yet'], 2: ['blue', 'New Study Plan', 'Select your classes & subjects'], 3: ['purple', 'Study Schedule', 'Set your dates & quick choice'],
+    4: ['green', 'Study Times', 'Select daily study time'], 5: ['orange', 'Name & Options', 'Give your plan a name'], 6: ['green', 'Plan Created!', 'Your study plan is ready']
+  };
+  const ART = {
+    cal: '<svg viewBox="0 0 120 96" aria-hidden="true"><rect x="14" y="16" width="78" height="66" rx="10" fill="#fff" stroke="#2563eb" stroke-width="5"/><rect x="14" y="16" width="78" height="18" rx="9" fill="#2563eb"/><g fill="#93c5fd"><rect x="24" y="42" width="12" height="10" rx="2"/><rect x="42" y="42" width="12" height="10" rx="2"/><rect x="60" y="42" width="12" height="10" rx="2"/><rect x="24" y="58" width="12" height="10" rx="2"/><rect x="42" y="58" width="12" height="10" rx="2"/></g><g stroke="#1e3a8a" stroke-width="4" stroke-linecap="round"><path d="M32 10v14M52 10v14M72 10v14"/></g><circle cx="88" cy="68" r="22" fill="#fff" stroke="#1d4ed8" stroke-width="5"/><path d="M88 56v13l8 5" stroke="#1e3a8a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M104 18l6-6M108 28h8M100 10l2-8" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/></svg>',
+    clock: '<svg viewBox="0 0 120 96" aria-hidden="true"><circle cx="60" cy="52" r="32" fill="#fff" stroke="#2563eb" stroke-width="7"/><circle cx="34" cy="22" r="11" fill="#2563eb"/><circle cx="86" cy="22" r="11" fill="#2563eb"/><path d="M60 32v21l13 8" stroke="#1e3a8a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M40 84l-6 8M80 84l6 8" stroke="#1e3a8a" stroke-width="5" stroke-linecap="round"/></svg>',
+    pencil: '<svg viewBox="0 0 120 96" aria-hidden="true"><g transform="rotate(-40 60 48)"><rect x="20" y="38" width="70" height="20" rx="3" fill="#facc15"/><rect x="20" y="38" width="70" height="7" fill="#fde047"/><rect x="8" y="38" width="14" height="20" rx="3" fill="#f43f5e"/><rect x="20" y="38" width="6" height="20" fill="#94a3b8"/><path d="M90 38l18 10-18 10z" fill="#fcd9a6"/><path d="M102 45l6 3-6 3z" fill="#1e293b"/></g><path d="M18 14l3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1z" fill="#60a5fa"/></svg>'
+  };
+  // the first card: what the student sees before making a plan
+  function firstCardHtml() {
+    const [c, title, sub] = STEP[1];
+    return `<section class="spw-card spw-${c} spw-first"><div class="spw-band"><span class="spw-num">1</span><div class="spw-bt"><h3>${title}</h3><p>${sub}</p></div></div>
+      <div class="spw-body spw-center"><div class="spw-art">${ART.cal}</div><h3 class="spw-big">No study plan yet</h3>
+        <p class="spw-lead">Pick what to study, the dates and your study times — SpaceBook does the rest.</p>
+        <button type="button" class="spw-cta" data-act="new">＋ Make my first plan</button></div><div class="spw-wave" aria-hidden="true"></div></section>`;
+  }
+  // times of day in quarter hours, for the study-time pickers
+  // the illustration beside "Plan Created!": the check with confetti and a trophy
+  const CONFETTI = `<svg viewBox="0 0 300 260" aria-hidden="true"><defs><linearGradient id="lcf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#15803d"/></linearGradient>
+    <linearGradient id="ltr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde047"/><stop offset="1" stop-color="#f59e0b"/></linearGradient><radialGradient id="lcg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#dcfce7"/><stop offset="1" stop-color="#dcfce7" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="140" cy="120" r="120" fill="url(#lcg)"/><circle cx="140" cy="110" r="70" fill="url(#lcf)" stroke="#fff" stroke-width="10"/><path d="M106 112l24 24 46-50" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <g><rect x="40" y="40" width="10" height="16" rx="2" fill="#f97316" transform="rotate(25 45 48)"/><rect x="236" y="34" width="10" height="16" rx="2" fill="#3b82f6" transform="rotate(-20 241 42)"/><rect x="254" y="150" width="10" height="16" rx="2" fill="#a855f7" transform="rotate(30 259 158)"/><rect x="30" y="160" width="10" height="16" rx="2" fill="#eab308" transform="rotate(-35 35 168)"/>
+    <circle cx="70" cy="20" r="6" fill="#ec4899"/><circle cx="220" cy="200" r="6" fill="#22c55e"/><path d="M200 18l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#facc15"/><path d="M60 110l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#60a5fa"/></g>
+    <g transform="translate(206 168)"><path d="M14 0h44v22c0 16-10 26-22 26S14 38 14 22z" fill="url(#ltr)"/><path d="M14 6H2c0 14 6 20 14 20M58 6h12c0 14-6 20-14 20" stroke="#f59e0b" stroke-width="5" fill="none"/><rect x="30" y="48" width="12" height="16" fill="#f59e0b"/><rect x="20" y="64" width="32" height="10" rx="3" fill="#b45309"/></g>
+    <g transform="translate(18 196)"><rect x="0" y="34" width="70" height="18" rx="4" fill="#2563eb"/><rect x="6" y="16" width="64" height="18" rx="4" fill="#16a34a"/><rect x="2" y="-2" width="66" height="18" rx="4" fill="#f97316"/></g></svg>`;
+  const QUARTERS = (() => { const out = []; for (let m = 0; m < 1440; m += 15) out.push(pad(Math.floor(m / 60)) + ':' + pad(m % 60)); return out; })();
+  const timeSelect = (v, f) => { const list = QUARTERS.includes(v) ? QUARTERS : QUARTERS.concat(v).sort(); return `<select data-f="${f}" aria-label="${f === 'from' ? 'From' : 'To'}">${list.map(q => `<option value="${q}" ${q === v ? 'selected' : ''}>${hm(q)}</option>`).join('')}</select>`; };
+
   function renderWizard() {
     const root = shell('New plan', 'Choose what to study, when, and for how long');
     if (!root) return;
@@ -908,131 +1188,195 @@
     let cur = 'cls9'; try { cur = state.selectedClass || cur; } catch (e) { /* fine */ }
     if (!classOf(cur)) cur = idx.classes[0].id;
     const start = new Date(); const end = new Date(); end.setDate(end.getDate() + 30);
-    const f = {classId: cur, sel: {}, cats: CATS.map(c => c[0]), start: ymd(start), end: ymd(end), rule: ruleOf(null), slots: [{from: '16:00', to: '17:30'}], revision: true, name: ''};
+    const f = {classId: cur, sel: {}, cats: CATS.map(c => c[0]), start: ymd(start), end: ymd(end), rule: ruleOf(null), slots: [{from: '16:00', to: '17:30'}], revision: true, name: '', named: false};
     const selectAll = () => { f.sel = {}; (classOf(f.classId).subjects || []).forEach(s => { f.sel[s.id] = new Set(s.chapters.map((_, i) => i)); }); };
     selectAll();
-    root.innerHTML = `<div class="spx spx-wiz">
-      <div class="spx-head"><div><button type="button" class="spx-btn spx-sm" data-act="back">← All plans</button><h2>New study plan</h2></div></div>
-      <div class="spx-wiz-grid">
-        <div class="spx-wiz-main">
-          <section class="spx-step"><h3><i>1</i> What do you want to study?</h3>
-            <div class="spx-row"><label>Class <select data-f="class">${idx.classes.map(c => `<option value="${c.id}" ${c.id === f.classId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
-              <button type="button" class="spx-btn spx-sm" data-act="all">Whole class</button><button type="button" class="spx-btn spx-sm" data-act="none">Clear</button></div>
-            <p class="spx-muted">Tick whole subjects, or open a subject to choose single chapters.</p>
-            <div class="spx-tree" data-el="tree"></div></section>
-          <section class="spx-step"><h3><i>2</i> Which kinds of work?</h3><div class="spx-cats" data-el="cats"></div></section>
-          <section class="spx-step"><h3><i>3</i> From when to when?</h3>
-            <div class="spx-row"><label>Start <input type="date" data-f="start" value="${f.start}"></label><label>End <input type="date" data-f="end" value="${f.end}"></label></div>
-            <div data-el="rules"></div></section>
-          <section class="spx-step"><h3><i>4</i> Study times each day</h3><div data-el="slots"></div>
-            <button type="button" class="spx-btn spx-sm" data-act="addslot">＋ Add another time</button>
-            <p class="spx-muted">Add as many times as you like, e.g. 30 minutes after Fajr and 1½ hours after school.</p></section>
-          <section class="spx-step"><h3><i>5</i> Name and options</h3>
-            <div class="spx-row"><label class="spx-grow">Plan name <input type="text" data-f="name" maxlength="80" placeholder="e.g. Annual exam preparation"></label></div>
-            <label class="spx-check"><input type="checkbox" data-f="rev" checked> Keep the last study day for revision</label></section>
-        </div>
-        <aside class="spx-wiz-side"><div class="spx-preview" data-el="preview"></div></aside>
-      </div></div>`;
+    let step = 2, dir = 1, made = null, openSubj = new Set(), showMore = {cats: false, days: false, details: false};
+    root.innerHTML = `<div class="spx spw spl"><section class="spl-hero spl-hero-sm"><span class="spl-bokeh" aria-hidden="true"></span><div class="spl-cap">${LAND.cap}</div>
+        <div class="spl-ht"><h2><span>My</span> Study Plans</h2><p>Create your plan in a few easy steps.</p></div>
+        <div class="spl-hand" aria-hidden="true"><span>Plan Smart…<br>Study Better…</span><svg viewBox="0 0 160 18"><path d="M4 12C40 2 110 2 156 9" stroke="#facc15" stroke-width="6" fill="none" stroke-linecap="round"/></svg></div><div class="spl-books">${LAND.books}</div></section>
+      <ol class="spw-steps" aria-label="Steps">${[1, 2, 3, 4, 5, 6].map(n => `<li data-n="${n}"><span>${n}</span></li>`).join('')}</ol><div class="spw-host"></div></div>`;
     const box = root.querySelector('.spx');
-    const el = n => box.querySelector('[data-el="' + n + '"]');
+    const host = box.querySelector('.spw-host');
+    const el = n => host.querySelector('[data-el="' + n + '"]');
+
+    // ---- what the choices add up to
     function totals() {
       const t = {};
       (classOf(f.classId).subjects || []).forEach(s => (f.sel[s.id] ? [...f.sel[s.id]] : []).forEach(i => Object.entries((s.chapters[i] || {}).c || {}).forEach(([k, v]) => { t[k] = (t[k] || 0) + v; })));
       return t;
     }
+    function scopeNow() { return (classOf(f.classId).subjects || []).filter(s => f.sel[s.id] && f.sel[s.id].size).map(s => ({subj: s.id, ch: [...f.sel[s.id]].sort((a, b) => a - b)})); }
+    function autoName() { const C = classOf(f.classId), scope = scopeNow(); if (scope.length === 1) { const S = subjOf(f.classId, scope[0].subj); return C.name + ' – ' + S.name; } return C.name + (scope.length === C.subjects.length ? ' – all subjects' : ' – ' + scope.length + ' subjects'); }
+    function sums() {
+      const t = totals(), cats = f.cats.filter(k => t[k]), scope = scopeNow();
+      const dates = f.start && f.end && f.end >= f.start ? studyDates(f.start, f.end, f.rule) : [];
+      const rev = f.revision && dates.length >= 3;
+      const studyDays = rev ? dates.length - 1 : dates.length;
+      const perDay = f.slots.reduce((a, s) => a + slotMin(s), 0);
+      const need = cats.reduce((a, k) => a + t[k] * CAT[k].m, 0), have = studyDays * perDay;
+      return {t, cats, scope, dates, rev, studyDays, perDay, need, have, fit: have ? need / have : 0};
+    }
+    // ---- the cards
+    const SIDE = {2: LAND.books, 3: LAND.scene, 4: ART.clock, 5: ART.pencil, 6: CONFETTI};
+    function card(n, body, nav) {
+      const [c, title, sub] = STEP[n];
+      return `<section class="spw-card spw-${c} spw-in${dir < 0 ? ' spw-rev' : ''}" aria-labelledby="spw-t${n}"><div class="spw-band"><span class="spw-num">${n}</span><div class="spw-bt"><h3 id="spw-t${n}">${title}</h3><p>${sub}</p></div><button type="button" class="spw-x" data-act="close" aria-label="Close">×</button></div>
+        <div class="spw-split"><div class="spw-side spw-side-${n}">${SIDE[n] || ''}</div><div class="spw-main"><div class="spw-body">${body}</div>${nav ? `<div class="spw-nav">${nav}</div>` : ''}</div></div></section>`;
+    }
+    const navHtml = (nextLabel, cls) => `<button type="button" class="spw-backb" data-act="prev"><i aria-hidden="true">←</i> Back</button><button type="button" class="spw-nextb ${cls || ''}" data-act="${cls === 'spw-create' ? 'create' : 'next'}"><span>${nextLabel}</span><i aria-hidden="true">→</i></button>`;
+    function step2() {
+      const idx2 = INDEX();
+      return card(2, `<div class="spw-q"><span aria-hidden="true">🎓</span> What do you want to study?</div>
+        <label class="spw-lab" for="spw-class">Class</label>
+        <div class="spw-row"><select id="spw-class" data-f="class">${idx2.classes.map(c => `<option value="${c.id}" ${c.id === f.classId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+          <button type="button" class="spw-pill" data-act="all">Whole class</button><button type="button" class="spw-pill spw-pill-w" data-act="none">Clear</button></div>
+        <p class="spw-hint">Tick subjects or open a subject to choose chapters.</p>
+        <div class="spw-subjs" data-el="tree"></div>
+        <details class="spw-more" data-more="cats" ${showMore.cats ? 'open' : ''}><summary>🧩 Kinds of work <span data-el="catsum"></span></summary><div class="spx-cats" data-el="cats"></div></details>
+        <p class="spw-err" data-el="err" hidden></p>`, navHtml('Next →'));
+    }
     function drawTree() {
-      el('tree').innerHTML = (classOf(f.classId).subjects || []).map(s => {
+      const t = el('tree'); if (!t) return;
+      t.innerHTML = (classOf(f.classId).subjects || []).map(s => {
         const set = f.sel[s.id] || new Set();
         const all = set.size === s.chapters.length && s.chapters.length, some = set.size > 0 && !all;
-        return `<details class="spx-subj" data-s="${s.id}"><summary><label class="spx-chk" onclick="event.stopPropagation()"><input type="checkbox" data-sub="${s.id}" ${all ? 'checked' : ''} ${some ? 'data-some="1"' : ''}><span></span></label>
-          <span class="spx-s-name">${esc(s.emoji)} ${esc(s.name)} <small>${esc(s.ur)}</small></span><span class="spx-s-count">${set.size}/${s.chapters.length} chapters</span></summary>
-          <div class="spx-chs">${s.chapters.map((c, i) => { const cc = Object.entries(c.c).filter(([k]) => k !== 'read').map(([k, v]) => CAT[k].ic + v).join(' ');
+        return `<div class="spw-subj${openSubj.has(s.id) ? ' open' : ''}" data-s="${s.id}"><div class="spw-srow">
+            <label class="spx-chk"><input type="checkbox" data-sub="${s.id}" ${all ? 'checked' : ''} ${some ? 'data-some="1"' : ''} aria-label="${esc(s.name)}: all chapters"><span></span></label>
+            <span class="spw-sic" aria-hidden="true">${esc(s.emoji || '📘')}</span><span class="spw-sname">${esc(s.name)}</span>
+            <button type="button" class="spw-scount" data-act="subj" data-s="${s.id}" aria-expanded="${openSubj.has(s.id)}">${set.size}/${s.chapters.length} chapters <i aria-hidden="true">▾</i></button></div>
+          ${openSubj.has(s.id) ? `<div class="spx-chs">${s.chapters.map((c, i) => { const cc = Object.entries(c.c).filter(([k]) => k !== 'read').map(([k, v]) => CAT[k].ic + v).join(' ');
             const ch = shortCh(c.t);
-            return `<label class="spx-ch"><input type="checkbox" data-ch="${i}" data-sub="${s.id}" ${set.has(i) ? 'checked' : ''}><span class="spx-chno">${esc(ch.no)}</span><span class="spx-chname">${esc(ch.name)}</span><span class="spx-chc">${cc}</span></label>`; }).join('')}</div></details>`;
+            return `<label class="spx-ch"><input type="checkbox" data-ch="${i}" data-sub="${s.id}" ${set.has(i) ? 'checked' : ''}><span class="spx-chno">${esc(ch.no)}</span><span class="spx-chname">${esc(ch.name)}</span><span class="spx-chc">${cc}</span></label>`; }).join('')}</div>` : ''}</div>`;
       }).join('');
-      $$('input[data-some]', el('tree')).forEach(i => { i.indeterminate = true; });
+      $$('input[data-some]', t).forEach(i => { i.indeterminate = true; });
+      drawCats();
     }
     function drawCats() {
-      const t = totals();
-      el('cats').innerHTML = CATS.filter(([k]) => t[k]).map(([k, en, ur, m, ic]) => `<label class="spx-cat"><input type="checkbox" value="${k}" data-f="cat" ${f.cats.includes(k) ? 'checked' : ''}><span>${ic} ${en}<small>${ur}</small><b>${t[k]}</b></span></label>`).join('') || '<p class="spx-muted">Choose at least one chapter.</p>';
+      const c = el('cats'); if (!c) return;
+      const t = totals(), have = CATS.filter(([k]) => t[k]);
+      c.innerHTML = have.map(([k, en, ur, m, ic]) => `<label class="spx-cat"><input type="checkbox" value="${k}" data-f="cat" ${f.cats.includes(k) ? 'checked' : ''}><span>${ic} ${en}<small>${ur}</small><b>${t[k]}</b></span></label>`).join('') || '<p class="spx-muted">Choose at least one chapter.</p>';
+      const sum = el('catsum'); if (sum) sum.textContent = '(' + have.filter(([k]) => f.cats.includes(k)).length + ' of ' + have.length + ' chosen)';
     }
-    function drawSlots() {
-      el('slots').innerHTML = f.slots.map((s, i) => `<div class="spx-slot" data-i="${i}"><input type="time" value="${s.from}" data-f="from"> to <input type="time" value="${s.to}" data-f="to"><span class="spx-muted">${dur(slotMin(s))}</span>${f.slots.length > 1 ? `<button type="button" class="spx-x" data-act="delslot" aria-label="Remove">×</button>` : ''}</div>`).join('');
-    }
-    function scopeNow() { return (classOf(f.classId).subjects || []).filter(s => f.sel[s.id] && f.sel[s.id].size).map(s => ({subj: s.id, ch: [...f.sel[s.id]].sort((a, b) => a - b)})); }
-    function drawPreview() {
-      const t = totals();
-      const cats = f.cats.filter(k => t[k]);
-      const scope = scopeNow();
-      const dates = f.start && f.end && f.end >= f.start ? studyDates(f.start, f.end, f.rule) : [];
-      const studyDays = f.revision && dates.length >= 3 ? dates.length - 1 : dates.length;
-      const perDay = f.slots.reduce((a, s) => a + slotMin(s), 0);
-      const need = cats.reduce((a, k) => a + t[k] * CAT[k].m, 0);
-      const have = studyDays * perDay;
-      const fit = have ? need / have : 0;
-      const autoName = (() => { const C = classOf(f.classId); if (scope.length === 1) { const S = subjOf(f.classId, scope[0].subj); return C.name + ' ' + S.name; } return C.name + (scope.length === C.subjects.length ? ' — all subjects' : ' — ' + scope.length + ' subjects'); })();
-      const nameIn = box.querySelector('[data-f="name"]'); if (nameIn) nameIn.placeholder = autoName || 'Plan name';
-      const errors = [];
-      if (!scope.length) errors.push('Choose at least one subject or chapter.');
-      if (!cats.length) errors.push('Choose at least one kind of work.');
-      if (!dates.length) errors.push('Choose dates (end after start) and at least one study day.');
-      if (f.slots.some(s => mins(s.to) <= mins(s.from))) errors.push('Each study time must end after it starts.');
-      el('preview').innerHTML = `<h3>Your plan</h3>
-        <div class="spx-pv-big"><b>${scope.reduce((a, s) => a + s.ch.length, 0)}</b> chapters · <b>${scope.length}</b> subject${scope.length === 1 ? '' : 's'}</div>
-        <ul class="spx-pv-list">${cats.map(k => `<li><span>${CAT[k].ic} ${CAT[k].en}</span><b>${t[k]}</b><em>${studyDays ? '≈ ' + Math.ceil(t[k] / studyDays) + '/day' : ''}</em></li>`).join('')}</ul>
-        <div class="spx-pv-row"><span>Study days</span><b>${studyDays}${f.revision && dates.length >= 3 ? ' + 1 revision' : ''}</b></div>
-        <div class="spx-pv-row"><span>Time per day</span><b>${dur(perDay)}</b></div>
-        <div class="spx-pv-row"><span>Work needed</span><b>~${dur(Math.round(need))}</b></div>
-        <div class="spx-pv-row"><span>Time you have</span><b>${dur(have)}</b></div>
-        ${have ? `<div class="spx-fit ${fit > 1.15 ? 'spx-tight' : fit < 0.5 ? 'spx-easy' : 'spx-okfit'}">${fit > 1.15 ? `⚠️ Tight: you need about ${Math.round(fit * 100)}% of your time. Add days or time, or choose fewer kinds of work.` : fit < 0.5 ? `🙂 Relaxed: about ${dur(Math.round(need / Math.max(1, studyDays)))} of work per day.` : `👍 Good fit: about ${dur(Math.round(need / Math.max(1, studyDays)))} of work per day.`}</div>` : ''}
-        ${errors.length ? `<ul class="spx-err">${errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-        <button type="button" class="spx-btn spx-pri spx-big spx-wide" data-act="create" ${errors.length ? 'disabled' : ''}>Create plan</button>`;
-      return {scope, cats, autoName, ok: !errors.length};
+    function step3() {
+      const r = f.rule;
+      return card(3, `<div class="spw-q"><span aria-hidden="true">📅</span> From when to when?</div>
+        <div class="spw-dates"><label><span>Start</span><input type="date" data-f="start" value="${f.start}"></label><label><span>End</span><input type="date" data-f="end" value="${f.end}" min="${f.start}"></label></div>
+        <div class="spw-lab">Quick Choice:</div>${presetsHtml(r).replace('spx-presets', 'spx-presets spw-presets')}
+        <div class="spw-lab">Study On:</div>${weekdaysHtml(r).replace('spx-days-pick', 'spx-days-pick spw-days')}
+        <p class="spw-hint" data-el="daycount"></p>
+        <details class="spw-more" data-more="days" ${showMore.days ? 'open' : ''}><summary>⚙️ More options <span>every other day, skip dates, calendar</span></summary><div class="spx-rules" data-el="more">${moreRulesHtml(r, f.start, f.end)}</div></details>
+        <p class="spw-err" data-el="err" hidden></p>`, navHtml('Next →'));
     }
     function drawRules() {
-      // drop skipped / extra dates that fall outside the chosen period
       f.rule.skip = f.rule.skip.filter(d => d >= f.start && d <= f.end);
       f.rule.extra = f.rule.extra.filter(d => d >= f.start && d <= f.end);
-      el('rules').innerHTML = daysEditorHtml(f.rule, f.start, f.end);
+      const w = f.rule.weekdays.slice().sort().join();
+      $$('.spw-presets [data-rule="preset"]', host).forEach(b => { const p = PRESETS.find(x => x[0] === b.dataset.v); b.classList.toggle('on', p[2].join() === w && !f.rule.alt); });
+      $$('.spw-days input[data-rule="wd"]', host).forEach(i => { i.checked = f.rule.weekdays.includes(+i.value); });
+      const m = el('more'); if (m) m.innerHTML = moreRulesHtml(f.rule, f.start, f.end);
+      const c = el('daycount'); if (c) { const n = f.start && f.end && f.end >= f.start ? studyDates(f.start, f.end, f.rule).length : 0; c.textContent = n + ' study day' + (n === 1 ? '' : 's') + ' between these dates.'; }
     }
-    const redraw = () => { drawCats(); drawPreview(); };
-    drawTree(); drawSlots(); drawRules(); redraw();
-    box.addEventListener('change', e => {
+    function step4() {
+      return card(4, `<div class="spw-q spw-q2"><span aria-hidden="true">⏰</span> Study times each day:</div>
+        <div data-el="slots"></div>
+        <button type="button" class="spw-add" data-act="addslot">🕒 ＋ Add another time</button>
+        <div class="spw-tip"><span aria-hidden="true">✅</span><p>You can add multiple study times, e.g. 30 minutes after Fajr and 1½ hours after school.</p></div>
+        <p class="spw-err" data-el="err" hidden></p>`, navHtml('Next →'));
+    }
+    function drawSlots() {
+      const s = el('slots'); if (!s) return;
+      s.innerHTML = f.slots.map((x, i) => `<div class="spw-slot spx-slot" data-i="${i}">${timeSelect(x.from, 'from')}<span>to</span>${timeSelect(x.to, 'to')}<small>${dur(slotMin(x))}</small>${f.slots.length > 1 ? `<button type="button" class="spx-x" data-act="delslot" aria-label="Remove this time">×</button>` : ''}</div>`).join('');
+    }
+    function step5() {
+      if (!f.named) f.name = autoName();
+      return card(5, `<div class="spw-q"><span aria-hidden="true">✏️</span> Name your plan</div>
+        <label class="spw-lab" for="spw-name">Plan name</label>
+        <div class="spw-name"><input id="spw-name" type="text" data-f="name" maxlength="80" value="${esc(f.name)}" placeholder="${esc(autoName())}"><span aria-hidden="true">✓</span></div>
+        <label class="spw-check"><input type="checkbox" data-f="rev" ${f.revision ? 'checked' : ''}><span></span> Keep the last study day for revision</label>
+        <div class="spw-sum" data-el="sum"></div>
+        <p class="spw-err" data-el="err" hidden></p>`, navHtml('Create Plan 🚀', 'spw-create'));
+    }
+    function drawSum() {
+      const s = el('sum'); if (!s) return;
+      const x = sums(), C = classOf(f.classId);
+      const icons = x.scope.slice(0, 8).map(sc => { const S = subjOf(f.classId, sc.subj); return `<span title="${esc(S.name)}">${esc(S.emoji || '📘')}</span>`; }).join('');
+      s.innerHTML = `<div class="spw-sum-h">🏆 Your Plan</div>
+        <div class="spw-sum-n"><b>${x.scope.reduce((a, q) => a + q.ch.length, 0)}</b> Chapters <i>•</i> <b>${x.scope.length}</b> Subject${x.scope.length === 1 ? '' : 's'}</div>
+        <div class="spw-icons">${icons}${x.scope.length > 8 ? `<span class="spw-more-n">+${x.scope.length - 8}</span>` : ''}</div>
+        <button type="button" class="spw-det" data-act="details" aria-expanded="${showMore.details}">View Details ${showMore.details ? '▴' : '▾'}</button>
+        ${showMore.details ? `<div class="spw-detail"><div class="spx-muted">${esc(C.name)} · ${esc(fmtDate(f.start))} – ${esc(fmtDate(f.end))} · ${esc(ruleLabel(f.rule))}</div>
+          <ul class="spx-pv-list">${x.cats.map(k => `<li><span>${CAT[k].ic} ${CAT[k].en}</span><b>${x.t[k]}</b><em>${x.studyDays ? '≈ ' + Math.ceil(x.t[k] / x.studyDays) + '/day' : ''}</em></li>`).join('')}</ul>
+          <div class="spx-pv-row"><span>Study days</span><b>${x.studyDays}${x.rev ? ' + 1 revision' : ''}</b></div>
+          <div class="spx-pv-row"><span>Time per day</span><b>${dur(x.perDay)}</b></div>
+          <div class="spx-pv-row"><span>Work needed</span><b>~${dur(Math.round(x.need))}</b></div>
+          <div class="spx-pv-row"><span>Time you have</span><b>${dur(x.have)}</b></div>
+          ${x.have ? `<div class="spx-fit ${x.fit > 1.15 ? 'spx-tight' : x.fit < 0.5 ? 'spx-easy' : 'spx-okfit'}">${x.fit > 1.15 ? `⚠️ Tight: you need about ${Math.round(x.fit * 100)}% of your time. Add days or time, or choose fewer kinds of work.` : x.fit < 0.5 ? `🙂 Relaxed: about ${dur(Math.round(x.need / Math.max(1, x.studyDays)))} of work per day.` : `👍 Good fit: about ${dur(Math.round(x.need / Math.max(1, x.studyDays)))} of work per day.`}</div>` : ''}</div>` : ''}`;
+    }
+    function step6() {
+      const p = made, x = sums();
+      return card(6, `<h3 class="spw-big">Plan Successfully Created!</h3><p class="spw-lead">Study smart and achieve your goals.</p>
+        <ul class="spw-made"><li><span>📅</span> Duration: ${x.studyDays} day${x.studyDays === 1 ? '' : 's'}${x.rev ? ' + 1 revision' : ''}</li><li><span>⏱</span> Time per day: ${dur(x.perDay)}</li>${p.revision ? '<li><span>✅</span> Keep last study day for revision</li>' : ''}</ul>
+        <div class="spw-final"><button type="button" class="spw-cta spw-cta-g" data-act="view"><span>🚀 View My Plan</span><i aria-hidden="true">→</i></button><button type="button" class="spw-cta spw-cta-g2" data-act="study"><span>▶ Start Study</span><i aria-hidden="true">→</i></button></div>`, '');
+    }
+    function paint() {
+      host.innerHTML = step === 2 ? step2() : step === 3 ? step3() : step === 4 ? step4() : step === 5 ? step5() : step6();
+      if (step === 2) drawTree();
+      if (step === 3) drawRules();
+      if (step === 4) drawSlots();
+      if (step === 5) drawSum();
+      $$('.spw-steps li', box).forEach(li => { const n = +li.dataset.n; li.className = n < step ? 'done' : n === step ? 'now' : ''; });
+      const top = host.getBoundingClientRect().top;
+      if (top < 70) { try { window.scrollTo({top: Math.max(0, top + window.scrollY - 80), behavior: 'smooth'}); } catch (e) { window.scrollTo(0, Math.max(0, top + window.scrollY - 80)); } }
+    }
+    function error(text) { const e = el('err'); if (e) { e.textContent = text; e.hidden = !text; } return !text; }
+    function check(n) {
+      const x = sums();
+      if (n === 2) { if (!x.scope.length) return error('Choose at least one subject or chapter.'); if (!x.cats.length) { showMore.cats = true; const d = host.querySelector('[data-more="cats"]'); if (d) d.open = true; return error('Choose at least one kind of work.'); } }
+      if (n === 3) { if (!f.start || !f.end || f.end < f.start) return error('The end date must be after the start date.'); if (!x.dates.length) return error('Choose at least one study day between these dates.'); }
+      if (n === 4) { if (f.slots.some(s => mins(s.to) <= mins(s.from))) return error('Each study time must end after it starts.'); }
+      return error('');
+    }
+    const goStep = n => { dir = n > step ? 1 : -1; step = n; paint(); };
+    paint();
+    host.addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.more) showMore[d.dataset.more] = d.open; }, true);
+    host.addEventListener('change', e => {
       const i = e.target;
-      if (i.dataset.f === 'class') { f.classId = i.value; selectAll(); drawTree(); return redraw(); }
-      if (i.dataset.sub && i.dataset.ch === undefined) {
-        const S = subjOf(f.classId, i.dataset.sub); f.sel[S.id] = i.checked ? new Set(S.chapters.map((_, n) => n)) : new Set();
-        const det = i.closest('.spx-subj'); const open = det.open; drawTree(); box.querySelector(`.spx-subj[data-s="${S.id}"]`).open = open; return redraw();
-      }
-      if (i.dataset.ch !== undefined) {
-        const set = f.sel[i.dataset.sub] = f.sel[i.dataset.sub] || new Set();
-        if (i.checked) set.add(+i.dataset.ch); else set.delete(+i.dataset.ch);
-        const det = i.closest('.spx-subj'); const sid = det.dataset.s; drawTree(); box.querySelector(`.spx-subj[data-s="${sid}"]`).open = true; return redraw();
-      }
-      if (i.dataset.f === 'cat') { f.cats = $$('[data-f="cat"]:checked', box).map(x => x.value).concat(f.cats.filter(k => !box.querySelector(`[data-f="cat"][value="${k}"]`))); return drawPreview(); }
-      if (i.dataset.f === 'start' || i.dataset.f === 'end') { f[i.dataset.f] = i.value; drawRules(); return drawPreview(); }
-      if (i.matches('input[type="checkbox"][data-rule]')) { if (applyRuleEvent(i, f.rule, el('rules'), f.start, f.end)) { drawRules(); drawPreview(); } return; }
-      if (i.dataset.f === 'from' || i.dataset.f === 'to') { if (!/^\d\d:\d\d/.test(i.value)) return; const k = +i.closest('.spx-slot').dataset.i; f.slots[k][i.dataset.f] = i.value.slice(0, 5); drawSlots(); return drawPreview(); }
-      if (i.dataset.f === 'rev') { f.revision = i.checked; return drawPreview(); }
+      if (i.dataset.f === 'class') { f.classId = i.value; openSubj = new Set(); selectAll(); f.named = false; drawTree(); return; }
+      if (i.dataset.sub && i.dataset.ch === undefined) { const S = subjOf(f.classId, i.dataset.sub); f.sel[S.id] = i.checked ? new Set(S.chapters.map((_, n) => n)) : new Set(); drawTree(); return; }
+      if (i.dataset.ch !== undefined) { const set = f.sel[i.dataset.sub] = f.sel[i.dataset.sub] || new Set(); if (i.checked) set.add(+i.dataset.ch); else set.delete(+i.dataset.ch); drawTree(); return; }
+      if (i.dataset.f === 'cat') { f.cats = $$('[data-f="cat"]:checked', host).map(x => x.value).concat(f.cats.filter(k => !host.querySelector(`[data-f="cat"][value="${k}"]`))); drawCats(); return; }
+      if (i.dataset.f === 'start' || i.dataset.f === 'end') { f[i.dataset.f] = i.value; const e2 = host.querySelector('[data-f="end"]'); if (e2) e2.min = f.start; drawRules(); return; }
+      if (i.matches('input[type="checkbox"][data-rule]')) { if (applyRuleEvent(i, f.rule, host, f.start, f.end)) drawRules(); return; }
+      if (i.dataset.f === 'from' || i.dataset.f === 'to') { const k = +i.closest('.spx-slot').dataset.i; f.slots[k][i.dataset.f] = i.value; drawSlots(); return; }
+      if (i.dataset.f === 'rev') { f.revision = i.checked; drawSum(); return; }
     });
-    box.addEventListener('input', e => { if (e.target.dataset.f === 'name') f.name = e.target.value; });
-    box.addEventListener('click', e => {
+    host.addEventListener('input', e => { if (e.target.dataset.f === 'name') { f.name = e.target.value; f.named = true; } });
+    host.addEventListener('click', e => {
       const rb = e.target.closest('button[data-rule]');
-      if (rb) { if (applyRuleEvent(rb, f.rule, el('rules'), f.start, f.end)) { drawRules(); drawPreview(); } return; }
+      if (rb) { if (applyRuleEvent(rb, f.rule, host, f.start, f.end)) drawRules(); return; }
       const a = e.target.closest('[data-act]'); if (!a) return;
-      if (a.dataset.act === 'back') { view = {mode: 'list'}; render(); }
-      else if (a.dataset.act === 'all') { selectAll(); drawTree(); redraw(); }
-      else if (a.dataset.act === 'none') { f.sel = {}; drawTree(); redraw(); }
-      else if (a.dataset.act === 'addslot') { const last = f.slots[f.slots.length - 1]; const st = Math.min(23 * 60, mins(last.to) + 60); f.slots.push({from: pad(Math.floor(st / 60)) + ':' + pad(st % 60), to: pad(Math.floor(Math.min(1439, st + 60) / 60)) + ':' + pad(Math.min(1439, st + 60) % 60)}); drawSlots(); drawPreview(); }
-      else if (a.dataset.act === 'delslot') { f.slots.splice(+a.closest('.spx-slot').dataset.i, 1); drawSlots(); drawPreview(); }
-      else if (a.dataset.act === 'create') {
-        const pv = drawPreview(); if (!pv.ok) return;
-        const p = createPlan({name: (f.name || '').trim() || pv.autoName, classId: f.classId, scope: pv.scope, cats: pv.cats, start: f.start, end: f.end,
-          weekdays: f.rule.weekdays.slice().sort(), skip: f.rule.skip.slice(), extra: f.rule.extra.slice(), alt: f.rule.alt, slots: f.slots.map(s => ({...s})).sort((x, y) => x.from.localeCompare(y.from)), revision: f.revision});
+      const act = a.dataset.act;
+      if (act === 'close') { if (made || confirm('Leave without making this plan?')) { view = made ? {mode: 'plan', planId: made.id} : {mode: 'list'}; render(); } }
+      else if (act === 'prev') { if (step > 2) goStep(step - 1); else { view = {mode: 'list'}; render(); } }
+      else if (act === 'next') { if (check(step)) goStep(step + 1); }
+      else if (act === 'all') { selectAll(); drawTree(); }
+      else if (act === 'none') { f.sel = {}; drawTree(); }
+      else if (act === 'subj') { const id = a.dataset.s; if (openSubj.has(id)) openSubj.delete(id); else openSubj.add(id); drawTree(); }
+      else if (act === 'addslot') { const last = f.slots[f.slots.length - 1]; const st = Math.min(22 * 60, mins(last.to) + 60); const en = Math.min(23 * 60 + 45, st + 60); f.slots.push({from: pad(Math.floor(st / 60)) + ':' + pad(st % 60), to: pad(Math.floor(en / 60)) + ':' + pad(en % 60)}); drawSlots(); }
+      else if (act === 'delslot') { f.slots.splice(+a.closest('.spx-slot').dataset.i, 1); drawSlots(); }
+      else if (act === 'details') { showMore.details = !showMore.details; drawSum(); }
+      else if (act === 'create') {
+        if (![2, 3, 4].every(n => { const x = sums(); if (n === 2) return x.scope.length && x.cats.length; if (n === 3) return x.dates.length; return !f.slots.some(s => mins(s.to) <= mins(s.from)); })) { error('Something is missing: go back and check the earlier steps.'); return; }
+        const x = sums();
+        const p = createPlan({name: (f.name || '').trim() || autoName(), classId: f.classId, scope: x.scope, cats: x.cats, start: f.start, end: f.end,
+          weekdays: f.rule.weekdays.slice().sort(), skip: f.rule.skip.slice(), extra: f.rule.extra.slice(), alt: f.rule.alt, slots: f.slots.map(s => ({...s})).sort((a2, b2) => a2.from.localeCompare(b2.from)), revision: f.revision});
         plans.push(p); persist(p);
-        if ('Notification' in window && Notification.permission === 'default') askPermission();
-        openPlan(p.id);
+        made = p;
+        goStep(6);
       }
+      else if (act === 'view' && made) { openPlan(made.id); if ('Notification' in window && Notification.permission === 'default') askPermission(); }
+      else if (act === 'study' && made) { openPlan(made.id); startStudy(made); }
     });
   }
 
@@ -1182,6 +1526,133 @@
   .spx-record{margin:.7rem 0;border:1px solid #e2e8f0;border-radius:14px;padding:.3rem .9rem;background:#fff}.spx-record summary{cursor:pointer;font-weight:700;padding:.5rem 0}
   .spx-rec{display:flex;justify-content:space-between;gap:.8rem;padding:.55rem 0;border-top:1px solid #f1f5f9;font-size:.88rem}.spx-rec-r{display:flex;flex-direction:column;align-items:flex-end;gap:.2rem;text-align:right}
   @media print{#spx-banner,#spx-studybar,.spx-toast,.spx-test{display:none}}
+  .spx-learnt.spx-study{background:#e0f2fe;color:#075985}
+  .spx-startb{background:#16a34a;border-color:#16a34a;color:#fff}.spx-startb:hover{background:#15803d;border-color:#15803d}
+  .spx-words{margin:.4rem 0 1rem}.spx-wgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem}
+  .spx-wt{display:flex;flex-direction:column;align-items:center;gap:.1rem;border:2px solid var(--wc);background:var(--ws);border-radius:16px;padding:.7rem .4rem;font:inherit;color:var(--text,#0f172a);cursor:pointer;transition:transform .15s,box-shadow .15s}
+  .spx-wt:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 18px -8px var(--wc)}.spx-wt:disabled{cursor:default;opacity:.75}
+  .spx-wt b{font-size:1.45rem;font-variant-numeric:tabular-nums;color:var(--wc)}.spx-wt>span:last-child{font-size:.8rem;font-weight:700;color:#475569}
+  .spx-wt-ic{width:2rem;height:2rem;border-radius:10px;background:var(--wc);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800}
+  .spx-wt-en{--wc:#ea580c;--ws:#fff7ed}.spx-wt-ur{--wc:#15803d;--ws:#f0fdf4}.spx-wt-ps{--wc:#1d4ed8;--ws:#eff6ff}.spx-wt-ar{--wc:#7e22ce;--ws:#faf5ff}
+  @media (max-width:600px){.spx-wgrid{grid-template-columns:1fr 1fr}}
+  /* ---- the six-card wizard ---- */
+  .spw{max-width:620px;margin:0 auto}
+  .spw-hero{display:flex;align-items:center;gap:.8rem;justify-content:center;background:linear-gradient(135deg,#0b2a6b,#1d4ed8);color:#fff;border-radius:999px;padding:.55rem 1.4rem;margin:.2rem auto .8rem;max-width:520px;box-shadow:0 10px 24px -12px #1d4ed8}
+  .spw-hero h2{margin:0;font-size:1.3rem;color:#fff}.spw-hero em{font-style:normal;color:#a3e635}.spw-hero p{margin:0;font-size:.82rem;opacity:.9;text-align:center}.spw-cap{font-size:1.8rem}
+  .spw-steps{display:flex;justify-content:center;gap:.4rem;list-style:none;margin:0 0 .8rem;padding:0}
+  .spw-steps li span{display:inline-flex;width:28px;height:28px;border-radius:50%;align-items:center;justify-content:center;font-weight:800;font-size:.8rem;background:#e2e8f0;color:#64748b;transition:all .2s}
+  .spw-steps li.done span{background:#bbf7d0;color:#166534}.spw-steps li.now span{background:#1d4ed8;color:#fff;transform:scale(1.15);box-shadow:0 0 0 4px #dbeafe}
+  .spw-card{--a1:#1d4ed8;--a2:#3b82f6;--as:#eff6ff;background:#fff;border-radius:22px;box-shadow:0 14px 34px -16px rgba(15,23,42,.35);overflow:hidden;border:1px solid #e2e8f0;position:relative}
+  .spw-blue{--a1:#1d4ed8;--a2:#2563eb;--as:#eff6ff}.spw-purple{--a1:#6d28d9;--a2:#7c3aed;--as:#f5f3ff}.spw-green{--a1:#15803d;--a2:#16a34a;--as:#f0fdf4}.spw-orange{--a1:#ea580c;--a2:#f97316;--as:#fff7ed}
+  .spw-in{animation:spwIn .32s ease}.spw-in.spw-rev{animation-name:spwBack}
+  @keyframes spwIn{from{transform:translateX(34px);opacity:0}}@keyframes spwBack{from{transform:translateX(-34px);opacity:0}}
+  .spw-band{position:relative;display:flex;align-items:center;gap:.8rem;padding:1rem 1rem 1.9rem;background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;clip-path:ellipse(120% 100% at 50% 0%)}
+  .spw-num{flex:none;width:2.6rem;height:2.6rem;border-radius:50%;background:#fff;color:var(--a1);display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:1.35rem;box-shadow:0 0 0 4px rgba(255,255,255,.35)}
+  .spw-bt{flex:1;min-width:0}.spx .spw-bt h3{margin:0;font-size:1.2rem;color:#fff}.spw-bt p{margin:.1rem 0 0;font-size:.86rem;opacity:.92}
+  .spw-x{flex:none;border:0;background:transparent;color:#fff;font-size:1.7rem;line-height:1;cursor:pointer;padding:.2rem .4rem;opacity:.9}
+  .spw-body{padding:.4rem 1.1rem 1rem}.spw-center{text-align:center;display:flex;flex-direction:column;align-items:center}
+  .spw-art{width:150px;height:118px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#dbeafe 0%,#eff6ff 55%,transparent 72%);margin:0 auto}
+  .spw-art svg{width:120px;height:96px}.spw-art-sm{width:130px;height:96px}.spw-art-sm svg{width:96px;height:78px}
+  .spx .spw-big{margin:.3rem 0 .2rem;font-size:1.45rem;color:#0b2a6b;text-align:center}.spw-lead{margin:0 0 1rem;color:#334155;line-height:1.5;text-align:center}
+  .spw-cta{border:0;border-radius:16px;background:linear-gradient(180deg,#2563eb,#1d4ed8);color:#fff;font-weight:800;font-size:1.08rem;font-family:inherit;padding:.85rem 1.6rem;cursor:pointer;box-shadow:0 10px 20px -10px #1d4ed8,inset 0 -3px 0 rgba(0,0,0,.2);min-height:52px}
+  .spw-cta-g{background:linear-gradient(180deg,#22c55e,#15803d);box-shadow:0 10px 20px -10px #15803d,inset 0 -3px 0 rgba(0,0,0,.2)}
+  .spw-wave{height:46px;background:linear-gradient(180deg,transparent,#dbeafe);clip-path:ellipse(75% 60% at 30% 100%)}
+  .spw-first{max-width:520px;margin:0 auto}
+  .spw-q{display:flex;align-items:center;gap:.5rem;font-weight:800;font-size:1.08rem;margin:.2rem 0 .6rem}.spw-q span{font-size:1.5rem}
+  .spw-lab{display:block;font-weight:700;font-size:.92rem;margin:.6rem 0 .3rem;color:#0f172a}
+  .spw-row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+  .spw select,.spw input[type=date],.spw input[type=text]{font:inherit;font-size:1rem;padding:.6rem .8rem;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:inherit;min-height:46px;max-width:100%}
+  .spw-row select{flex:1;min-width:130px;font-weight:700}
+  .spw-pill{border:2px solid var(--a2);background:var(--as);color:var(--a1);border-radius:99px;padding:.55rem 1rem;font-weight:700;font-size:.92rem;font-family:inherit;cursor:pointer;min-height:44px}.spw-pill-w{border-color:#cbd5e1;background:#fff;color:#334155}
+  .spw-hint{font-size:.86rem;color:#475569;margin:.5rem 0}
+  .spw-subjs{display:flex;flex-direction:column;gap:.4rem;max-height:52vh;overflow:auto;padding:.1rem}
+  .spw-subj{border:1px solid #e2e8f0;border-radius:12px;background:#fff}.spw-subj.open{border-color:var(--a2)}
+  .spw-srow{display:flex;align-items:center;gap:.55rem;padding:.45rem .6rem}
+  .spw-sic{font-size:1.15rem;flex:none}.spw-sname{flex:1;min-width:0;font-weight:700;font-size:.95rem}
+  .spw-scount{flex:none;border:0;background:transparent;color:#334155;font-weight:600;font-size:.8rem;font-family:inherit;cursor:pointer;display:inline-flex;gap:.3rem;align-items:center;padding:.3rem .2rem;min-height:36px}.spw-scount i{font-style:normal;color:#64748b;transition:transform .2s}.spw-subj.open .spw-scount i{transform:rotate(180deg)}
+  .spw-subj .spx-chs{padding-left:2.4rem}
+  .spw .spx-chk input:checked+span{background:#16a34a;border-color:#16a34a}
+  .spw-more{margin-top:.7rem;border:1px dashed #cbd5e1;border-radius:12px;padding:.1rem .7rem}.spw-more[open]{padding-bottom:.7rem}
+  .spw-more summary{cursor:pointer;font-weight:700;padding:.5rem 0;font-size:.92rem}.spw-more summary span{font-weight:500;color:#64748b;font-size:.8rem}
+  .spw-dates{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}.spw-dates label{display:flex;flex-direction:column;gap:.25rem;font-weight:700;font-size:.88rem;min-width:0}.spw-dates input{width:100%}
+  .spw-presets{gap:.5rem}.spw-presets .spx-chipb{padding:.55rem .9rem;font-size:.88rem;border:1.5px solid #cbd5e1;min-height:42px}
+  .spw-presets .spx-chipb.on{background:var(--a2);border-color:var(--a2);color:#fff}
+  .spw-days .spx-pill span{border:0;background:#e0e7ff;color:#3730a3;border-radius:10px;padding:.45rem .75rem}.spw-days .spx-pill input:checked+span{background:#4f46e5;color:#fff}
+  .spw-slot{display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem}.spw-slot select{flex:1 1 0;min-width:0;font-weight:700}.spw-slot>span{font-weight:700;color:#475569}.spw-slot small{color:#64748b;font-size:.8rem}
+  .spw-add{display:block;margin:.6rem auto;border:1.5px solid #cbd5e1;background:#fff;border-radius:99px;padding:.5rem 1.1rem;font-weight:700;font-size:.9rem;font-family:inherit;cursor:pointer;color:#0f172a;min-height:42px}
+  .spw-tip{display:flex;gap:.6rem;align-items:flex-start;background:#ecfdf5;border:1px solid #bbf7d0;border-radius:14px;padding:.7rem .8rem;margin-top:.4rem}.spw-tip span{font-size:1.3rem}.spw-tip p{margin:0;color:#14532d;font-size:.92rem;line-height:1.5}
+  .spw-name{position:relative}.spw-name input{width:100%;padding-right:2.4rem;font-weight:600}.spw-name span{position:absolute;right:.9rem;top:50%;transform:translateY(-50%);color:#16a34a;font-weight:900;font-size:1.1rem}
+  .spw-check{display:flex;align-items:center;gap:.55rem;margin:.8rem 0;font-weight:600;cursor:pointer}.spw-check input{width:20px;height:20px;accent-color:#2563eb;flex:none}.spw-check span{display:none}
+  .spw-sum{background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:16px;padding:.8rem;text-align:center}
+  .spw-sum-h{font-weight:800;font-size:1.15rem;color:#0b2a6b}.spw-sum-n{color:#1d4ed8;font-size:1.02rem;margin:.2rem 0}.spw-sum-n b{font-size:1.4rem}.spw-sum-n i{font-style:normal;margin:0 .3rem}
+  .spw-icons{display:flex;justify-content:center;gap:.45rem;font-size:1.5rem;flex-wrap:wrap;margin:.3rem 0}.spw-more-n{font-size:.85rem;font-weight:800;color:#1d4ed8;align-self:center}
+  .spw-det{border:0;background:transparent;color:#1d4ed8;font-weight:700;font-size:.9rem;font-family:inherit;cursor:pointer;padding:.3rem;min-height:36px}
+  .spw-detail{text-align:left;margin-top:.4rem;background:#fff;border-radius:12px;padding:.6rem .8rem}
+  .spw-err{color:#be123c;font-weight:600;font-size:.88rem;margin:.6rem 0 0}
+  .spw-nav{display:flex;justify-content:space-between;gap:.7rem;padding:.2rem 1.1rem 1.1rem}
+  .spw-backb{border:1.5px solid #cbd5e1;background:#fff;border-radius:99px;padding:.65rem 1.2rem;font-weight:700;font-size:1rem;font-family:inherit;cursor:pointer;color:#334155;min-height:48px}
+  .spw-nextb{border:0;border-radius:99px;padding:.65rem 1.6rem;font-weight:800;font-size:1.05rem;font-family:inherit;cursor:pointer;color:#fff;background:linear-gradient(180deg,var(--a2),var(--a1));box-shadow:0 8px 18px -8px var(--a1),inset 0 -3px 0 rgba(0,0,0,.18);min-height:48px}
+  .spw-create{background:linear-gradient(180deg,#fb923c,#ea580c)}
+  .spw-done{position:relative;width:130px;height:120px;margin:.2rem auto 0;display:flex;align-items:center;justify-content:center}.spw-done svg{width:96px;height:96px;filter:drop-shadow(0 8px 14px rgba(22,163,74,.35));animation:spwPop .5s ease}
+  .spw-done i{position:absolute;font-style:normal;font-size:1rem}.spw-done i:nth-child(1){left:6px;top:20px;color:#f59e0b}.spw-done i:nth-child(2){right:4px;top:8px;color:#3b82f6}.spw-done i:nth-child(3){right:10px;bottom:24px;color:#22c55e}.spw-done i:nth-child(4){left:14px;bottom:14px;color:#a855f7}
+  @keyframes spwPop{0%{transform:scale(.3)}70%{transform:scale(1.12)}}
+  .spw-made{list-style:none;margin:.2rem auto 1rem;padding:.7rem 1rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:14px;display:flex;flex-direction:column;gap:.35rem;width:100%;max-width:360px;text-align:left;font-size:.95rem}.spw-made span{margin-right:.35rem}
+  .spw-final{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center;width:100%}.spw-final .spw-cta{flex:1 1 180px}
+  .spw-books{font-size:2rem;margin-top:.6rem;display:flex;justify-content:space-between;width:100%;opacity:.9}
+  @media (max-width:600px){.spw-hero{border-radius:18px;padding:.5rem .9rem}.spw-hero h2{font-size:1.1rem}.spw-body{padding:.3rem .8rem .9rem}.spw-nav{padding:.2rem .8rem 1rem}.spw-band{padding:.9rem .8rem 1.7rem}.spw-subjs{max-height:none}.spw-steps li span{width:24px;height:24px}.spw-slot small{display:none}.spw-slot{gap:.35rem}}
+  /* ---- landing page + wide wizard (owner's design, 2026-11-22) ---- */
+  html.spx-heroview #subpage-title-wrap{display:none}
+  .spl{max-width:1240px;margin:0 auto;position:relative;padding-bottom:70px;background:radial-gradient(120% 60px at 50% 100%,#dbeafe 0,#dbeafe 40%,transparent 41%) bottom/100% 70px no-repeat}
+  .spl-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:170px minmax(0,1fr) 210px 190px;align-items:center;gap:1rem;border-radius:18px;padding:1rem 1.4rem;background:linear-gradient(120deg,#eaf3ff 0%,#dcebff 45%,#e9f2ff 100%);border:1px solid #d6e6fb;margin-bottom:1rem}
+  .spl-bokeh{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 12% 20%,rgba(255,255,255,.9) 0 18px,transparent 19px),radial-gradient(circle at 58% 15%,rgba(255,255,255,.7) 0 12px,transparent 13px),radial-gradient(circle at 72% 80%,rgba(191,219,254,.8) 0 26px,transparent 27px),radial-gradient(circle at 30% 85%,rgba(255,255,255,.6) 0 10px,transparent 11px),radial-gradient(circle at 92% 30%,rgba(255,255,255,.7) 0 16px,transparent 17px)}
+  .spl-cap svg{width:100%;height:auto;display:block}.spl-books svg{width:100%;height:auto;display:block}
+  .spl-ht{position:relative}.spl .spl-ht h2{margin:0 0 .35rem;font-size:clamp(1.8rem,3.4vw,2.75rem);font-weight:900;line-height:1.1;color:#1e6fe8;letter-spacing:-.5px}.spl .spl-ht h2 span{color:#0b1f4d}
+  .spl-ht p{margin:.1rem 0;color:#334155;font-size:1rem;line-height:1.5}
+  .spl-hand{position:relative;transform:rotate(-6deg);text-align:center;font-family:'Segoe Script','Bradley Hand','Comic Sans MS',cursive;color:#0b1f4d;font-size:1.45rem;font-weight:700;line-height:1.25}.spl-hand svg{width:150px;height:16px;display:block;margin:.1rem auto 0}
+  .spl-hero-sm{grid-template-columns:120px minmax(0,1fr) 190px 140px;padding:.7rem 1.2rem}.spl-hero-sm .spl-ht h2{font-size:clamp(1.6rem,2.8vw,2.2rem)}
+  .spl-acts{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:.9rem;align-items:stretch;margin-bottom:1.1rem}
+  .spl-rem{display:inline-flex;align-items:center;gap:.6rem;background:#fff;border:1px solid #dbe6f5;border-radius:999px;padding:.55rem 1rem .55rem .8rem;font-weight:700;font-size:1rem;font-family:inherit;color:#0b1f4d;cursor:pointer;box-shadow:0 6px 16px -10px rgba(30,64,175,.4)}
+  .spl-bell{display:inline-flex;width:2.1rem;height:2.1rem;border-radius:50%;background:#fef3c7;align-items:center;justify-content:center;font-size:1.1rem}
+  .spl-sw{position:relative;width:46px;height:26px;border-radius:99px;background:#cbd5e1;transition:background .2s;flex:none}.spl-sw::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}
+  .spl-sw.on{background:#22c55e}.spl-sw.on::after{left:23px}
+  .spl-new,.spl-first,.spw .spw-nextb,.spw .spw-cta{display:inline-flex;align-items:center;justify-content:center;gap:.8rem;border:0;border-radius:999px;color:#fff;font-weight:800;font-size:1.08rem;font-family:inherit;cursor:pointer;padding:.55rem .6rem .55rem 1.5rem;min-height:52px}
+  .spl-new i,.spl-first i,.spw .spw-nextb i,.spw .spw-cta i{font-style:normal;display:inline-flex;width:2.1rem;height:2.1rem;border-radius:50%;background:#fff;align-items:center;justify-content:center;font-weight:900;font-size:1.1rem;color:#1d4ed8;flex:none}
+  .spl-new{background:linear-gradient(135deg,#3b82f6,#1d4ed8);box-shadow:0 12px 24px -12px #1d4ed8,inset 0 -3px 0 rgba(0,0,0,.15)}
+  .spl-info{display:flex;align-items:center;gap:.7rem;margin:0;background:#fff8dc;border:1px solid #fde68a;border-radius:16px;padding:.6rem .9rem;color:#334155;font-size:.95rem;line-height:1.45}
+  .spl-info>span:first-child{flex:none;display:inline-flex;width:1.9rem;height:1.9rem;border-radius:50%;background:#2563eb;color:#fff;font-weight:900;font-style:italic;font-family:Georgia,serif;align-items:center;justify-content:center}
+  .spl-empty{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:1rem;background:#fff;border-radius:26px;box-shadow:0 20px 44px -24px rgba(30,64,175,.45);border:1px solid #e5edf9;padding:1.6rem 2rem 2.6rem}
+  .spl-scene svg{width:100%;height:auto;display:block}
+  .spl-et{text-align:center;display:flex;flex-direction:column;align-items:center;position:relative;z-index:1}
+  .spl-clip svg{width:96px;height:96px}
+  .spl .spl-et h3{margin:.3rem 0 .4rem;font-size:clamp(1.8rem,3vw,2.5rem);font-weight:900;color:#0b1f4d;line-height:1.15}
+  .spl-et p{margin:0 0 1.3rem;color:#475569;font-size:1.08rem;line-height:1.55;max-width:420px}
+  .spl-first{background:linear-gradient(135deg,#34d399,#16a34a);box-shadow:0 14px 26px -12px #16a34a,inset 0 -3px 0 rgba(0,0,0,.15);font-size:1.15rem;padding-left:1.8rem}.spl-first i{color:#16a34a}
+  .spl-wave{position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(180deg,#e0edff,#cfe1fb);clip-path:ellipse(70% 100% at 30% 100%);opacity:.9}
+  .spl-feats{list-style:none;margin:1.1rem 0 0;padding:.9rem .6rem;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:rgba(255,255,255,.85);border:1px solid #e2ebf8;border-radius:18px;box-shadow:0 10px 24px -18px rgba(30,64,175,.4)}
+  .spl-feats li{display:flex;align-items:center;gap:.7rem;padding:.2rem 1rem}.spl-feats li+li{border-left:1px solid #dbe6f5}
+  .spl-fi svg{width:44px;height:44px;display:block}.spl-feats b{display:block;color:#0b1f4d;font-size:1rem}.spl-feats small{color:#64748b;font-size:.86rem}
+  .spl .spx-card{border-radius:20px;box-shadow:0 14px 30px -20px rgba(30,64,175,.45)}
+  /* wizard: wide card, illustration beside the form */
+  .spw.spl{max-width:1240px}
+  .spw .spw-card{max-width:1100px;margin:0 auto;border-radius:26px}
+  .spw-split{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:stretch}
+  .spw-side{display:flex;align-items:flex-start;justify-content:center;padding:2rem 1.2rem 1.2rem;background:radial-gradient(circle at 50% 55%,var(--as) 0,#fff 70%)}
+  .spw-side svg{width:100%;max-width:380px;height:auto}
+  .spw-side-4 svg,.spw-side-5 svg{max-width:260px}
+  .spw-main{display:flex;flex-direction:column;min-width:0}.spw-main .spw-body{flex:1}
+  .spw .spw-backb{display:inline-flex;align-items:center;gap:.5rem;border-radius:999px;padding:.55rem 1.3rem .55rem .7rem;min-height:52px;font-size:1.02rem;box-shadow:0 6px 14px -10px rgba(15,23,42,.4)}
+  .spw .spw-backb i{font-style:normal;display:inline-flex;width:2rem;height:2rem;border-radius:50%;background:#f1f5f9;align-items:center;justify-content:center}
+  .spw .spw-nextb i{color:var(--a1)}.spw .spw-create i{color:#ea580c}
+  .spw .spw-cta-g,.spw .spw-cta-g2{background:linear-gradient(135deg,#34d399,#15803d);box-shadow:0 12px 22px -12px #15803d,inset 0 -3px 0 rgba(0,0,0,.15)}.spw .spw-cta i{color:#15803d}
+  .spw .spw-cta-g2{background:linear-gradient(135deg,#22c55e,#166534)}
+  .spw-steps{margin-top:-.2rem}
+  @media (max-width:980px){.spl-hero{grid-template-columns:120px minmax(0,1fr) 150px}.spl-books{display:none}.spl-hero-sm{grid-template-columns:100px minmax(0,1fr)}.spl-hero-sm .spl-hand{display:none}
+    .spl-acts{grid-template-columns:auto auto}.spl-info{grid-column:1/-1}.spw-split{grid-template-columns:1fr}.spw-side{padding:.6rem 1rem 0;background:none}.spw-side svg{max-width:220px;max-height:150px}.spw-side-2,.spw-side-3{display:none}}
+  @media (max-width:640px){.spl{padding-bottom:40px}.spl-hero,.spl-hero-sm{grid-template-columns:76px minmax(0,1fr);padding:.8rem;gap:.6rem}.spl-hand{display:none}.spl .spl-ht h2{font-size:1.55rem}.spl-ht p{font-size:.86rem}.spl-hero-sm .spl-ht p{display:none}
+    .spl-acts{grid-template-columns:1fr;gap:.6rem}.spl-rem{justify-content:space-between}.spl-new{justify-content:space-between}
+    .spl-empty{grid-template-columns:1fr;padding:1rem 1rem 2.4rem;border-radius:22px}.spl-scene svg{max-height:200px}.spl-clip svg{width:72px;height:72px}.spl .spl-et h3{font-size:1.6rem}.spl-et p{font-size:.98rem}
+    .spl-feats{grid-template-columns:1fr 1fr;gap:.6rem 0}.spl-feats li{padding:.3rem .6rem}.spl-feats li:nth-child(3){border-left:0}.spl-fi svg{width:36px;height:36px}.spl-feats b{font-size:.9rem}.spl-feats small{font-size:.76rem}
+    .spw-side-6 svg{max-height:130px}.spw .spw-nextb,.spw .spw-cta{font-size:1rem;padding-left:1.1rem}.spw .spw-backb{padding-right:1rem}}
   `;
   function addCss() { if (document.getElementById('spx-css')) return; const s = document.createElement('style'); s.id = 'spx-css'; s.textContent = CSS; document.head.appendChild(s); }
 
@@ -1205,5 +1676,9 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-  window.SBStudyPlan = {stats: planStats, pending: pendingFromEarlier, reset: resetPlan, scope: scopeLabel, plans: () => plans, reminders, createPlan, replan, render, open: openPlan, go, print: printPlan, tick, persist, removePlan, add: p => { plans.push(p); persist(p); }};
+  window._sbTextbookStartStudy = id => startStudy(typeof id === 'string' ? plans.find(x => x.id === id) : id);
+  window.SBStudyPlan = Object.assign(window.SBStudyPlan || {}, {
+    stats: planStats, pending: pendingFromEarlier, reset: resetPlan, scope: scopeLabel, plans: () => plans, reminders, createPlan, replan, render, open: openPlan, go, print: printPlan, tick, persist, removePlan, add: p => { plans.push(p); persist(p); },
+    startStudy: window._sbTextbookStartStudy
+  });
 })();

@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.practice.testprep
 
+import pk.wantuch.spacebook.ui.components.SbIcons
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -354,7 +355,7 @@ fun TestConfigDialog(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Close,
+                            imageVector = SbIcons.Close,
                             contentDescription = "Close",
                             modifier = Modifier.size(18.dp),
                             tint = Color(0xFF475569)

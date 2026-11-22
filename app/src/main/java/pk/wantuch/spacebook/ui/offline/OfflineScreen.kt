@@ -51,8 +51,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pk.wantuch.spacebook.data.offline.DownloadProgress
@@ -78,16 +81,31 @@ class OfflineViewModel @Inject constructor(
     catalogRepo: CatalogRepository,
 ) : ViewModel() {
 
-    val ui: StateFlow<OfflineUi> = combine(offline.revision, offline.progress, catalogRepo.catalog) { _, progress, catalog ->
+    // Counting what is on the phone checks every file of every book (about 3,000): it ran twice per open (each class, then all
+    // classes again) and once more for every progress tick of a download. Now: each file is checked once per count, the count runs
+    // when files were added or removed (and every tenth of a running download), and a failure shows an empty list instead of
+    // taking the app down (phone test 2026-11-22: Me > Books on this phone left the app).
+    private val counts = combine(
+        offline.revision,
+        catalogRepo.catalog,
+        offline.progress.map { p -> if (p == null || p.totalBytes <= 0) -1L else if (p.finished) 100L else p.doneBytes * 10 / p.totalBytes }.distinctUntilChanged(),
+    ) { _, catalog, _ ->
         val map = offline.map()
         val classes = catalog?.classes.orEmpty()
+        val known = HashMap<String, Boolean>()
         val rows = classes.mapNotNull { c ->
             val ids = offline.subjectIdsOfClass(map, c.id)
-            if (ids.isEmpty()) null else OfflineClassRow(c.id, c.name, ids, offline.stat(map, ids))
+            if (ids.isEmpty()) null else OfflineClassRow(c.id, c.name, ids, offline.stat(map, ids, known))
         }
         val all = rows.flatMap { it.subjectIds }
-        OfflineUi(rows, offline.stat(map, all), offline.usedBytes(), progress, loaded = true)
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OfflineUi())
+        OfflineUi(rows, offline.stat(map, all, known), offline.usedBytes(), null, loaded = true)
+    }.catch { e ->
+        android.util.Log.w("SpaceBook", "Books on this phone: counting failed", e)
+        emit(OfflineUi(loaded = true))
+    }.flowOn(Dispatchers.IO)
+
+    val ui: StateFlow<OfflineUi> = combine(counts, offline.progress) { u, progress -> u.copy(progress = progress) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OfflineUi())
 
     fun download(ids: List<String>, label: String) = offline.start(ids, label)
     fun cancel() = offline.cancel()

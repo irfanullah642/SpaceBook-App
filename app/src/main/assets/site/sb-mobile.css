@@ -297,3 +297,28 @@
   background: #b91c1c !important;
   color: #ffffff !important;
 }
+
+/* Open chapter on a phone (owner 2026-11-22): every book page has a border, at the screen sides. Books with a coloured frame (Classes 1-5,
+   Quran: --sbd-frame in css/sb_book_design.css) keep theirs, the others get a thin one (3 px) in the book's colour; the text keeps a little
+   room inside it. The coloured titles at the top (running head, chapter card, Learning Outcomes) line up at the full width. Same as the app
+   (android-work assets/reader_mobile.css). */
+@media (max-width: 760px) {
+  html body #page-content:has(.bk-wrap), html body #dashboard-body:has(.bk-wrap) { padding-left: 2px !important; padding-right: 2px !important; }
+  html body .math-topic-area:has(.bk-wrap) { border-left-width: 0 !important; border-right-width: 0 !important; }
+  html body .math-tab-content-scroll:has(> .bk-wrap) { padding-left: 0 !important; padding-right: 0 !important; }
+  html[data-sbd-cls] body .bk-page.bk-solo:not(.bk-blank) {
+    --sbm-fr: max(var(--sbd-frame, 0px), 4px);
+    --sbd-px: calc(var(--sbm-fr) * 1.7 + 4px) !important;
+    padding-left: var(--sbd-px) !important; padding-right: var(--sbd-px) !important;
+    box-shadow: inset 0 0 0 var(--sbm-fr) var(--sbd-frame-c, var(--sbd-c, #29b6e8)) !important;
+    border-radius: max(min(var(--sbd-frame-r, 0px), 14px), 10px) !important;
+  }
+  html[data-sbd-cls] body .bk-page.bk-solo:not(.bk-blank)::before { left: var(--sbm-fr) !important; right: var(--sbm-fr) !important; top: var(--sbm-fr) !important; }
+  html[data-sbd-cls] body .bk-page.bk-solo:not(.bk-blank) > .sbd-bot { margin-left: calc(-1 * var(--sbd-px) + var(--sbm-fr)) !important; margin-right: calc(-1 * var(--sbd-px) + var(--sbm-fr)) !important; margin-bottom: var(--sbm-fr) !important; }
+  html[data-sbd-cls] body .bk-page.bk-solo > .sbd-run { margin-left: 0 !important; margin-right: 0 !important; border-radius: 10px !important; overflow: hidden; }
+  html[data-sbd-cls] body .bk-page.bk-solo .bk-unit-banner { width: auto !important; margin-left: 0 !important; margin-right: 0 !important; border-radius: 10px !important; overflow: hidden; }
+  html[data-sbd-cls] body .bk-page.bk-solo .bk-unit-t, html[data-sbd-cls] body .bk-page.bk-solo .bk-unit-ur { border-radius: 0 !important; }
+  html[data-sbd-cls] body .bk-page.bk-solo .c1-lo { margin-left: 0 !important; margin-right: 0 !important; border-radius: 10px !important; padding: 0 8px 8px !important; overflow: hidden; }
+  html[data-sbd-cls] body .bk-page.bk-solo .c1-lo > .c1-lo-tab { position: static !important; display: block !important; width: auto !important; max-width: none !important; transform: none !important;
+    margin: 0 -8px 10px !important; padding: .3rem .8rem !important; border-radius: 0 !important; text-align: start; box-sizing: border-box; }
+}

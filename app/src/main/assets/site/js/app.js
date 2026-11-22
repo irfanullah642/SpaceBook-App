@@ -790,7 +790,7 @@ function goToSubjects(classId, series) {
 
           <div class="not-uploaded-actions">
             <button class="not-uploaded-btn-primary" onclick="goToSubjects('cls9')">
-              <span>📖 Explore Available Class 9 Subjects (9 Subjects Uploaded)</span>
+              <span>📖 Explore Available ${sanitize(((DATA.classes || []).find(c => c.id === 'cls9') || { name: 'Class 9' }).name)} Subjects${((DATA.subjects && DATA.subjects.cls9) || []).length ? ` (${((DATA.subjects && DATA.subjects.cls9) || []).length} Subjects Uploaded)` : ''}</span>
               <span class="btn-arrow">→</span>
             </button>
             <button class="not-uploaded-btn-secondary" onclick="renderClasses()">
@@ -12741,6 +12741,9 @@ function openMathView(classId, subj) {
 }
 
 function selectMathChapter(index) {
+  // the tab the student has open stays open in the chapter they open next (Irfan's rule); renderMathChapter falls back to Lessons
+  const carryMathTab = document.querySelector('#mathTopicArea .math-nav-tabs button.active');
+  if (carryMathTab && carryMathTab.dataset.tab) state._pendingMathTab = carryMathTab.dataset.tab;
   state.selectedMathChapter = index;
   document.querySelectorAll('.bio-ch-btn, .math-ch-btn').forEach((btn, i) =>
     btn.classList.toggle('active', i === index));
@@ -12960,7 +12963,9 @@ function appendMathInlineText(fragment, text) {
       continue;
     }
     if (ch === "^" || ch === "_") {
-      const contents = argument(text, cursor + 1);
+      // a bare number after ^ or _ is the whole power ("10^25" -> 10 with 25 raised, not 10²5)
+      const bare = /^[-−]?\d+/.exec(text.slice(cursor + 1));
+      const contents = bare ? { value: bare[0], end: cursor + 1 + bare[0].length } : argument(text, cursor + 1);
       if (contents) {
         flush();
         const script = document.createElement(ch === "^" ? "sup" : "sub");
@@ -13007,13 +13012,26 @@ function readMathMatrix(text, start) {
   return { end, rows };
 }
 
+function sbChemContext() {
+  try {
+    const st = typeof state !== 'undefined' ? state : window.state;
+    const cur = window.SBContinue && window.SBContinue.current && window.SBContinue.current();
+    return /chem/i.test((st && st.activeSubject) || '') || /chem/i.test((cur && cur.subjId) || '');
+  } catch (e) { return false; }
+}
 function typesetMathTextNode(node) {
   // a text node the MutationObserver reports can already be gone (an answer panel closed or re-rendered in the same batch): nothing to typeset
   if (!node || !node.parentNode) return;
   // Word transcriptions commonly flatten superscripts (for example x2 for
   // x²). Restore the textbook exponent form when a letter or closing
   // parenthesis is immediately followed by digits in an expression.
-  const raw = node.nodeValue;
+  let raw = node.nodeValue;
+  // Chemistry: the numbers in a formula (N2, NO2, H2O, Ca(OH)2) are subscripts, not powers; the OCR power repair below
+  // would raise them (N², NO²). Units such as cm3 / dm3 still get their power.
+  if (sbChemContext() && !raw.includes('\\(') && !raw.includes('\\[')) {
+    raw = raw.replace(/(^|[^A-Za-z0-9_^{])((?:[A-Z][a-z]?\d*|\((?:[A-Z][a-z]?\d*)+\)\d*)+)(?![A-Za-z0-9])/g, (m, pre, f) =>
+      /\d/.test(f) && /^[A-Z(]/.test(f) ? pre + f.replace(/([A-Za-z\)])(\d+)/g, '$1_{$2}') : m);
+  }
   // Explicitly delimited equations already encode their exponents. Applying
   // legacy OCR repairs to them would turn log 10 or log_b 1 into powers.
   const text = raw.includes('\\(') || raw.includes('\\[') ? raw : raw.replace(/([A-Za-z\)])(\d{1,3})(?=\s*(?:[+\-*/=),.;\]}]|$))/g, "$1^{$2}");
@@ -13072,11 +13090,12 @@ function typesetChapterMath(container) {
   }
   if (!container) return;
   const render = root => {
+    const chem = sbChemContext();
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         const parent = node.parentElement;
         if (!parent || parent.closest(".math-proper-matrix,script,style,textarea,pre,code")) return NodeFilter.FILTER_REJECT;
-        return node.nodeValue.includes("[[") || node.nodeValue.includes('\\(') || node.nodeValue.includes('\\[') || /[\^_$]/.test(node.nodeValue) || /\\[A-Za-z]+/.test(node.nodeValue) || /[A-Za-z\)]\d{1,3}(?=\s*(?:[+\-*/=),.;\]}]|$))/.test(node.nodeValue)
+        return node.nodeValue.includes("[[") || (chem && /[A-Z][a-z]?\d/.test(node.nodeValue)) || node.nodeValue.includes('\\(') || node.nodeValue.includes('\\[') || /[\^_$]/.test(node.nodeValue) || /\\[A-Za-z]+/.test(node.nodeValue) || /[A-Za-z\)]\d{1,3}(?=\s*(?:[+\-*/=),.;\]}]|$))/.test(node.nodeValue)
           ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
       }
     });
@@ -15281,13 +15300,14 @@ function renderMathChapter(index) {
   const totalSLOs = ((comprehensiveSLOs.mcqs ? comprehensiveSLOs.mcqs.length : 0) +
                      (comprehensiveSLOs.shortQuestions ? comprehensiveSLOs.shortQuestions.length : 0) +
                      (comprehensiveSLOs.longQuestions ? comprehensiveSLOs.longQuestions.length : 0)) || ((state.selectedClass === 'cls12' || state.selectedClass === 'cls7' || state.selectedClass === 'cls11') ? 0 : 63);
-  const explicitMathTab = state._pendingMathTab;
+  let explicitMathTab = state._pendingMathTab;
   state._pendingMathTab = null;
+  if (explicitMathTab && !['lesson', 'exercises', 'slos'].concat(state.selectedClass === 'cls3' ? ['textbook'] : []).includes(explicitMathTab)) explicitMathTab = 'lesson';
 
   const mathTabs = `
-      <button class="math-top-tab math-tab-btn bio-tab-btn ${explicitMathTab === 'lesson' ? 'active' : ''}" data-tab="lesson" onclick="switchMathTab('lesson')">📖 1. Lessons (${totalSections})</button>
-      <button class="math-top-tab math-tab-btn bio-tab-btn ${explicitMathTab === 'exercises' ? 'active' : ''}" data-tab="exercises" onclick="switchMathTab('exercises')">✍️ 2. Exercises (${totalExercises})</button>
-      <button class="math-top-tab math-tab-btn bio-tab-btn ${explicitMathTab === 'slos' ? 'active' : ''}" data-tab="slos" onclick="switchMathTab('slos')">🎯 3. Board SLO Based &amp; MCQs, SQs and LQs (${totalSLOs})</button>
+      <button class="math-top-tab math-tab-btn bio-tab-btn ${explicitMathTab === 'lesson' ? 'active' : ''}" data-tab="lesson" onclick="switchMathTab('lesson')">📖 Lessons</button>
+      <button class="math-top-tab math-tab-btn bio-tab-btn ${explicitMathTab === 'exercises' ? 'active' : ''}" data-tab="exercises" onclick="switchMathTab('exercises')">✍️ Solved Exercises</button>
+      <button class="math-top-tab math-tab-btn bio-tab-btn ${explicitMathTab === 'slos' ? 'active' : ''}" data-tab="slos" onclick="switchMathTab('slos')">🎯 Board SLO Based &amp; MCQs, SQs, LQs (${totalSLOs})</button>
       ${state.selectedClass === 'cls3' ? `<button class="math-top-tab math-tab-btn bio-tab-btn ${explicitMathTab === 'textbook' ? 'active' : ''}" data-tab="textbook" onclick="switchMathTab('textbook')">📚 Complete Book Text</button>` : ''}
     `;
 
@@ -17415,6 +17435,9 @@ function openSubjectWorkspace(classId, subjKey, subjObj) {
   const theme = SUBJECT_THEMES[subjKey] || SUBJECT_THEMES.math;
   const chList = getSubjectChapterList(subjKey, classId);
   if (classId === 'cls11' && (subjKey === 'phys' || subjKey === 'bio' || subjKey === 'stat' || subjKey === 'eng' || class11BookByKey(subjKey)) && !chList[state.selectedSubjChapter]) state.selectedSubjChapter = 0;
+  // Class 10 reads Part 2 of the KPTBB Class 9-10 Islamiat book (chapters 4-6); Part 1 is Class 9's (owner, 2026-11-22)
+  const firstSubjCh = classId === 'cls10' && subjKey === 'isl' ? 3 : 0;
+  if ((state.selectedSubjChapter || 0) < firstSubjCh) state.selectedSubjChapter = firstSubjCh;
   const subjName = (subjObj && subjObj.name) ? subjObj.name : (subjKey.toUpperCase());
   const matchedBook = (typeof DATA !== 'undefined' && DATA.books) ? DATA.books.find(b => (b.action === (subjObj ? subjObj.id : '') || b.id === `b-${subjObj ? subjObj.id : ''}`)) : null;
   const pdfFile = classId === 'cls11' && subjKey === 'phys'
@@ -17441,7 +17464,7 @@ function openSubjectWorkspace(classId, subjKey, subjObj) {
     { label: subjName, active: true }
   ];
 
-  const chapBtns = chList.map((ch, i) => `
+  const chapBtns = chList.map((ch, i) => i < firstSubjCh ? '' : `
     <button class="bio-ch-btn math-ch-btn ${i === state.selectedSubjChapter ? 'active' : ''}" id="subj-ch-btn-${i}"
             onclick="selectSubjectChapter('${subjKey}', ${i}, '${classId}')">
       <span class="mcb-num" style="background:${theme.accentColor};">${ch.number || ch.num || (i + 1)}</span>
@@ -17497,6 +17520,9 @@ function openSubjectWorkspace(classId, subjKey, subjObj) {
 }
 
 function selectSubjectChapter(subjKey, index, classId) {
+  // the tab the student has open stays open in the chapter they open next (Irfan's rule); renderSubjectChapterView falls back to Lessons
+  const carrySubjTab = sbOpenSubjTab($("subjectTopicArea"));
+  if (carrySubjTab) state._pendingSubjTab = carrySubjTab;
   state.selectedSubjChapter = index;
   document.querySelectorAll(".bio-ch-btn, .math-ch-btn").forEach((btn, i) =>
     btn.classList.toggle("active", i === index));
@@ -17534,6 +17560,20 @@ function selectSubjectChapter(subjKey, index, classId) {
   });
 }
 
+// the tab open on a chapter's strip: the one the student last tapped on this book's strip when the strip has it, else the one marked active.
+// (A page book that opens on its hidden front matter moves to Unit 1 by itself; a tab the front matter has nothing for was shown as Lessons there.)
+const sbSubjStripRef = b => { const m = /switchSubjectTab\('([^']*)'.*'([^']*)'\)\s*;?\s*$/.exec((b && b.getAttribute('onclick')) || ''); return m ? m[1] + '|' + m[2] : ''; };
+window.addEventListener('click', e => {
+  const b = e.target && e.target.closest && e.target.closest('.math-nav-tabs button[data-tab]');
+  if (b && sbSubjStripRef(b)) state._chosenSubjTab = {tab: b.dataset.tab, ref: sbSubjStripRef(b)};
+}, true);
+function sbOpenSubjTab(area) {
+  const btns = area ? [...area.querySelectorAll('.math-nav-tabs button[data-tab]')] : [];
+  const shown = btns.find(b => b.classList.contains('active'));
+  if (!shown) return null;
+  const c = state._chosenSubjTab;
+  return c && c.ref === sbSubjStripRef(shown) && btns.some(b => b.dataset.tab === c.tab) ? c.tab : shown.dataset.tab;
+}
 // which book this is (owner, 2026-11-02: "no one knows that this is the book of which class"): "Class 12 · Mathematics" in every chapter header
 function sbClassPill() {
   const cls = state.selectedClass || '', n = String(cls).replace(/\D/g, '');
@@ -17607,8 +17647,10 @@ function renderSubjectChapterView(subjKey, chIdx, classId, subjObj) {
 
   if (classId === 'cls12' && typeof getClass12SubjectTabs === 'function') tabs = getClass12SubjectTabs(subjKey, tabs);
 
-  const explicitTab = state._pendingSubjTab;
+  // the open tab carries over: set by selectSubjectChapter, or still on the strip when a hook (Class 12) draws the next chapter straight away
+  let explicitTab = state._pendingSubjTab || sbOpenSubjTab(area);
   state._pendingSubjTab = null;
+  if (explicitTab && !tabs.some(t => t.id === explicitTab)) explicitTab = (tabs.find(t => t.id === 'lesson') || tabs[0] || {}).id || null;
 
   area.innerHTML = `
     <div class="math-compact-header-bar" style="background:${theme.gradient};">

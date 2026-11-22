@@ -33,6 +33,8 @@ fun MissingBookPanel(
     onDownload: (() -> Unit)?,
     onOpenOffline: () -> Unit,
     modifier: Modifier = Modifier,
+    chapterBytes: Long? = null,
+    onDownloadChapter: (() -> Unit)? = null,
 ) {
     Column(
         modifier.fillMaxSize().padding(28.dp),
@@ -41,7 +43,8 @@ fun MissingBookPanel(
     ) {
         Text("📚", fontSize = 56.sp)
         Text(
-            if (bookName != null) "$bookName is not on this phone yet" else "These books are not on this phone yet",
+            if (onDownloadChapter != null) "This chapter is not on this phone yet"
+            else if (bookName != null) "$bookName is not on this phone yet" else "These books are not on this phone yet",
             style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp),
         )
         Text(
@@ -61,7 +64,17 @@ fun MissingBookPanel(
             if (progress?.finished == true && progress.failed > 0) {
                 Text("Some files could not be downloaded. Check the connection and try again.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 12.dp), textAlign = TextAlign.Center)
             }
-            if (onDownload != null) {
+            // a book split into chapters: this chapter first (small, quick); the whole book stays one tap away
+            if (onDownloadChapter != null) {
+                Button(onClick = onDownloadChapter, modifier = Modifier.fillMaxWidth().height(54.dp)) {
+                    Text(if (chapterBytes != null && chapterBytes > 0) "Download this chapter (${formatBytes(chapterBytes)})" else "Download this chapter")
+                }
+                if (onDownload != null) {
+                    androidx.compose.material3.TextButton(onClick = onDownload, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                        Text(if (bytesNeeded != null && bytesNeeded > 0) "Download the whole book (${formatBytes(bytesNeeded)})" else "Download the whole book")
+                    }
+                }
+            } else if (onDownload != null) {
                 Button(onClick = onDownload, modifier = Modifier.fillMaxWidth().height(54.dp)) {
                     Text(if (bytesNeeded != null && bytesNeeded > 0) "Download this book (${formatBytes(bytesNeeded)})" else "Download this book")
                 }

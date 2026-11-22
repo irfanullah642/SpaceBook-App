@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.library
 
+import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.compose.foundation.background
 import pk.wantuch.spacebook.R
 import androidx.compose.ui.text.font.FontWeight
@@ -142,7 +143,7 @@ internal fun LibraryContent(
                 }
             }
             Spacer(Modifier.width(6.dp))
-            IconButton(onClick = onSearch) { Icon(Icons.Rounded.Search, "Search", tint = navy) }
+            IconButton(onClick = onSearch) { Icon(SbIcons.Search, "Search", tint = navy) }
         }
         val chipState = androidx.compose.foundation.lazy.rememberLazyListState()
         androidx.compose.runtime.LaunchedEffect(pickedId, classes.size) {
@@ -191,14 +192,10 @@ fun SubjectScreen(app: AppViewModel, subjectId: String, onBack: () -> Unit, onOp
     val owner by app.ownerPass.collectAsStateWithLifecycle()      // the owner's pass opens every lock
     val classId = catalog?.classOf(subjectId)?.id.orEmpty()
     androidx.compose.runtime.LaunchedEffect(classId, subjectId) { if (classId.isNotBlank()) vm.prepare(classId, subjectId) }
-    // the title card shows the strips of the chapter the student is on (the one they stopped in, else the first)
     val subject = catalog?.subject(subjectId)
     val focus = (reading[subjectId]?.chapterIndex ?: 0).coerceIn(0, ((subject?.chapters?.size ?: 1) - 1).coerceAtLeast(0))
-    val call = subject?.chapters?.getOrNull(focus)?.o.orEmpty()
-    androidx.compose.runtime.LaunchedEffect(classId, subjectId, call) { if (classId.isNotBlank()) vm.chapterInfo(classId, subjectId, call) }
-    val infos by vm.chapterInfos.collectAsStateWithLifecycle()
-    val info = infos[pk.wantuch.spacebook.ui.web.ChapterInfo.key(classId, subjectId, call)]
-    SubjectContent(subject, catalog?.classOf(subjectId), reading[subjectId], onBack, onOpenChapter, locked = { i -> entitlements.let { owner.not() && !app.canRead(subjectId, i) } }, focus = focus, info = info)
+    // Irfan (2026-11-22): no Board line and no tab row on the title card any more; the tabs are inside the chapter (reader), Board centre last
+    SubjectContent(subject, catalog?.classOf(subjectId), reading[subjectId], onBack, onOpenChapter, locked = { i -> entitlements.let { owner.not() && !app.canRead(subjectId, i) } }, focus = focus)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -207,15 +204,15 @@ internal fun SubjectContent(
     subject: SubjectDto?, cls: ClassDto?, position: ReadingPosition?, onBack: () -> Unit, onOpenChapter: (Int, String) -> Unit, locked: (Int) -> Boolean = { false },
     focus: Int = 0, info: pk.wantuch.spacebook.ui.web.ChapterInfo? = null,
 ) {
-    // the tab chosen in the title card (Lessons / Exercises / SLOs & MCQs) is the one every chapter opens on (Irfan, 2026-11-21)
-    var tabPick by androidx.compose.runtime.saveable.rememberSaveable(subject?.id) { androidx.compose.runtime.mutableIntStateOf(0) }
-    val tabSpec = "#$tabPick"
+    // the tab row is inside the chapter now (Irfan, 2026-11-22): a chapter opens on the tab the student last read in this book
+    // ("=exercise": the tab's id, reader_bridge.js), Lessons when there is none
+    val tabSpec = position?.tab?.takeIf { Regex("[a-z0-9_-]+").matches(it) }?.let { "=$it" }.orEmpty()
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(subject?.name ?: "Book", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(SbIcons.Back, "Back") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
@@ -225,7 +222,7 @@ internal fun SubjectContent(
         // bottom room for the floating Report and Ask SpaceBook buttons: the Report flag keeps its place above where the bottom bar would be (about 204 dp up)
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(bottom = 212.dp)) {
             item {
-                // the title card sits close under the top bar; under the book it carries the website's two strips: the Board line and the tabs
+                // the title card sits close under the top bar: the book's cover, name and chapter count (the tabs are inside the chapter)
                 Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 0.dp, bottom = 6.dp).clip(MaterialTheme.shapes.large).background(Sb.brushFor(subject.id)).padding(horizontal = 14.dp, vertical = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         BookCover(subject.id, subject.emoji, Modifier.width(72.dp).shadow(8.dp, RoundedCornerShape(8.dp)), corner = 8.dp)
@@ -241,7 +238,6 @@ internal fun SubjectContent(
                             }
                         }
                     }
-                    ChapterStrips(subject, focus, info, tabPick, onTab = { tabPick = it }, onBoard = { onOpenChapter(focus, "bise") })
                 }
             }
             if (position != null) item {
@@ -275,52 +271,6 @@ internal fun SubjectContent(
                         if (locked(i)) Text("🔒", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { contentDescription = "needs a plan" })
                     }
                 }
-            }
-        }
-    }
-}
-
-/**
- * The website's two strips over a chapter, in the app's title card: the Board line ("BISE Swat | Weightage 7% | 3 MCQ · 1 short · 0 long |
- * 0/21 SLOs | Board centre", Classes 9-12) and the chapter's tabs ("1. Lessons (6) | 2. Exercises (7) | 3. SLOs & MCQs (22)"). Both are read
- * off the website's own page for the chapter the student is on (ui/web/WebPool.chapterInfo); until they arrive the tabs show their plain names.
- * The chosen tab is the one a chapter opens on; Board centre opens the chapter with the Board centre over it.
- */
-@Composable
-private fun ChapterStrips(subject: SubjectDto, focus: Int, info: pk.wantuch.spacebook.ui.web.ChapterInfo?, picked: Int, onTab: (Int) -> Unit, onBoard: () -> Unit) {
-    val tabs = info?.tabs?.takeIf { it.isNotEmpty() } ?: listOf("1. Lessons", "2. Exercises", "3. SLOs & MCQs")
-    val chip = Color.White.copy(alpha = 0.18f)
-    Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-        val t = splitTitle(subject.chapters.getOrNull(focus)?.t.orEmpty())
-        Text(
-            listOf(t.number.ifBlank { "${focus + 1}" }, t.primary).filter { it.isNotBlank() }.joinToString(". "),
-            color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
-        val line = info?.info.orEmpty()
-        if (line.isNotEmpty()) {
-            LazyRow(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(line.size) { k ->
-                    val text = line[k]
-                    val board = text.startsWith("Board centre", ignoreCase = true)
-                    Text(
-                        text, color = Color.White, fontSize = 12.sp, fontWeight = if (k == 0 || board) FontWeight.Bold else FontWeight.Medium, maxLines = 1,
-                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(if (board) Color.White.copy(alpha = 0.3f) else chip)
-                            .then(if (board) Modifier.clickable(onClickLabel = "Open the Board centre", onClick = onBoard) else Modifier)
-                            .padding(horizontal = 9.dp, vertical = 5.dp),
-                    )
-                }
-            }
-        }
-        LazyRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(tabs.size) { k ->
-                val on = k == picked
-                Text(
-                    tabs[k], fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                    color = if (on) Color(0xFF0B2056) else Color.White,
-                    modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (on) Color.White else chip)
-                        .semantics { contentDescription = tabs[k] + if (on) ", chosen" else "" }
-                        .clickable { onTab(k) }.padding(horizontal = 12.dp, vertical = 7.dp),
-                )
             }
         }
     }
@@ -390,11 +340,11 @@ fun SearchScreen(app: AppViewModel, onBack: () -> Unit, onOpen: (subjectId: Stri
     androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            IconButton(onClick = onBack) { Icon(SbIcons.Back, "Back") }
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
                 placeholder = { Text("Search chapters and books") },
-                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, "Clear") } },
+                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(SbIcons.Close, "Clear") } },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 shape = RoundedCornerShape(50),
                 modifier = Modifier.weight(1f).focusRequester(focus),

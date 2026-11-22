@@ -6,18 +6,25 @@ import android.app.TimePickerDialog
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -35,10 +42,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pk.wantuch.spacebook.data.reminders.ReminderScheduler
@@ -71,7 +80,9 @@ fun StudyPlanChips(t: TestTrack, pp: Color, poolN: Int, onContinue: (PlanSpot?) 
     val plan = StudyPlans.plan(context, t.id)
     var create by remember { mutableStateOf(false) }
     var stats by remember { mutableStateOf(false) }
+    var selectedTrack by remember { mutableStateOf<PlanTrack?>(null) }
     if (plan != null) {
+        StudyPlans.ensureTracks(plan)
         val c = StudyPlans.calc(plan)
         val label = when (c.state) {
             "soon" -> "Plan starts " + StudyPlans.niceShort(StudyPlans.parse(plan.start))
@@ -84,11 +95,204 @@ fun StudyPlanChips(t: TestTrack, pp: Color, poolN: Int, onContinue: (PlanSpot?) 
             "behind" -> Color(0xFFFFFBEB) to Color(0xFFB45309)
             else -> lerp(Color.White, pp, .1f) to pp
         }
+        PlanChip("▶ Start Study", Color(0xFF16A34A), Color.White) { stats = true }
         PlanChip("📊 $label", bg, fg) { stats = true }
     }
     PlanChip(if (plan == null) "🗓️ Create plan" else "🗓️ Edit plan", lerp(Color.White, pp, .1f), pp) { create = true }
     if (create) CreatePlanDialog(t, pp, plan, poolN, onDone = { saved -> create = false; if (saved) stats = true })
     if (stats && plan != null) PlanStatsDialog(t, pp, plan, onEdit = { stats = false; create = true }, onContinue = { stats = false; onContinue(plan.last) }, onClose = { stats = false })
+    selectedTrack?.let { trk ->
+        if (plan != null) TrackStatsDialog(trk, plan, onStudyNow = { onContinue(plan.last) }, onClose = { selectedTrack = null })
+    }
+}
+
+@Composable
+fun TodayRing(pct: Int, color: Color, size: Int = 42) {
+    Box(Modifier.size(size.dp), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.size(size.dp)) {
+            val strokeWidth = 3.5.dp.toPx()
+            val diameter = size.dp.toPx() - strokeWidth
+            val radius = diameter / 2
+            drawCircle(
+                color = Color(0xFFE2E8F0),
+                radius = radius,
+                style = Stroke(strokeWidth)
+            )
+            val sweep = (pct.coerceIn(0, 100) / 100f) * 360f
+            drawArc(
+                color = color,
+                startAngle = -90f,
+                sweepAngle = sweep,
+                useCenter = false,
+                style = Stroke(strokeWidth)
+            )
+        }
+        Text(
+            "$pct%",
+            fontSize = (size / 4).sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = PInk,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+fun TodayBar(
+    plan: StudyPlan,
+    activeTrackId: String?,
+    onTrackClick: (PlanTrack) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    StudyPlans.ensureTracks(plan)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color.White)
+            .border(1.dp, PLine, RoundedCornerShape(14.dp))
+            .padding(vertical = 8.dp, horizontal = 6.dp)
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        plan.tracks.forEach { track ->
+            val isActive = track.id == activeTrackId
+            val done = track.doneToday
+            val target = maxOf(1, track.targetToday)
+            val pct = minOf(100, (done * 100) / target)
+            val trColor = Color(track.color)
+
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (isActive) Color(0xFFEFF6FF) else Color.White)
+                    .border(1.dp, if (isActive) Color(0xFF2563EB) else Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
+                    .clickable { onTrackClick(track) }
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                TodayRing(pct, trColor, 38)
+                Spacer(Modifier.height(3.dp))
+                Text(track.code, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = PInk)
+                Text("$done/$target", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = PMuted)
+                Spacer(Modifier.height(3.dp))
+                Box(
+                    Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(if (isActive) Color(0xFF16A34A) else Color.Transparent)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun TrackStatsDialog(
+    track: PlanTrack,
+    plan: StudyPlan,
+    onStudyNow: (PlanTrack) -> Unit,
+    onClose: () -> Unit
+) {
+    val done = track.doneToday
+    val target = maxOf(1, track.targetToday)
+    val left = maxOf(0, target - done)
+    val right = track.rightToday
+    val wrong = track.wrongToday
+    val acc = if (done > 0) (right * 100) / done else 0
+    val trColor = Color(track.color)
+    val pct = minOf(100, (done * 100) / target)
+
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = {
+            Column {
+                Text(
+                    when (track.type) {
+                        "past" -> "📄 Past Paper Based"
+                        "class" -> "🎓 Class Wise Test"
+                        "subject" -> "📚 Subject Wise Test"
+                        else -> "🔤 Word Bank"
+                    },
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PMuted
+                )
+                Text(track.title, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = PInk)
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFFF8FAFC))
+                        .border(1.dp, PLine, RoundedCornerShape(12.dp))
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TodayRing(pct, trColor, 48)
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text("$done of $target done today", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PInk)
+                        Text(
+                            if (left > 0) "$left more left for today's target" else "🎉 Today's target complete!",
+                            fontSize = 12.sp,
+                            color = if (left > 0) PMuted else Color(0xFF16A34A),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Tile(Modifier.weight(1f), "✔/✖", "$right / $wrong", "right / wrong")
+                    Tile(Modifier.weight(1f), "🎯", "$acc%", "accuracy")
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Tile(Modifier.weight(1f), "⏱️", "${track.secToday / 60}m", "time studied")
+                    Tile(Modifier.weight(1f), "📈", "${track.totalDone}/${track.totalPlan}", "overall progress")
+                }
+
+                if (track.type == "words") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Tile(Modifier.weight(1f), "✓", "${track.wordsKnown}", "already know")
+                        Tile(Modifier.weight(1f), "⭐", "${track.wordsLearnt}", "learnt now")
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (wrong > 0) Color(0xFFFEF2F2) else Color(0xFFECFDF5))
+                        .border(1.dp, if (wrong > 0) Color(0xFFFECACA) else Color(0xFFA7F3D0), RoundedCornerShape(10.dp))
+                        .padding(10.dp)
+                ) {
+                    Text(
+                        if (wrong > 0) "⚠️ Weak topics: review wrong answers in this track" else "🎉 No weak topics today! 100% on target.",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (wrong > 0) Color(0xFF991B1B) else Color(0xFF065F46)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            PlanChip("▶ Study this now", trColor, Color.White) {
+                onStudyNow(track)
+                onClose()
+            }
+        },
+        dismissButton = {
+            PlanChip("Close", Color.White, PMuted) { onClose() }
+        }
+    )
 }
 
 @Composable
@@ -212,6 +416,24 @@ private fun PlanStatsDialog(t: TestTrack, pp: Color, p: StudyPlan, onEdit: () ->
                 Text("${StudyPlans.nice(p.start)} → ${StudyPlans.nice(p.end)} · ${StudyPlans.niceTime(p.from)}–${StudyPlans.niceTime(p.to)} daily", fontSize = 12.sp, color = PMuted)
                 LinearProgressIndicator(progress = { (c.pct / 100).toFloat() }, modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50)), color = Color(0xFF16A34A), trackColor = PLine)
                 Text("${fmt(c.done)} of ${fmt(c.total)} questions · ${c.pct.toInt()}%", fontSize = 13.sp, color = Color(0xFF475569))
+
+                if (p.tracks.isNotEmpty()) {
+                    var selectedTrackInStats by remember { mutableStateOf<PlanTrack?>(null) }
+                    Text("Today's Targets by Track", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = PInk, modifier = Modifier.padding(top = 4.dp))
+                    TodayBar(
+                        plan = p,
+                        activeTrackId = p.tracks.firstOrNull()?.id,
+                        onTrackClick = { trk -> selectedTrackInStats = trk }
+                    )
+                    selectedTrackInStats?.let { trk ->
+                        TrackStatsDialog(
+                            track = trk,
+                            plan = p,
+                            onStudyNow = { onContinue() },
+                            onClose = { selectedTrackInStats = null }
+                        )
+                    }
+                }
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(mbg).padding(10.dp)) {
                     Text(msg, fontSize = 13.sp, color = mfg)
                     if (today.isNotEmpty()) Text(today, fontSize = 13.sp, color = mfg, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))

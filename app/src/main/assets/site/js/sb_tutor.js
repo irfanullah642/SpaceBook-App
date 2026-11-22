@@ -12,6 +12,12 @@
 (function () {
   'use strict';
   const S = {cls: 0, subject: '', log: [], busy: false, image: ''};
+  // the class / subject the chat looks in stays as chosen (phone test 2026-11-22: a suggestion tap showed "All classes" again after
+  // "Class 9"): it is kept for the session, so a page drawn again (or reloaded) shows the same choice, and a chosen "All classes" is not
+  // replaced by the open book's class
+  const SCOPE_KEY = 'sb_tutor_scope';
+  function saveScope() { try { sessionStorage.setItem(SCOPE_KEY, JSON.stringify({cls: S.cls || 0, subject: S.subject || ''})); } catch (e) { /* storage blocked */ } }
+  try { const v = JSON.parse(sessionStorage.getItem(SCOPE_KEY) || 'null'); if (v && typeof v === 'object') { S.cls = +v.cls || 0; S.subject = String(v.subject || ''); S.picked = true; } } catch (e) { /* storage blocked */ }
   // what the server allows (api/ask.php?action=ping, set by the administrator): AI on, pictures, book passages, questions left today
   const CFG = {ai: false, images: false, sources: true, left: -1, limit: 0, tier: '', signedIn: false, checked: false};
   let HOST = null;             // the side panel (SBTutor.mount), else the page body
@@ -520,6 +526,8 @@
     const root = h.querySelector('.sbtu');
     if (!root) { build(); return; }
     root.classList.toggle('has-log', S.log.length > 0);
+    const cs = root.querySelector('select[data-act="cls"]');
+    if (cs && +cs.value !== (S.cls || 0)) { cs.value = String(S.cls || 0); fillSubjects(); }
     root.querySelector('.sbtu-log').innerHTML = logHtml();
     const last = root.querySelector('.sbtu-a:last-of-type'), q = last && last.previousElementSibling;
     if (HOST) { const sc = root.querySelector('.sbtu-log'); if (sc && q) sc.scrollTop = Math.max(0, q.offsetTop - 8); }
@@ -820,11 +828,13 @@
   }
   function onChange(e) {
     const el = e.target;
-    if (el.dataset.act === 'cls') { S.cls = +el.value; S.subject = ''; fillSubjects(); }
-    else if (el.dataset.act === 'subject') S.subject = el.value;
+    if (el.dataset.act === 'cls') { S.cls = +el.value; S.subject = ''; S.picked = true; saveScope(); fillSubjects(); }
+    else if (el.dataset.act === 'subject') { S.subject = el.value; S.picked = true; saveScope(); }
   }
   function pickClass() {
+    if (S.picked) return;
     if (!S.cls) { try { const m = /^cls(\d+)$/.exec(state.selectedClass || ''); if (m && +m[1] >= 1 && +m[1] <= 12) S.cls = +m[1]; } catch (e) { /* no class chosen yet */ } }
+    S.picked = true; saveScope();
   }
   // the whole page (the Android app shows it in its assistant sheet)
   // A child (or parent) reports an AI answer: it goes to the team's report inbox (api/feedback.php, kind "answer") with the question and answer.

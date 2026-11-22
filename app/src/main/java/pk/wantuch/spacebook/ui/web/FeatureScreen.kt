@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.web
 
+import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -83,7 +84,7 @@ fun FeatureScreen(app: AppViewModel, page: String, title: String, onBack: (() ->
                 Modifier.fillMaxWidth().statusBarsPadding().height(40.dp).background(MaterialTheme.colorScheme.surface),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) { Icon(SbIcons.Back, "Back") }
                 Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1)
             }
         },

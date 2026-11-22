@@ -11,6 +11,70 @@
  * A file is fetched with a synchronous request (same origin, once per file) and run in global scope with its top-level
  * const/let/var turned into window properties. SBLazy.stats() says what has been loaded.
  * In tests (Node) set window.SB_LAZY_FETCH = url => text. Nothing here changes what the data contains. */
+
+/* SBChapter: a book's heavy chapter fields live in one file per chapter (content/ch/<book>/...json, tools/build/split_chapters.cjs and
+ * bake_chapters.cjs); in the book file each such field is a getter that calls SBChapter.part(). Every split book file carries a small copy
+ * of this helper (window.SBChapter = window.SBChapter || ...), so this fuller one, defined first, is the one the page uses:
+ *   - the first field read of a chapter turns ALL that chapter's fields into plain values (one request, no getters left on it)
+ *   - ready(chapter, fn): fn(chapter) runs when that chapter's own file has been read (at once when the chapter has no file or it was
+ *     read already). Code that patches a book's chapters (worked answers, solution steps...) uses it instead of walking every chapter
+ *     while the book starts: that read every chapter file of the book, so opening one chapter downloaded the whole book.
+ *   - a chapter file that cannot be read with its ?v= is asked for once more without it (a copy of another version is better than
+ *     nothing); still missing: an empty field and 'sb:chapter-missing', asked for once per page, never a stuck page. */
+(function () {
+  if (window.SBChapter && window.SBChapter.ready) return;
+  var cache = {}, missing = {}, queue = typeof WeakMap === 'function' ? new WeakMap() : null;
+  var PART = /SBChapter\.part\(/;
+  function fetchJson(u) {
+    var x = new XMLHttpRequest();
+    try { x.open('GET', u, false); x.send(); } catch (e) { return null; }
+    if ((x.status === 200 || (x.status === 0 && x.responseText)) && x.responseText) { try { return JSON.parse(x.responseText); } catch (e) { /* a web page in place of the file */ } }
+    return null;
+  }
+  function load(u) {
+    if (u in cache) return cache[u];
+    var d = fetchJson(u);
+    if (!d && u.indexOf('?') > 0) d = fetchJson(u.split('?')[0]);
+    cache[u] = d;
+    if (!d) { missing[u] = 1; try { window.dispatchEvent(new CustomEvent('sb:chapter-missing', { detail: { src: u } })); } catch (e) { /* no events here */ } }
+    return d;
+  }
+  function put(o, k, v) { Object.defineProperty(o, k, { value: v, writable: true, configurable: true, enumerable: true }); return v; }
+  function lazyField(o, k) { var d = Object.getOwnPropertyDescriptor(o, k); return !!(d && d.get && PART.test(String(d.get))); }
+  function pending(o) { for (var k of Object.getOwnPropertyNames(o)) if (lazyField(o, k)) return true; return false; }
+  function settle(o) {
+    var fns = queue && queue.get(o);
+    if (!fns) return;
+    queue.delete(o);
+    fns.forEach(function (fn) { try { fn(o); } catch (e) { console.error('SBChapter.ready', e); } });
+  }
+  window.SBChapter = {
+    part: function (u, o, k, e) {
+      var d = load(u);
+      if (!d) { settle(o); return e === 'a' ? [] : e === 'o' ? {} : e === 's' ? '' : undefined; }
+      Object.keys(d).forEach(function (key) { if (lazyField(o, key)) put(o, key, d[key]); });
+      if (lazyField(o, k)) put(o, k, undefined);
+      settle(o);
+      return o[k];
+    },
+    set: put,
+    ready: function (o, fn) {
+      if (!queue || !o || typeof o !== 'object' || !pending(o)) { fn(o); return; }
+      if (!queue.has(o)) queue.set(o, []);
+      queue.get(o).push(fn);
+    },
+    // pending(chapter): its own file has not been read yet (reading one of its moved fields would download it)
+    // (a view built from a split chapter, such as a Class 12 page-book unit, answers for itself with __sbPending())
+    pending: function (o) { return !!o && typeof o === 'object' && (typeof o.__sbPending === 'function' ? !!o.__sbPending() : pending(o)); },
+    // load(chapter): read its own file now (all its fields; the ready() functions run)
+    load: function (o) { if (o && typeof o === 'object') for (var k of Object.getOwnPropertyNames(o)) if (lazyField(o, k)) { void o[k]; return; } },
+    missing: function () { return Object.keys(missing); },
+    // retry(): forget the files that could not be read (no connection, server busy), so the next read of their fields asks again
+    retry: function () { Object.keys(missing).forEach(function (u) { delete cache[u]; delete missing[u]; }); },
+    loaded: function (u) { return u in cache; },
+  };
+})();
+
 (function () {
   'use strict';
   const M = window.SB_LAZY_MANIFEST;
@@ -96,6 +160,37 @@
     }
     parts.forEach((o, i) => run(texts[i], o.src));
     log.push({ src: f.src, bytes: f.bytes, ms: Date.now() - t0, by: window.__sbCurrentSrc || null });
+    // scripts that patch this file's data (calc_steps_phys9.js, stat12_pagebook_answers.js) run now, before the data is first used
+    (waiting.get(src) || []).splice(0).forEach(fn => { try { fn(); } catch (e) { console.error('SBLazy afterLoad', src, e); } });
+  }
+  // afterLoad(src, fn): run fn once the lazy file src has run (at once when it already has, or when it is not a lazy file). A script that
+  // only patches a book's data uses this instead of touching the data while the page starts, which loaded that whole book (7-9 MB) for
+  // every page and put it in every book's offline download.
+  const waiting = new Map();
+  function afterLoad(src, fn) {
+    if (!byFile[src] || loaded.has(src)) { fn(); return; }
+    if (!waiting.has(src)) waiting.set(src, []);
+    waiting.get(src).push(fn);
+  }
+
+  // The stand-in getter of a book in a container (CLS12_BOOKS.phys) or of a DATA key: load the file, then read what the file put there.
+  // A file may put a getter of its own there (js/class12_page_adapter.js builds the Class 12 page books when first read): that getter is
+  // called now. Before, only a plain value was returned, so the very first read of such a book gave undefined (Biology 12 Lessons drew
+  // the topic list instead of the page book). A read made while the file is still running (the file asks for its own key) gives undefined.
+  function afterLoadGet(src, objOf, key) {
+    let busy = false;
+    const get = function () {
+      if (busy) return undefined;
+      busy = true;
+      try {
+        loadFile(src);
+        const obj = objOf(), d = Object.getOwnPropertyDescriptor(obj, key);
+        if (!d) return undefined;
+        if ('value' in d) return d.value;
+        return d.get && d.get !== get ? d.get.call(obj) : undefined;
+      } finally { busy = false; }
+    };
+    return get;
   }
 
   // ---- containers first: CLSn_BOOKS / CLSn_SOLUTIONS exist before any script uses them
@@ -105,7 +200,7 @@
       f.keys[container].forEach(key => {
         Object.defineProperty(window[container], key, {
           configurable: true, enumerable: true,
-          get() { loadFile(f.src); const d = Object.getOwnPropertyDescriptor(window[container], key); return d && 'value' in d ? d.value : undefined; },
+          get: afterLoadGet(f.src, () => window[container], key),
           set(v) { Object.defineProperty(window[container], key, { value: v, writable: true, configurable: true, enumerable: true }); },
         });
       });
@@ -167,7 +262,7 @@
       (f.dataKeys || []).forEach(key => {
         Object.defineProperty(data, key, {
           configurable: true, enumerable: true,
-          get() { loadFile(f.src); const d = Object.getOwnPropertyDescriptor(data, key); return d && 'value' in d ? d.value : undefined; },
+          get: afterLoadGet(f.src, () => data, key),
           set(v) { Object.defineProperty(data, key, { value: v, writable: true, configurable: true, enumerable: true }); },
         });
       });
@@ -230,7 +325,12 @@
     const go = () => (opening > 0 ? setTimeout(go, 400) : ('requestIdleCallback' in window ? window.requestIdleCallback(res, { timeout: 1200 }) : setTimeout(res, 60)));
     go();
   });
+  // OFF since 2026-11-22: the subjects page called this, so opening one book (Class 10 Chemistry) also downloaded every other subject's file
+  // of the class and sent_data_10.js (~5 MB on Class 10, more on Class 12) that the student never opened. A book now downloads only its own
+  // files (prepare/filesFor) and its chapter's file; sentence translation, search and word stats load their data when used.
+  // window.SB_PRELOAD_CLASS = true turns the old idle-time prefetch back on.
   function preloadClass(classId) {
+    if (window.SB_PRELOAD_CLASS !== true) return Promise.resolve();
     if (!window.fetch || !M || !M.files || slowLink()) return Promise.resolve();
     const n = String(classId || '').replace(/\D/g, '');
     if (!n) return Promise.resolve();
@@ -259,6 +359,7 @@
     manifest: M,
     attachData,
     isLoaded: src => loaded.has(src),
+    afterLoad,
     preload,
     preloadClass,
     filesFor,

@@ -278,7 +278,12 @@
 
   // attach to the data and register the solutions
   const DATA = window.DATA || (function () { try { return (0, eval)('DATA'); } catch (e) { return null; } })();
-  (DATA && DATA.physChapters || []).forEach(ch => (ch.numericals || []).forEach(n => {
+  // On lazy.html DATA.physChapters is in js/data_phys.js (7 MB): attach when that file runs, not while the page starts (that loaded it for
+  // every page and every book download). On a page with every script (no SBLazy) it runs at once, as before.
+  // Each chapter is patched when its own chapter file is read (SBChapter.ready, js/core/lazy.js): patching all of them as the book
+  // loads read every chapter file, so opening one chapter downloaded the whole book.
+  const attachChapter = ch => {
+  (ch.numericals || []).forEach(n => {
     // object-shaped entries ({question: {text}, solution: {text}}) get the plain fields the cards read
     const txt = v => (v && typeof v === 'object' ? v.text || '' : v);
     if (!n.statement && (n.question || S3[n.num])) n.statement = n.problem = txt(n.question) || S3[n.num] || '';
@@ -289,9 +294,9 @@
     const id = 'c9phys-' + key.replace(/[:.]/g, '-');
     SOL[id] = r;
     n.calcSolId = id;
-  }));
+  });
   // the textbook exercise numericals go first in each chapter's numericals list (statement = question + its parts)
-  (DATA && DATA.physChapters || []).forEach(ch => {
+  {
     const qs = (ch.textbookExercise && ch.textbookExercise.numericalQuestions) || [];
     const cards = qs.map(q => {
       const key = ch.num + '.' + q.num, r = TB[key];
@@ -305,7 +310,11 @@
       return {num: 'Exercise ' + q.num, statement: text, problem: text, q: text, calcSolId: id, fromTextbookExercise: true};
     }).filter(Boolean);
     if (cards.length) ch.numericals = cards.concat((ch.numericals || []).filter(n => !n.fromTextbookExercise));
-  });
+  }
+  };
+  const ready = (ch, fn) => (window.SBChapter && SBChapter.ready ? SBChapter.ready(ch, fn) : fn(ch));
+  const attachToBook = () => (DATA && DATA.physChapters || []).forEach(ch => ready(ch, attachChapter));
+  if (window.SBLazy && SBLazy.afterLoad) SBLazy.afterLoad('js/data_phys.js', attachToBook); else attachToBook();
   const esc = s => String(s || '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   // text with $..$ / $$..$$ maths typeset, as the Maths readers pass it to js/sb_solve.js (js/math6_reader.js inline())
   const inline = text => {

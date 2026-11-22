@@ -235,8 +235,75 @@ html.sbapp .tc-open > .tc-cards { display: none !important; }
 html.sbapp .tc-open .c12x-band { display: none !important; }
 
 /* A chapter is one row of pages, not tabs: Next / Previous run through Lessons, every part of the exercises, MCQs, Short and Long
-   Questions (reader_bridge.js), and the footer's page number opens the chapter's Contents. The tab strips stay in the page (the bridge
-   still clicks them) but are not shown, and the page starts right at the top. */
-html.sbapp { --sbapp-nav: 0px !important; --sbapp-sub: 0px !important; }
-html.sbapp .math-nav-tabs, html.sbapp #subjSubTabsBar, html.sbapp .topic-sub-tabs-bar-fixed,
+   Questions (reader_bridge.js), and the footer's page number opens the chapter's Contents. The sub-tab strips stay in the page (the
+   bridge still clicks them) but are not shown.
+   Irfan (2026-11-22): the chapter's own tab row (Lessons, Solved Exercises, Board SLO Based ..., Board centre last) is shown INSIDE the
+   chapter, one line at the very top of the pages, and stays there while the page scrolls (it was on the chapter list's title card).
+   Tabs that do not fit scroll sideways in the line; the page's Exercise Based / SLOs Based bar sticks right under it. */
+html.sbapp { --sbapp-nav: 38px !important; --sbapp-sub: 0px !important; }
+html.sbapp #subjSubTabsBar, html.sbapp .topic-sub-tabs-bar-fixed,
 html.sbapp .category-sub-tabs-bar { display: none !important; }
+html.sbapp .math-nav-tabs { display: flex !important; visibility: visible !important; position: sticky !important; top: 0 !important; z-index: 70 !important;
+  height: var(--sbapp-nav) !important; flex-wrap: nowrap !important; overflow-x: auto !important; overflow-y: hidden !important; align-items: center !important;
+  -webkit-mask-image: none !important; mask-image: none !important; }
+html.sbapp .math-nav-tabs > button { flex: 0 0 auto !important; min-height: 0 !important; height: 30px !important; white-space: nowrap !important; margin: 0 !important; }
+html.sbapp .math-nav-tabs .ws-subj-tab { margin-left: 0 !important; }
+html.sbapp .math-nav-tabs .sb-board-tab { color: #0f766e !important; background: #f0fdfa !important; border: 1px solid #99f6e4 !important; font-weight: 700 !important; }
+html.sbapp .bk-page > .sb-pt, html.sbapp[data-sbd-cls] .bk-page > .sb-pt { top: var(--sbapp-nav) !important; }
+
+/* Phone test 2026-11-22 (P1a): the tab row did not stay at the top. Sticky needs every ancestor up to the page's scroller to leave
+   overflow visible, but the website clips the body (body:has(.math-unified-view) and the overflow-x line at the top of this file make
+   the body a scroll box of its own) and the topic area (.sb-fs-host .math-topic-area, overflow hidden !important, max-height 100%).
+   In the reader the window scrolls: the body only clips sideways (clip makes no scroll box) and the topic area does not clip at all.
+   The row then sticks at the top of the WebView (the app's own bars are outside it) and the page's Exercise Based / SLOs Based bar
+   (.sb-pt, top: var(--sbapp-nav)) sticks right under it. */
+html.sbapp body:has(.math-unified-view) { overflow-x: clip !important; overflow-y: visible !important; height: auto !important; max-height: none !important; }
+html.sbapp body .math-unified-view .math-topic-area,
+html.sbapp body .sb-fs-host.math-unified-view .math-topic-area { overflow: visible !important; max-height: none !important; height: auto !important; }
+/* (P1b) the whole row fits a 360 px phone: reader_bridge.js gives the long tabs a short name in data-sbshort ("Solved Exercises" →
+   Exercises, "Board SLO Based & MCQs, SQs, LQs (13)" → SLOs & Qs (13)); the button's own text is not changed (the bridge and the app
+   find tabs by it). Word Stats is not in the app's row (P2e). Board centre stays in sight at the right end even when a book's tabs
+   do not fit, and the row scrolls sideways under a finger (the bridge's page swipe leaves it alone). */
+html.sbapp .math-nav-tabs { padding-right: var(--sbapp-edge) !important; touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
+html.sbapp .math-nav-tabs::-webkit-scrollbar { display: none; }
+html.sbapp .math-nav-tabs > button { padding: 0 8px !important; }
+html.sbapp .math-nav-tabs > button[data-sbshort] { font-size: 0 !important; gap: 0 !important; }
+html.sbapp .math-nav-tabs > button[data-sbshort]::after { content: attr(data-sbshort); font-size: 12px; line-height: 1; }
+html.sbapp .math-nav-tabs > .sb-board-tab { position: sticky !important; right: 0; margin-left: auto !important; z-index: 1; box-shadow: -8px 0 6px -2px #fff !important; }
+/* (P2e) Word Stats: the chapter's word list cannot be read in the app (it showed 0 words / could not be loaded), and its window was
+   left open unseen over the page, eating taps. The tab is not shown in the app, and a closed window never takes a tap. */
+html.sbapp .math-nav-tabs .ws-subj-tab { display: none !important; }
+html.sbapp .ws-modal-backdrop[hidden] { display: none !important; pointer-events: none !important; }
+/* Maths books mark the tab on screen with aria-selected only: it is coloured like the other books' chosen tab */
+html.sbapp .math-nav-tabs:not(:has(> button.active)) > button[aria-selected="true"]:not(.sb-board-tab):not(.ws-subj-tab) {
+  background: var(--c1b, var(--sb-acc, #027cba)) !important; color: #fff !important; }
+
+/* The book's own page border (owner 2026-11-22): every chapter page of every book has a border, and it sits at the screen sides.
+   Books with a coloured frame (Classes 1-5, Quran: --sbd-frame in css/sb_book_design.css) keep theirs; the others get a thin one (3 px)
+   in the book's own colour. The text keeps a little room inside it. */
+html.sbapp[data-sbd-cls] .bk-page:not(.bk-blank) {
+  --sbapp-fr: max(var(--sbd-frame, 0px), 4px);
+  --sbd-px: calc(var(--sbapp-fr) * 1.5 + 4px);
+  /* 3 px off each screen side: on a phone with rounded or curved screen edges (or a case) a border at x = 0 is partly hidden on one side */
+  margin: 0 3px !important;
+  box-shadow: inset 0 0 0 var(--sbapp-fr) var(--sbd-frame-c, var(--sbd-c, #29b6e8)) !important;
+  border-radius: max(min(var(--sbd-frame-r, 0px), 14px), 10px) !important;
+  padding: calc(var(--sbapp-fr) + 10px) var(--sbd-px) 0 !important;
+}
+/* the book's corner art and bottom band sit inside the border */
+html.sbapp[data-sbd-cls] .bk-page:not(.bk-blank)::before { left: var(--sbapp-fr) !important; right: var(--sbapp-fr) !important; top: var(--sbapp-fr) !important; }
+html.sbapp[data-sbd-cls] .bk-page:not(.bk-blank) > .sbd-bot { margin: 0 calc(-1 * var(--sbd-px) + var(--sbapp-fr)) var(--sbapp-fr) !important; }
+/* the tab bar over the page stays full width, flush on the border's top edge */
+html.sbapp[data-sbd-cls] .bk-page:not(.bk-blank) > .sb-pt { margin: calc(-1 * (var(--sbapp-fr) + 10px)) calc(-1 * var(--sbd-px)) 8px !important; }
+
+/* The coloured titles at the top of a chapter line up (owner 2026-11-22): the running head ("Unit - 1" / "باب - 1"), the chapter card and
+   the Learning Outcomes box are all the full width of the text, with the same rounded corners and even gaps between them. */
+html.sbapp[data-sbd-cls] .bk-page > .sbd-run { width: auto !important; margin: 4px 0 10px !important; border-radius: 10px !important; }
+html.sbapp[data-sbd-cls] .bk-page .bk-unit-banner { width: auto !important; margin: 0 0 12px !important; border-radius: 10px !important; overflow: hidden; }
+html.sbapp[data-sbd-cls] .bk-page .bk-unit-t, html.sbapp[data-sbd-cls] .bk-page .bk-unit-ur { border-radius: 0 !important; }
+html.sbapp[data-sbd-cls] .bk-page .c1-lo { margin-left: 0 !important; margin-right: 0 !important; border-radius: 10px !important; padding: 0 8px 8px !important; overflow: hidden; }
+html.sbapp[data-sbd-cls] .bk-page .c1-lo > .c1-lo-tab { position: static !important; display: block !important; width: auto !important; max-width: none !important; transform: none !important;
+  margin: 0 -8px 10px !important; padding: .3rem .8rem !important; border-radius: 0 !important; text-align: start; box-sizing: border-box; }
+/* the books shown as one card per page (Class 11-12 Maths and others: no .bk-page) get the same thin border at the screen sides */
+html.sbapp .sbapp-page-on:is(.math-accordion-card, .math-topic-card, .para-card, .sb-pgcard) {
+  box-shadow: inset 0 0 0 4px var(--sbd-c, #1971c2) !important; border-radius: 10px !important; padding: 7px 6px 8px !important; margin: 0 3px !important; }

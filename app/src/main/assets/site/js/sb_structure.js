@@ -130,6 +130,17 @@
   // and last the board practice that is not in the book
   const ORDER = ['lesson', 'glossary', 'concepts', 'formulas', 'exercise', 'vocabulary', 'language', 'grammar', 'writing', 'words', 'slos', 'booktext'];
   const KEEP = new Set(['lesson', 'exercise']);
+  // Exercise and SLOs stay on the strip of every chapter (the tab a student picks is kept from chapter to chapter): a chapter with nothing for
+  // one of them shows a short note there instead of the tab disappearing after the first tap (Irfan, 2026-11-22)
+  const CORE = new Set(['exercise', 'slos']);
+  const NONE_TEXT = {
+    exercise: ['No exercise questions in this chapter', 'اس باب میں مشق کے سوالات نہیں ہیں۔', "The chapter's pages, notes and activities are in its other tabs."],
+    slos: ['No SLO questions for this chapter yet', 'اس باب کے لیے SLO سوالات ابھی شامل نہیں ہوئے۔', "The chapter's pages and exercise are in its other tabs."]
+  };
+  const noneHtml = (tab, rtl) => { const t = NONE_TEXT[tab] || NONE_TEXT.exercise; return '<div class="sb-tab-none" data-tab-none="' + tab + '" style="max-width:640px;margin:2rem auto;padding:1.3rem 1.5rem;border:2px dashed #94a3b8;border-radius:14px;background:#f8fafc;color:#334155;text-align:center;font:500 1rem/1.6 system-ui,sans-serif">'
+    + '<div style="font-size:1.8rem">' + (tab === 'slos' ? '🎯' : '✍️') + '</div><div dir="ltr" style="font-weight:800;font-size:1.1rem">' + t[0] + '</div>'
+    + '<div dir="rtl" lang="ur" style="font-family:&quot;Noto Nastaliq Urdu&quot;,serif;margin:.4rem 0">' + t[1] + '</div><div dir="ltr" style="font-size:.9rem;color:#64748b">' + t[2] + '</div></div>'; };
+  window.SBTabNone = noneHtml;
 
   function makePlan(subjKey, chIdx, classId) {
     const container = document.getElementById('subjTabContent');
@@ -159,6 +170,9 @@
           enumerable: true
         });
         banks[id] = container.querySelectorAll(BANK_ITEM).length >= 3;
+        if (container.querySelector('.sb-tab-none')) (sets.none = sets.none || new Set()).add(id);   // the tab already says it has nothing
+        // the tab asks to stay (Urdu 4-8 Grammar: its part is also in the exercise, or it says the lesson has none)
+        if (container.querySelector('[data-sb-keep]')) (sets.keep = sets.keep || new Set()).add(id);
         sets[id].len = flat.length;
         sets[id].head = flat.slice(0, 600);
         // the lesson's own nodes are kept for the plan below (the next tab replaces them anyway): writing them out as HTML and parsing that again
@@ -168,7 +182,7 @@
     } finally { planning = false; }
     state.activeScienceLessonSubTab = saved.sci; state.activeSubjLessonSubTab = saved.lang; state.activeSubjTab = saved.tab;
 
-    const plan = {cards: [], inner: [], moved: {exercise: [], formulas: [], slos: []}, hidden: new Set()};
+    const plan = {cards: [], inner: [], moved: {exercise: [], formulas: [], slos: []}, hidden: new Set(), none: new Set()};
     // 1. lesson cards and inner blocks
     if (html.lesson != null) {
       const box = html.lesson;
@@ -211,10 +225,11 @@
     for (const id of sorted) {
       const s = sets[id]; if (!s) continue;
       const extra = (plan.moved[id] || []).length;
-      if (id !== 'lesson' && !extra) {
+      if (id !== 'lesson' && !extra && !(sets.keep && sets.keep.has(id))) {
         const empty = s.len < (id === 'exercise' ? 160 : 300) || s.size === 0 && s.len < 400 || /(^|\D)0\s+(?:glossary\s+)?terms\b/i.test(s.head || '') && s.size < 3;
         const dup = !KEEP.has(id) && s.size >= 3 && overlap(s, seen) >= 0.85;
         (plan.why = plan.why || {})[id] = {size: s.size, len: s.len, seen: Math.round(100 * overlap(s, seen)), template: !!s.template};
+        if (CORE.has(id) && (empty || (sets.none && sets.none.has(id)))) { plan.none.add(id); continue; }
         if (empty || dup || (!KEEP.has(id) && s.template)) { plan.hidden.add(id); continue; }
       }
       s.forEach(k => seen.add(k));
@@ -302,6 +317,10 @@
       }
     }
     applyTabs(plan);
+    if (plan.none && plan.none.has(tabId) && container) {
+      if (!container.querySelector('.sb-tab-none')) { const sub = document.getElementById('subjSubTabsBar'); if (sub) { sub.style.display = 'none'; sub.innerHTML = ''; } container.innerHTML = noneHtml(tabId, false); container.scrollTop = 0; }
+      return r;
+    }
     if (tabId === 'lesson') { cleanLessonSubTabs(); if (container) applyLesson(plan, container); }
     else if (container) applyMoved(plan, tabId, container);
     return r;

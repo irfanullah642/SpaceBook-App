@@ -238,8 +238,8 @@ fun AuthScreen(onDone: () -> Unit, onBack: () -> Unit, vm: AuthViewModel = hiltV
             verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("Welcome to SpaceBook", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = navy, textAlign = TextAlign.Center)
-            TabRow(selectedTabIndex = tab, containerColor = Color(0xFFEEF3FB), modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))) {
-                listOf("Login", "Create account", "Demo user").forEachIndexed { i, t ->
+            TabRow(selectedTabIndex = tab.coerceAtMost(1), containerColor = Color(0xFFEEF3FB), modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))) {
+                listOf("Login", "Create account").forEachIndexed { i, t ->
                     Tab(selected = tab == i, onClick = { tab = i; forgot = false; vm.clearError() }, text = { Text(t, fontWeight = FontWeight.SemiBold, maxLines = 1) })
                 }
             }
@@ -295,6 +295,15 @@ fun AuthScreen(onDone: () -> Unit, onBack: () -> Unit, vm: AuthViewModel = hiltV
                     ) {
                         if (ui.busy) CircularProgressIndicator(Modifier.height(24.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                         else Text("Login", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    // straight in as the demo user, like the website's landing page (Irfan, 2026-11-22): Home opens on the Study & Test Hub
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = onBack, modifier = Modifier.fillMaxWidth().height(52.dp), shape = fieldShape,
+                        border = androidx.compose.foundation.BorderStroke(2.dp, green),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = green),
+                    ) {
+                        Icon(Icons.Rounded.Person, null)
+                        Text("Login as Demo user", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 8.dp))
                     }
                     TextButton(onClick = { forgot = true; password = ""; confirm = ""; code = ""; if ('@' in ident) email = ident.trim(); vm.leaveReset() }) { Text("Forgot password?") }
                     TextButton(onClick = { tab = 1; vm.clearError() }) { Text("New here? Create an account") }

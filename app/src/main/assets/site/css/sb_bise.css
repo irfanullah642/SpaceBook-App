@@ -197,3 +197,11 @@
   .bise-table td.w { min-width: 0; }
   .bise-bar { width: 3rem; }
 }
+
+/* Board centre is the last tab of a chapter's tab row (Irfan, 2026-11-22); the old BISE line over a chapter is gone */
+.bise-strip { display: none !important; }
+.math-nav-tabs { flex-wrap: nowrap !important; }
+.math-nav-tabs > button { flex: 0 0 auto; white-space: nowrap; }
+.math-nav-tabs .sb-board-tab { color: #0f766e !important; background: #f0fdfa !important; border: 1px solid #99f6e4 !important; font-weight: 700 !important; }
+.math-nav-tabs .sb-board-tab:hover { background: #ccfbf1 !important; color: #115e59 !important; }
+.math-nav-tabs .ws-subj-tab + .sb-board-tab { margin-left: .35rem !important; }

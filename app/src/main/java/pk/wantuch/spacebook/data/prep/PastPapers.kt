@@ -105,6 +105,14 @@ object PastPapers {
             .sortedWith(compareBy<PastPaperRef> { it.board == "Model" }.thenByDescending { it.date?.ifBlank { null } ?: it.year?.toString() ?: "" })
     }
 
+    /** every paper of every folder, with its folder name (Home's "Latest Resources" and its count; the website's sb-hub.js) */
+    suspend fun all(context: Context): List<Pair<String, PastPaperRef>> = withContext(Dispatchers.IO) {
+        val idx = index ?: runCatching {
+            json.decodeFromString<PastPaperIndex>(context.assets.open("pastpapers/index.json").bufferedReader().use { it.readText() })
+        }.getOrDefault(PastPaperIndex()).also { index = it }
+        idx.folders.flatMap { (f, list) -> list.map { f to it } }
+    }
+
     /** all the same-topic MCQs of a test's folders (the 🧠 count's total) */
     suspend fun poolCount(context: Context, testId: String): Int { papersFor(context, testId); return FOLDERS[testId].orEmpty().sumOf { index?.pool?.get(it) ?: 0 } }
 

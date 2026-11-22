@@ -379,12 +379,26 @@
       : {answer: rec.answer || '', steps: (rec.steps || []).map(en => ({en}))};
     return id;
   };
+  // Unit by unit: the page book and the chapter data are split per chapter (js/core/lazy.js SBChapter), and walking every unit and every
+  // chapter's bank as the book opened read every chapter file. A unit is matched against its own chapter's bank (and the banks of the
+  // chapters already read) the first time its sections are read.
   function attach(key, book) {
     let data = null;
     try { data = window[SRC[key]] || (0, eval)(SRC[key]); } catch (e) { data = null; }
     if (!Array.isArray(data) || !book || !book.units) return;
+    const S = window.SBChapter && SBChapter.pending ? SBChapter : null;
+    book.units.forEach(u => {
+      const d = Object.getOwnPropertyDescriptor(u, 'sections');
+      if (!d || !d.get) { attachUnit(key, data, u, S); return; }
+      Object.defineProperty(u, 'sections', {configurable: true, enumerable: true,
+        get() { const s = d.get.call(u); if (d.set) Object.defineProperty(u, 'sections', {configurable: true, enumerable: true, get: d.get, set: d.set}); else Object.defineProperty(u, 'sections', {value: s, writable: true, configurable: true, enumerable: true}); try { attachUnit(key, data, u, S); } catch (e) { /* never break the book */ } return u.sections; },
+        set(v) { Object.defineProperty(u, 'sections', {value: v, writable: true, configurable: true, enumerable: true}); }});
+    });
+  }
+  function attachUnit(key, data, u, S) {
     const byText = new Map();
-    data.forEach(ch => {
+    const own = data.find(ch => String(ch.number) === String(u.number));
+    data.filter(ch => ch === own || !S || !S.pending(ch)).forEach(ch => {
       const bank = ch.class12Exercise;
       (bank && bank.numericals || []).forEach(rec => {
         const ref = (rec.sourceReferences || [])[0];
@@ -394,7 +408,7 @@
         if (en && en.trim() && !byText.has(en)) byText.set(en, rec);
       });
     });
-    book.units.forEach(u => (u.sections || []).forEach(s => {
+    (u.sections || []).forEach(s => {
       s.blocks = (s.blocks || []).flatMap(b => {
         const rec = b && b.t === 'p' && byText.get(b.en);
         if (rec) return [Object.assign({}, b, {t: 'q', solId: solOf(key, rec)})];
@@ -404,7 +418,7 @@
         }
         return [b];
       });
-    }));
+    });
   }
   Object.keys(SRC).forEach(key => {
     const d = Object.getOwnPropertyDescriptor(LIB, key);

@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.home
 
+import pk.wantuch.spacebook.ui.components.SbIcons
 import pk.wantuch.spacebook.ui.Features
 import android.content.Context
 import android.content.Intent
@@ -541,7 +542,7 @@ internal fun HomeFeedFilters(stats: Boolean, onAll: () -> Unit, onStats: () -> U
     val colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(0xFFE7F3FF), selectedLabelColor = Color(0xFF0369A1))
     Row(Modifier.fillMaxWidth().background(Color.White).horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(selected = !stats, onClick = onAll, label = { Text("All posts", fontWeight = if (!stats) FontWeight.Bold else FontWeight.Medium) }, colors = colors)
-        FilterChip(selected = stats, onClick = onStats, label = { Text("📊 Project Stats", fontWeight = if (stats) FontWeight.Bold else FontWeight.Medium) }, colors = colors)
+        FilterChip(selected = stats, onClick = onStats, label = { Text("Project Stats", fontWeight = if (stats) FontWeight.Bold else FontWeight.Medium) }, leadingIcon = { Icon(SbIcons.Stats, null, modifier = Modifier.size(16.dp)) }, colors = colors)
         FilterChip(selected = false, onClick = onRefresh, label = { Text("↻ Refresh") }, colors = colors)
         if (onBlocked != null) FilterChip(selected = false, onClick = onBlocked, label = { Text("🚫 Blocked") }, colors = colors)
     }
@@ -560,12 +561,15 @@ internal fun LazyListScope.statPostItems(posts: List<StatPost>, liked: Set<Strin
 // ── wide screens: shortcuts on the left, "Your progress" on the right ─────────────────────────────────────────────────────────────
 
 private val SHORTCUTS = listOf(
-    Triple("subjects", "📖", "Subjects & Units") to 0xFFE0F2FE, Triple("tests-preps", "📝", "Tests Preps") to 0xFFEDE9FE,
-    Triple("papers", "📄", "Papers") to 0xFFD1FAE5, Triple("create-test", "✏️", "Create Test") to 0xFFFFE4E6,
-    Triple("assistant", "🤖", "Ask SpaceBook") to 0xFFE0E7FF, Triple("study-plan", "📅", "Study Plan") to 0xFFFEF3C7,
-    Triple("games", "🎮", "Games") to 0xFFFCE7F3, Triple("grammar-stats", "🧩", "Grammar Stats") to 0xFFCCFBF1,
-    Triple("saved", "🔖", "Saved") to 0xFFF3E8FF,
-).filter { Features.on(it.first.first) } // Papers and Games are switched off for now (ui/Features.kt)
+    Shortcut("subjects", SbIcons.Subjects, "Subjects & Units", 0xFFE0F2FE, 0xFF0284C7), Shortcut("tests-preps", SbIcons.TestsPreps, "Tests Preps", 0xFFEDE9FE, 0xFF7C3AED),
+    Shortcut("papers", SbIcons.Papers, "Papers", 0xFFD1FAE5, 0xFF059669), Shortcut("create-test", SbIcons.CreateTest, "Create Test", 0xFFFFE4E6, 0xFFE11D48),
+    Shortcut("assistant", SbIcons.Assistant, "Ask SpaceBook", 0xFFE0E7FF, 0xFF4F46E5), Shortcut("study-plan", SbIcons.StudyPlan, "Study Plan", 0xFFFEF3C7, 0xFFD97706),
+    Shortcut("games", SbIcons.Games, "Games", 0xFFFCE7F3, 0xFFDB2777), Shortcut("grammar-stats", SbIcons.GrammarStats, "Grammar Stats", 0xFFCCFBF1, 0xFF0D9488),
+    Shortcut("saved", SbIcons.Saved, "Saved", 0xFFF3E8FF, 0xFF9333EA),
+).filter { Features.on(it.key) } // Papers and Games are switched off for now (ui/Features.kt)
+
+/** One shortcut: the website's line icon (sb-home-fb.js) in [ink] on a soft circle of [bg]. */
+private class Shortcut(val key: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val label: String, val bg: Long, val ink: Long)
 
 @Composable
 internal fun ShortcutsColumn(name: String, onAccount: () -> Unit, onSection: (String) -> Unit, modifier: Modifier) {
@@ -576,10 +580,10 @@ internal fun ShortcutsColumn(name: String, onAccount: () -> Unit, onSection: (St
             }
             Text(name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = FbInk, modifier = Modifier.padding(start = 12.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        SHORTCUTS.forEach { (s, bg) ->
-            ShortcutRow({ onSection(s.first) }) {
-                Box(Modifier.size(36.dp).clip(CircleShape).background(Color(bg)), contentAlignment = Alignment.Center) { Text(s.second, fontSize = 17.sp) }
-                Text(s.third, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = FbInk, modifier = Modifier.padding(start = 12.dp))
+        SHORTCUTS.forEach { s ->
+            ShortcutRow({ onSection(s.key) }) {
+                Box(Modifier.size(36.dp).clip(CircleShape).background(Color(s.bg)), contentAlignment = Alignment.Center) { Icon(s.icon, null, tint = Color(s.ink), modifier = Modifier.size(20.dp)) }
+                Text(s.label, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = FbInk, modifier = Modifier.padding(start = 12.dp))
             }
         }
         HorizontalDivider(Modifier.padding(top = 12.dp), color = Color(0xFFCED0D4))

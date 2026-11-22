@@ -176,22 +176,39 @@
     report[subject + '-u' + unit] = Object.fromEntries(Object.keys(LABELS).map(k => [k, bank[k].length]));
   }
   // Banks authored elsewhere (e.g. Physics Unit 11, Chemistry Unit 13) keep their TeX; the cards cannot typeset it.
-  function normaliseExisting(subject) {
-    const data = LIBS[subject] && LIBS[subject]();
-    for (const ch of data || []) {
-      const bank = ch.class12Exercise;
-      if (!bank || bank.textNormalised) continue;
-      for (const k of Object.keys(LABELS)) for (const item of bank[k] || []) {
-        for (const f of ['q', 'qUrdu', 'qPashto', 'sol', 'solution', 'answer', 'plainAnswer']) if (typeof item[f] === 'string') item[f] = readable(item[f]);
-        for (const f of ['options', 'optionsUrdu', 'optionsPashto', 'steps']) if (Array.isArray(item[f])) item[f] = item[f].map(x => typeof x === 'string' ? readable(x) : x);
-      }
-      bank.textNormalised = true;
+  function normalise(ch) {
+    const bank = ch.class12Exercise;
+    if (!bank || bank.textNormalised) return;
+    for (const k of Object.keys(LABELS)) for (const item of bank[k] || []) {
+      for (const f of ['q', 'qUrdu', 'qPashto', 'sol', 'solution', 'answer', 'plainAnswer']) if (typeof item[f] === 'string') item[f] = readable(item[f]);
+      for (const f of ['options', 'optionsUrdu', 'optionsPashto', 'steps']) if (Array.isArray(item[f])) item[f] = item[f].map(x => typeof x === 'string' ? readable(x) : x);
     }
+    bank.textNormalised = true;
+  }
+  // A book split per chapter (js/core/lazy.js SBChapter) keeps each unit's sections in that unit's own file: a unit's bank is built when
+  // that file is read (SBChapter.ready), not for every unit as the book loads (that read every chapter file, so opening one chapter
+  // downloaded the whole book). Until then reading the unit's bank (class12Exercise / class12StudyBank) reads its file first.
+  const S = () => window.SBChapter && SBChapter.ready && SBChapter.pending ? SBChapter : null;
+  const ready = (ch, fn) => { const s = S(); if (s) s.ready(ch, fn); else fn(ch); };
+  function bankOnRead(ch) {
+    const s = S();
+    if (!s || !s.pending(ch)) return;
+    ['class12Exercise', 'class12StudyBank'].forEach(key => {
+      if (Object.getOwnPropertyDescriptor(ch, key)) return;              // already there, or a field of the unit's file (read with it)
+      Object.defineProperty(ch, key, {configurable: true, enumerable: false,
+        get() { delete ch[key]; s.load(ch); return ch[key]; },
+        set(v) { Object.defineProperty(ch, key, {value: v, writable: true, configurable: true, enumerable: true}); }});
+    });
   }
   window.registerClass12ExerciseBanks = function (subject, specs) {
-    normaliseExisting(subject);
+    const data = (LIBS[subject] && LIBS[subject]()) || [];
+    data.forEach(ch => ready(ch, normalise));
     for (const [unit, spec] of Object.entries(specs)) {
-      try { build(subject, unit, spec); } catch (e) { report[subject + '-u' + unit] = 'error: ' + e.message; console.error('Class 12 exercise bank', subject, unit, e); }
+      const ch = data.find(c => String(c.number) === String(unit));
+      const run = () => { try { build(subject, unit, spec); } catch (e) { report[subject + '-u' + unit] = 'error: ' + e.message; console.error('Class 12 exercise bank', subject, unit, e); } };
+      if (!ch) { run(); continue; }
+      bankOnRead(ch);
+      ready(ch, run);
     }
     window.CLASS12_EXERCISE_BANK_REPORT = report;
   };

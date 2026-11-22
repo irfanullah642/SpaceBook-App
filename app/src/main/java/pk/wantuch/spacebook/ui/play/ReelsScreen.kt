@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.play
 
+import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -67,7 +68,7 @@ fun ReelsScreen(onBack: () -> Unit, vm: ReelsViewModel = hiltViewModel()) {
 @Composable
 internal fun ReelsTopBar(ui: ReelsUi, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 4.dp, end = 14.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(Icons.Rounded.Close, "Close", tint = Color.White) }
+        IconButton(onClick = onBack) { Icon(SbIcons.Close, "Close", tint = Color.White) }
         Text("🎬 Swipe & Learn", style = MaterialTheme.typography.titleMedium, color = Color.White, modifier = Modifier.weight(1f))
         if (ui.inARow >= 2) StatPill("🔥", "${ui.inARow}", Sb.Gold, Sb.Ink, Modifier.padding(end = 6.dp))
         StatPill("⭐", "${ui.xp} XP", Color.White.copy(alpha = .18f), Color.White)

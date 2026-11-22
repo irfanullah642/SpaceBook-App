@@ -66,6 +66,13 @@
   }
   function render(B, ch, i, tab) {
     if (tab === 'lesson') return lesson(B, ch, i);
+    // Urdu: the chapter's grammar part ("قواعد سیکھیں" / "زبان شناسی"), not the whole exercise; SBGrammarParts lives in js/cls6_book_reader.js
+    if (tab === 'grammar' && B.book && B.book.subject === 'urdu' && window.SBGrammarParts) {
+      if (!ch.sections.length) return pending(B, ch);
+      const parts = window.SBGrammarParts(ch);
+      if (!parts.length) return window.SBGrammarNone();
+      return '<i data-sb-keep="1" hidden></i>' + parts.map((p, k) => card(`c5-grammar-${i}-${p.sec.id}-${k}`, 'قواعد', p.title, root(blocks(p.blocks, {showAnswers: true})), k === 0)).join('');
+    }
     if (tab === 'exercise') return exercises(B, ch, i);
     if (tab === 'slos') return slos(B, ch);
     if (tab === 'concepts' && !ch.sections.some(s => (s.tabs || []).includes('concepts'))) {

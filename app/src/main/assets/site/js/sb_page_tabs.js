@@ -82,7 +82,11 @@
 
   // ---------- the chapter, its questions, its SLOs ----------
   const IDX = {bio: 'selectedBioChapter', chem: 'selectedChemChapter', phys: 'selectedPhysChapter', eng: 'selectedEngChapter', urdu: 'selectedUrduChapter', isl: 'selectedIslChapter', pakstudy: 'selectedPakStudyChapter', math: 'selectedMathChapter'};
-  function chapterNow() {
+  // one scan reads the chapter once: it was read again for every page (page label lookup, Games button), 40+ times a chapter open,
+  // seconds of a slow phone's time on Maths 9 Unit 1 (2026-11-22)
+  let scanCur = null;
+  function chapterNow() { return scanCur || chapterNowRaw(); }
+  function chapterNowRaw() {
     let ch = null, idx = -1, subj = null, cls = null;
     try {
       const s = state; subj = s.activeSubject; cls = s.selectedClass;
@@ -387,6 +391,7 @@
   function scan(force) {
     if (busy) return; busy = true;
     try {
+      scanCur = null; scanCur = chapterNowRaw();
       const c = box();
       if (!c || !TP() || !lessonTabOn(c)) return;
       const units = unitsIn(c);
@@ -429,7 +434,7 @@
       topUp(pre, sets, med);
       lastPlan = {pre, sets, ch: cur.ch, med, cls: cur.cls, subj: cur.subj};
       pre.forEach((u, i) => { if (!u.dataset.sbPt) mount(u, sets[i], med, board, {slo: true}); });   // both tabs on every class (owner, 2026-11-21)
-    } catch (e) { console.error('page tabs', e); } finally { busy = false; }
+    } catch (e) { console.error('page tabs', e); } finally { busy = false; scanCur = null; }
   }
   // a throttle, not a debounce: the full-screen book keeps touching the page every 300 ms
   function refresh(force) {
@@ -470,8 +475,9 @@
     .sb-pt .sb-tp-ans{margin-top:.5rem;background:#f0fdf4;border-inline-start:3px solid #16a34a;padding:.45rem .7rem;border-radius:6px;line-height:1.75}
     .sb-pt .sb-tp-show{margin-top:.5rem}
     .bk-page>.sb-pt{margin-bottom:.8rem}
-    /* designed book pages: the bar goes above the running head, flush with the page's top edge; the Bookmark / Notes buttons move under it */
-    html[data-sbd-cls] .bk-page>.sb-pt{order:-2;top:calc(-1 * var(--sbd-pad-t,2.2rem) + var(--sbd-frame,0px));margin:calc(-1 * var(--sbd-pad-t,2.2rem) + var(--sbd-frame,0px)) calc(-1 * var(--sbd-px,1.6rem) + var(--sbd-frame,0px)) 0;border-radius:0 0 12px 12px;border-top:0}
+    /* designed book pages: the bar goes above the running head (sticky at top 0: right under the chapter's tab row, which sits just over
+       the scrolling pages; a negative top hid most of it while the page scrolled), flush with the page's top edge; the Bookmark / Notes buttons move under it */
+    html[data-sbd-cls] .bk-page>.sb-pt{order:-2;top:0;margin:calc(-1 * var(--sbd-pad-t,2.2rem) + var(--sbd-frame,0px)) calc(-1 * var(--sbd-px,1.6rem) + var(--sbd-frame,0px)) 0;border-radius:0 0 12px 12px;border-top:0}
     html[data-sbd-cls] .bk-page>.sb-pt~.sbd-run{margin-top:0}
     .bk-page>.sb-pt~.sbl-tools{top:3.1rem}
     .bk-page .sb-pt-gt{display:none}.bk-page .sb-pt-game{flex:0 0 auto!important}

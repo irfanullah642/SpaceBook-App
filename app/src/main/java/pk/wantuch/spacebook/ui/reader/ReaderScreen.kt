@@ -67,6 +67,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -158,6 +159,14 @@ fun ReaderScreen(
         sur.contains("قرآن") || sur.contains("پاکستان") || sur.contains("معاشیات") || sur.contains("سوکس")
     }
 
+    // the chapter's place in the book (the number in its call, "selectSubjectChapter('urdu', 4, 'cls9')"): offline_map chapters[] index
+    val bookChapter = remember(chapterDto?.o, chapter) {
+        val call = chapterDto?.o.orEmpty()
+        (Regex("""selectSubjectChapter\(\s*'[^']*'\s*,\s*(\d+)""").find(call) ?: Regex("""selectMathChapter\(\s*(\d+)""").find(call))
+            ?.groupValues?.get(1)?.toIntOrNull() ?: chapter
+    }
+    // chapter files already reported missing on this screen (chapterMissing below)
+    val reportedMissing = remember(chapter) { mutableSetOf<String>() }
     controller.onAction = { name, detail ->
         when (name) {
             "auth" -> onSignIn()
@@ -169,6 +178,14 @@ fun ReaderScreen(
                 if (r == SnackbarResult.ActionPerformed) { chapter += 1; pendingPage = 0 }
             }
             "gamesClosed" -> tab = ReaderTab.Read
+            // a file of this chapter could not be read (not on the phone, the website answered 404): say so, with Try again, instead of
+            // a page that is silently empty. Once per file per screen; files of other chapters are not this chapter's problem.
+            "chapterMissing" -> if (reportedMissing.add(detail)) scope.launch {
+                if (vm.isOpenedChapterFile(subjectId, bookChapter, detail)) {
+                    val r = snackbar.showSnackbar("Part of this chapter could not be loaded. Check your internet connection.", "Try again", duration = SnackbarDuration.Long)
+                    if (r == SnackbarResult.ActionPerformed) { reportedMissing.clear(); controller.reload() }
+                }
+            }
             "start" -> if (chapter > 0) scope.launch {
                 val r = snackbar.showSnackbar("Start of this chapter", "Previous chapter", duration = SnackbarDuration.Short)
                 if (r == SnackbarResult.ActionPerformed) { chapter -= 1; pendingPage = 0 }
@@ -178,18 +195,26 @@ fun ReaderScreen(
 
     // Before anything opens: is this book on the phone? If not, the "not on this phone" panel (Download / Books on this phone) shows at
     // once, instead of a loading bar while the page tries to fetch the book. null = still checking (a fraction of a second, no bar).
+    // Books split into chapters (tools/build/split_chapters.cjs) are checked, and downloaded, one chapter at a time: the chapter's place in
+    // the book is the number in its call ("selectSubjectChapter('urdu', 4, 'cls9')"), the same one the page opens.
     val finishedDownload by vm.offline.progress.collectAsStateWithLifecycle()
-    var preMissing by remember(subjectId) { mutableStateOf<Long?>(null) }
-    LaunchedEffect(subjectId, finishedDownload?.finished) { preMissing = runCatching { vm.missingBytes(subjectId) }.getOrNull() ?: 0L }
+    var preMissing by remember(subjectId, chapter) { mutableStateOf<Long?>(null) }
+    var splitBook by remember(subjectId) { mutableStateOf(false) }
+    LaunchedEffect(subjectId, bookChapter, finishedDownload?.finished) {
+        splitBook = runCatching { vm.hasChapterFiles(subjectId) }.getOrDefault(false)
+        preMissing = runCatching { vm.chapterMissingBytes(subjectId, bookChapter) }.getOrNull() ?: 0L
+    }
     val notOnPhone = (preMissing ?: 0L) > 0L
 
     // open the chapter as soon as the page's bridge is ready (and the book is on the phone), and again whenever the chapter changes
     LaunchedEffect(controller.ready, chapter, subject?.id, preMissing) {
         if (controller.ready && preMissing == 0L && subject != null && chapterDto != null && classDto != null) {
             val saved = vm.position(subjectId)?.takeIf { it.chapterIndex == chapter }
-            val resume = if (pendingPage > 0) pendingPage else if (chapter == startChapter && startPage == 0) (saved?.page ?: 0) else 0
+            // a tab picked on the chapter list ("#0" Lessons, "#1" Exercises, "#2" SLOs & MCQs) or the Board centre ("bise") starts at its first page
             // "pdf": the book page's "Download chapters in PDF" opened the chapter on Lessons, and the PDF window comes up over it (below)
             val st = if (startTab == "pdf") "#0" else startTab
+            val picked = st.startsWith("#") || st == "bise"
+            val resume = if (pendingPage > 0) pendingPage else if (chapter == startChapter && startPage == 0 && !picked) (saved?.page ?: 0) else 0
             val tabToOpen = if (chapter == startChapter && st.isNotBlank()) st else if (chapter == startChapter && startPage == 0) saved?.tab.orEmpty() else ""
             controller.openChapter(classDto.id, subject.id, chapterDto.o, resume, tabToOpen)
             pendingPage = 0
@@ -213,7 +238,8 @@ fun ReaderScreen(
     // the book finished downloading while the "not on this phone" panel was up: open it
     LaunchedEffect(finishedDownload?.finished, finishedDownload?.failed) {
         val d = finishedDownload
-        if (d != null && d.finished && d.failed == 0 && d.label == subject?.name && controller.missing != null) controller.reload()
+        // a chapter of a split book was added: the page drops what it built from the chapters it had (the book's page spread), so it reloads
+        if (d != null && d.finished && d.failed == 0 && d.label == subject?.name && (controller.missing != null || splitBook)) controller.reload()
     }
     // remember where the student is
     val tabName = ItemCodec.cleanTab(web.tab)           // "Lessons", "Exercises" ...: the same text the website stores
@@ -232,6 +258,9 @@ fun ReaderScreen(
         if (tab == ReaderTab.Games) controller.openGames() else controller.closeGames()
     }
     BackHandler(enabled = tab != ReaderTab.Read) { if (tab == ReaderTab.Games) controller.gamesBack() else tab = ReaderTab.Read }
+    // the Board centre opened over the chapter: Back returns to the chapter and tab (as its own ← Back does)
+    BackHandler(enabled = tab == ReaderTab.Read && web.board) { controller.boardBack() }
+    val boardClass = classDto?.id?.let { Regex("^cls(9|10|11|12)$").matches(it) } == true
 
     var menuOpen by remember { mutableStateOf(false) }
     val pageLine = listOfNotNull(classDto?.name, subject?.name, title.primary.takeIf { it.isNotBlank() }).joinToString(" · ")
@@ -285,6 +314,12 @@ fun ReaderScreen(
                                 leadingIcon = { Icon(Icons.Rounded.PictureAsPdf, null) },
                                 onClick = { menuOpen = false; tab = ReaderTab.Read; controller.run("window.SBOpenChapterDownloadModal&&SBOpenChapterDownloadModal()") },
                             )
+                            if (boardClass && !web.board) DropdownMenuItem(
+                                // the website's "Board centre ▸" on the BISE Swat strip over a chapter (js/sb_bise.js); the app hides that strip
+                                text = { Text("BISE Swat Board centre") },
+                                leadingIcon = { Icon(Icons.Rounded.AccountBalance, null) },
+                                onClick = { menuOpen = false; tab = ReaderTab.Read; controller.openBoard() },
+                            )
                             DropdownMenuItem(
                                 text = { Text("Go to page…") },
                                 leadingIcon = { Icon(Icons.Rounded.FormatListNumbered, null) },
@@ -318,6 +353,15 @@ fun ReaderScreen(
             // the page stays alive under the Games / Notes tabs so nothing reloads when the student comes back
             SbWebView(controller, textZoom = state.fontScale, modifier = Modifier.fillMaxSize(), destroyOnDispose = false)
             val isBookReady = controller.ready && !controller.loading && web.pages > 0
+            // the chapter has not opened after 45 seconds (a very slow or lost connection while the page fetches the chapter): say so
+            // plainly and offer Try again, instead of a loading bar that never moves
+            var stalled by remember { mutableStateOf(false) }
+            // (not while the page's own question is on screen: it holds the page until it is answered)
+            // (and a fresh 45 s each time the page says the open is still at work: a big chapter on a slow phone, controller.busyBeat)
+            LaunchedEffect(isBookReady, preMissing, controller.missing, controller.error, controller.jsDialogOpen, controller.busyBeat) {
+                stalled = false
+                if (!isBookReady && preMissing == 0L && controller.missing == null && controller.error == null && !controller.jsDialogOpen) { kotlinx.coroutines.delay(45_000); stalled = true }
+            }
             if (!isBookReady) {
                 Box(
                     Modifier
@@ -340,10 +384,23 @@ fun ReaderScreen(
                     MissingBookPanel(
                         bookName = subject?.name, bytesNeeded = need, progress = dl?.takeIf { it.label == subject?.name },
                         onDownload = { subject?.let { vm.downloadBook(it.id, it.name) } }, onOpenOffline = onOpenOffline,
+                        // a book split into chapters: "Download this chapter" first (the label is the book's name, so the bar and the
+                        // automatic opening when it is done work the same as for a whole book)
+                        chapterBytes = preMissing,
+                        onDownloadChapter = if (splitBook && notOnPhone) ({ subject?.let { vm.downloadChapter(it.id, it.name, bookChapter) } }) else null,
                     )
                 }
             }
-            controller.error?.let { msg ->
+            if (stalled && !isBookReady && controller.error == null && controller.missing == null && !notOnPhone) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    EmptyState("📡", "This is taking too long", "We could not open this chapter. Check your internet connection and try again.") {
+                        Button(onClick = { stalled = false; controller.reload() }) { Text("Try again") }
+                    }
+                }
+            }
+            // a chapter that is not on the phone keeps its Download panel: the page's 40 s "taking too long" (it never started, it waits
+            // for the download) is not drawn over it (2026-11-22)
+            controller.error?.takeIf { !notOnPhone }?.let { msg ->
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     EmptyState("📡", "No connection", msg) { Button(onClick = controller::reload) { Text("Try again") } }
                 }

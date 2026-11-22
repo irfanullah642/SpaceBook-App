@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.feed
 
+import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -92,7 +93,7 @@ fun CommentsSheet(
         Column(Modifier.fillMaxHeight(0.92f).imePadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (post.comments == 0) "Comments" else countText(post.comments, "comment"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "Close comments") }
+                IconButton(onClick = onDismiss) { Icon(SbIcons.Close, "Close comments") }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = .35f))
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -132,7 +133,7 @@ fun CommentsSheet(
             state.replyTo?.let { r ->
                 Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Replying to ${r.author.name}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                    IconButton(onClick = { onReply(null) }, modifier = Modifier.size(36.dp)) { Icon(Icons.Rounded.Close, "Cancel the reply", modifier = Modifier.size(18.dp)) }
+                    IconButton(onClick = { onReply(null) }, modifier = Modifier.size(36.dp)) { Icon(SbIcons.Close, "Cancel the reply", modifier = Modifier.size(18.dp)) }
                 }
             }
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -183,7 +184,7 @@ private fun CommentRow(
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     if (c.mine) DropdownMenuItem(text = { Text("Delete comment", color = MaterialTheme.colorScheme.error) }, leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = MaterialTheme.colorScheme.error) }, onClick = { menu = false; onDelete(c) })
                     else {
-                        DropdownMenuItem(text = { Text("Report comment") }, leadingIcon = { Icon(Icons.Rounded.Flag, null) }, onClick = { menu = false; onReport(c) })
+                        DropdownMenuItem(text = { Text("Report comment") }, leadingIcon = { Icon(SbIcons.Report, null) }, onClick = { menu = false; onReport(c) })
                         DropdownMenuItem(text = { Text("Block ${c.author.name}", color = MaterialTheme.colorScheme.error) }, leadingIcon = { Icon(Icons.Rounded.Block, null, tint = MaterialTheme.colorScheme.error) }, onClick = { menu = false; onBlock(c) })
                     }
                 }

@@ -83,26 +83,26 @@
     try { data = window[SOURCES[key]] || (0, eval)(SOURCES[key]); } catch (e) { data = null; }
     if (!Array.isArray(data)) return null;
     let last = null;
-    // scan number − printed number is the same through the book; a reference that gives only the scan gets its printed number from it
+    // A book split per chapter (js/core/lazy.js SBChapter): its numbers for the whole book were worked out from all its chapters when it
+    // was split (BOOK_PAGES below), and each unit's pages are built the first time that unit is read:
+    // building every unit here read every chapter file, so opening one chapter downloaded the whole book.
+    const S = window.SBChapter && SBChapter.pending ? SBChapter : null;
+    const split = S && data.some(u => S.pending(u));
     const gaps = {};
-    data.forEach(u => (u.sections || []).forEach(s => (s.sourceReferences || []).forEach(r => {
+    if (!split) data.forEach(u => (u.sections || []).forEach(s => (s.sourceReferences || []).forEach(r => {
       if (r && r.pdfPage != null && typeof r.printedPage === 'number') { const g = r.pdfPage - r.printedPage; gaps[g] = (gaps[g] || 0) + 1; }
     })));
     // a scan that holds two printed pages side by side (Class 12 Physics) maps one scan number to two printed numbers: then the
     // printed number names the page and no printed number is guessed from the scan number
     const per = {};
-    data.forEach(u => (u.sections || []).forEach(s => (s.sourceReferences || []).forEach(r => {
+    if (!split) data.forEach(u => (u.sections || []).forEach(s => (s.sourceReferences || []).forEach(r => {
       if (r && r.pdfPage != null && typeof r.printedPage === 'number') (per[r.pdfPage] = per[r.pdfPage] || new Set()).add(r.printedPage);
     })));
-    const spreads = Object.values(per).filter(v => v.size > 1).length > 5;
-    const gap = spreads ? null : Object.keys(gaps).sort((a, b) => gaps[b] - gaps[a])[0];
+    const spreads = split ? !!(BOOK_PAGES[key] || {}).spreads : Object.values(per).filter(v => v.size > 1).length > 5;
+    const gap = split ? (BOOK_PAGES[key] || {}).gap : spreads ? null : Object.keys(gaps).sort((a, b) => gaps[b] - gaps[a])[0];
     const printedOf = r => typeof r.printedPage === 'number' ? r.printedPage : gap != null && r.pdfPage != null && r.pdfPage - gap >= 1 ? r.pdfPage - Number(gap) : null;
     const keyOf = (r, printed) => spreads && printed != null ? 100000 + printed : r.pdfPage != null ? r.pdfPage : null;
-    const units = data.map(u => ({
-      number: u.number != null ? u.number : u.num,
-      title: u.title || u.name || '',
-      titleUrdu: u.titleUrdu || '',
-      sections: (u.sections || []).filter(sec => !isExerciseSection(sec)).map((sec, si) => {
+    const sectionsOf = u => (u.sections || []).filter(sec => !isExerciseSection(sec)).map((sec, si) => {
         // the scan pages of the section, in order (a section may run over several pages)
         const seen = new Set();
         const marks = (sec.sourceReferences || []).filter(r => r && (r.pdfPage != null || typeof r.printedPage === 'number'))
@@ -125,11 +125,23 @@
           blocks = out;
         }
         return {id: String(sec.id || u.number + '-' + si), title: ent(sec.title || sec.heading || ''), blocks};
-      }).filter(s => s.blocks.length)
-    }));
+      }).filter(s => s.blocks.length);
+    const units = data.map(u => {
+      const unit = {number: u.number != null ? u.number : u.num, title: u.title || u.name || '', titleUrdu: u.titleUrdu || ''};
+      if (!split) { unit.sections = sectionsOf(u); return unit; }
+      let built = null;
+      Object.defineProperty(unit, 'sections', {configurable: true, enumerable: true,
+        get() { if (!built) { last = null; built = sectionsOf(u); } return built; },
+        set(v) { built = v; }});
+      // js/sb_book_spread.js asks SBChapter.pending(unit): not built and its chapter's file not read yet
+      Object.defineProperty(unit, '__sbPending', {value: () => !built && S.pending(u)});
+      return unit;
+    });
     return {book: {byNumber: true, tabs: ['lesson'], langs: ['en', 'ur', 'ps'], adapter: 'class12_page_adapter'}, units};
   }
 
+  // whole-book page numbering of the split books (worked out from every chapter when the book was split)
+  const BOOK_PAGES = {phys: {gap: null, spreads: true}, chem: {gap: 3, spreads: false}, bio: {gap: 4, spreads: false}};
   Object.keys(SOURCES).forEach(key => {
     if (LIB[key]) return;                                   // a real page book wins
     let built;

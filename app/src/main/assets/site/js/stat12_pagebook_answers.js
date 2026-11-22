@@ -5,6 +5,9 @@
  * Loaded after stat12_exercise_banks.js; runs once. */
 (function () {
   'use strict';
+  // On lazy.html the page book (statistics_12_book_data.js) and STAT_12_DATA (stat_12_data.js) are 10 MB of lazy files: attach when the
+  // page book runs, not while the page starts (that loaded both for every page and every book download). Without SBLazy: at once, as before.
+  const attach = function () {
   const PB = window.CLS12_BOOKS && window.CLS12_BOOKS.stat;
   let DATA = null;
   try { DATA = window.STAT_12_DATA || (0, eval)('STAT_12_DATA'); } catch (e) { DATA = null; }
@@ -13,15 +16,27 @@
   // the words of a question without its number, maths delimiters, punctuation and case
   const key = s => String(s || '').replace(/\\(text|mathrm|hat|bar|overline|left|right|leq?|geq?|times|cdot|d?frac|sqrt|operatorname)\b/g, ' ').replace(/\$|\\\(|\\\)/g, ' ').replace(/^\s*(\(?[ivxlcdm]+\)|[ivxlcdm]+\.|\(?[a-z]\)|[a-z]\.|\d+(\.\d+)*[.)]?)\s+/i, '')
     .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 90);
-  const byText = new Map();
-  DATA.forEach(ch => {
+  // The banks are read unit by unit: the page book and STAT_12_DATA are split per chapter (js/core/lazy.js SBChapter), and reading every
+  // unit's bank as the book loaded downloaded every chapter file. A page-book unit is matched against the bank of its own unit, and
+  // against the banks of the units whose files are here already.
+  const S = window.SBChapter && SBChapter.ready && SBChapter.pending ? SBChapter : null;
+  const byText = new Map(), indexed = new Set();
+  let keys = [];
+  const indexChapter = ch => {
+    if (!ch || indexed.has(ch)) return;
+    indexed.add(ch);
     const bank = ch.class12Exercise;
     if (!bank) return;
     ['mcqs', 'objective', 'shortQuestions', 'longQuestions', 'numericals'].forEach(cat => (bank[cat] || []).forEach(r => {
       const k = key(r.q);
       if (k.length >= 8 && !byText.has(k)) byText.set(k, r);
     }));
-  });
+    keys = [...byText.keys()];
+  };
+  const indexFor = u => {
+    indexChapter(DATA.find(ch => String(ch.number) === String(u.number)));
+    DATA.forEach(ch => { if (!S || !S.pending(ch)) indexChapter(ch); });
+  };
   const answerOf = r => {
     if (r.answer) return r.answer;
     if (Array.isArray(r.options) && typeof r.correct === 'number' && r.options[r.correct] != null) return (r.inline || r.options.length > 2 ? String.fromCharCode(97 + r.correct) + ') ' : '') + r.options[r.correct];
@@ -29,7 +44,6 @@
   };
   let n = 0;
   const stem = t => String(t || '').split(/\s+\(a\)\s/)[0];
-  const keys = [...byText.keys()];
   // exact wording first; then the stem without its printed options; then a bank question that starts the same way (25+ letters)
   const find = t => {
     const k = key(t), ks = key(stem(t));
@@ -50,10 +64,14 @@
     item.solId = id; n++;
   };
   const walk = (list, fn) => (list || []).forEach(b => { fn(b); if (b.blocks) walk(b.blocks, fn); });
-  PB.units.forEach((u, ui) => (u.sections || []).forEach((sec, si) => walk(sec.blocks, q => {
+  const attachUnit = (u, ui) => { indexFor(u); (u.sections || []).forEach((sec, si) => walk(sec.blocks, q => {
     if (q.t !== 'q') return;
     if (q.parts && q.parts.length) q.parts.forEach((p, pi) => attach(p, `c12stat-bank-${ui}-${si}-${q.no}-${pi}`, q));
     else attach(q, `c12stat-bank-${ui}-${si}-${q.no}`);
-  })));
+  })); window.STAT12_PAGEBOOK_ANSWERS = n; };
+  // each unit when its own chapter file is read
+  PB.units.forEach((u, ui) => (S ? S.ready(u, () => attachUnit(u, ui)) : attachUnit(u, ui)));
   window.STAT12_PAGEBOOK_ANSWERS = n;
+  };
+  if (window.SBLazy && SBLazy.afterLoad) SBLazy.afterLoad('js/statistics_12_book_data.js', attach); else attach();
 })();

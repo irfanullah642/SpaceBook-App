@@ -66,13 +66,15 @@
   // The bar stays while a book is open too (the reader is made shorter to sit above it); only full screen hides it. Not in the Android app.
   (function tabbar() {
     if (window.SBHost || /\bwv\b/.test(navigator.userAgent)) return;
-    var items = [['home', '🏠', 'Home'], ['subjects', '📚', 'Library'], ['tests-preps', '📝', 'Practice'], ['ask', '💬', 'Ask AI'], ['report', '🚩', 'Report'], ['study-plan', '📅', 'Plan'], ['menu', '☰', 'Menu']];
+    // icons: the line icons of the header (sb-icons.js); the emoji are only a fallback if that file did not load
+    var items = [['home', '🏠', 'Home', 'home'], ['subjects', '📚', 'Library', 'subjects'], ['tests-preps', '📝', 'Tests', 'tests-preps'], ['ask', '💬', 'Ask AI', 'assistant'], ['report', '🚩', 'Report', 'report'], ['study-plan', '📅', 'Plan', 'study-plan'], ['menu', '☰', 'Menu', 'menu']];
+    var icon = function (it) { return (window.SBIcons && window.SBIcons.svg(it[3], 22)) || it[1]; };
     var bar = null;
     function build() {
       if (bar || !document.body) return;
       bar = document.createElement('nav'); bar.id = 'sbmTabbar'; bar.setAttribute('aria-label', 'Main');
       bar.innerHTML = items.map(function (it) {
-        return '<button type="button" data-p="' + it[0] + '"><span class="sbm-ic" aria-hidden="true">' + it[1] + '</span><span>' + it[2] + '</span></button>';
+        return '<button type="button" data-p="' + it[0] + '"><span class="sbm-ic" aria-hidden="true">' + icon(it) + '</span><span>' + it[2] + '</span></button>';
       }).join('');
       document.body.appendChild(bar);
       bar.addEventListener('click', function (e) {

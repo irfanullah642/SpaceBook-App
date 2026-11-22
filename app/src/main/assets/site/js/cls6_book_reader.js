@@ -4,6 +4,40 @@
 (function () {
   'use strict';
   const INVENT_ANSWERS = false;          // true would bring back the made-up "nearest paragraph" answers (see attachSol)
+
+  // Urdu Classes 4-8: the book data tags the whole exercise (Class 8: the whole lesson) 'grammar', so the Grammar tab opened on its first part,
+  // "ذخیرۂ الفاظ · مشق" or "سبق ۱: حمد". The grammar part is the block under the heading "قواعد سیکھیں" (exercises), "قواعد" or "زبان شناسی"
+  // (reviews), up to the next heading of the same level. Shared with js/cls4_book_reader.js and js/cls5_book_reader.js.
+  const GRAM_HEAD = /^\s*(?:قواعد(?:\s+سیکھیں)?|زبان\s+شناسی)\s*[:۔]?\s*$/;
+  window.SBGrammarParts = function (ch) {
+    const out = [];
+    (ch && ch.sections || []).forEach(sec => {
+      (function scan(list) {
+        let page = null;
+        for (let j = 0; j < list.length; j++) {
+          const b = list[j];
+          if (!b) continue;
+          if (b.t === 'page') page = b;
+          if (b.t === 'h' && GRAM_HEAD.test(String(b.en || ''))) {
+            const part = page ? [page, b] : [b];
+            let k = j + 1;
+            for (; k < list.length; k++) { const n = list[k]; if (n && n.t === 'h' && (n.l || 9) <= (b.l || 9)) break; part.push(n); }
+            while (part.length > 1 && part[part.length - 1].t === 'page') part.pop();     // the next part's page marker
+            out.push({sec, head: b, blocks: part, title: (sec.title ? sec.title + ' — ' : '') + b.en + (b.ur && b.ur !== b.en ? ` · ${b.ur}` : '')});
+            j = k - 1;
+            continue;
+          }
+          if (b.blocks) scan(b.blocks);
+        }
+      })(sec.blocks || []);
+    });
+    return out;
+  };
+  // a chapter with no grammar part (a reading lesson, a picture story): a note, not an unrelated card. data-sb-keep keeps the tab on the strip (js/sb_structure.js)
+  window.SBGrammarNone = () => '<div class="math-topic-card sb-tab-none-grammar" data-sb-keep="1" style="max-width:640px;margin:2rem auto;padding:1.3rem 1.5rem;border:2px dashed #94a3b8;border-radius:14px;background:#f8fafc;color:#334155;text-align:center;font:500 1rem/1.6 system-ui,sans-serif">'
+    + '<div style="font-size:1.8rem">📐</div><div dir="rtl" lang="ur" style="font-family:&quot;Noto Nastaliq Urdu&quot;,serif;font-weight:700;font-size:1.1rem;margin:.3rem 0">اس سبق میں قواعد کا کوئی حصہ نہیں ہے۔</div>'
+    + '<div dir="ltr" style="font-size:.95rem">This lesson has no grammar (قواعد) part in the textbook.</div><div dir="ltr" style="font-size:.9rem;color:#64748b">Its pages and exercise are in the other tabs.</div></div>';
+
   const R = window.MATH6_READER;
   if (!R || typeof window.switchSubjectTab !== 'function') return;
   const {blocks, card, root, withBook, esc, sentence} = R;
@@ -100,7 +134,11 @@
     let autoSolCounter = 0;
     const primaryLang = (B.book.langs && B.book.langs[0]) || 'en';
 
-    (B.units || []).forEach(ch => {
+    // Each unit is made ready when it is first shown (ensureUnitReady), not every unit when the book opens: a book split into chapter
+    // files (tools/build/split_chapters.cjs) then reads only the chapter on screen, and a phone holding one chapter can open it.
+    B._prepUnit = ch => {
+      if (!ch || ch._sbReady) return;
+      Object.defineProperty(ch, '_sbReady', {value: true, configurable: true, enumerable: false});
       const unitParas = [];
       (ch.sections || []).forEach(sec => {
         walk(sec.blocks, b => {
@@ -203,8 +241,9 @@
       };
       (ch.sections || []).forEach(sec => walkQuestions(sec.blocks));
       (ch.exercises || []).forEach(ex => walkQuestions([ex]));
-    });
+    };
   }
+  function ensureUnitReady(B, ch) { if (B && B._prepUnit) B._prepUnit(ch); }
 
   function lesson(B, ch, i) {
     let html = '';
@@ -265,6 +304,12 @@
   }
   function render(B, ch, i, tab) {
     if (tab === 'lesson') return lesson(B, ch, i);
+    if (tab === 'grammar' && B.book && B.book.subject === 'urdu' && /^cls[678]$/.test((typeof state !== 'undefined' && state.selectedClass) || '')) {
+      if (!ch.sections.length) return pending(B, ch);
+      const parts = window.SBGrammarParts(ch);
+      if (!parts.length) return window.SBGrammarNone();
+      return '<i data-sb-keep="1" hidden></i>' + parts.map((p, k) => card(`c6-grammar-${ch.number}-${p.sec.id}-${k}`, 'قواعد', p.title, root(blocks(p.blocks, {showAnswers: true})), k === 0)).join('');
+    }
     if (tab === 'exercise') return exercises(B, ch);
     if (tab === 'slos') {
       // Classes 10-12: the printed outcomes, then the chapter's Board MCQs, short and long questions (js/app.js renderSubjectSLOsTab)
@@ -378,6 +423,7 @@
       ensureBookReady(B, subjKey, classId);
       ch = B.units[chIdx] || B.units[0];
     }
+    ensureUnitReady(B, ch);
     state.activeSubjTab = tabId;
     document.querySelectorAll('.math-top-tab, .math-tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabId));
     const container = document.getElementById('subjTabContent');

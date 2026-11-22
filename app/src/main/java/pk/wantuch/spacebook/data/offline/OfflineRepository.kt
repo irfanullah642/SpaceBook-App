@@ -41,6 +41,8 @@ data class OffSubject(
     val files: List<String> = emptyList(),
     val assets: List<String> = emptyList(),
     val bytes: Long = 0,
+    /** the chapter files of the book (tools/build/split_chapters.cjs): chapters[i] = what chapter i needs on top of [files]; empty = not split */
+    val chapters: List<List<String>> = emptyList(),
 )
 
 /** One file to have on the phone. */
@@ -82,7 +84,10 @@ class OfflineRepository @Inject constructor(
     suspend fun map(refresh: Boolean = false): OfflineMap = withContext(Dispatchers.IO) {
         if (refresh) store.download("content/offline_map.json", null, quickTimeout = true, force = true)
         cached?.takeIf { !refresh } ?: run {
-            val parsed = store.open("content/offline_map.json", null)?.use { runCatching { json.decodeFromString<OfflineMap>(it.bufferedReader().readText()) }.getOrNull() }
+            // the list that matches the page the reader shows (SiteStore.entryIsBundled)
+            val read = { s: java.io.InputStream? -> s?.use { runCatching { json.decodeFromString<OfflineMap>(it.bufferedReader().readText()) }.getOrNull() } }
+            val parsed = (if (store.entryIsBundled()) read(store.openBundled("content/offline_map.json")) else null)
+                ?: read(store.open("content/offline_map.json", null))
             (parsed ?: OfflineMap()).also { cached = it }
         }
     }
@@ -92,26 +97,47 @@ class OfflineRepository @Inject constructor(
         val out = LinkedHashMap<String, DownloadItem>()
         for (id in subjectIds) {
             val s = map.subjects[id] ?: continue
-            for (src in s.files) {
-                val f = map.files[src] ?: continue
-                out.putIfAbsent(src, DownloadItem(src, f.v.ifEmpty { null }, f.sha256.ifEmpty { null }, f.bytes))
-            }
+            for (src in s.files + s.chapters.flatten()) add(map, out, src)
             for (a in s.assets) out.putIfAbsent(a, DownloadItem(a, null, null, map.assets[a]?.bytes ?: 0))
         }
         return out.values.toList()
     }
+
+    /**
+     * What one chapter needs: the book's own files (the light book files, its chapter list and code) and that chapter's files only.
+     * A book that is not split into chapters gives the whole book.
+     */
+    fun chapterItems(map: OfflineMap, subjectId: String, chapter: Int): List<DownloadItem> {
+        val s = map.subjects[subjectId] ?: return emptyList()
+        if (s.chapters.isEmpty()) return items(map, listOf(subjectId))
+        val out = LinkedHashMap<String, DownloadItem>()
+        for (src in s.files + s.chapters.getOrElse(chapter) { emptyList() }) add(map, out, src)
+        for (a in s.assets) out.putIfAbsent(a, DownloadItem(a, null, null, map.assets[a]?.bytes ?: 0))
+        return out.values.toList()
+    }
+
+    private fun add(map: OfflineMap, out: LinkedHashMap<String, DownloadItem>, src: String) {
+        val f = map.files[src] ?: return
+        out.putIfAbsent(src, DownloadItem(src, f.v.ifEmpty { null }, f.sha256.ifEmpty { null }, f.bytes))
+    }
+
+    /** bytes still to download for one chapter (0 = it can be read now) */
+    fun chapterMissingBytes(map: OfflineMap, subjectId: String, chapter: Int): Long =
+        chapterItems(map, subjectId, chapter).filter { !store.has(it.path, it.v) }.sumOf { it.bytes }
 
     fun subjectIdsOfClass(map: OfflineMap, classId: String): List<String> =
         map.subjects.filter { it.value.classId == classId && (it.value.files.isNotEmpty()) }.keys.toList()
 
     fun allSubjectIds(map: OfflineMap): List<String> = map.subjects.filter { it.value.files.isNotEmpty() }.keys.toList()
 
-    fun stat(map: OfflineMap, subjectIds: Collection<String>): OfflineStat {
+    /** [known]: files already checked in this count (path@v -> on the phone), so a file shared by many books is checked once */
+    fun stat(map: OfflineMap, subjectIds: Collection<String>, known: MutableMap<String, Boolean>? = null): OfflineStat {
         val items = items(map, subjectIds)
         var total = 0L; var done = 0L; var missing = 0
         for (i in items) {
             total += i.bytes
-            if (store.has(i.path, i.v)) done += i.bytes else missing++
+            val on = if (known == null) store.has(i.path, i.v) else known.getOrPut(i.path + "@" + (i.v ?: "")) { store.has(i.path, i.v) }
+            if (on) done += i.bytes else missing++
         }
         return OfflineStat(total, done, items.size, missing)
     }
@@ -125,10 +151,11 @@ class OfflineRepository @Inject constructor(
     }
 
     /** Starts (or joins) the background download of [subjectIds]; progress shows in [progress] (inside the app, no notification). */
-    fun start(subjectIds: Collection<String>, label: String) {
+    fun start(subjectIds: Collection<String>, label: String, chapter: Int = -1) {
         val data = Data.Builder()
             .putString(DownloadWorker.KEY_SUBJECTS, subjectIds.joinToString(","))
             .putString(DownloadWorker.KEY_LABEL, label)
+            .putInt(DownloadWorker.KEY_CHAPTER, chapter)
             .build()
         val req = OneTimeWorkRequestBuilder<DownloadWorker>()
             .setInputData(data)
