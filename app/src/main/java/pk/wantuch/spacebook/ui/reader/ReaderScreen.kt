@@ -188,9 +188,21 @@ fun ReaderScreen(
         if (controller.ready && preMissing == 0L && subject != null && chapterDto != null && classDto != null) {
             val saved = vm.position(subjectId)?.takeIf { it.chapterIndex == chapter }
             val resume = if (pendingPage > 0) pendingPage else if (chapter == startChapter && startPage == 0) (saved?.page ?: 0) else 0
-            val tabToOpen = if (chapter == startChapter && startTab.isNotBlank()) startTab else if (chapter == startChapter && startPage == 0) saved?.tab.orEmpty() else ""
+            // "pdf": the book page's "Download chapters in PDF" opened the chapter on Lessons, and the PDF window comes up over it (below)
+            val st = if (startTab == "pdf") "#0" else startTab
+            val tabToOpen = if (chapter == startChapter && st.isNotBlank()) st else if (chapter == startChapter && startPage == 0) saved?.tab.orEmpty() else ""
             controller.openChapter(classDto.id, subject.id, chapterDto.o, resume, tabToOpen)
             pendingPage = 0
+        }
+    }
+    // opened from "Download chapters in PDF" on the book page: once the chapter is drawn, the website's chapter PDF window (Only Book,
+    // Book with Answers, Board SLO based) opens over it; the chosen PDF is saved to Downloads with a notification (ui/web/PdfSave.kt)
+    var pdfAsked by remember(subjectId, startChapter) { mutableStateOf(false) }
+    LaunchedEffect(web.ready, controller.loading, chapter) {
+        if (startTab == "pdf" && !pdfAsked && chapter == startChapter && web.ready && !controller.loading) {
+            kotlinx.coroutines.delay(800)
+            pdfAsked = true
+            controller.run("window.SBOpenChapterDownloadModal&&SBOpenChapterDownloadModal()")
         }
     }
     // hand the app's sign-in to the page (rewards, plans and tests then belong to the same account)

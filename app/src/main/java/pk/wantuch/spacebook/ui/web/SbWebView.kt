@@ -221,6 +221,14 @@ class WebController(
     /** the paper maker's Print: the phone's own print dialog (it also saves a PDF), fed by the page's print layout */
     private fun printPage() {
         val wv = webView ?: return
+        // a chapter PDF's page view (js/sb_chapter_tools.js) is saved straight to Downloads, shown in the notifications (ui/web/PdfSave.kt)
+        wv.evaluateJavascript("document.documentElement.classList.contains('sbdl-viewing')?(document.title||'SpaceBook chapter'):''") { r ->
+            val title = runCatching { json.decodeFromString<String>(r ?: "\"\"") }.getOrDefault("")
+            if (title.isNotBlank()) PdfSave.save(wv, title) else printDialog(wv)
+        }
+    }
+
+    private fun printDialog(wv: android.webkit.WebView) {
         runCatching {
             val pm = wv.context.getSystemService(Context.PRINT_SERVICE) as android.print.PrintManager
             val name = "SpaceBook paper"
