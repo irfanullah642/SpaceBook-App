@@ -171,13 +171,13 @@
       const t = tally();
       const langs = (o.langs || LANGS);
       return `<div class="sbw-top">${o.sheet ? `<div class="sbw-tt"><b>${esc(o.title || 'Word Bank')}</b><span>${esc(o.sub || '')}</span></div><button type="button" class="sbw-x" data-a="close" aria-label="Close">×</button>` : ''}</div>
-        <div class="sbw-filters" role="tablist" aria-label="Language">${langs.map(L => `<button type="button" role="tab" class="sbw-lang${L === F.L ? ' on' : ''}" data-a="lang" data-v="${L}" aria-selected="${L === F.L}" style="--c:${INFO[L].c}"><span class="sbw-ic">${INFO[L].icon}</span> ${INFO[L].name}${o.counts && o.counts[L] != null ? ` <small>${fmtN(o.counts[L])}</small>` : ''}</button>`).join('')}</div>
-        <div class="sbw-modes"><button type="button" class="sbw-mode${F.mode === 'new' ? ' on' : ''}" data-a="mode" data-v="new">🆕 New words</button><button type="button" class="sbw-mode${F.mode === 'check' ? ' on' : ''}" data-a="mode" data-v="check">🧠 Check my words <small>${t[F.L].l}</small></button>
-          <span class="sbw-tally" title="Your marks in ${INFO[F.L].name}">✓ ${fmtN(t[F.L].k)} known · ⭐ ${fmtN(t[F.L].l)} learnt · 🏆 ${fmtN(t[F.L].m)} mastered</span></div>`;
+        <div class="sbw-row1"><div class="sbw-filters" role="tablist" aria-label="Language">${langs.map(L => `<button type="button" role="tab" class="sbw-lang${L === F.L ? ' on' : ''}" data-a="lang" data-v="${L}" aria-selected="${L === F.L}" aria-label="${INFO[L].name}" title="${INFO[L].name}${o.counts && o.counts[L] != null ? ' · ' + fmtN(o.counts[L]) + ' words' : ''}" style="--c:${INFO[L].c}">${INFO[L].name.charAt(0)}</button>`).join('')}</div>
+        <div class="sbw-modes"><button type="button" class="sbw-mode${F.mode === 'new' ? ' on' : ''}" data-a="mode" data-v="new">New words</button><button type="button" class="sbw-mode${F.mode === 'check' ? ' on' : ''}" data-a="mode" data-v="check" title="Check the words you marked Learnt now (${t[F.L].l})">Check my words${t[F.L].l ? ` <small>${t[F.L].l}</small>` : ''}</button></div></div>
+        <div class="sbw-tally" title="Your marks in ${INFO[F.L].name}">✓ ${fmtN(t[F.L].k)} known · ⭐ ${fmtN(t[F.L].l)} learnt · 🏆 ${fmtN(t[F.L].m)} mastered</div>`;
     }
     function frame(body, foot) {
       host.innerHTML = `<div class="sbw-wrap">${head()}<div class="sbw-stage">${body}</div>${foot ? `<div class="sbw-foot">${foot}</div>` : ''}</div>`;
-      host.querySelectorAll('.sbw-top, .sbw-filters, .sbw-modes, .sbw-foot, .sbw-acts, .sbw-ph, .sbw-strip, .sbw-pf').forEach(e => e.setAttribute('data-no-translate', ''));
+      host.querySelectorAll('.sbw-top, .sbw-row1, .sbw-tally, .sbw-filters, .sbw-modes, .sbw-foot, .sbw-acts, .sbw-ph, .sbw-strip, .sbw-pf').forEach(e => e.setAttribute('data-no-translate', ''));
       const st = host.querySelector('.sbw-stage'); if (st && o.sheet) st.scrollTop = 0;
     }
     const msg = (icon, title, text) => frame(`<div class="sbw-empty"><div>${icon}</div><b>${esc(title)}</b><p>${esc(text)}</p></div>`, '');
@@ -319,10 +319,10 @@
     let root = null;
     try {
       state.page = 'word-bank'; state.activeView = 'word-bank';
-      if (typeof setDashHeader === 'function') setDashHeader('🔤 Word Bank', 'Every word of the books, Class 1 to 12, as posts');
+      if (typeof setDashHeader === 'function') setDashHeader('🔤 Word Bank', '');
     } catch (e) { /* app helpers missing */ }
     root = document.getElementById('dashboard-body') || document.getElementById('page-content') || document.body;
-    root.innerHTML = '<div class="sbw-pagehead"><h2>🔤 Word Bank</h2><p>Every word of the books from Class 1 to 12, with its meaning in the other languages. Mark the ones you know; check the ones you learnt.</p></div><div class="sbw-pagebody"></div>';
+    root.innerHTML = '<div class="sbw-pagehead"><h2>🔤 Word Bank</h2></div><div class="sbw-pagebody"></div>';
     mount(root.querySelector('.sbw-pagebody'), {});
     try { window.scrollTo(0, 0); } catch (e) { /* fine */ }
     return true;
@@ -335,14 +335,15 @@
 .sbw-top{display:flex;align-items:center;gap:.6rem}.sbw-top:empty{display:none}
 .sbw-tt{flex:1;min-width:0}.sbw-tt b{display:block;font-size:1.05rem}.sbw-tt span{display:block;font-size:.8rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sbw-x{border:0;background:#f1f5f9;border-radius:50%;width:38px;height:38px;font-size:1.4rem;line-height:1;cursor:pointer;color:#334155;flex:none}
-.sbw-filters{display:flex;gap:.4rem;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.sbw-filters::-webkit-scrollbar{display:none}
-.sbw-lang{flex:none;display:inline-flex;align-items:center;gap:.35rem;border:2px solid #e2e8f0;background:#fff;border-radius:99px;padding:.35rem .8rem;font-weight:700;font-size:.86rem;font-family:inherit;color:#334155;cursor:pointer}
+.sbw-row1{display:flex;align-items:center;gap:.4rem;flex-wrap:nowrap;min-width:0}
+.sbw-filters{display:flex;gap:.25rem;flex:none}
+.sbw-lang{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:2px solid #e2e8f0;background:#fff;border-radius:50%;font-weight:900;font-size:.85rem;font-family:inherit;color:var(--c);cursor:pointer}
 .sbw-lang small{font-weight:600;color:#64748b}.sbw-lang.on{border-color:var(--c);background:var(--c);color:#fff}.sbw-lang.on small{color:#fff;opacity:.9}
 .sbw-ic{display:inline-flex;align-items:center;justify-content:center;min-width:1.3rem;height:1.3rem;border-radius:6px;background:rgba(0,0,0,.08);font-size:.78rem;font-weight:800;padding:0 .2rem}
-.sbw-modes{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}
-.sbw-mode{border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:.35rem .7rem;font-weight:700;font-size:.84rem;font-family:inherit;cursor:pointer;color:#0f172a}
+.sbw-modes{display:flex;gap:.25rem;flex:1;min-width:0;justify-content:flex-end}
+.sbw-mode{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:.35rem .5rem;font-weight:700;font-size:.78rem;font-family:inherit;cursor:pointer;color:#0f172a}
 .sbw-mode small{background:#ede9fe;color:#6d28d9;border-radius:99px;padding:0 .4rem;margin-left:.2rem}.sbw-mode.on{background:#0f172a;color:#fff;border-color:#0f172a}
-.sbw-tally{font-size:.76rem;color:#64748b;margin-left:auto}
+.sbw-tally{font-size:.74rem;color:#64748b}
 .sbw-stage{min-height:200px}
 .sbw-empty{text-align:center;padding:2.4rem 1rem;background:#fff;border:2px dashed #e2e8f0;border-radius:18px}.sbw-empty div{font-size:2.6rem}.sbw-empty b{display:block;font-size:1.1rem;margin:.3rem 0}.sbw-empty p{color:#64748b;margin:0;line-height:1.5}
 .sbw-post{background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 8px 24px -12px rgba(15,23,42,.25);overflow:hidden}.sbw-anim{animation:sbwIn .28s ease}
@@ -389,7 +390,8 @@ body.sbwb-lock{overflow:hidden}body.sbwb-lock .ut-root{z-index:10090!important}
 .sbw-bank{padding:.2rem 0 1rem}
 .sbw-pagehead{max-width:680px;margin:0 auto .6rem}.sbw-pagehead h2{margin:.2rem 0;font-size:1.4rem}.sbw-pagehead p{margin:0;color:#64748b;font-size:.9rem;line-height:1.5}
 @media (max-width:520px){.sbw-boxes,.sbw-boxes.n2{grid-template-columns:1fr}.sbw-box{display:grid;grid-template-columns:auto 1fr;text-align:start}.sbw-box-h{grid-row:1/span 2;writing-mode:horizontal-tb;flex-direction:column;justify-content:center;min-width:76px;font-size:.78rem}
-  .sbw-mean{font-size:1.15rem;padding:.35rem .6rem .1rem}.sbw-use{margin:0 .5rem .45rem}.sbw-acts{width:100%}.sbw-b{flex:1;padding:.55rem .5rem;font-size:.86rem}.sbw-tally{margin-left:0;width:100%}}
+  .sbw-mean{font-size:1.15rem;padding:.35rem .6rem .1rem}.sbw-use{margin:0 .5rem .45rem}.sbw-acts{width:100%}.sbw-b{flex:1;padding:.55rem .5rem;font-size:.86rem}}
+@media (max-width:380px){.sbw-lang{width:29px;height:29px;font-size:.8rem}.sbw-mode{font-size:.72rem;padding:.3rem .4rem}.sbw-row1{gap:.3rem}}
 @media print{#sbwb{display:none}}`;
   function addCss() { if (document.getElementById('sbw-css')) return; const s = document.createElement('style'); s.id = 'sbw-css'; s.textContent = CSS; document.head.appendChild(s); }
 

@@ -7,6 +7,8 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -134,6 +136,35 @@ fun TodayRing(pct: Int, color: Color, size: Int = 42) {
             color = PInk,
             textAlign = TextAlign.Center
         )
+    }
+}
+
+/** 2026-11-22 "simple and smart": up to five plain circles, the subject's short name and % INSIDE each ring, a tiny green dot under the open one */
+@Composable
+fun PlanCircles(plan: StudyPlan, activeTrackId: String?, onTrackClick: (PlanTrack) -> Unit, modifier: Modifier = Modifier) {
+    StudyPlans.ensureTracks(plan)
+    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        plan.tracks.take(5).forEach { track ->
+            val on = track.id == activeTrackId
+            val pct = minOf(100, (track.doneToday * 100) / maxOf(1, track.targetToday))
+            val ring = if (pct >= 100) Color(0xFF16A34A) else Color(track.color)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onTrackClick(track) }) {
+                Box(Modifier.size(46.dp).clip(CircleShape).background(if (on) Color(0xFFEFF6FF) else Color.White), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.size(46.dp)) {
+                        val w = 3.5.dp.toPx()
+                        val r = (size.minDimension - w) / 2
+                        drawCircle(Color(0xFFE2E8F0), radius = r, style = Stroke(w))
+                        drawArc(ring, -90f, pct.coerceIn(0, 100) * 3.6f, false, topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2),
+                            size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w), style = Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(track.code, fontSize = 9.5.sp, lineHeight = 10.sp, fontWeight = FontWeight.Black, color = if (on) Color(0xFF1D4ED8) else PInk, maxLines = 1, overflow = TextOverflow.Clip, modifier = Modifier.widthIn(max = 36.dp))
+                        Text("$pct%", fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.ExtraBold, color = PMuted)
+                    }
+                }
+                Box(Modifier.padding(top = 1.dp).size(5.dp).clip(CircleShape).background(if (on) Color(0xFF16A34A) else Color.Transparent))
+            }
+        }
     }
 }
 

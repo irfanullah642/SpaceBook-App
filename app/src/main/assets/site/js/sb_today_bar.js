@@ -107,22 +107,24 @@
   }
 
   // ---------------------------------------------------------------- Today Bar Renderer
+  // 2026-11-22 "simple and smart": up to five plain circles, the label and % INSIDE each ring, a tiny green dot under the open one
+  function circleSvg(pct, color) {
+    const r = 20, c = 2 * Math.PI * r, p = Math.max(0, Math.min(100, Math.round(pct || 0)));
+    const col = p >= 100 ? '#16a34a' : (color || '#2563eb');
+    return `<svg class="sbtb-csvg" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="3.5"/>` +
+      `<circle cx="23" cy="23" r="${r}" fill="none" stroke="${col}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${(c * (1 - p / 100)).toFixed(2)}" transform="rotate(-90 23 23)"/></svg>`;
+  }
   function renderBarHtml(tracks, activeTrackId) {
     return `<div class="sbtb-bar" role="toolbar" aria-label="Today's study tracks">
       <div class="sbtb-track-list">
-        ${(tracks || []).map(t => {
+        ${(tracks || []).slice(0, 5).map(t => {
           const isActive = t.id === activeTrackId;
           const done = t.doneToday || 0;
           const target = t.targetToday || 1;
           const pct = Math.min(100, Math.round((done * 100) / target));
-          const color = t.color || '#2563eb';
           return `<button type="button" class="sbtb-track-btn${isActive ? ' on' : ''}" data-track-id="${esc(t.id)}" aria-pressed="${isActive}" title="${esc(t.title)}: ${done}/${target} done (${pct}%)">
-            <div class="sbtb-ring-wrap">${makeRingSvg(pct, color, 42)}</div>
-            <div class="sbtb-track-label">
-              <b class="sbtb-track-code">${esc(t.code || t.title)}</b>
-              <span class="sbtb-track-counts">${done}/${target}</span>
-            </div>
-            <div class="sbtb-dot${isActive ? ' active' : ''}" aria-hidden="true"></div>
+            <span class="sbtb-c">${circleSvg(pct, t.color)}<span class="sbtb-cl"><b>${esc(t.code || t.title)}</b><i>${pct}%</i></span></span>
+            <span class="sbtb-dot${isActive ? ' active' : ''}" aria-hidden="true"></span>
           </button>`;
         }).join('')}
       </div>
@@ -737,15 +739,10 @@
 
     el.innerHTML = `<div class="sbtb-sheet">
       <div class="sbtb-top">
-        <span class="sbtb-time" title="Time studied">🎯 <b>00:00:00</b></span>
-        <div class="sbtb-ttl">
-          <b>${esc(plan.title || String(testId).toUpperCase() + ' Preparation')}</b>
-          <span>Today's Target · MCQ Practice</span>
-        </div>
         <button type="button" class="sbtb-x" data-act="close" aria-label="Close">✕</button>
+        <div class="sbtb-bar-host"></div>
+        <span class="sbtb-time" title="Time studied"><b>00:00:00</b></span>
       </div>
-
-      <div class="sbtb-bar-host"></div>
 
       <div class="sbtb-stage">
         <div class="sbtb-empty"><div>📚</div><b>Loading your questions for today…</b></div>
@@ -757,6 +754,7 @@
     document.body.appendChild(el);
     document.body.classList.add('sbtb-lock');
     PR.el = el;
+    hideOnScroll(el.querySelector('.sbtb-stage'), el.querySelector('.sbtb-top'));
 
     // Start timer
     clearInterval(PR.timer);
@@ -933,6 +931,26 @@
     });
   }
 
+  // 2026-11-22: the head (close, circles, time) floats over the top of the page and slides away after ~10px of scrolling down;
+  // ~10px back up brings it again. The page's top padding is the head's height, so nothing is under it at the top.
+  function hideOnScroll(main, hdr) {
+    if (!main || !hdr) return;
+    const fit = () => { if (hdr.isConnected) main.style.paddingTop = (hdr.offsetHeight + 12) + 'px'; };
+    fit();
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(hdr);
+    let last = main.scrollTop, acc = 0, hidden = false;
+    const set = h => { hidden = h; hdr.classList.toggle('sbtb-hid', h); };
+    main.addEventListener('scroll', () => {
+      const y = main.scrollTop, d = y - last;
+      last = y;
+      if (y < 12) { acc = 0; if (hidden) set(false); return; }
+      if ((d > 0) !== (acc > 0)) acc = 0;
+      acc += d;
+      if (acc > 10 && !hidden) set(true);
+      else if (acc < -10 && hidden) set(false);
+    }, {passive: true});
+  }
+
   function closePrepRun() {
     if (!PR.el) return;
     clearInterval(PR.timer);
@@ -949,19 +967,22 @@
   const CSS = `
 .sbtb-lock { overflow: hidden !important; }
 .sbtb-bar { background: #fff; border-bottom: 2px solid #e2e8f0; padding: 6px 10px; position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 12px rgba(15,23,42,.04); }
-.sbtb-track-list { display: flex; gap: 10px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px 4px; }
+.sbtb-track-list { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px; }
 .sbtb-track-list::-webkit-scrollbar { display: none; }
-.sbtb-track-btn { background: #fff; border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 6px 10px; display: inline-flex; flex-direction: column; align-items: center; cursor: pointer; min-width: 68px; flex: none; transition: transform .15s, border-color .15s; font: inherit; }
-.sbtb-track-btn:hover { border-color: #93c5fd; transform: translateY(-1px); }
-.sbtb-track-btn.on { border-color: #2563eb; background: #eff6ff; box-shadow: 0 4px 12px rgba(37,99,235,.15); }
-.sbtb-ring-wrap { position: relative; width: 44px; height: 44px; }
+.sbtb-track-list > :first-child { margin-left: auto; } .sbtb-track-list > :last-child { margin-right: auto; }
+.sbtb-track-btn { position: relative; flex: none; background: none; border: 0; padding: 0 0 6px; margin: 0; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
+.sbtb-c { position: relative; display: block; width: 46px; height: 46px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.sbtb-track-btn:hover .sbtb-c { transform: scale(1.05); }
+.sbtb-track-btn.on .sbtb-c { background: #eff6ff; box-shadow: 0 2px 8px rgba(37,99,235,.25); }
+.sbtb-csvg { position: absolute; inset: 0; width: 46px; height: 46px; display: block; }
+.sbtb-cl { position: absolute; inset: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; pointer-events: none; }
+.sbtb-cl b { font-size: 9.5px; font-weight: 900; color: #1e293b; max-width: 36px; overflow: hidden; text-overflow: clip; white-space: nowrap; letter-spacing: -.2px; }
+.sbtb-cl i { font-style: normal; font-size: 9px; font-weight: 800; color: #64748b; }
+.sbtb-track-btn.on .sbtb-cl b { color: #1d4ed8; }
 .sbtb-ring { display: block; }
 .sbtb-ring-txt { font-size: 11px; font-weight: 800; fill: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
-.sbtb-track-label { display: flex; flex-direction: column; align-items: center; gap: 1px; margin-top: 3px; }
-.sbtb-track-code { font-size: 11.5px; font-weight: 800; color: #1e293b; max-width: 72px; overflow: hidden; text-overflow: ellipsis; }
-.sbtb-track-counts { font-size: 10.5px; font-weight: 700; color: #64748b; }
-.sbtb-dot { width: 7px; height: 7px; border-radius: 50%; background: transparent; margin-top: 4px; transition: background .2s, box-shadow .2s; }
-.sbtb-dot.active { background: #16a34a; box-shadow: 0 0 8px rgba(22,163,74,.8); }
+.sbtb-dot { position: absolute; left: 50%; bottom: 0; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: transparent; }
+.sbtb-dot.active { background: #16a34a; box-shadow: 0 0 5px rgba(22,163,74,.8); }
 
 /* Track Modal */
 .sbtb-modal-overlay { position: fixed; inset: 0; z-index: 100060; background: rgba(15,23,42,.65); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 14px; }
@@ -993,14 +1014,17 @@
 
 /* Study Runner Overlay */
 .sbtb-run-overlay { position: fixed; inset: 0; z-index: 10055; background: rgba(15,23,42,.65); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: stretch; color: #0f172a; }
-.sbtb-sheet { width: min(840px, 100%); background: linear-gradient(180deg, #f0f6ff, #f8faff); display: flex; flex-direction: column; min-height: 0; }
+.sbtb-sheet { position: relative; width: min(840px, 100%); background: linear-gradient(180deg, #f0f6ff, #f8faff); display: flex; flex-direction: column; min-height: 0; }
 @media (min-width: 860px) { .sbtb-sheet { height: 96%; border-radius: 22px; margin: auto; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,.35); } }
-.sbtb-top { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fff; border-bottom: 1px solid #e2e8f0; }
-.sbtb-time { display: inline-flex; align-items: center; gap: 4px; background: #fff; border: 2px solid #fecaca; border-radius: 99px; padding: 4px 10px; font-weight: 800; font-variant-numeric: tabular-nums; font-size: .92rem; }
+.sbtb-top { position: absolute; top: 0; left: 0; right: 0; z-index: 12; display: flex; align-items: center; gap: 6px; padding: 4px 8px; background: #fff; border-bottom: 1px solid #e2e8f0; transition: transform .25s ease; }
+.sbtb-top.sbtb-hid { transform: translateY(calc(-100% - 4px)); }
+.sbtb-top .sbtb-bar-host { flex: 1; min-width: 0; }
+.sbtb-top .sbtb-bar { background: none; border: 0; box-shadow: none; padding: 0; position: static; }
+.sbtb-time { flex: none; display: inline-flex; align-items: center; background: #fff; border: 1.5px solid #fecaca; border-radius: 99px; padding: 2px 7px; font-weight: 800; font-variant-numeric: tabular-nums; font-size: .74rem; color: #334155; }
 .sbtb-ttl { flex: 1; min-width: 0; padding: 2px 8px; }
 .sbtb-ttl b { display: block; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #0f172a; }
 .sbtb-ttl span { display: block; font-size: .74rem; color: #64748b; font-weight: 600; }
-.sbtb-x { border: 0; background: #2563eb; color: #fff; border-radius: 50%; width: 38px; height: 38px; font-size: 1.2rem; cursor: pointer; }
+.sbtb-x { flex: none; border: 0; background: #2563eb; color: #fff; border-radius: 50%; width: 34px; height: 34px; font-size: 1rem; cursor: pointer; }
 .sbtb-stage { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 12px 14px; }
 .sbtb-foot { display: flex; gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); background: #fff; border-top: 1px solid #e2e8f0; }
 .sbtb-btn-back { border: 2px solid #cbd5e1; background: #fff; border-radius: 14px; padding: 0 16px; font-weight: 800; font-size: .95rem; color: #334155; cursor: pointer; min-height: 50px; }

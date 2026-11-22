@@ -401,3 +401,29 @@ html.sbpp-embed .sb-skip { display: none !important; }
   .sbpp-bar1 .sbpp-field select { min-height: 40px; padding: 4px 8px; font-size: .82rem; }
   .sbpp-bar1 .sbpp-pause { width: 40px; height: 40px; }
 }
+
+/* ===== 2026-11-22 "simple and smart" head: back + subject circles, one line of actions, tabs; hides while scrolling down ===== */
+.sbpp-headbox { margin: -12px -16px 0; }
+.sbpp-head { padding: 6px 12px 8px; background: #eef5ff; transition: transform .25s ease; box-sizing: border-box; }
+.sbpp-head.sbpp-pin { position: fixed; top: var(--sbpp-top, 0px); z-index: 899; box-shadow: 0 4px 12px rgba(15,23,42,.08); }
+.sbpp-head.sbpp-pin.sbpp-hid { transform: translateY(calc(-100% - var(--sbpp-top, 0px) - 8px)); box-shadow: none; }
+.sbpp-head .sbpp-top { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; padding: 0; margin: 0 0 6px; min-height: 52px; }
+.sbpp-head .sbpp-back { flex: none; min-height: 36px; padding: 6px 12px; }
+.sbpp-rings { flex: 1; min-width: 0; display: flex; justify-content: center; align-items: center; }
+.sbpp-rings .sbtb-bar { background: none; border: 0; box-shadow: none; padding: 0; position: static; min-width: 0; max-width: 100%; }
+.sbpp-name { font-size: .9rem; color: var(--mut); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.sbpp-name b { color: var(--blue); }
+.sbpp-head .sbpp-stats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px 2px 4px; gap: 6px; }
+.sbpp-head .sbpp-stats::-webkit-scrollbar { display: none; }
+.sbpp-head .sbpp-stats .sbplan-btns { display: contents; }
+.sbpp-head .sbpp-stat { flex: none; white-space: nowrap; padding: 5px 11px; font-size: .8rem; box-shadow: 0 1px 4px rgba(15,23,42,.06); }
+.sbpp-head .sbpp-tabs { position: static; margin-top: 4px; gap: 6px; padding: 4px; border-radius: 16px; box-shadow: none; }
+.sbpp-head .sbpp-tabs button { min-height: 40px; font-size: .92rem; border-radius: 12px; gap: 6px; }
+.sbpp-head .sbpp-ti { font-size: 1.05rem; }
+@media (max-width: 900px) { .sbpp-headbox { margin: -10px -10px 0; } }
+@media (max-width: 560px) {
+  .sbpp-head { padding: 4px 8px 6px; }
+  .sbpp-head .sbpp-back { padding: 6px 10px; }
+  .sbpp-head .sbpp-tabs button { min-height: 36px; flex-direction: row; font-size: .74rem; padding: 2px 4px; white-space: nowrap; }
+  .sbpp-head .sbpp-ti { display: none; }
+}

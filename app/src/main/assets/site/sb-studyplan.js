@@ -187,11 +187,23 @@
     }
     html += '<button type="button" class="sbpp-stat sbplan-new" data-plan="create" title="' + (p ? 'Change your study plan' : 'Plan your study days and hours for this test') + '">🗓️ ' + (p ? 'Edit plan' : 'Create plan') + '</button>';
     if (have) have.remove();
+    rings(p);
     var box = doc.createElement('span');
     box.className = 'sbplan-btns';
     box.setAttribute('data-sig', sig);
     box.innerHTML = html;
     el.insertBefore(box, el.firstChild);
+  }
+
+  // the subject circles in the page head (#sbppRings, sb-pastprep.js); without a plan the head shows the test's name
+  function rings(p) {
+    var host = doc.getElementById('sbppRings');
+    if (!host) return;
+    if (!host.getAttribute('data-name')) host.setAttribute('data-name', host.innerHTML);
+    if (p && p.tracks && p.tracks.length && window.SBTodayBar && window.SBTodayBar.renderBarHtml) {
+      window.SBTodayBar.addCss();
+      host.innerHTML = window.SBTodayBar.renderBarHtml(p.tracks, p.tracks[0].id);
+    } else host.innerHTML = host.getAttribute('data-name');
   }
 
   // ---------- windows ----------
@@ -521,6 +533,13 @@
     }
     else if (a === 'toast-go') { var tt = b.getAttribute('data-test'); var to = doc.getElementById('sbplanToast'); if (to) to.remove(); resume(tt); }
     else if (a === 'toast-x') { var tx = doc.getElementById('sbplanToast'); if (tx) tx.remove(); }
+  });
+  doc.addEventListener('click', function (e) {   // a subject circle in the page head: that subject's numbers for today, "Study this now"
+    var b = e.target.closest && e.target.closest('#sbppRings .sbtb-track-btn');
+    if (!b || !window.SBTodayBar) return;
+    var p = planOf(curTest), id = b.getAttribute('data-track-id');
+    var trk = p && (p.tracks || []).filter(function (x) { return x.id === id; })[0];
+    if (trk) window.SBTodayBar.openTrackModal(trk, p, {onStudyNow: function () { launchStudy(curTest); }});
   });
   doc.addEventListener('click', function (e) {   // a click on the dark backdrop closes the window
     if (e.target && e.target.id === 'sbplanWin') closeWin();

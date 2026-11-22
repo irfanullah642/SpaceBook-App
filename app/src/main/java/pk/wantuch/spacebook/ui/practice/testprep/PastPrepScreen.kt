@@ -1,5 +1,15 @@
 package pk.wantuch.spacebook.ui.practice.testprep
 
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -236,31 +246,62 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, onBack: () -> Unit, 
     vm.solving?.let { HowToSolveDialog(vm, it) }   // "How to solve" (HowToSolveUi.kt)
     // Word Bank (2026-11-22): the header and tabs stay; under them the website's Word Bank page fills the screen (the same posts, marks and
     // "Check my words" as on the web; the marks follow a signed-in student to every device through the page's own sync)
+    // 2026-11-22 "simple and smart": the head (back, subject circles, one line of actions, tabs) slides up after ~10px of scrolling down
+    // and comes back after ~10px up; it floats over the top of the page, which keeps its height as top padding
+    val density = LocalDensity.current
+    var headPx by remember { mutableIntStateOf(0) }
+    var headShown by remember { mutableStateOf(true) }
+    val headOffset by animateIntAsState(if (headShown) 0 else -headPx, tween(250), label = "head")
+    val headDp = with(density) { headPx.toDp() }
+    val tenPx = with(density) { 10.dp.toPx() }
     if (vm.tab == Tab.WORDS && !vm.restudyOpen) {
-        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFEEF5FF), Color(0xFFF6F9FF), Color(0xFFEEF4FD))))) {
-            Header(track, pp, vm, onBack) { spot -> applySpot(vm, spot) }
-            Tabs(vm.tab) { vm.selectTab(it) }
-            Box(Modifier.fillMaxWidth().weight(1f).padding(top = 6.dp)) { wordBank() }
+        DisposableEffect(Unit) {
+            var acc = 0
+            pk.wantuch.spacebook.ui.web.WebScrollSignal.listener = { y, dy ->
+                if (y < tenPx * 3) { acc = 0; headShown = true }
+                else {
+                    if ((dy > 0) != (acc > 0)) acc = 0
+                    acc += dy
+                    if (acc > tenPx) headShown = false else if (acc < -tenPx) headShown = true
+                }
+            }
+            onDispose { pk.wantuch.spacebook.ui.web.WebScrollSignal.listener = null; headShown = true }
+        }
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFEEF5FF), Color(0xFFF6F9FF), Color(0xFFEEF4FD))))) {
+            // the page fills what the head leaves; it grows under the head while the head is away
+            Box(Modifier.fillMaxSize().padding(top = with(density) { (headPx + headOffset).coerceAtLeast(0).toDp() })) { wordBank() }
+            Column(Modifier.fillMaxWidth().onSizeChanged { headPx = it.height }.offset { IntOffset(0, headOffset) }.background(Color(0xFFEEF5FF))) {
+                Header(track, pp, vm, onBack) { spot -> applySpot(vm, spot) }
+                Tabs(vm.tab) { vm.selectTab(it) }
+                Spacer(Modifier.height(6.dp))
+            }
         }
         return
+    }
+    val hideOnScroll = remember(tenPx) {
+        object : NestedScrollConnection {
+            var acc = 0f
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                val dy = -available.y   // > 0: the page moves up (finger slides up)
+                if ((dy > 0) != (acc > 0)) acc = 0f
+                acc += dy
+                if (acc > tenPx) headShown = false else if (acc < -tenPx) headShown = true
+                return Offset.Zero
+            }
+        }
+    }
+    LaunchedEffect(list) {
+        snapshotFlow { list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset < tenPx * 3 }.collect { if (it) headShown = true }
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFEEF5FF), Color(0xFFF6F9FF), Color(0xFFEEF4FD))))) {
         val wide = maxWidth >= 900.dp
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().nestedScroll(hideOnScroll),
             state = list,
-            contentPadding = PaddingValues(bottom = 96.dp),
+            contentPadding = PaddingValues(top = headDp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(key = "top") {
-                Column(Modifier.fillMaxWidth()) {
-                    Header(track, pp, vm, onBack) { spot -> applySpot(vm, spot); scope.launch { list.scrollToItem(1) } }
-                    Tabs(vm.tab) {
-                        vm.selectTab(it)
-                        scope.launch { list.scrollToItem(0) }
-                    }
-                }
-            }
+            item(key = "top") { Spacer(Modifier.height(0.dp)) }   // the head is the floating Column below; item 0 stays so "scroll to 1" still means the content
             if (vm.restudyOpen) {
                 item(key = "re-head") {
                     Row(
@@ -373,6 +414,14 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, onBack: () -> Unit, 
                 }
                 item(key = "banner") { Banner(wide) }
             }
+        }
+        Column(Modifier.fillMaxWidth().onSizeChanged { headPx = it.height }.offset { IntOffset(0, headOffset) }.background(Color(0xFFEEF5FF))) {
+            Header(track, pp, vm, onBack) { spot -> applySpot(vm, spot); scope.launch { list.scrollToItem(1) } }
+            Tabs(vm.tab) {
+                vm.selectTab(it)
+                scope.launch { list.scrollToItem(0) }
+            }
+            Spacer(Modifier.height(6.dp))
         }
     }
 }
@@ -631,22 +680,29 @@ private fun Header(t: TestTrack, pp: Color, vm: PastPrepViewModel, onBack: () ->
     val right = score?.right ?: 0; val wrong = score?.wrong ?: 0; val n = right + wrong
     val mine = vm.record.restudy.count { it.test == t.id }
     val saved = vm.bookmarks.count { it.test == t.id }
-    Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
-                Icon(SbIcons.Back, "Back to all tests", tint = Navy, modifier = Modifier.size(20.dp))
+    val context = LocalContext.current
+    @Suppress("UNUSED_VARIABLE") val planV = StudyPlans.version   // redraw when the plan changes
+    val plan = StudyPlans.plan(context, t.id)
+    var selectedTrackInHeader by remember { mutableStateOf<PlanTrack?>(null) }
+    Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 10.dp, vertical = 6.dp)) {
+        // 2026-11-22: no title block; the back arrow and the plan's subject circles (the test's name when there is no plan)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 52.dp)) {
+            Box(Modifier.size(36.dp).shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
+                Icon(SbIcons.Back, "Back to all tests", tint = Navy, modifier = Modifier.size(18.dp))
             }
-            Spacer(Modifier.width(10.dp))
-            Box(Modifier.size(48.dp).shadow(4.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(Color.White), contentAlignment = Alignment.Center) {
-                Icon(SbIcons.Subjects, null, tint = Blue, modifier = Modifier.size(28.dp))
+            Box(Modifier.weight(1f).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+                if (plan != null && StudyPlans.ensureTracks(plan).let { plan.tracks.isNotEmpty() }) {
+                    PlanCircles(plan, plan.tracks.firstOrNull()?.id, onTrackClick = { selectedTrackInHeader = it })
+                } else {
+                    Text(listOf(t.title, t.fullName).filter { it.isNotBlank() }.joinToString(" · "), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Blue, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
-            Column(Modifier.padding(start = 10.dp).weight(1f)) {
-                Text("Past Papers & Practice Tests", fontWeight = FontWeight.Black, fontSize = 18.sp, color = Navy, maxLines = 2, lineHeight = 21.sp)
-                Text("Prepare Smart • Practice More • Score Higher", fontStyle = FontStyle.Italic, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, color = Blue, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(listOf(t.title, t.fullName, t.scale).filter { it.isNotBlank() }.joinToString(" · "), fontSize = 11.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            Spacer(Modifier.width(36.dp))   // balances the back arrow so the circles sit in the middle
         }
-        Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        selectedTrackInHeader?.let { trk ->
+            if (plan != null) TrackStatsDialog(track = trk, plan = plan, onStudyNow = { onPlanContinue(plan.last) }, onClose = { selectedTrackInHeader = null })
+        }
+        Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val ct = vm.tab == Tab.SUBJECT
             val cw = vm.tab == Tab.CLASS
             StudyPlanChips(t, pp, vm.poolN, onPlanContinue)   // 🗓️ study plan (StudyPlanUi.kt)
@@ -663,58 +719,35 @@ private fun Header(t: TestTrack, pp: Color, vm: PastPrepViewModel, onBack: () ->
             if (cw && vm.cwDone > 0) StatChip("↺ Retake", Color.White, Blue) { vm.cwRetake() }
             if (!ct && !cw && vm.paperDone > 0) StatChip("↺ Retake", Color.White, Blue) { vm.retake() }
         }
-        val context = LocalContext.current
-        val plan = StudyPlans.plan(context, t.id)
-        if (plan != null) {
-            StudyPlans.ensureTracks(plan)
-            if (plan.tracks.isNotEmpty()) {
-                var selectedTrackInHeader by remember { mutableStateOf<PlanTrack?>(null) }
-                TodayBar(
-                    plan = plan,
-                    activeTrackId = plan.tracks.firstOrNull()?.id,
-                    onTrackClick = { trk -> selectedTrackInHeader = trk },
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-                selectedTrackInHeader?.let { trk ->
-                    TrackStatsDialog(
-                        track = trk,
-                        plan = plan,
-                        onStudyNow = { onPlanContinue(plan.last) },
-                        onClose = { selectedTrackInHeader = null }
-                    )
-                }
-            }
-        }
     }
 }
 
 @Composable
 private fun StatChip(text: String, bg: Color, fg: Color, enabled: Boolean = true, onClick: (() -> Unit)? = null) {
-    Text(text, color = fg, fontWeight = FontWeight.Bold, fontSize = 13.sp,
-        modifier = Modifier.padding(vertical = 3.dp).shadow(2.dp, RoundedCornerShape(50)).clip(RoundedCornerShape(50)).background(bg)
+    Text(text, color = fg, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+        modifier = Modifier.padding(vertical = 2.dp).shadow(1.dp, RoundedCornerShape(50)).clip(RoundedCornerShape(50)).background(bg)
             .border(1.dp, Color(0xFFDBE6F5), RoundedCornerShape(50))
-            .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 12.dp, vertical = 6.dp))
+            .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 10.dp, vertical = 5.dp))
 }
 
 /** four big pills; the open one solid blue */
 @Composable
 private fun Tabs(tab: Tab, onTab: (Tab) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = .8f))
-            .border(1.dp, Color(0xFFDBE6F5), RoundedCornerShape(20.dp)).padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = .8f))
+            .border(1.dp, Color(0xFFDBE6F5), RoundedCornerShape(16.dp)).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        listOf(Triple(Tab.CLASS, "🎓", "Class Wise Test"), Triple(Tab.PAST, "📄", "Past Paper Based Test"), Triple(Tab.SUBJECT, "📚", "Subject Wise Test"), Triple(Tab.WORDS, "🔤", "Word Bank")).forEach { (t, icon, label) ->
+        listOf(Triple(Tab.CLASS, "🎓", "Class Wise"), Triple(Tab.PAST, "📄", "Past Paper"), Triple(Tab.SUBJECT, "📚", "Subject Wise"), Triple(Tab.WORDS, "🔤", "Word Bank")).forEach { (t, @Suppress("UNUSED_VARIABLE") icon, label) ->
             val on = t == tab
-            val shape = RoundedCornerShape(14.dp)
+            val shape = RoundedCornerShape(12.dp)
             Column(
-                Modifier.weight(1f).heightIn(min = 56.dp).then(if (on) Modifier.shadow(6.dp, shape) else Modifier).clip(shape)
+                Modifier.weight(1f).heightIn(min = 38.dp).then(if (on) Modifier.shadow(4.dp, shape) else Modifier).clip(shape)
                     .background(if (on) Brush.verticalGradient(listOf(Blue2, Blue)) else Brush.verticalGradient(listOf(Color.White, Color(0xFFF3F7FD))))
                     .border(1.dp, if (on) Blue else Color(0xFFE3EBF6), shape).clickable { onTab(t) }.padding(horizontal = 4.dp, vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
-                Text(icon, fontSize = 18.sp)
-                Text(label, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp, lineHeight = 15.sp, color = if (on) Color.White else Color(0xFF1E3A8A), textAlign = TextAlign.Center)
+                Text(label, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1, softWrap = false, color = if (on) Color.White else Color(0xFF1E3A8A), textAlign = TextAlign.Center)
             }
         }
     }

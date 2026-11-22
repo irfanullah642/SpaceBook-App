@@ -653,19 +653,21 @@
     // 2026-11-20 restyle to Irfan's mockup: title band, big tabs, selector row with a timer, one question pair at a time that slides, and a banner
     root.innerHTML =
       '<div class="sbpp" style="--pp:' + esc(t.color || '#2563eb') + '">' +
-        '<div class="sbpp-top">' +
-          '<button type="button" class="sbpp-back" data-act="back" aria-label="Back to all tests">←<span> All tests</span></button>' +
-          '<div class="sbpp-title"><span class="sbpp-emoji" aria-hidden="true">' + IC.logo + '</span>' +
-            '<div><h1>Past Papers &amp; Practice Tests</h1><div class="sbpp-tag">Prepare Smart • Practice More • Score Higher</div>' +
-            '<div class="sbpp-scale"><b>' + esc(t.title) + '</b> ' + esc(t.fullName || '') + (t.scale ? ' · ' + esc(t.scale) : '') + '</div></div></div>' +
+        // 2026-11-22 "simple and smart": no title block; back arrow + the plan's subject circles (sb-studyplan.js fills #sbppRings),
+        // one line of actions and counts, the tabs; all of it slides up when the page scrolls down and back on the way up (hideHead)
+        '<div class="sbpp-headbox" id="sbppHeadBox"><div class="sbpp-head" id="sbppHead">' +
+          '<div class="sbpp-top">' +
+            '<button type="button" class="sbpp-back" data-act="back" aria-label="Back to all tests">←<span> All tests</span></button>' +
+            '<div class="sbpp-rings" id="sbppRings"><span class="sbpp-name" title="' + esc([t.fullName, t.scale].filter(Boolean).join(' · ')) + '"><b>' + esc(t.title) + '</b> ' + esc(t.fullName || '') + '</span></div>' +
+          '</div>' +
           '<div class="sbpp-stats" id="sbppStats"></div>' +
-        '</div>' +
-        '<div class="sbpp-tabs" role="tablist">' +
-          '<button type="button" role="tab" data-tab="class" aria-selected="false"><span class="sbpp-ti" aria-hidden="true">🎓</span> Class Wise Test</button>' +
-          '<button type="button" role="tab" data-tab="past" aria-selected="true"><span class="sbpp-ti" aria-hidden="true">📄</span> Past Paper Based Test</button>' +
-          '<button type="button" role="tab" data-tab="subject" aria-selected="false"><span class="sbpp-ti" aria-hidden="true">📚</span> Subject Wise Test</button>' +
-          '<button type="button" role="tab" data-tab="words" aria-selected="false"><span class="sbpp-ti" aria-hidden="true">🔤</span> Word Bank</button>' +
-        '</div>' +
+          '<div class="sbpp-tabs" role="tablist">' +
+            '<button type="button" role="tab" data-tab="class" aria-selected="false"><span class="sbpp-ti" aria-hidden="true">🎓</span> Class Wise</button>' +
+            '<button type="button" role="tab" data-tab="past" aria-selected="true"><span class="sbpp-ti" aria-hidden="true">📄</span> Past Paper</button>' +
+            '<button type="button" role="tab" data-tab="subject" aria-selected="false"><span class="sbpp-ti" aria-hidden="true">📚</span> Subject Wise</button>' +
+            '<button type="button" role="tab" data-tab="words" aria-selected="false"><span class="sbpp-ti" aria-hidden="true">🔤</span> Word Bank</button>' +
+          '</div>' +
+        '</div></div>' +
         '<div class="sbpp-bar"><div class="sbpp-barl" id="sbppBar"></div>' +
           '<div class="sbpp-clock"><span class="sbpp-time" title="Time on this page"><span aria-hidden="true">🎯</span> <span class="sbpp-tl">Time:</span> <b id="sbppTime">00:00:00</b></span>' +
           '<button type="button" class="sbpp-pause" data-act="pause" aria-label="Pause" aria-pressed="false">' + IC.pause + '</button></div></div>' +
@@ -679,6 +681,7 @@
       '</div>';
     startClock();
     watchFocus();
+    hideHead();
     renderStats();
     if (urOn) loadUrdu().then(function () { if (S && S.data) renderRows(); });
     loadIndex().then(function (idx) {
@@ -694,6 +697,74 @@
       renderBar();
       loadCurrent();
     });
+  }
+
+  // the head (circles, actions, tabs) and the site's fixed top bar hide after ~10px of scrolling down and come back after ~10px up.
+  // The head stays in the page; once it has scrolled under the site bar it is pinned (fixed) there, its box keeping its height.
+  var headWatch = null;
+  function hideHead() {
+    if (headWatch) return;
+    var last = window.pageYOffset || 0, acc = 0, hidden = false, pinned = false, siteBar = null, topPx = 0;
+    function bar() {
+      if (!(siteBar && doc.contains(siteBar))) {
+        siteBar = null;
+        var h = doc.querySelectorAll('header');
+        for (var i = 0; i < h.length; i++) if (getComputedStyle(h[i]).position === 'fixed' && h[i].offsetHeight && h[i].getBoundingClientRect().top <= 1) { siteBar = h[i]; break; }
+      }
+      topPx = siteBar ? siteBar.offsetHeight : 0;
+      return siteBar;
+    }
+    function place() {
+      var box = doc.getElementById('sbppHeadBox'), head = doc.getElementById('sbppHead');
+      if (!box || !head) return;
+      var r = box.getBoundingClientRect(), want = r.top < topPx;
+      if (want && !pinned) {
+        box.style.height = head.offsetHeight + 'px';
+        head.style.transition = 'none';
+        head.classList.add('sbpp-pin');
+        void head.offsetHeight;
+        head.style.transition = '';
+        pinned = true;
+      } else if (!want && pinned) {
+        head.classList.remove('sbpp-pin');
+        box.style.height = '';
+        head.style.left = head.style.width = '';
+        pinned = false;
+      }
+      head.style.setProperty('--sbpp-top', topPx + 'px');
+      if (pinned) { head.style.left = r.left + 'px'; head.style.width = r.width + 'px'; }
+    }
+    function set(hide) {
+      var head = doc.getElementById('sbppHead'), sb = bar();
+      hidden = hide;
+      if (head) head.classList.toggle('sbpp-hid', hide);
+      if (sb) { sb.style.transition = 'transform .25s ease'; sb.style.transform = hide ? 'translateY(-110%)' : ''; }
+    }
+    headWatch = function () {
+      if (!doc.getElementById('sbppHead')) {   // left the page: give the site bar back and stop
+        if (hidden) set(false);
+        window.removeEventListener('scroll', headWatch);
+        window.removeEventListener('resize', place);
+        headWatch = null;
+        return;
+      }
+      var y = window.pageYOffset || 0, d = y - last;
+      last = y;
+      if (y < 40) { acc = 0; if (hidden) set(false); place(); return; }
+      if ((d > 0) !== (acc > 0)) acc = 0;
+      acc += d;
+      if (acc > 10 && !hidden) set(true);
+      else if (acc < -10 && hidden) set(false);
+      place();
+    };
+    window.addEventListener('scroll', headWatch, {passive: true});
+    window.addEventListener('resize', place);
+    bar();
+    var chk = setInterval(function () {   // another page replaced this one without a scroll
+      if (doc.getElementById('sbppHead')) return;
+      clearInterval(chk);
+      if (headWatch) headWatch();
+    }, 800);
   }
 
   function defaultClass() {
@@ -743,7 +814,7 @@
     if (!bar || !S) return;
     doc.querySelectorAll('.sbpp-tabs [data-tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === S.tab)); });
     if (bar.parentNode) bar.parentNode.classList.toggle('sbpp-bar1', S.tab === 'past');   // one line: Time, Past paper, Pause (sb-pastprep.css)
-    if (S.tab === 'words') { bar.innerHTML = '<span class="sbpp-hint"><i aria-hidden="true">🔤</i> Every word of the books, Class 1 to 12 — mark what you know, learn the rest, then check yourself</span>'; return; }
+    if (S.tab === 'words') { bar.innerHTML = ''; return; }
     if (S.tab === 'subject') { ctBar(bar); return; }
     if (S.tab === 'class') { cwBar(bar); return; }
     if (!S.papers.length) { bar.innerHTML = ''; return; }

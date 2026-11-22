@@ -484,6 +484,7 @@ class WebController(
         t0 = android.os.SystemClock.elapsedRealtime()
         val wv = WebView(wrapper)
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+        wv.setOnScrollChangeListener { _, _, y, _, oldY -> WebScrollSignal.listener?.invoke(y, y - oldY) }
         wv.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true

@@ -98,7 +98,7 @@
         <circle class="sbsr-ring-bg" cx="22" cy="22" r="${r}" />
         <circle class="sbsr-ring-fg" cx="22" cy="22" r="${r}" stroke="${col}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" />
       </svg>
-      <div class="sbsr-ring-lbl" style="${p >= 100 ? 'color:#16a34a;' : ''}">${esc(code || `${p}%`)}</div>
+      <div class="sbsr-ring-lbl" style="${p >= 100 ? 'color:#16a34a;' : ''}">${code ? `<b>${esc(code)}</b><i>${p}%</i>` : `${p}%`}</div>
     </div>`;
   }
 
@@ -152,12 +152,11 @@
     if (!S.subjects || !S.subjects.length) return '';
     return `<div class="sbsr-bar-wrap" data-no-translate>
       <div class="sbsr-bar">
-        ${S.subjects.map(s => {
+        ${S.subjects.slice(0, 5).map(s => {
           const isActive = s.id === S.activeSubjId;
           const pct = Math.min(100, Math.round((s.doneItems * 100) / Math.max(1, s.totalItems)));
           return `<button type="button" class="sbsr-ring-btn${isActive ? ' active' : ''}" data-sid="${esc(s.id)}" aria-pressed="${isActive}" title="${esc(s.name)}: ${s.doneItems}/${s.totalItems} done (${pct}%)">
-            ${makeRingSvg(pct, s.color, s.code, 44)}
-            <span class="sbsr-ring-sub">${s.doneItems}/${s.totalItems}</span>
+            ${makeRingSvg(pct, s.color, s.code, 46)}
             <span class="sbsr-dot-active" aria-hidden="true"></span>
           </button>`;
         }).join('')}
@@ -481,7 +480,7 @@
 
     const progress = Math.round(100 * Object.keys(S.done).length / Math.max(1, S.fullList.length));
     S.el.querySelector('.sbsr-prog i').style.width = progress + '%';
-    S.el.querySelector('.sbsr-prog span').textContent = progress + '% of today\'s target done';
+    S.el.querySelector('.sbsr-prog span').textContent = progress + '%';
     S.el.querySelector('.sbsr-foot').innerHTML = `<button type="button" class="sbsr-back" data-a="prev" ${S.i ? '' : 'disabled'}>◀ Back</button><button type="button" class="sbsr-nextbig" data-a="next">${S.i === n - 1 ? 'Finish ✓' : (done || sc.type !== 'q' ? 'Next ▶' : 'Skip ▶')}</button>`;
     const main = S.el.querySelector('.sbsr-main'); main.scrollTop = 0;
     fillTranslations(sc);
@@ -649,6 +648,26 @@
     const cb = S.o && S.o.onClose; if (cb) cb();
   }
 
+  // 2026-11-22: the head (close, subject circles, time, progress) sits over the top of the page and slides away after ~10px of
+  // scrolling down; ~10px back up brings it again. The page keeps the head's height as its top padding, so nothing is under it at the top.
+  function hideOnScroll(main, hdr) {
+    if (!main || !hdr) return;
+    const fit = () => { if (hdr.isConnected) main.style.paddingTop = (hdr.offsetHeight + 4) + 'px'; };
+    fit();
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(hdr);
+    let last = main.scrollTop, acc = 0, hidden = false;
+    const set = h => { hidden = h; hdr.classList.toggle('sbsr-hid', h); };
+    main.addEventListener('scroll', () => {
+      const y = main.scrollTop, d = y - last;
+      last = y;
+      if (y < 12) { acc = 0; if (hidden) set(false); return; }
+      if ((d > 0) !== (acc > 0)) acc = 0;
+      acc += d;
+      if (acc > 10 && !hidden) set(true);
+      else if (acc < -10 && hidden) set(false);
+    }, {passive: true});
+  }
+
   // ---------------------------------------------------------------- Open Start Study
   async function open(o) {
     addCss();
@@ -681,13 +700,14 @@
     el.setAttribute('aria-label', 'Start study');
 
     el.innerHTML = `<div class="sbsr-sheet">
-      <div class="sbsr-top" data-no-translate>
-        <span class="sbsr-time" title="Time studied">🎯 <b>00:00:00</b></span>
-        <div class="sbsr-ttl"><b>${esc(o.plan.name)}</b><span>Today's Target · one subject at a time</span></div>
-        <button type="button" class="sbsr-x" data-a="close" aria-label="Close">×</button>
+      <div class="sbsr-hdr" data-no-translate>
+        <div class="sbsr-top">
+          <button type="button" class="sbsr-x" data-a="close" aria-label="Close" title="${esc(o.plan.name)}">×</button>
+          ${renderTodayBar()}
+          <span class="sbsr-time" title="Time studied"><b>00:00:00</b></span>
+        </div>
+        <div class="sbsr-prog" title="Today's target done"><div><i style="width:0"></i></div><span>…</span></div>
       </div>
-      ${renderTodayBar()}
-      <div class="sbsr-prog" data-no-translate><span>Getting your study screens…</span><div><i style="width:0"></i></div></div>
       <div class="sbsr-main"><div class="sbsr-empty"><div>📚</div><b>Getting today's work from your books…</b></div></div>
       <div class="sbsr-foot" data-no-translate></div>
     </div>`;
@@ -698,6 +718,7 @@
     el.addEventListener('click', onWordTap, true);
     document.addEventListener('keydown', onKey, true);
     S.el = el;
+    hideOnScroll(el.querySelector('.sbsr-main'), el.querySelector('.sbsr-hdr'));
 
     S.timer = setInterval(() => {
       if (!S.el || document.hidden) return;
@@ -721,26 +742,31 @@
   const CSS = `
 #sbsr{position:fixed;inset:0;z-index:10055;background:rgba(15,23,42,.6);display:flex;justify-content:center;align-items:stretch;color:#0f172a;-webkit-tap-highlight-color:transparent}
 #sbsr *{box-sizing:border-box}
-.sbsr-sheet{width:min(820px,100%);background:linear-gradient(180deg,#eef5ff,#f6f9ff);display:flex;flex-direction:column;min-height:0}
+.sbsr-sheet{position:relative;width:min(820px,100%);background:linear-gradient(180deg,#eef5ff,#f6f9ff);display:flex;flex-direction:column;min-height:0}
 @media (min-width:860px){#sbsr{align-items:center;padding:2vh 0}.sbsr-sheet{height:96%;border-radius:22px;overflow:hidden}}
-.sbsr-top{display:flex;align-items:center;gap:.6rem;padding:.7rem .8rem .4rem}
-.sbsr-time{flex:none;display:inline-flex;align-items:center;gap:.35rem;background:#fff;border:2px solid #fecaca;border-radius:99px;padding:.35rem .75rem;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.sbsr-hdr{position:absolute;top:0;left:0;right:0;z-index:12;background:#fff;border-bottom:1px solid #e2e8f0;box-shadow:0 2px 8px rgba(15,23,42,.05);transition:transform .25s ease}
+.sbsr-hdr.sbsr-hid{transform:translateY(calc(-100% - 4px))}
+.sbsr-top{display:flex;align-items:center;gap:.4rem;padding:.3rem .5rem .1rem}
+.sbsr-top .sbsr-bar-wrap{flex:1;min-width:0;background:none;border:0;box-shadow:none;padding:0;position:static}
+.sbsr-time{flex:none;display:inline-flex;align-items:center;background:#fff;border:1.5px solid #fecaca;border-radius:99px;padding:.1rem .45rem;font-size:.72rem;font-weight:800;font-variant-numeric:tabular-nums;color:#334155}
 .sbsr-ttl{flex:1;min-width:0;background:#fff;border-radius:14px;padding:.3rem .7rem;box-shadow:0 2px 8px rgba(0,0,0,.06)}.sbsr-ttl b{display:block;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbsr-ttl span{display:block;font-size:.74rem;color:#64748b}
-.sbsr-x{flex:none;border:0;background:#1d4ed8;color:#fff;border-radius:50%;width:44px;height:44px;font-size:1.5rem;line-height:1;cursor:pointer}
+.sbsr-x{flex:none;border:0;background:#1d4ed8;color:#fff;border-radius:50%;width:34px;height:34px;font-size:1.3rem;line-height:1;cursor:pointer}
 
 /* Today Target Bar */
 .sbsr-bar-wrap{background:#fff;border-bottom:1px solid #e2e8f0;padding:6px 10px;position:sticky;top:0;z-index:10;box-shadow:0 2px 6px rgba(0,0,0,.03)}
-.sbsr-bar{display:flex;align-items:center;gap:12px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 4px}
+.sbsr-bar{display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 4px}
 .sbsr-bar::-webkit-scrollbar{display:none}
-.sbsr-ring-btn{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:4px 6px;cursor:pointer;border-radius:12px;transition:background .15s;flex:none}
-.sbsr-ring-btn:hover{background:#f1f5f9}
-.sbsr-ring-box{position:relative;width:44px;height:44px}
-.sbsr-ring-svg{width:44px;height:44px;transform:rotate(-90deg)}
+.sbsr-bar>:first-child{margin-left:auto}.sbsr-bar>:last-child{margin-right:auto}
+.sbsr-ring-btn{position:relative;display:block;background:none;border:0;padding:0 0 6px;cursor:pointer;flex:none}
+.sbsr-ring-box{position:relative;width:46px;height:46px;border-radius:50%;background:#fff;transition:transform .15s}
+.sbsr-ring-btn:hover .sbsr-ring-box{transform:scale(1.05)}
+.sbsr-ring-btn.active .sbsr-ring-box{background:#eff6ff;box-shadow:0 2px 8px rgba(37,99,235,.25)}
+.sbsr-ring-svg{width:46px;height:46px;transform:rotate(-90deg)}
 .sbsr-ring-bg{stroke:#e2e8f0;stroke-width:3.5;fill:none}
 .sbsr-ring-fg{stroke:#2563eb;stroke-width:3.5;fill:none;stroke-linecap:round;transition:stroke-dashoffset .4s ease}
-.sbsr-ring-lbl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.88rem;color:#1e293b;pointer-events:none}
-.sbsr-ring-sub{font-size:.7rem;font-weight:700;color:#64748b}
-.sbsr-dot-active{width:7px;height:7px;border-radius:50%;background:#16a34a;box-shadow:0 0 6px #16a34a;margin-top:1px;visibility:hidden}
+.sbsr-ring-lbl{position:absolute;inset:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;font-weight:800;font-size:.7rem;color:#1e293b;pointer-events:none}
+.sbsr-ring-lbl b{font-size:11px;font-weight:900;max-width:36px;overflow:hidden;white-space:nowrap}.sbsr-ring-lbl i{font-style:normal;font-size:9px;font-weight:800;color:#64748b}
+.sbsr-dot-active{position:absolute;left:50%;bottom:0;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#16a34a;box-shadow:0 0 5px #16a34a;visibility:hidden}
 .sbsr-ring-btn.active .sbsr-dot-active{visibility:visible}
 .sbsr-ring-btn.active .sbsr-ring-lbl{color:#1d4ed8;font-weight:900}
 
@@ -781,8 +807,8 @@
 .sbsr-grand-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;background:#fff;border:1px solid #bbf7d0;border-radius:18px;padding:16px;margin-bottom:1.8rem}
 
 /* Sheet & Content styling */
-.sbsr-prog{padding:.15rem .9rem .5rem;font-size:.74rem;color:#475569}.sbsr-prog div{height:6px;border-radius:99px;background:#dbeafe;overflow:hidden;margin-top:.2rem}.sbsr-prog i{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#22c55e);transition:width .3s}
-.sbsr-main{flex:1;min-height:0;overflow:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:.2rem .7rem 1rem}
+.sbsr-prog{display:flex;align-items:center;gap:.4rem;padding:.1rem .7rem .3rem;font-size:.68rem;font-weight:800;color:#475569}.sbsr-prog div{flex:1;height:4px;border-radius:99px;background:#dbeafe;overflow:hidden}.sbsr-prog i{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#22c55e);transition:width .3s}
+.sbsr-main{flex:1;min-height:0;overflow:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:96px .7rem 1rem}
 .sbsr-card{background:#fff;border:2px solid var(--k2);border-radius:20px;overflow:hidden;box-shadow:0 10px 28px -14px rgba(15,23,42,.35)}.sbsr-anim{animation:sbsrIn .25s ease}
 @keyframes sbsrIn{from{transform:translateX(16px);opacity:0}}
 .sbsr-band{display:flex;align-items:center;gap:.5rem;padding:.6rem .7rem;background:linear-gradient(90deg,var(--k1) 0%,var(--k2) 58%,var(--ks) 58.2%);color:#fff}
