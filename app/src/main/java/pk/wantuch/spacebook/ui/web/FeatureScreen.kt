@@ -1,5 +1,8 @@
 package pk.wantuch.spacebook.ui.web
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clipToBounds
 import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -45,8 +48,12 @@ fun FeatureScreen(app: AppViewModel, page: String, title: String, onBack: (() ->
     val state by app.state.collectAsStateWithLifecycle()
     val controller = remember(vm, page) { vm.newController() }
     val context = androidx.compose.ui.platform.LocalContext.current
+    // 2026-11-22: the page's own top bars slid away (Start Study scrolled down): the slim Back bar goes with them, and comes back with them
+    var barsHidden by remember(page) { mutableStateOf(false) }
+    val barH by androidx.compose.animation.core.animateDpAsState(if (barsHidden) 0.dp else 40.dp, androidx.compose.animation.core.tween(250), label = "bar")
     controller.onAction = { name, detail ->
         when (name) {
+            "bars" -> barsHidden = detail == "hide"
             "auth" -> onSignIn()
             // an older page asking to buy: the app's own Google Play plans screen
             "purchase" -> pk.wantuch.spacebook.billing.PlansRequest.open(detail)
@@ -81,7 +88,7 @@ fun FeatureScreen(app: AppViewModel, page: String, title: String, onBack: (() ->
     Scaffold(
         topBar = {
             if (onBack != null) Row(
-                Modifier.fillMaxWidth().statusBarsPadding().height(40.dp).background(MaterialTheme.colorScheme.surface),
+                Modifier.fillMaxWidth().statusBarsPadding().height(barH).clipToBounds().background(MaterialTheme.colorScheme.surface),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) { Icon(SbIcons.Back, "Back") }

@@ -643,6 +643,7 @@
     const m = document.getElementById('sbsrSubjModal');
     if (m) m.remove();
     S.el.remove(); S.el = null;
+    try { if (window.SBHost && SBHost.onAction) SBHost.onAction('bars', 'show'); } catch (e) { /* not in the app */ }
     document.body.classList.remove('sbsr-lock');
     document.querySelectorAll('.ut-root.ut-show').forEach(c => c.classList.remove('ut-show'));
     const cb = S.o && S.o.onClose; if (cb) cb();
@@ -656,7 +657,7 @@
     fit();
     if (window.ResizeObserver) new ResizeObserver(fit).observe(hdr);
     let last = main.scrollTop, acc = 0, hidden = false;
-    const set = h => { hidden = h; hdr.classList.toggle('sbsr-hid', h); };
+    const set = h => { hidden = h; hdr.classList.toggle('sbsr-hid', h); try { if (window.SBHost && SBHost.onAction) SBHost.onAction('bars', h ? 'hide' : 'show'); } catch (e) { /* not in the app */ } };   // the app hides its own Back bar too
     main.addEventListener('scroll', () => {
       const y = main.scrollTop, d = y - last;
       last = y;

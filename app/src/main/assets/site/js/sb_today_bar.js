@@ -939,7 +939,7 @@
     fit();
     if (window.ResizeObserver) new ResizeObserver(fit).observe(hdr);
     let last = main.scrollTop, acc = 0, hidden = false;
-    const set = h => { hidden = h; hdr.classList.toggle('sbtb-hid', h); };
+    const set = h => { hidden = h; hdr.classList.toggle('sbtb-hid', h); try { if (window.SBHost && SBHost.onAction) SBHost.onAction('bars', h ? 'hide' : 'show'); } catch (e) { /* not in the app */ } };
     main.addEventListener('scroll', () => {
       const y = main.scrollTop, d = y - last;
       last = y;
@@ -956,6 +956,7 @@
     clearInterval(PR.timer);
     PR.el.remove();
     PR.el = null;
+    try { if (window.SBHost && SBHost.onAction) SBHost.onAction('bars', 'show'); } catch (e) { /* not in the app */ }
     document.body.classList.remove('sbtb-lock');
     // Refresh parent stats counters if on page
     if (window.SBPastPrep && window.SBPastPrep.record) {
