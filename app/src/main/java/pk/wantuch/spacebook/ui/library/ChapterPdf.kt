@@ -72,6 +72,11 @@ private val EDITIONS = listOf(
     Edition("with_slos", "Board SLO Based", "Conceptual Q&A", "Board SLO questions of this chapter: MCQs, short and long questions, with answers.", Color(0xFF7C3AED)),
 )
 
+/** js/sb_access.js canRead and the plans window answer "allowed" while __sbPdfOpen is on (only on the unseen PDF page) */
+private const val OPEN_FOR_PDF = "(function(){window.__sbPdfOpen=true;var A=window.SBAccess;if(A&&!A.__sbPdfWrap){A.__sbPdfWrap=1;var r=A.canRead;" +
+    "A.canRead=function(){return window.__sbPdfOpen?true:r.apply(this,arguments)};if(typeof A.paywall==='function'){var p=A.paywall;" +
+    "A.paywall=function(){if(window.__sbPdfOpen)return;return p.apply(this,arguments)}}}})()"
+
 /** what the page says while it makes a PDF (status() in js/sb_chapter_tools.js): shown under the pressed button */
 @Serializable
 private data class PdfStatusDto(val text: String = "", val err: Boolean = false, val ok: Boolean = false)
@@ -119,6 +124,9 @@ class ChapterPdfViewModel @javax.inject.Inject constructor(private val pool: Web
             // the page is put in the window by the screen (SbWebView below); then it is signed in like the reader and opens the chapter
             if (withTimeoutOrNull(30_000) { snapshotFlow { c.ready }.first { it } } == null) { fail("The page did not open. Check your internet and try again."); return@launch }
             prefs.state.first().let { s -> if (s.user != null && s.device != null) c.signIn(s.user, s.device, s.syncOn) }
+            // the book page already allowed this chapter (its lock follows the plans and the owner's pass); the unseen page may not have its
+            // sign-in and plans yet, and would show its plans window instead of the chapter: for this PDF it reads the chapter as allowed
+            c.run(OPEN_FOR_PDF)
             c.openChapter(classId, subjectId, call, 0, "#0")
             delay(400)
             if (withTimeoutOrNull(60_000) { snapshotFlow { !c.loading }.first { it } } == null || c.error != null) { fail("The chapter did not open. Check your internet and try again."); return@launch }
@@ -133,7 +141,7 @@ class ChapterPdfViewModel @javax.inject.Inject constructor(private val pool: Web
 
     fun release() {
         job?.cancel(); job = null; busy = false
-        page?.let { it.onAction = { _, _ -> }; pool.recycle(it) }
+        page?.let { it.run("window.__sbPdfOpen=false"); it.onAction = { _, _ -> }; pool.recycle(it) }
         page = null
     }
 
