@@ -38,9 +38,86 @@
   const S = {
     el: null, o: null, fullList: [], list: [], i: 0, ans: {}, done: {},
     perTask: new Map(), secs: 0, timer: null, tr: '', shard: null,
-    subjects: [], activeSubjId: null, subjStats: {}
+    subjects: [], activeSubjId: null, subjStats: {},
+    wbOpen: false, wbWordsBySubj: {}, wbLoading: false
   };
   try { S.tr = localStorage.getItem('sbsr:tr') || ''; } catch (e) { S.tr = ''; }
+
+  const EXCLUDED_WORDS = new Set([
+    'allah', "allah's", 'god', 'lord', 'khuda', 'rabb', 'ilahi', 'rehman', 'rahman', 'raheem', 'subhan',
+    'muhammad', 'mohammad', 'ahmad', 'rasool', 'nabi', 'prophet', 'ibrahim', 'musa', 'isa', 'adam', 'nooh', 'nuh',
+    'dawood', 'sulaiman', 'yousuf', 'yunus', 'ismail', 'ishaq', 'yaqub', 'haroon', 'zakariya', 'yahya', 'ayub',
+    'ali', 'fatima', 'aisha', 'usman', 'umar', 'omar', 'abu bakr', 'bakr', 'bilal', 'hamza', 'hassan', 'hussain',
+    'khadija', 'zainab', 'aslam', 'akram', 'anwar', 'amir', 'farooq', 'tariq', 'sajid', 'rashid', 'nasir', 'irfan',
+    'imran', 'kamran', 'salman', 'shahid', 'zahid', 'waqar', 'babar', 'iqbal', 'quaid', 'jinnah', 'azam', 'khan',
+    'sarah', 'sara', 'zara', 'maryam', 'hina', 'sana', 'sadia', 'zain', 'khalid', 'peter', 'paul', 'james', 'robert',
+    'william', 'tom', 'jerry', 'alice', 'bob', 'mary', 'john'
+  ]);
+  const isExcludedWord = w => !w || EXCLUDED_WORDS.has(String(w).trim().toLowerCase().replace(/['’]s$/, ''));
+
+  async function loadSubjectWords(clsId, subjId) {
+    if (S.wbWordsBySubj[subjId]) return S.wbWordsBySubj[subjId];
+    S.wbLoading = true;
+    try {
+      const ix = await fetch('content/words/index.json').then(r => r.json());
+      const v = ix.generated || '1';
+      const cleanCls = String(clsId).replace(/^cls/, '');
+      const subjRes = await fetch('content/words/subj-cls' + cleanCls + '.json?v=' + v).then(r => r.json());
+      let sKey = subjId;
+      if (!subjRes[sKey]) sKey = Object.keys(subjRes).find(k => k.endsWith('-' + subjId) || k.indexOf(subjId) >= 0) || Object.keys(subjRes)[0];
+      if (!sKey || !subjRes[sKey]) { S.wbLoading = false; return []; }
+      const decode = s => { const out = []; let p = -1; for (const x of String(s || '').split(',')) { if (!x) continue; p += parseInt(x, 36); out.push(p); } return out; };
+      const enIds = decode(subjRes[sKey].en || '');
+      const listEn = await fetch('content/words/list-en.json?v=' + v).then(r => r.json());
+      const allW = listEn.w.split('\n');
+      const masks = listEn.c.split(',').map(x => parseInt(x, 36) || 0);
+      const valid = [];
+      for (const i of enIds) {
+        if ((masks[i] & (1 << 13)) && !(masks[i] & (1 << 12))) {
+          const w = allW[i];
+          if (w && !isExcludedWord(w)) valid.push({i, w});
+          if (valid.length >= 35) break;
+        }
+      }
+      const chunkSize = ix.chunk || 400;
+      const chunksNeeded = [...new Set(valid.map(x => Math.floor(x.i / chunkSize)))];
+      const chunkMap = {};
+      await Promise.all(chunksNeeded.map(async cIdx => {
+        try {
+          const arr = await fetch('content/words/en/' + cIdx + '.json?v=' + v).then(r => r.json());
+          chunkMap[cIdx] = arr;
+        } catch(e) {}
+      }));
+      const items = valid.map(x => {
+        const cIdx = Math.floor(x.i / chunkSize);
+        const entry = (chunkMap[cIdx] && chunkMap[cIdx][x.i % chunkSize]) || {};
+        return {
+          w: x.w,
+          pos: entry.p || 'noun',
+          meaning: entry.r || (entry.m && entry.m.ur ? '' : 'Glossary vocabulary term'),
+          ur: (entry.m && entry.m.ur) || '',
+          ps: (entry.m && entry.m.ps) || '',
+          ar: (entry.m && entry.m.ar) || '',
+          sentence: (entry.u && entry.u.en) || ''
+        };
+      });
+      S.wbWordsBySubj[subjId] = items;
+      S.wbLoading = false;
+      return items;
+    } catch(e) {
+      S.wbLoading = false;
+      return [];
+    }
+  }
+
+  function filterWb(q) {
+    const query = (q || '').toLowerCase().trim();
+    const rows = document.querySelectorAll('#sbsrWbTable tbody tr');
+    rows.forEach(r => {
+      const txt = r.textContent.toLowerCase();
+      r.style.display = txt.includes(query) ? '' : 'none';
+    });
+  }
 
   // ---------------------------------------------------------------- Confetti Animation Engine
   function triggerConfetti(canvas) {
@@ -364,7 +441,58 @@
       ${x.label ? `<span class="sbsr-chip sbsr-when">${esc(x.label)}</span>` : ''}</div>`;
   }
   function trBar(langs) {
-    return `<div class="sbsr-tr" data-no-translate role="group" aria-label="Show translations">${langs.map(([l, t]) => `<button type="button" class="sbsr-trb${S.tr === l ? ' on' : ''}" data-a="tr" data-v="${l}" aria-pressed="${S.tr === l}">${S.tr === l ? '✓' : '+'} ${t}</button>`).join('')}<span class="sbsr-tip">Tap a word for its meaning</span></div>`;
+    return `<div class="sbsr-tr" data-no-translate role="group" aria-label="Show translations">${langs.map(([l, t]) => `<button type="button" class="sbsr-trb${S.tr === l ? ' on' : ''}" data-a="tr" data-v="${l}" aria-pressed="${S.tr === l}">${S.tr === l ? '✓' : '+'} ${t}</button>`).join('')}<button type="button" class="sbsr-wb-toggle-btn${S.wbOpen ? ' on' : ''}" data-a="toggle-wb" aria-pressed="${!!S.wbOpen}" title="View Word Bank Vocabulary Table">🔤 Word Bank</button><span class="sbsr-tip">Tap a word for its meaning</span></div>`;
+  }
+
+  function wordBankTableHtml(sc) {
+    if (!S.wbOpen) return '';
+    const k = sc.x.k;
+    const subjId = k.s;
+    const items = (S.wbWordsBySubj && S.wbWordsBySubj[subjId]) || [];
+    const ch = S.o.chapterName ? S.o.chapterName(k.s, k.ch) : {no: '', name: ''};
+    const chTitle = ch.name ? `Chapter ${ch.no || (k.ch + 1)} · ${ch.name}` : `Subject Vocabulary`;
+
+    if (S.wbLoading && !items.length) {
+      return `<div class="sbsr-wb-table-box" data-no-translate>
+        <div class="sbsr-wb-h"><b>🔤 Word Bank Table — ${esc(chTitle)}</b><button type="button" class="sbsr-wb-close" data-a="toggle-wb" aria-label="Close">×</button></div>
+        <div style="padding:1.4rem;text-align:center;color:#64748b;">Loading vocabulary table…</div>
+      </div>`;
+    }
+
+    return `<div class="sbsr-wb-table-box" data-no-translate>
+      <div class="sbsr-wb-h">
+        <b>🔤 Word Bank Table — ${esc(chTitle)} <span style="font-size:0.75rem;font-weight:700;color:#6d28d9;background:#ede9fe;padding:2px 8px;border-radius:99px;">${items.length} words</span></b>
+        <button type="button" class="sbsr-wb-close" data-a="toggle-wb" aria-label="Close">×</button>
+      </div>
+      <div class="sbsr-wb-filter-row">
+        <input type="text" class="sbsr-wb-search" placeholder="🔍 Search vocabulary words, Urdu or Pashto meanings..." oninput="SBStudyRun.filterWb(this.value)">
+      </div>
+      <div class="sbsr-wb-scroll">
+        <table class="sbsr-wb-table" id="sbsrWbTable">
+          <thead>
+            <tr>
+              <th style="width:22%;">Word &amp; POS</th>
+              <th style="width:25%;">Meaning</th>
+              <th style="width:25%;text-align:right;">اردو معنی</th>
+              <th style="width:28%;">Context / Use</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items.length ? items.map((w, idx) => `
+              <tr style="background:${idx % 2 === 0 ? '#fff' : '#f8fafc'};">
+                <td>
+                  <b style="color:#1e3a8a;font-size:0.92rem;">${esc(w.w)}</b>
+                  <span style="display:block;font-size:0.72rem;color:#64748b;font-weight:600;">(${esc(w.pos)})</span>
+                </td>
+                <td style="color:#334155;">${esc(w.meaning || '—')}</td>
+                <td class="sbsr-wb-ur">${esc(w.ur || '—')}</td>
+                <td class="sbsr-wb-ex">${esc(w.sentence || '—')}</td>
+              </tr>
+            `).join('') : `<tr><td colspan="4" style="text-align:center;padding:1rem;color:#64748b;">No vocabulary words recorded for this section.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
   }
 
   function readHtml(sc) {
@@ -476,7 +604,7 @@
     S.el.querySelector('.sbsr-main').innerHTML = `<section class="sbsr-card${anim ? ' sbsr-anim' : ''}" style="--k1:${K.c1};--k2:${K.c2};--ks:${K.soft}">
       <div class="sbsr-band" data-no-translate><span class="sbsr-kic">${K.icon}</span><h3>${esc(K.label)}</h3><span class="sbsr-pos">${S.i + 1} / ${n}</span>
         <button type="button" class="sbsr-arr" data-a="prev" ${S.i ? '' : 'disabled'} aria-label="Previous screen">‹</button><button type="button" class="sbsr-arr" data-a="next" aria-label="Next screen">›</button></div>
-      <div class="sbsr-in">${refChips(sc)}${b.tr.length ? trBar(b.tr) : ''}${b.html}</div></section>`;
+      <div class="sbsr-in">${refChips(sc)}${b.tr.length ? trBar(b.tr) : ''}${wordBankTableHtml(sc)}${b.html}</div></section>`;
 
     const progress = Math.round(100 * Object.keys(S.done).length / Math.max(1, S.fullList.length));
     S.el.querySelector('.sbsr-prog i').style.width = progress + '%';
@@ -604,6 +732,14 @@
       paint();
     }
     else if (a === 'tr') { S.tr = S.tr === b.dataset.v ? '' : b.dataset.v; try { localStorage.setItem('sbsr:tr', S.tr); } catch (er) {} paint(); }
+    else if (a === 'toggle-wb') {
+      S.wbOpen = !S.wbOpen;
+      if (S.wbOpen && sc) {
+        const clsId = S.o.plan ? S.o.plan.classId : ('cls' + S.o.classNum);
+        loadSubjectWords(clsId, sc.x.k.s).then(() => paint());
+      }
+      paint();
+    }
     else if (a === 'unlock') { if (window.SBAccess) window.SBAccess.paywall('chapter', {cls: S.o.plan.classId, subject: sc.x.k.s}); }
     else if (a === 'book') { const k = sc.x.k; close(); if (S.o.onOpenBook) S.o.onOpenBook(k); }
     else if (a === 'pick' && sc && sc.type === 'q' && !S.ans[S.i]) {
@@ -850,6 +986,22 @@
 .sbsr-back{flex:none;border:2px solid #cbd5e1;background:#fff;border-radius:14px;padding:0 1rem;font-weight:800;font-size:.95rem;font-family:inherit;color:#334155;cursor:pointer;min-height:52px}.sbsr-back:disabled{opacity:.4}
 .sbsr-nextbig{flex:1;border:0;border-radius:14px;min-height:52px;font-weight:800;font-size:1.08rem;font-family:inherit;color:#fff;background:linear-gradient(180deg,#2563eb,#1d4ed8);cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
 body.sbsr-lock{overflow:hidden}body.sbsr-lock .ut-root,body.sbsr-lock #m6-word{z-index:10090!important}html.sbapp body.sbsr-lock .ut-root.ut-card.ut-show{display:flex!important}
+.sbsr-wb-toggle-btn{display:inline-flex;align-items:center;gap:.3rem;border:1.5px solid #7c3aed;background:#f5f3ff;color:#6d28d9;border-radius:99px;padding:.2rem .75rem;font-weight:700;font-size:.82rem;cursor:pointer;transition:all .15s}
+.sbsr-wb-toggle-btn:hover,.sbsr-wb-toggle-btn.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.sbsr-wb-table-box{margin:.6rem 0;background:#fff;border:1.5px solid #cbd5e1;border-radius:14px;box-shadow:0 6px 20px -8px rgba(15,23,42,.15);overflow:hidden;animation:sbsrWbIn .25s ease}
+@keyframes sbsrWbIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.sbsr-wb-h{display:flex;align-items:center;justify-content:space-between;padding:.55rem .85rem;background:#f8fafc;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;gap:.4rem}
+.sbsr-wb-h b{font-size:.9rem;color:#0f172a;display:flex;align-items:center;gap:.35rem}
+.sbsr-wb-close{border:0;background:#e2e8f0;border-radius:50%;width:26px;height:26px;font-size:1.1rem;line-height:1;cursor:pointer;color:#475569;display:flex;align-items:center;justify-content:center}
+.sbsr-wb-filter-row{padding:.4rem .85rem;background:#fff;border-bottom:1px solid #f1f5f9}
+.sbsr-wb-filter-row input{width:100%;max-width:360px;padding:.35rem .65rem;font-size:.82rem;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;box-sizing:border-box}
+.sbsr-wb-scroll{max-height:260px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sbsr-wb-table{width:100%;border-collapse:collapse;font-size:.82rem;text-align:start}
+.sbsr-wb-table th{background:#f1f5f9;color:#334155;font-weight:700;padding:.45rem .65rem;border-bottom:1.5px solid #cbd5e1;position:sticky;top:0;z-index:2}
+.sbsr-wb-table td{padding:.45rem .65rem;border-bottom:1px solid #e2e8f0;color:#0f172a;vertical-align:middle}
+.sbsr-wb-table tr:hover{background:#f8fafc}
+.sbsr-wb-ur{font-family:'Noto Nastaliq Urdu',serif;direction:rtl;text-align:right;font-size:.95rem;color:#15803d}
+.sbsr-wb-ex{color:#475569;font-style:italic;font-size:.78rem}
 @media (max-width:520px){.sbsr-band h3{font-size:.95rem}.sbsr-arr{width:36px;height:36px}.sbsr-in{padding:.65rem .6rem .9rem}.sbsr-tip{margin-left:0;width:100%}.sbsr-ttl span{display:none}}
 @media print{#sbsr{display:none}}`;
 
@@ -861,5 +1013,5 @@ body.sbsr-lock{overflow:hidden}body.sbsr-lock .ut-root,body.sbsr-lock #m6-word{z
     document.head.appendChild(s);
   }
 
-  window.SBStudyRun = {open, close, state: S};
+  window.SBStudyRun = {open, close, state: S, filterWb};
 })();

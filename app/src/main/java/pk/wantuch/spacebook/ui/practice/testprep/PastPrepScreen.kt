@@ -255,22 +255,9 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, onBack: () -> Unit, 
     val headDp = with(density) { headPx.toDp() }
     val tenPx = with(density) { 10.dp.toPx() }
     if (vm.tab == Tab.WORDS && !vm.restudyOpen) {
-        DisposableEffect(Unit) {
-            var acc = 0
-            pk.wantuch.spacebook.ui.web.WebScrollSignal.listener = { y, dy ->
-                if (y < tenPx * 3) { acc = 0; headShown = true }
-                else {
-                    if ((dy > 0) != (acc > 0)) acc = 0
-                    acc += dy
-                    if (acc > tenPx) headShown = false else if (acc < -tenPx) headShown = true
-                }
-            }
-            onDispose { pk.wantuch.spacebook.ui.web.WebScrollSignal.listener = null; headShown = true }
-        }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFEEF5FF), Color(0xFFF6F9FF), Color(0xFFEEF4FD))))) {
-            // the page fills what the head leaves; it grows under the head while the head is away
-            Box(Modifier.fillMaxSize().padding(top = with(density) { (headPx + headOffset).coerceAtLeast(0).toDp() })) { wordBank() }
-            Column(Modifier.fillMaxWidth().onSizeChanged { headPx = it.height }.offset { IntOffset(0, headOffset) }.background(Color(0xFFEEF5FF))) {
+            Box(Modifier.fillMaxSize().padding(top = with(density) { headPx.toDp() })) { wordBank() }
+            Column(Modifier.fillMaxWidth().onSizeChanged { headPx = it.height }.background(Color(0xFFEEF5FF))) {
                 Header(track, pp, vm, onBack) { spot -> applySpot(vm, spot) }
                 Tabs(vm.tab) { vm.selectTab(it) }
                 Spacer(Modifier.height(6.dp))

@@ -748,6 +748,10 @@
         headWatch = null;
         return;
       }
+      if (S && S.tab === 'words') {
+        if (hidden) set(false);
+        return;
+      }
       var y = window.pageYOffset || 0, d = y - last;
       last = y;
       if (y < 40) { acc = 0; if (hidden) set(false); place(); return; }

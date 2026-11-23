@@ -34,6 +34,44 @@
   const cap = s => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
   const pop = m => { let n = 0; for (let i = 0; i < 12; i++) if (m & (1 << i)) n++; return n; };
 
+  // Excluded holy terms, divine names, and common proper human names from appearing as vocabulary posts
+  const EXCLUDED_WORDS = new Set([
+    // Divine / Holy names
+    'allah', "allah's", 'god', 'lord', 'khuda', 'rabb', 'ilahi', 'rehman', 'rahman', 'raheem', 'subhan',
+    'اللہ', 'اللّٰہ', 'الله', 'خدا', 'رب', 'الرحمٰن', 'الرحمان', 'الرحیم', 'سبحان',
+    // Prophets & Holy figures
+    'muhammad', "muhammad's", 'mohammad', 'ahmad', 'rasool', 'rasul', 'nabi', 'prophet', 'paighambar',
+    'ibrahim', 'abraham', 'musa', 'moses', 'isa', 'jesus', 'adam', 'nooh', 'nuh', 'noah', 'dawood', 'david',
+    'sulaiman', 'solomon', 'yousuf', 'yusuf', 'joseph', 'yunus', 'jonah', 'ismail', 'ishmael', 'ishaq', 'isaac',
+    'yaqub', 'jacob', 'haroon', 'aaron', 'zakariya', 'yahya', 'john', 'ayub', 'job', 'idris', 'lut', 'lot',
+    'hud', 'saleh', 'shoaib', 'zulkifl',
+    'محمد', 'احمد', 'رسول', 'نبی', 'پیغمبر', 'ابراہیم', 'موسی', 'موسیٰ', 'عیسی', 'عیسیٰ', 'آدم', 'نوح',
+    'داؤد', 'سلیمان', 'یوسف', 'یونس', 'اسماعیل', 'اسحاق', 'یعقوب', 'ہارون', 'زکریا', 'یحیی', 'یحییٰ', 'ایوب',
+    'ادریس', 'لوط', 'ہود', 'صالح', 'شعیب', 'ذوالکفل',
+    // Sahaba & Common Human Names (Pakistani / Islamic / English)
+    'ali', 'fatima', 'fatimah', 'aisha', 'ayesha', 'usman', 'uthman', 'umar', 'omer', 'omar',
+    'abu bakr', 'abubakr', 'bakr', 'bilal', 'hamza', 'hassan', 'hasan', 'hussain', 'husain',
+    'khadija', 'khadijah', 'zainab', 'ruqayyah', 'kulsoom', 'aslam', 'akram', 'anwar', 'amir', 'aamir',
+    'farooq', 'tariq', 'sajid', 'rashid', 'nasir', 'irfan', 'imran', 'kamran', 'salman',
+    'shahid', 'zahid', 'waqar', 'babar', 'iqbal', 'quaid', 'jinnah', 'azam', 'khan', 'sarah', 'sara',
+    'zara', 'maryam', 'maria', 'hina', 'sana', 'sadia', 'zain', 'usama', 'osama', 'tahir', 'tahira',
+    'khalid', 'zubair', 'talha', 'saad', 'ammar', 'yasir', 'sumayya', 'muawiya', 'abbas',
+    'علی', 'فاطمہ', 'فاطمه', 'عائشہ', 'عائشه', 'عثمان', 'عمر', 'ابوبکر', 'بلال', 'حمزہ', 'حمزه', 'حسن',
+    'حسین', 'خدیجہ', 'خدیجه', 'زینب', 'رقیہ', 'کلثوم', 'اسلم', 'اکرم', 'انور', 'عامر', 'فاروق', 'طارق',
+    'ساجد', 'راشد', 'ناصر', 'عرفان', 'عمران', 'کامران', 'سلمان', 'شاہد', 'شاهد', 'زاہد', 'زاهد', 'وقار',
+    'بابر', 'اقبال', 'جناح', 'خان', 'سارہ', 'ساره', 'زارا', 'مریم', 'حنا', 'ثنا', 'سعدیہ', 'زین', 'خالد',
+    'peter', 'paul', 'james', 'robert', 'william', 'tom', 'jerry', 'alice', 'bob', 'henry', 'george',
+    'jack', 'jill', 'mary', 'ann', 'anna', 'lucy', 'helen', 'emma', 'jane'
+  ]);
+  function isExcluded(w) {
+    if (!w) return true;
+    const s = String(w).trim().toLowerCase().replace(/['’]s$/, '');
+    if (EXCLUDED_WORDS.has(s)) return true;
+    const stripped = s.replace(/[\u064B-\u065F\u0670]/g, '');
+    if (EXCLUDED_WORDS.has(stripped)) return true;
+    return false;
+  }
+
   // ---------------------------------------------------------------- data
   const cache = {};
   function getJson(url, fresh) {
@@ -143,9 +181,21 @@
     const sa = hide ? '' : list(d.s, 'sbw-syn', '✓', 'Synonyms', 'Similar Words') + list(d.a, 'sbw-ant', '✕', 'Antonyms', 'Opposite Words');
     const n = pop(item.mask || 0);
     const st = mark(L, item.w);
+    const langs = (o.langs || LANGS);
+    const t = o.tally || tally();
+    const curL = t[L] || {k: 0, l: 0, m: 0};
+    const filterButtons = langs.map(l => `<button type="button" role="tab" class="sbw-lang${l === L ? ' on' : ''}" data-a="lang" data-v="${l}" aria-selected="${l === L}" aria-label="${INFO[l].name}" title="${INFO[l].name}${o.counts && o.counts[l] != null ? ' · ' + fmtN(o.counts[l]) + ' words' : ''}" style="--c:${INFO[l].c}">${INFO[l].name.charAt(0)}</button>`).join('');
+    const modeButtons = `<button type="button" class="sbw-mode${(o.mode || 'new') === 'new' ? ' on' : ''}" data-a="mode" data-v="new">New words</button><button type="button" class="sbw-mode${(o.mode || 'new') === 'check' ? ' on' : ''}" data-a="mode" data-v="check" title="Check the words you marked Learnt now (${curL.l})">Check my words${curL.l ? ` <small>${curL.l}</small>` : ''}</button>`;
+
     return `<article class="sbw-post${o.anim ? ' sbw-anim' : ''}" data-l="${L}">
-      <header class="sbw-ph"><span class="sbw-logo">${LOGO}</span><div><b>SpaceBook Education ${TICK}</b><small>${esc(o.when || 'From your books')} · 🌐 Public</small></div></header>
-      <div class="sbw-strip">⭐ <b>${esc(o.kicker || 'Word of the Day!')}</b> <span>🎯 Learn new words, build a brighter future!</span></div>
+      <header class="sbw-ph">
+        <div class="sbw-filters" role="tablist" aria-label="Language">${filterButtons}</div>
+        <div class="sbw-modes">${modeButtons}</div>
+      </header>
+      <div class="sbw-strip">
+        <span class="sbw-strip-l">⭐ <b>${esc(o.kicker || 'Word of the Day!')}</b></span>
+        <span class="sbw-tally" title="Your marks in ${INFO[L].name}">✓ ${fmtN(curL.k)} · ⭐ ${fmtN(curL.l)} · 🏆 ${fmtN(curL.m)}</span>
+      </div>
       <div class="sbw-card">
         <div class="sbw-hero"><div class="sbw-tag">${esc(o.tag || 'Word of the Day')}</div>
           <div class="sbw-word" dir="${I.dir}" lang="${L}">${esc(L === 'en' ? cap(item.w) : item.w)}</div>
@@ -168,12 +218,7 @@
     const host = o.host;
     host.classList.add('sbw-feed');
     function head() {
-      const t = tally();
-      const langs = (o.langs || LANGS);
-      return `<div class="sbw-top">${o.sheet ? `<div class="sbw-tt"><b>${esc(o.title || 'Word Bank')}</b><span>${esc(o.sub || '')}</span></div><button type="button" class="sbw-x" data-a="close" aria-label="Close">×</button>` : ''}</div>
-        <div class="sbw-row1"><div class="sbw-filters" role="tablist" aria-label="Language">${langs.map(L => `<button type="button" role="tab" class="sbw-lang${L === F.L ? ' on' : ''}" data-a="lang" data-v="${L}" aria-selected="${L === F.L}" aria-label="${INFO[L].name}" title="${INFO[L].name}${o.counts && o.counts[L] != null ? ' · ' + fmtN(o.counts[L]) + ' words' : ''}" style="--c:${INFO[L].c}">${INFO[L].name.charAt(0)}</button>`).join('')}</div>
-        <div class="sbw-modes"><button type="button" class="sbw-mode${F.mode === 'new' ? ' on' : ''}" data-a="mode" data-v="new">New words</button><button type="button" class="sbw-mode${F.mode === 'check' ? ' on' : ''}" data-a="mode" data-v="check" title="Check the words you marked Learnt now (${t[F.L].l})">Check my words${t[F.L].l ? ` <small>${t[F.L].l}</small>` : ''}</button></div></div>
-        <div class="sbw-tally" title="Your marks in ${INFO[F.L].name}">✓ ${fmtN(t[F.L].k)} known · ⭐ ${fmtN(t[F.L].l)} learnt · 🏆 ${fmtN(t[F.L].m)} mastered</div>`;
+      return o.sheet ? `<div class="sbw-top"><div class="sbw-tt"><b>${esc(o.title || 'Word Bank')}</b><span>${esc(o.sub || '')}</span></div><button type="button" class="sbw-x" data-a="close" aria-label="Close">×</button></div>` : '';
     }
     function frame(body, foot) {
       host.innerHTML = `<div class="sbw-wrap">${head()}<div class="sbw-stage">${body}</div>${foot ? `<div class="sbw-foot">${foot}</div>` : ''}</div>`;
@@ -187,17 +232,19 @@
       try {
         const lst = await list(F.L);
         if (F.mode === 'check') {
-          F.ids = learntList(F.L).map(w => posOf(lst, w)).filter(i => i != null).sort((a, b) => a - b);
+          F.ids = learntList(F.L).map(w => posOf(lst, w)).filter(i => i != null && !isExcluded(lst.w[i])).sort((a, b) => a - b);
         } else {
           const ids = o.source ? await o.source(F.L) : lst.w.map((_, i) => i);
-          F.ids = ids.filter(i => (lst.c[i] & BIT_MEAN) && !(lst.c[i] & BIT_STOP));
+          F.ids = ids.filter(i => (lst.c[i] & BIT_MEAN) && !(lst.c[i] & BIT_STOP) && !isExcluded(lst.w[i]));
         }
         F.lst = lst;
         next();
       } catch (e) { msg('📡', 'The words did not load', 'Check the connection and try again.'); }
     }
     function wanted(i) {
-      const w = F.lst.w[i], s = mark(F.L, w);
+      const w = F.lst.w[i];
+      if (isExcluded(w)) return false;
+      const s = mark(F.L, w);
       return F.mode === 'check' ? s === 'l' : !s;
     }
     async function show(i, fromBack) {
@@ -260,7 +307,18 @@
       const quiz = F.mode === 'check';
       const reveal = quiz && F.quiz && F.quiz.chosen != null;
       const anim = F.painted !== it; F.painted = it;
-      const post = postHtml(it, {anim, quiz: quiz && !reveal, quizHtml: quiz ? quizHtml() : '', tag: quiz ? 'Check your word' : 'Word of the Day', kicker: quiz ? 'Do you remember it?' : 'Word of the Day!', when: o.when});
+      const post = postHtml(it, {
+        anim,
+        quiz: quiz && !reveal,
+        quizHtml: quiz ? quizHtml() : '',
+        tag: quiz ? 'Check your word' : 'Word of the Day',
+        kicker: quiz ? 'Do you remember it?' : 'Word of the Day!',
+        when: o.when,
+        langs: o.langs || LANGS,
+        mode: F.mode,
+        tally: tally(),
+        counts: o.counts
+      });
       frame(post, `<button type="button" class="sbw-nav" data-a="prev" ${F.back.length ? '' : 'disabled'} aria-label="Previous word">◀</button><span class="sbw-count">${fmtN(F.seen)} seen · ${fmtN(left)} more</span><button type="button" class="sbw-next" data-a="next" ${quiz && !reveal && F.quiz ? 'disabled' : ''}>Next word ▶</button>`);
     }
     host.addEventListener('click', e => {
@@ -319,10 +377,10 @@
     let root = null;
     try {
       state.page = 'word-bank'; state.activeView = 'word-bank';
-      if (typeof setDashHeader === 'function') setDashHeader('🔤 Word Bank', '');
+      if (typeof setDashHeader === 'function') setDashHeader('', '');
     } catch (e) { /* app helpers missing */ }
     root = document.getElementById('dashboard-body') || document.getElementById('page-content') || document.body;
-    root.innerHTML = '<div class="sbw-pagehead"><h2>🔤 Word Bank</h2></div><div class="sbw-pagebody"></div>';
+    root.innerHTML = '<div class="sbw-pagebody"></div>';
     mount(root.querySelector('.sbw-pagebody'), {});
     try { window.scrollTo(0, 0); } catch (e) { /* fine */ }
     return true;
@@ -331,67 +389,78 @@
   // ---------------------------------------------------------------- styles
   const CSS = `
 .sbw-feed{color:#0f172a;font-family:inherit}.sbw-feed *{box-sizing:border-box}
-.sbw-wrap{display:flex;flex-direction:column;gap:.6rem;max-width:680px;margin:0 auto;width:100%}
-.sbw-top{display:flex;align-items:center;gap:.6rem}.sbw-top:empty{display:none}
-.sbw-tt{flex:1;min-width:0}.sbw-tt b{display:block;font-size:1.05rem}.sbw-tt span{display:block;font-size:.8rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sbw-x{border:0;background:#f1f5f9;border-radius:50%;width:38px;height:38px;font-size:1.4rem;line-height:1;cursor:pointer;color:#334155;flex:none}
-.sbw-row1{display:flex;align-items:center;gap:.4rem;flex-wrap:nowrap;min-width:0}
+.sbw-wrap{display:flex;flex-direction:column;gap:.35rem;max-width:680px;margin:0 auto;width:100%}
+.sbw-top{display:flex;align-items:center;gap:.5rem}.sbw-top:empty{display:none}
+.sbw-tt{flex:1;min-width:0}.sbw-tt b{display:block;font-size:1rem}.sbw-tt span{display:block;font-size:.78rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbw-x{border:0;background:#f1f5f9;border-radius:50%;width:34px;height:34px;font-size:1.3rem;line-height:1;cursor:pointer;color:#334155;flex:none}
 .sbw-filters{display:flex;gap:.25rem;flex:none}
-.sbw-lang{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:2px solid #e2e8f0;background:#fff;border-radius:50%;font-weight:900;font-size:.85rem;font-family:inherit;color:var(--c);cursor:pointer}
+.sbw-lang{flex:none;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:2px solid #e2e8f0;background:#fff;border-radius:50%;font-weight:900;font-size:.82rem;font-family:inherit;color:var(--c);cursor:pointer}
 .sbw-lang small{font-weight:600;color:#64748b}.sbw-lang.on{border-color:var(--c);background:var(--c);color:#fff}.sbw-lang.on small{color:#fff;opacity:.9}
-.sbw-ic{display:inline-flex;align-items:center;justify-content:center;min-width:1.3rem;height:1.3rem;border-radius:6px;background:rgba(0,0,0,.08);font-size:.78rem;font-weight:800;padding:0 .2rem}
+.sbw-ic{display:inline-flex;align-items:center;justify-content:center;min-width:1.2rem;height:1.2rem;border-radius:6px;background:rgba(0,0,0,.08);font-size:.75rem;font-weight:800;padding:0 .15rem}
 .sbw-modes{display:flex;gap:.25rem;flex:1;min-width:0;justify-content:flex-end}
-.sbw-mode{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:.35rem .5rem;font-weight:700;font-size:.78rem;font-family:inherit;cursor:pointer;color:#0f172a}
-.sbw-mode small{background:#ede9fe;color:#6d28d9;border-radius:99px;padding:0 .4rem;margin-left:.2rem}.sbw-mode.on{background:#0f172a;color:#fff;border-color:#0f172a}
-.sbw-tally{font-size:.74rem;color:#64748b}
-.sbw-stage{min-height:200px}
-.sbw-empty{text-align:center;padding:2.4rem 1rem;background:#fff;border:2px dashed #e2e8f0;border-radius:18px}.sbw-empty div{font-size:2.6rem}.sbw-empty b{display:block;font-size:1.1rem;margin:.3rem 0}.sbw-empty p{color:#64748b;margin:0;line-height:1.5}
-.sbw-post{background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 8px 24px -12px rgba(15,23,42,.25);overflow:hidden}.sbw-anim{animation:sbwIn .28s ease}
-@keyframes sbwIn{from{transform:translateX(18px);opacity:0}}
-.sbw-ph{display:flex;align-items:center;gap:.6rem;padding:.7rem .9rem .4rem}.sbw-logo svg{width:42px;height:42px;display:block}
-.sbw-ph b{display:flex;align-items:center;gap:.25rem;font-size:.98rem}.sbw-ver{width:17px;height:17px}.sbw-ph small{display:block;color:#64748b;font-size:.78rem}
-.sbw-strip{padding:0 .9rem .5rem;font-size:.86rem;display:flex;gap:.35rem;flex-wrap:wrap;align-items:baseline}.sbw-strip span{color:#475569}
-.sbw-card{margin:0 .6rem .6rem;border-radius:16px;padding:.8rem .7rem;background:linear-gradient(180deg,#dbeafe 0%,#ecfdf5 55%,#fef9c3 100%);display:flex;flex-direction:column;gap:.6rem}
-.sbw-hero{text-align:center;display:flex;flex-direction:column;align-items:center;gap:.25rem}
-.sbw-tag{background:linear-gradient(180deg,#1e3a8a,#1e40af);color:#fff;border-radius:99px;padding:.25rem 1.1rem;font-weight:800;font-size:1.02rem;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
-.sbw-word{background:linear-gradient(180deg,#172554,#1e3a8a);color:#fff;border-radius:16px;padding:.35rem 1.4rem .25rem;font-size:clamp(1.9rem,7vw,2.7rem);font-weight:900;line-height:1.25;max-width:100%;overflow-wrap:anywhere;box-shadow:0 6px 0 rgba(30,58,138,.25)}
-.sbw-word[lang=ur]{font-family:'Noto Nastaliq Urdu',serif;line-height:1.9;font-weight:700}.sbw-pos{color:#ca8a04;font-weight:800;font-style:italic;font-size:.95rem}
-.sbw-ex{font-size:.9rem;color:#1e293b;background:rgba(255,255,255,.75);border-radius:10px;padding:.35rem .7rem;max-width:100%}
-.sbw-boxes{display:grid;gap:.5rem;grid-template-columns:repeat(3,minmax(0,1fr))}.sbw-boxes.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.sbw-boxes.n1{grid-template-columns:1fr}
-.sbw-box{background:var(--soft);border:2px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;text-align:center}
-.sbw-box-h{background:var(--c);color:#fff;font-weight:800;font-size:.86rem;padding:.3rem .4rem;display:flex;align-items:center;justify-content:center;gap:.3rem;flex-wrap:wrap}.sbw-box-h small{font-weight:600;opacity:.9}.sbw-box-h .sbw-ic{background:rgba(255,255,255,.25)}
-.sbw-mean{font-size:1.3rem;font-weight:800;padding:.45rem .4rem .3rem;color:#0f172a;line-height:1.6;overflow-wrap:anywhere}.sbw-mean[lang=ur]{font-family:'Noto Nastaliq Urdu',serif;font-weight:700;line-height:2}
-.sbw-use{margin:0 .35rem .4rem;background:#fff;border-radius:10px;padding:.3rem .45rem;font-size:.82rem;line-height:1.6;display:flex;gap:.35rem;align-items:flex-start;direction:ltr}.sbw-use span{flex:1;min-width:0;text-align:start}.sbw-use b{flex:none;background:var(--c);color:#fff;border-radius:6px;padding:0 .35rem;font-size:.72rem;margin-top:.2rem}
-.sbw-hid{display:inline-block;min-width:3rem;background:#e2e8f0;border-radius:8px;color:#94a3b8}
-.sbw-sas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:.5rem}
-.sbw-sa{border-radius:14px;padding:.45rem .7rem;border:2px solid}.sbw-sa ul{margin:.2rem 0 0;padding-left:1.1rem}.sbw-sa li{font-weight:600;font-size:.92rem}
-.sbw-sa-h{font-weight:800;font-size:.9rem;display:flex;align-items:center;gap:.35rem}.sbw-sa-h span{display:inline-flex;width:1.4rem;height:1.4rem;border-radius:50%;color:#fff;align-items:center;justify-content:center;font-size:.8rem}.sbw-sa-h small{font-weight:600}
+.sbw-mode{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:.25rem .55rem;font-weight:700;font-size:.76rem;font-family:inherit;cursor:pointer;color:#0f172a}
+.sbw-mode small{background:#ede9fe;color:#6d28d9;border-radius:99px;padding:0 .35rem;margin-left:.2rem}.sbw-mode.on{background:#0f172a;color:#fff;border-color:#0f172a}
+.sbw-tally{font-size:.72rem;color:#64748b;font-weight:600}
+.sbw-stage{min-height:160px}
+.sbw-empty{text-align:center;padding:1.8rem .8rem;background:#fff;border:2px dashed #e2e8f0;border-radius:14px}.sbw-empty div{font-size:2.2rem}.sbw-empty b{display:block;font-size:1.05rem;margin:.25rem 0}.sbw-empty p{color:#64748b;margin:0;line-height:1.4}
+.sbw-post{background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 6px 18px -10px rgba(15,23,42,.2);overflow:hidden}.sbw-anim{animation:sbwIn .25s ease}
+@keyframes sbwIn{from{transform:translateX(14px);opacity:0}}
+.sbw-ph{display:flex;align-items:center;justify-content:space-between;gap:.4rem;padding:.45rem .65rem .35rem;background:#f8fafc;border-bottom:1px solid #edf2f7}
+.sbw-strip{padding:.3rem .65rem .25rem;font-size:.8rem;display:flex;gap:.4rem;align-items:center;justify-content:space-between;flex-wrap:nowrap}
+.sbw-strip-l{display:flex;gap:.3rem;align-items:center;color:#334155}
+.sbw-card{margin:0 .45rem .45rem;border-radius:12px;padding:.45rem .55rem;background:linear-gradient(180deg,#dbeafe 0%,#ecfdf5 55%,#fef9c3 100%);display:flex;flex-direction:column;gap:.35rem}
+.sbw-hero{text-align:center;display:flex;flex-direction:column;align-items:center;gap:.15rem}
+.sbw-tag{background:linear-gradient(180deg,#1e3a8a,#1e40af);color:#fff;border-radius:99px;padding:.15rem .75rem;font-weight:800;font-size:.84rem;box-shadow:inset 0 -2px 0 rgba(0,0,0,.2)}
+.sbw-word{background:linear-gradient(180deg,#172554,#1e3a8a);color:#fff;border-radius:12px;padding:.2rem 1.1rem;font-size:clamp(1.5rem,5.5vw,2.1rem);font-weight:900;line-height:1.2;max-width:100%;overflow-wrap:anywhere;box-shadow:0 4px 0 rgba(30,58,138,.2)}
+.sbw-word[lang=ur]{font-family:'Noto Nastaliq Urdu',serif;line-height:1.8;font-weight:700}
+.sbw-pos{color:#ca8a04;font-weight:800;font-style:italic;font-size:.82rem}
+.sbw-ex{font-size:.82rem;color:#1e293b;background:rgba(255,255,255,.8);border-radius:8px;padding:.25rem .55rem;max-width:100%;line-height:1.35}
+.sbw-boxes{display:grid;gap:.35rem;grid-template-columns:repeat(3,minmax(0,1fr))}.sbw-boxes.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.sbw-boxes.n1{grid-template-columns:1fr}
+.sbw-box{background:var(--soft);border:1.5px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;text-align:center}
+.sbw-box-h{background:var(--c);color:#fff;font-weight:800;font-size:.78rem;padding:.2rem .35rem;display:flex;align-items:center;justify-content:center;gap:.25rem;flex-wrap:wrap}.sbw-box-h small{font-weight:600;opacity:.9}.sbw-box-h .sbw-ic{background:rgba(255,255,255,.25)}
+.sbw-mean{font-size:1.15rem;font-weight:800;padding:.3rem .35rem .2rem;color:#0f172a;line-height:1.4;overflow-wrap:anywhere}.sbw-mean[lang=ur]{font-family:'Noto Nastaliq Urdu',serif;font-weight:700;line-height:1.8}
+.sbw-use{margin:0 .25rem .3rem;background:#fff;border-radius:8px;padding:.2rem .35rem;font-size:.76rem;line-height:1.4;display:flex;gap:.25rem;align-items:flex-start;direction:ltr}.sbw-use span{flex:1;min-width:0;text-align:start}.sbw-use b{flex:none;background:var(--c);color:#fff;border-radius:4px;padding:0 .25rem;font-size:.68rem;margin-top:.15rem}
+.sbw-hid{display:inline-block;min-width:2.5rem;background:#e2e8f0;border-radius:6px;color:#94a3b8}
+.sbw-sas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:.35rem}
+.sbw-sa{border-radius:10px;padding:.35rem .55rem;border:1.5px solid}.sbw-sa ul{margin:.15rem 0 0;padding-left:.9rem}.sbw-sa li{font-weight:600;font-size:.84rem}
+.sbw-sa-h{font-weight:800;font-size:.82rem;display:flex;align-items:center;gap:.25rem}.sbw-sa-h span{display:inline-flex;width:1.2rem;height:1.2rem;border-radius:50%;color:#fff;align-items:center;justify-content:center;font-size:.72rem}.sbw-sa-h small{font-weight:600}
 .sbw-syn{background:#f0fdf4;border-color:#86efac}.sbw-syn .sbw-sa-h span{background:#16a34a}.sbw-syn li::marker{color:#16a34a}
 .sbw-ant{background:#fff1f2;border-color:#fda4af}.sbw-ant .sbw-sa-h span{background:#e11d48}.sbw-ant .sbw-sa-h{color:#be123c}.sbw-ant li::marker{color:#e11d48}
-.sbw-rem{display:flex;gap:.5rem;align-items:center;background:#fef9c3;border:2px solid #facc15;border-radius:14px;padding:.45rem .8rem;font-size:.9rem;line-height:1.5}.sbw-rem>span{font-size:1.4rem}
-.sbw-pf{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;border-top:1px solid #e2e8f0;padding:.55rem .8rem}
-.sbw-app{display:flex;align-items:center;gap:.4rem;flex:1 1 auto;min-width:150px}.sbw-app>span{font-size:1.3rem}.sbw-app b{display:block;font-size:.88rem}.sbw-app small{color:#64748b;font-size:.76rem}
-.sbw-acts{display:flex;gap:.4rem;flex:1 1 auto;justify-content:flex-end}
-.sbw-b{border:0;border-radius:99px;padding:.6rem 1rem;font-weight:800;font-size:.9rem;font-family:inherit;color:#fff;cursor:pointer;min-height:44px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);transition:transform .15s}
+.sbw-rem{display:flex;gap:.35rem;align-items:center;background:#fef9c3;border:1.5px solid #facc15;border-radius:10px;padding:.3rem .6rem;font-size:.82rem;line-height:1.4}.sbw-rem>span{font-size:1.2rem}
+.sbw-pf{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;border-top:1px solid #e2e8f0;padding:.4rem .65rem}
+.sbw-app{display:flex;align-items:center;gap:.35rem;flex:1 1 auto;min-width:130px}.sbw-app>span{font-size:1.1rem}.sbw-app b{display:block;font-size:.82rem}.sbw-app small{color:#64748b;font-size:.72rem}
+.sbw-acts{display:flex;gap:.35rem;flex:1 1 auto;justify-content:flex-end}
+.sbw-b{border:0;border-radius:99px;padding:.45rem .85rem;font-weight:800;font-size:.84rem;font-family:inherit;color:#fff;cursor:pointer;min-height:36px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18);transition:transform .15s}
 .sbw-know{background:linear-gradient(180deg,#22c55e,#15803d)}.sbw-learn{background:linear-gradient(180deg,#a855f7,#7e22ce)}.sbw-b.on{outline:3px solid #fde047}.sbw-b.pop{transform:scale(1.08)}
-.sbw-quiz{background:#fff;border-radius:14px;padding:.7rem}.sbw-q{margin:0 0 .5rem;font-weight:700}.sbw-qnote{margin:0;color:#64748b}
-.sbw-opts{display:grid;gap:.45rem}.sbw-opt{display:flex;gap:.55rem;align-items:center;text-align:start;border:2px solid #cbd5e1;background:#f8fafc;border-radius:12px;padding:.55rem .7rem;font:inherit;font-size:1.02rem;cursor:pointer;color:#0f172a;min-height:46px}
-.sbw-opt b{flex:none;width:1.6rem;height:1.6rem;border-radius:50%;background:#e0e7ff;color:#3730a3;display:inline-flex;align-items:center;justify-content:center;font-size:.82rem}
+.sbw-quiz{background:#fff;border-radius:10px;padding:.55rem}.sbw-q{margin:0 0 .4rem;font-weight:700;font-size:.92rem}.sbw-qnote{margin:0;color:#64748b}
+.sbw-opts{display:grid;gap:.35rem}.sbw-opt{display:flex;gap:.45rem;align-items:center;text-align:start;border:1.5px solid #cbd5e1;background:#f8fafc;border-radius:10px;padding:.45rem .6rem;font:inherit;font-size:.95rem;cursor:pointer;color:#0f172a;min-height:40px}
+.sbw-opt b{flex:none;width:1.4rem;height:1.4rem;border-radius:50%;background:#e0e7ff;color:#3730a3;display:inline-flex;align-items:center;justify-content:center;font-size:.76rem}
 .sbw-opt:hover:not([disabled]){border-color:#6366f1}.sbw-opt.right{border-color:#16a34a;background:#dcfce7}.sbw-opt.wrong{border-color:#dc2626;background:#fee2e2}
-.sbw-fb{margin-top:.5rem;border-radius:12px;padding:.55rem .7rem;font-weight:600}.sbw-fb.ok{background:#dcfce7;color:#14532d}.sbw-fb.no{background:#fee2e2;color:#7f1d1d}
-.sbw-foot{display:flex;align-items:center;gap:.5rem}
-.sbw-nav{border:2px solid #cbd5e1;background:#fff;border-radius:50%;width:48px;height:48px;font-size:1.05rem;cursor:pointer;color:#1e3a8a;flex:none}.sbw-nav:disabled{opacity:.4}
-.sbw-count{font-size:.8rem;color:#64748b;flex:1;text-align:center}
-.sbw-next{flex:2;border:0;border-radius:14px;min-height:50px;font-weight:800;font-size:1.02rem;font-family:inherit;color:#fff;background:linear-gradient(180deg,#2563eb,#1d4ed8);cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}.sbw-next:disabled{opacity:.45;cursor:default}
+.sbw-fb{margin-top:.35rem;border-radius:10px;padding:.45rem .6rem;font-weight:600;font-size:.86rem}.sbw-fb.ok{background:#dcfce7;color:#14532d}.sbw-fb.no{background:#fee2e2;color:#7f1d1d}
+.sbw-foot{display:flex;align-items:center;gap:.4rem;padding-bottom:.4rem}
+.sbw-nav{border:2px solid #cbd5e1;background:#fff;border-radius:50%;width:40px;height:40px;font-size:1rem;cursor:pointer;color:#1e3a8a;flex:none}.sbw-nav:disabled{opacity:.4}
+.sbw-count{font-size:.76rem;color:#64748b;flex:1;text-align:center}
+.sbw-next{flex:2;border:0;border-radius:12px;min-height:42px;font-weight:800;font-size:.96rem;font-family:inherit;color:#fff;background:linear-gradient(180deg,#2563eb,#1d4ed8);cursor:pointer;box-shadow:inset 0 -2px 0 rgba(0,0,0,.2)}.sbw-next:disabled{opacity:.45;cursor:default}
 #sbwb{position:fixed;inset:0;z-index:10070;background:rgba(15,23,42,.62);display:flex;align-items:flex-end;justify-content:center}
-.sbwb-card{background:#f1f5f9;width:min(720px,100%);height:100%;overflow:auto;-webkit-overflow-scrolling:touch;padding:.8rem .7rem calc(.8rem + env(safe-area-inset-bottom,0px))}
-@media (min-width:760px){#sbwb{align-items:center}.sbwb-card{height:94%;border-radius:22px;padding:1rem}}
+.sbwb-card{background:#f1f5f9;width:min(720px,100%);height:100%;overflow:auto;-webkit-overflow-scrolling:touch;padding:.6rem .55rem calc(.6rem + env(safe-area-inset-bottom,0px))}
+@media (min-width:760px){#sbwb{align-items:center}.sbwb-card{height:94%;border-radius:20px;padding:.8rem}}
 body.sbwb-lock{overflow:hidden}body.sbwb-lock .ut-root{z-index:10090!important}
-.sbw-bank{padding:.2rem 0 1rem}
-.sbw-pagehead{max-width:680px;margin:0 auto .6rem}.sbw-pagehead h2{margin:.2rem 0;font-size:1.4rem}.sbw-pagehead p{margin:0;color:#64748b;font-size:.9rem;line-height:1.5}
-@media (max-width:520px){.sbw-boxes,.sbw-boxes.n2{grid-template-columns:1fr}.sbw-box{display:grid;grid-template-columns:auto 1fr;text-align:start}.sbw-box-h{grid-row:1/span 2;writing-mode:horizontal-tb;flex-direction:column;justify-content:center;min-width:76px;font-size:.78rem}
-  .sbw-mean{font-size:1.15rem;padding:.35rem .6rem .1rem}.sbw-use{margin:0 .5rem .45rem}.sbw-acts{width:100%}.sbw-b{flex:1;padding:.55rem .5rem;font-size:.86rem}}
-@media (max-width:380px){.sbw-lang{width:29px;height:29px;font-size:.8rem}.sbw-mode{font-size:.72rem;padding:.3rem .4rem}.sbw-row1{gap:.3rem}}
+.sbw-bank{padding:0 0 .5rem}
+.sbw-pagehead{display:none}
+@media (max-width:520px){
+  .sbw-boxes,.sbw-boxes.n2{grid-template-columns:1fr;gap:.25rem}
+  .sbw-box{display:grid;grid-template-columns:74px 1fr;text-align:start;align-items:center}
+  .sbw-box-h{grid-row:1/span 2;flex-direction:column;justify-content:center;height:100%;min-height:36px;font-size:.72rem;padding:.2rem}
+  .sbw-mean{font-size:1.02rem;padding:.2rem .4rem .1rem}
+  .sbw-use{margin:0 .35rem .25rem;font-size:.72rem}
+  .sbw-acts{width:100%}
+  .sbw-b{flex:1;padding:.4rem .4rem;font-size:.8rem;min-height:34px}
+}
+@media (max-width:380px){
+  .sbw-lang{width:26px;height:26px;font-size:.75rem}
+  .sbw-mode{font-size:.7rem;padding:.2rem .35rem}
+  .sbw-ph{gap:.25rem;padding:.35rem .45rem}
+}
 @media print{#sbwb{display:none}}`;
   function addCss() { if (document.getElementById('sbw-css')) return; const s = document.createElement('style'); s.id = 'sbw-css'; s.textContent = CSS; document.head.appendChild(s); }
 
