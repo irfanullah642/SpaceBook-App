@@ -317,7 +317,8 @@
   const ayatWord = w => (AYAT_L.test(w) && AYAT_T.test(w)) || /[﴿﴾۞۝]/.test(w) || (/^[ؐ-ؚۖ-ۭ]+$/.test(w));   // a lone stop/small-sign word (ؕ ۚ ۖ ...) belongs to the ayat
   // every ayat in a block with the translation that follows it: [{ayat, rest}, ...]
   function splitAyat(text) {
-    const words = norm(text).split(' ');
+    // an English line run into the ayat with no space ("…the Most Mercifulبِسْمِ", two lines of a heading) is cut apart first
+    const words = norm(String(text).replace(/([A-Za-z.,;:!?)])(?=[؀-ۿ])/g, '$1 ').replace(/([؀-ۿ])(?=[A-Za-z(])/g, '$1 ')).split(' ');
     const out = []; let i = 0, lead = [];
     while (i < words.length) {
       if (!ayatWord(words[i])) { (out.length ? out[out.length - 1].restWords : lead).push(words[i]); i++; continue; }
@@ -459,8 +460,8 @@
         let start = 0; for (let k = 0; k < i; k++) start += parts[k].length;
         let end = start; for (let k = i; k <= b; k++) end += parts[k].length;
         runs.push([start, end]);
-      }
-      i = b + 2;
+        i = b + 2;
+      } else i += 2;          // not Qur'anic as a whole (an Urdu word with a zer in front, حدیثِ نبوی صَلَّى اللّٰهُ ...): try again from the next word
     }
     return runs;
   }

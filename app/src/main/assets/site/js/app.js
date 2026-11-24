@@ -8729,7 +8729,7 @@ function toggleAyahDetails(headerEl) {
   const body = card.querySelector('.quran-ayah-details');
   if (!body) return;
   const isOpen = body.classList.toggle('open');
-  const icon   = headerEl.querySelector('.ayah-toggle-icon');
+  const icon   = card.querySelector('.ayah-toggle-icon');
   if (icon) icon.textContent = isOpen ? '▲' : '▼';
 }
 
@@ -8766,13 +8766,13 @@ function renderIslLesson(ch) {
             <span class="ayah-toggle-icon" style="font-size:0.9rem;color:#0d9488;">▼</span>
           </div>
         </div>
-        <div class="quran-arabic-container">
-          <div class="quran-arabic-text">
+        <div class="quran-arabic-container" onclick="if(!event.target.closest('.has-meaning'))toggleAyahDetails(this)" title="ترجمہ دیکھنے کے لیے کلک کریں">
+          <div class="quran-arabic-text quran-ayah" lang="ar" dir="rtl">
             ${wordSpans} <span class="quran-ayah-end">۝${v.ayahNo}</span>
           </div>
           <div class="qword-hint-bar">👆 کسی بھی لفظ پر کلک کریں — اس لفظ کا الگ معنی ظاہر ہوگا · Click any Arabic word to see its meaning</div>
         </div>
-        <div class="quran-ayah-details open">
+        <div class="quran-ayah-details">
           <div class="quran-trans-block urdu">
             <div style="font-size:0.82rem;font-weight:700;color:#047857;margin-bottom:0.25rem;">اردو ترجمہ (درسی نصاب):</div>
             ${v.urduTranslation}
