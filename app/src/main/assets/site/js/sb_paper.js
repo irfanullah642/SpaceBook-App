@@ -595,8 +595,19 @@
       if (UI.history) body = historyView();
       else body = [null, step1, step2, step3, step4, step5, step6, step7][S.step]();
     } catch (e) { body = `<div class="sbpm-card"><p>Something went wrong on this step: ${esc(e.message)}</p><button class="sbpm-btn" data-act="back">← Back</button></div>`; if (window.console) console.error(e); }
+    // the same step drawn again (Add, Remove, a filter): every list and the page stay where the teacher was
+    const same = paint.at === S.step + (UI.history ? 'h' : '');
+    const keep = same ? ['.sbpm-bqs', '.sbpm-slots', '.sbpm-stabs', '.sbpm-pv'].map(q => { const el = r.querySelector(q); return [q, el ? el.scrollTop : 0, el ? el.scrollLeft : 0]; }) : [];
+    const outer = []; if (same) { for (let p = r.parentElement; p; p = p.parentElement) if (p.scrollTop) outer.push([p, p.scrollTop]); }
+    const winY = window.scrollY;
     r.className = 'sbpm sbpm-s' + S.step + (UI.history ? ' sbpm-hist' : '');
     r.innerHTML = top() + (UI.history ? '' : stepBar() + crumbs()) + `<div class="sbpm-body">${body}</div>`;
+    paint.at = S.step + (UI.history ? 'h' : '');
+    if (same) {
+      keep.forEach(([q, t, l]) => { const el = r.querySelector(q); if (el) { el.scrollTop = t; el.scrollLeft = l; } });
+      outer.forEach(([p, t]) => { p.scrollTop = t; });
+      if (window.scrollY !== winY) window.scrollTo(window.scrollX, winY);
+    }
     if (S.step === 5 && !UI.history) { clearTimeout(paint.pv); paint.pv = setTimeout(livePreview, 60); }   // the click answers first, the paper follows
     keepLocal();
   }
