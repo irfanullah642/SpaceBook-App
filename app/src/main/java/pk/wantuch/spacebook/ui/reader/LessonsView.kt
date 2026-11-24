@@ -140,8 +140,8 @@ private fun LessonCard(i: Int, l: WebLesson, here: Boolean, onClick: () -> Unit)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text("Page ${l.l} — ${l.t}", color = tf(Color.White), fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (l.s.isNotBlank()) Text(l.s, color = tf(0xFFCBD5E1), fontSize = 12.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(quranAnnotated("Page ${l.l} — ${l.t}"), color = tf(Color.White), fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (l.s.isNotBlank()) Text(quranAnnotated(l.s), color = tf(0xFFCBD5E1), fontSize = 12.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(8.dp))
         Box(Modifier.size(28.dp).clip(CircleShape).border(1.dp, tc(0x66FFFFFF), CircleShape), contentAlignment = Alignment.Center) {
