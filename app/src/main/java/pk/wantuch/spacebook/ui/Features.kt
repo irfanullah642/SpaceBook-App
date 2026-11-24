@@ -6,7 +6,7 @@ package pk.wantuch.spacebook.ui
  * assets/sb-modules.js (a copy of the website's public/sb-modules.js). Set one to true to bring it back.
  */
 object Features {
-    const val PAPERS = false
+    const val PAPERS = true
     const val GAMES = false
 
     /** false for a part that is switched off, by the website's page name ("papers", "games"); true for every other part */

@@ -1,9 +1,9 @@
-/* Modules switched off for now (Irfan, 2026-11-20: Papers and Games come back later). The modules' own code stays as it is; this file only
+/* Modules switched off for now (Irfan, 2026-11-20: Games comes back later; Papers back on 2026-11-24 with the new Paper Studio, js/sb_paper.js). The modules' own code stays as it is; this file only
    takes away every way a student reaches them. To turn one back on, set it to true below (and Features.kt in the Android app).
    Loaded before sb-header-menu.js and sb-home-fb.js so the header, its More menu and Home are built without the hidden tabs. */
 (function () {
   'use strict';
-  var F = window.SB_FEATURES = Object.assign({ papers: false, games: false }, window.SB_FEATURES || {});
+  var F = window.SB_FEATURES = Object.assign({ papers: true, games: false }, window.SB_FEATURES || {});
   var off = Object.keys(F).filter(function (k) { return !F[k]; });
   if (!off.length) return;
   var root = document.documentElement;
