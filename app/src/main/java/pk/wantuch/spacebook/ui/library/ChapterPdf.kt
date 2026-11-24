@@ -1,5 +1,8 @@
 package pk.wantuch.spacebook.ui.library
 
+import pk.wantuch.spacebook.ui.theme.tc
+import pk.wantuch.spacebook.ui.theme.tf
+import pk.wantuch.spacebook.ui.theme.tx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -67,10 +70,10 @@ import pk.wantuch.spacebook.ui.web.WebPool
 private data class Edition(val mode: String, val name: String, val tag: String, val desc: String, val color: Color)
 
 private val EDITIONS = listOf(
-    Edition("book_only", "Only Book", "Practice Edition", "The lesson pages and the exercises without answers, for self practice.", Color(0xFF0284C7)),
-    Edition("with_answers", "Book with Answers", "Solved Edition", "Every lesson page plus the exercises with their step-by-step solutions.", Color(0xFF16A34A)),
-    Edition("with_slos", "Board SLO Based", "Conceptual Q&A", "Board SLO questions of this chapter: MCQs, short and long questions, with answers.", Color(0xFF7C3AED)),
-    Edition("ex_answers", "Only Exercise with Answers", "Exercise Edition", "Only the exercise of this chapter, every question with its answer and step-by-step solution.", Color(0xFFEA580C)),
+    Edition("book_only", "Only Book", "Practice Edition", "The lesson pages and the exercises without answers, for self practice.", tc(0xFF0284C7)),
+    Edition("with_answers", "Book with Answers", "Solved Edition", "Every lesson page plus the exercises with their step-by-step solutions.", tc(0xFF16A34A)),
+    Edition("with_slos", "Board SLO Based", "Conceptual Q&A", "Board SLO questions of this chapter: MCQs, short and long questions, with answers.", tc(0xFF7C3AED)),
+    Edition("ex_answers", "Only Exercise with Answers", "Exercise Edition", "Only the exercise of this chapter, every question with its answer and step-by-step solution.", tc(0xFFEA580C)),
 )
 
 /** js/sb_access.js canRead and the plans window answer "allowed" while __sbPdfOpen is on (only on the unseen PDF page) */
@@ -166,7 +169,7 @@ fun DownloadChaptersPdf(
     val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
     Text(
         "📄 Download chapters in PDF",
-        color = Color(0xFF0B2056), fontSize = if (fill) 12.5.sp else 13.sp, fontWeight = FontWeight.Bold, maxLines = if (fill) 2 else 1,
+        color = tf(0xFF0B2056), fontSize = if (fill) 12.5.sp else 13.sp, fontWeight = FontWeight.Bold, maxLines = if (fill) 2 else 1,
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         modifier = (if (fill) modifier.fillMaxWidth() else modifier.padding(top = 6.dp))
             .clip(RoundedCornerShape(16.dp)).background(Color.White)
@@ -188,22 +191,22 @@ fun DownloadChaptersPdf(
             Surface(Modifier.matchParentSize(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
                 Column(Modifier.fillMaxSize()) {
                     Row(
-                        Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF0B2056), Color(0xFF1D4ED8)))).padding(horizontal = 16.dp, vertical = 14.dp),
+                        Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(tc(0xFF0B2056), tc(0xFF1D4ED8)))).padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val ch = picked?.let { subject.chapters.getOrNull(it) }
                         Column(Modifier.weight(1f)) {
-                            Text(if (ch == null) "Download chapters in PDF" else splitTitle(ch.t).primary.ifBlank { ch.t }, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(if (ch == null) subject.name else "${subject.name} · Unit ${splitTitle(ch.t).number.ifBlank { "${picked!! + 1}" }}", color = Color(0xFFBFDBFE), fontSize = 12.sp)
+                            Text(if (ch == null) "Download chapters in PDF" else splitTitle(ch.t).primary.ifBlank { ch.t }, color = tf(Color.White), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(if (ch == null) subject.name else "${subject.name} · Unit ${splitTitle(ch.t).number.ifBlank { "${picked!! + 1}" }}", color = tf(0xFFBFDBFE), fontSize = 12.sp)
                         }
                         if (picked != null && !vm.busy) Text(
-                            "‹ Chapters", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(end = 8.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.18f))
+                            "‹ Chapters", color = tf(Color.White), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(end = 8.dp).clip(RoundedCornerShape(14.dp)).background(tc(Color.White.copy(alpha = 0.18f)))
                                 .clickable { picked = null; vm.clearLines() }.padding(horizontal = 10.dp, vertical = 6.dp),
                         )
                         Text(
-                            "✕", color = Color.White, fontSize = 16.sp,
-                            modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.18f))
+                            "✕", color = tf(Color.White), fontSize = 16.sp,
+                            modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(tc(Color.White.copy(alpha = 0.18f)))
                                 .semantics { contentDescription = "Close" }
                                 .clickable(enabled = !vm.busy) { close() }.padding(horizontal = 11.dp, vertical = 6.dp),
                         )
@@ -224,9 +227,9 @@ private fun ChapterGrid(subject: SubjectDto, locked: (Int) -> Boolean, onPick: (
     Column(Modifier.fillMaxSize()) {
         Text(
             "On the free plan you can download 2 chapters (Chapter 1 and Chapter 2). Get a plan to download every chapter.",
-            fontSize = 13.sp, color = Color(0xFF78350F),
+            fontSize = 13.sp, color = tf(0xFF78350F),
             modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                .background(Color(0xFFFFFBEB)).border(1.dp, Color(0xFFFDE68A), RoundedCornerShape(10.dp)).padding(10.dp),
+                .background(tc(0xFFFFFBEB)).border(1.dp, tc(0xFFFDE68A), RoundedCornerShape(10.dp)).padding(10.dp),
         )
         Text("Tap a chapter, then pick Only Book, Book with Answers, Board SLO based or Only Exercise with Answers.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
         LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -235,17 +238,17 @@ private fun ChapterGrid(subject: SubjectDto, locked: (Int) -> Boolean, onPick: (
                 val lock = locked(i)
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(14.dp))
-                        .background(if (lock) Color(0xFFF8FAFC) else Color(0xFFEEF2FF))
-                        .border(1.5.dp, if (lock) Color(0xFFE2E8F0) else Color(0xFFC7D2FE), RoundedCornerShape(14.dp))
+                        .background(if (lock) tc(0xFFF8FAFC) else tc(0xFFEEF2FF))
+                        .border(1.5.dp, if (lock) tc(0xFFE2E8F0) else tc(0xFFC7D2FE), RoundedCornerShape(14.dp))
                         .clickable { onPick(i) }.padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(if (lock) Color(0xFF94A3B8) else Color(0xFF1D4ED8)), contentAlignment = Alignment.Center) {
-                        Text(t.number.ifBlank { "${i + 1}" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                    Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(if (lock) tc(0xFF94A3B8) else tc(0xFF1D4ED8)), contentAlignment = Alignment.Center) {
+                        Text(t.number.ifBlank { "${i + 1}" }, color = tf(Color.White), fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
                     }
                     Spacer(Modifier.width(8.dp))
                     Text(t.primary.ifBlank { subject.chapters[i].t }, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                        color = if (lock) Color(0xFF64748B) else Color(0xFF0F172A))
+                        color = if (lock) tx(0xFF64748B) else tx(0xFF0F172A))
                     Text(if (lock) "🔒" else "📄", fontSize = 14.sp)
                 }
             }
@@ -260,7 +263,7 @@ private fun EditionList(vm: ChapterPdfViewModel, onDownload: (String) -> Unit) {
         for (e in EDITIONS) {
             val l = vm.lines[e.mode]
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(1.5.dp, if (l != null) e.color else Color(0xFFE2E8F0), RoundedCornerShape(14.dp)).padding(12.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(1.5.dp, if (l != null) e.color else tc(0xFFE2E8F0), RoundedCornerShape(14.dp)).padding(12.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(e.name, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, modifier = Modifier.weight(1f, fill = false))
@@ -268,17 +271,17 @@ private fun EditionList(vm: ChapterPdfViewModel, onDownload: (String) -> Unit) {
                 }
                 Text(e.desc, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
                 Text(
-                    "⬇  Download PDF", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                    "⬇  Download PDF", color = tf(Color.White), fontWeight = FontWeight.Bold, fontSize = 14.sp,
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (vm.busy) e.color.copy(alpha = 0.5f) else e.color)
                         .clickable(enabled = !vm.busy) { onDownload(e.mode) }.padding(horizontal = 16.dp, vertical = 10.dp),
                 )
                 if (l != null) Row(
                     Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                        .background(if (l.err) Color(0xFFFEF2F2) else if (l.ok) Color(0xFFDCFCE7) else e.color.copy(alpha = 0.1f)).padding(10.dp),
+                        .background(if (l.err) tc(0xFFFEF2F2) else if (l.ok) tc(0xFFDCFCE7) else e.color.copy(alpha = 0.1f)).padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (l.busy) { CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = e.color); Spacer(Modifier.width(8.dp)) }
-                    Text(l.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (l.err) Color(0xFF991B1B) else if (l.ok) Color(0xFF14532D) else e.color)
+                    Text(l.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (l.err) tx(0xFF991B1B) else if (l.ok) tx(0xFF14532D) else e.color)
                 }
             }
         }

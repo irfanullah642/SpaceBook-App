@@ -1,5 +1,8 @@
 package pk.wantuch.spacebook.ui.practice.testprep
 
+import pk.wantuch.spacebook.ui.theme.tc
+import pk.wantuch.spacebook.ui.theme.tf
+import pk.wantuch.spacebook.ui.theme.tx
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,7 +59,7 @@ import androidx.compose.ui.unit.sp
  */
 
 private fun parseColor(hex: String): Color =
-    runCatching { Color(android.graphics.Color.parseColor(hex.trim())) }.getOrDefault(Color(0xFF0284C7))
+    runCatching { Color(android.graphics.Color.parseColor(hex.trim())) }.getOrDefault(tc(0xFF0284C7))
 
 /** One column on a phone, then 2, 3, 4 and 5 as the screen gets wider (the website's breakpoints, in dp). */
 private fun columnsFor(widthDp: Float): Int = when {
@@ -74,7 +77,7 @@ private fun syllabusLine(id: String): String =
 @Composable
 internal fun TestsPrepsLook(tracks: List<TestTrack>, onSelect: (TestTrack) -> Unit) {
     val grid = rememberLazyGridState()
-    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF8FBFF), Color(0xFFEEF5FF))))) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(tc(0xFFF8FBFF), tc(0xFFEEF5FF))))) {
         val cols = columnsFor(maxWidth.value)
         LazyVerticalGrid(
             columns = GridCells.Fixed(cols), state = grid, modifier = Modifier.fillMaxSize(),
@@ -95,18 +98,18 @@ private fun Banner(compact: Boolean) {
     val shape = RoundedCornerShape(if (compact) 14.dp else 18.dp)
     Box(
         Modifier.padding(horizontal = 14.dp).fillMaxWidth()
-            .shadow(10.dp, shape, ambientColor = Color(0xFF1D4ED8), spotColor = Color(0xFF1D4ED8))
+            .shadow(10.dp, shape, ambientColor = tx(0xFF1D4ED8), spotColor = tx(0xFF1D4ED8))
             .clip(shape)
-            .background(Brush.linearGradient(0f to Color(0xFF0B2A6F), .45f to Color(0xFF1D4ED8), .7f to Color(0xFF2563EB), 1f to Color(0xFF1E40AF), start = Offset.Zero, end = Offset(1400f, 300f))),
+            .background(Brush.linearGradient(0f to tc(0xFF0B2A6F), .45f to tc(0xFF1D4ED8), .7f to tc(0xFF2563EB), 1f to tc(0xFF1E40AF), start = Offset.Zero, end = Offset(1400f, 300f))),
     ) {
         MountainArt(Modifier.matchParentSize(), faint = compact)
         val content: @Composable () -> Unit = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("📣", fontSize = if (compact) 34.sp else 46.sp)
-                Box(Modifier.padding(horizontal = if (compact) 12.dp else 18.dp).width(2.dp).height(if (compact) 44.dp else 56.dp).background(Color.White.copy(alpha = .35f)))
+                Box(Modifier.padding(horizontal = if (compact) 12.dp else 18.dp).width(2.dp).height(if (compact) 44.dp else 56.dp).background(tc(Color.White.copy(alpha = .35f))))
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("KPK & National Recruitment & Entry Tests Preparation Bank", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 17.sp else 22.sp, lineHeight = if (compact) 21.sp else 27.sp)
-                    Text("ETEA · NTS · KPPSC · PMDC · FPSC · Verified Syllabus & Model MCQs", color = Color(0xFFDBEAFE), fontWeight = FontWeight.Medium, fontSize = if (compact) 12.sp else 14.sp)
+                    Text("KPK & National Recruitment & Entry Tests Preparation Bank", color = tf(Color.White), fontWeight = FontWeight.ExtraBold, fontSize = if (compact) 17.sp else 22.sp, lineHeight = if (compact) 21.sp else 27.sp)
+                    Text("ETEA · NTS · KPPSC · PMDC · FPSC · Verified Syllabus & Model MCQs", color = tf(0xFFDBEAFE), fontWeight = FontWeight.Medium, fontSize = if (compact) 12.sp else 14.sp)
                 }
             }
         }
@@ -133,16 +136,16 @@ private fun MountainArt(modifier: Modifier, faint: Boolean) {
         fun p(x: Float, y: Float) = Offset(left + x * sx, y * sy)
         val alpha = if (faint) .35f else .95f
         val mt = Path().apply { val pts = listOf(60f to 110f, 170f to 30f, 200f to 48f, 240f to 14f, 300f to 62f, 340f to 40f, 430f to 110f); moveTo(p(pts[0].first, pts[0].second).x, p(0f, pts[0].second).y); pts.drop(1).forEach { (x, y) -> lineTo(p(x, y).x, p(x, y).y) }; close() }
-        drawPath(mt, Brush.verticalGradient(listOf(Color(0xFFE0F2FE), Color(0xFF93C5FD), Color(0xFF1E3A8A)), startY = 14f * sy, endY = h), alpha = alpha)
+        drawPath(mt, Brush.verticalGradient(listOf(tc(0xFFE0F2FE), tc(0xFF93C5FD), tc(0xFF1E3A8A)), startY = 14f * sy, endY = h), alpha = alpha)
         val snow = Path().apply { listOf(222f to 30f, 240f to 14f, 262f to 32f, 250f to 30f, 242f to 36f, 232f to 28f).forEachIndexed { i, (x, y) -> if (i == 0) moveTo(p(x, y).x, p(x, y).y) else lineTo(p(x, y).x, p(x, y).y) }; close() }
         drawPath(snow, Color.White, alpha = alpha)
         val hill = Path().apply {
             moveTo(p(0f, 110f).x, h); cubicTo(p(80f, 80f).x, p(80f, 80f).y, p(160f, 92f).x, p(160f, 92f).y, p(260f, 96f).x, p(260f, 96f).y)
             cubicTo(p(360f, 100f).x, p(360f, 100f).y, p(440f, 78f).x, p(440f, 78f).y, p(520f, 90f).x, p(520f, 90f).y); lineTo(p(520f, 110f).x, h); close()
         }
-        drawPath(hill, Brush.verticalGradient(listOf(Color(0xFF4ADE80), Color(0xFF166534)), startY = 78f * sy, endY = h), alpha = alpha)
+        drawPath(hill, Brush.verticalGradient(listOf(tc(0xFF4ADE80), tc(0xFF166534)), startY = 78f * sy, endY = h), alpha = alpha)
         // the fort: two towers, a wall and a blue gate
-        val stone = Color(0xFFCBD5E1); val line = Color(0xFF64748B)
+        val stone = tx(0xFFCBD5E1); val line = tx(0xFF64748B)
         fun rect(x: Float, y: Float, rw: Float, rh: Float) {
             val o = p(372f + x, 44f + y)
             drawRect(stone, o, androidx.compose.ui.geometry.Size(rw * sx, rh * sy), alpha = alpha)
@@ -153,7 +156,7 @@ private fun MountainArt(modifier: Modifier, faint: Boolean) {
             moveTo(p(372f + 34f, 110f).x, p(0f, 110f).y); lineTo(p(406f, 90f).x, p(406f, 90f).y)
             quadraticTo(p(420f, 72f).x, p(420f, 72f).y, p(434f, 90f).x, p(434f, 90f).y); lineTo(p(434f, 110f).x, p(434f, 110f).y); close()
         }
-        drawPath(gate, Color(0xFF1E3A8A), alpha = alpha)
+        drawPath(gate, tc(0xFF1E3A8A), alpha = alpha)
     }
 }
 
@@ -210,19 +213,19 @@ private fun Footer() {
             val back = Path().apply {
                 moveTo(0f, y(70f)); cubicTo(x(240f), y(120f), x(480f), y(20f), x(760f), y(50f)); cubicTo(x(1040f), y(80f), x(1240f), y(10f), w, y(40f)); lineTo(w, h); lineTo(0f, h); close()
             }
-            drawPath(back, Color(0xFFBFDBFE), alpha = .55f)
+            drawPath(back, tc(0xFFBFDBFE), alpha = .55f)
             val front = Path().apply {
                 moveTo(0f, y(95f)); cubicTo(x(300f), y(60f), x(560f), y(120f), x(860f), y(90f)); cubicTo(x(1120f), y(64f), x(1300f), y(90f), w, y(70f)); lineTo(w, h); lineTo(0f, h); close()
             }
-            drawPath(front, Color(0xFF2563EB), alpha = .85f)
+            drawPath(front, tc(0xFF2563EB), alpha = .85f)
         }
         Row(Modifier.padding(start = 16.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("🚀", fontSize = 28.sp)
             Text(
-                " Prepare Smart ", fontFamily = FontFamily.Cursive, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Color(0xFF1E3A8A),
+                " Prepare Smart ", fontFamily = FontFamily.Cursive, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = tf(0xFF1E3A8A),
             )
-            Text("•", fontSize = 22.sp, color = Color(0xFF2563EB), fontWeight = FontWeight.Bold)
-            Text(" Achieve More", fontFamily = FontFamily.Cursive, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Color(0xFF1E3A8A))
+            Text("•", fontSize = 22.sp, color = tf(0xFF2563EB), fontWeight = FontWeight.Bold)
+            Text(" Achieve More", fontFamily = FontFamily.Cursive, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = tf(0xFF1E3A8A))
         }
     }
 }

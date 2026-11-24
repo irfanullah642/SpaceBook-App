@@ -1,5 +1,8 @@
 package pk.wantuch.spacebook.ui.practice.testprep
 
+import pk.wantuch.spacebook.ui.theme.tc
+import pk.wantuch.spacebook.ui.theme.tf
+import pk.wantuch.spacebook.ui.theme.tx
 import pk.wantuch.spacebook.ui.components.SbIcons
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -81,7 +84,7 @@ fun ClassCoversGridView(onSelectClass: (Int) -> Unit) {
                     .clickable { onSelectClass(clsNum) },
                 shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                border = BorderStroke(1.dp, tc(0xFFE2E8F0)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column {
@@ -99,10 +102,10 @@ fun ClassCoversGridView(onSelectClass: (Int) -> Unit) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(160.dp)
-                                .background(Color(0xFFE2E8F0)),
+                                .background(tc(0xFFE2E8F0)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("Class $clsNum", fontWeight = FontWeight.Bold, color = Color(0xFF0B2056))
+                            Text("Class $clsNum", fontWeight = FontWeight.Bold, color = tf(0xFF0B2056))
                         }
                     }
                     Row(
@@ -112,8 +115,8 @@ fun ClassCoversGridView(onSelectClass: (Int) -> Unit) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Class $clsNum", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = Color(0xFF0B2056))
-                        Text("Books →", fontSize = 11.sp, color = Color(0xFF0284C7), fontWeight = FontWeight.Bold)
+                        Text("Class $clsNum", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = tf(0xFF0B2056))
+                        Text("Books →", fontSize = 11.sp, color = tf(0xFF0284C7), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -175,7 +178,7 @@ fun SubjectBooksGridView(
                     .clickable { onSelectBook(s) },
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                border = BorderStroke(1.dp, tc(0xFFE2E8F0)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column {
@@ -193,7 +196,7 @@ fun SubjectBooksGridView(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(185.dp)
-                                .background(Color(0xFFF1F5F9)),
+                                .background(tc(0xFFF1F5F9)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(s.emoji, fontSize = 36.sp)
@@ -204,7 +207,7 @@ fun SubjectBooksGridView(
                             s.name,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 13.sp,
-                            color = Color(0xFF0B2056),
+                            color = tc(0xFF0B2056),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -212,14 +215,14 @@ fun SubjectBooksGridView(
                             Text(
                                 s.ur,
                                 fontSize = 11.sp,
-                                color = Color(0xFF64748B),
+                                color = tc(0xFF64748B),
                                 maxLines = 1,
                                 textAlign = TextAlign.End,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
                         Spacer(Modifier.height(4.dp))
-                        Text("Download PDF ⬇️", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF059669))
+                        Text("Download PDF ⬇️", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = tf(0xFF059669))
                     }
                 }
             }
@@ -294,7 +297,7 @@ fun TestConfigDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color(0xFFF8FAFC))
+                        .background(tc(0xFFF8FAFC))
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -307,7 +310,7 @@ fun TestConfigDialog(
                             modifier = Modifier
                                 .size(42.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFEFF6FF)),
+                                .background(tc(0xFFEFF6FF)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(track.emoji, fontSize = 22.sp)
@@ -318,21 +321,21 @@ fun TestConfigDialog(
                                 text = "${track.title} Practice Setup",
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 16.sp,
-                                color = Color(0xFF0F172A)
+                                color = tc(0xFF0F172A)
                             )
                             Spacer(Modifier.height(2.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(4.dp))
-                                        .background(Color(0xFFE2E8F0))
+                                        .background(tc(0xFFE2E8F0))
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
                                     Text(
                                         text = track.scale.ifEmpty { "ETEA / NTS Cadre" },
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF334155)
+                                        color = tc(0xFF334155)
                                     )
                                 }
                                 Spacer(Modifier.width(6.dp))
@@ -340,7 +343,7 @@ fun TestConfigDialog(
                                     text = "Official Govt Policy",
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = Color(0xFF64748B)
+                                    color = tc(0xFF64748B)
                                 )
                             }
                         }
@@ -350,7 +353,7 @@ fun TestConfigDialog(
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFE2E8F0))
+                            .background(tc(0xFFE2E8F0))
                             .clickable(onClick = onDismiss),
                         contentAlignment = Alignment.Center
                     ) {
@@ -358,12 +361,12 @@ fun TestConfigDialog(
                             imageVector = SbIcons.Close,
                             contentDescription = "Close",
                             modifier = Modifier.size(18.dp),
-                            tint = Color(0xFF475569)
+                            tint = tf(0xFF475569)
                         )
                     }
                 }
 
-                HorizontalDivider(color = Color(0xFFE2E8F0), thickness = 1.dp)
+                HorizontalDivider(color = tc(0xFFE2E8F0), thickness = 1.dp)
 
                 // 2. SCROLLABLE BODY
                 Column(
@@ -381,26 +384,26 @@ fun TestConfigDialog(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(Color(0xFF16A34A))
+                                .background(tc(0xFF16A34A))
                                 .padding(horizontal = 14.dp, vertical = 5.dp)
                         ) {
-                            Text("Practice", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Practice", color = tf(Color.White), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(Color(0xFFF1F5F9))
+                                .background(tc(0xFFF1F5F9))
                                 .padding(horizontal = 14.dp, vertical = 5.dp)
                         ) {
-                            Text("Mock Test", color = Color(0xFF475569), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Mock Test", color = tf(0xFF475569), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(Color(0xFFF1F5F9))
+                                .background(tc(0xFFF1F5F9))
                                 .padding(horizontal = 14.dp, vertical = 5.dp)
                         ) {
-                            Text("Past Papers", color = Color(0xFF475569), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Past Papers", color = tf(0xFF475569), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -415,7 +418,7 @@ fun TestConfigDialog(
                                 .fillMaxWidth()
                                 .background(
                                     Brush.linearGradient(
-                                        listOf(Color(0xFF15803D), Color(0xFF16A34A))
+                                        listOf(tc(0xFF15803D), tc(0xFF16A34A))
                                     )
                                 )
                                 .padding(14.dp)
@@ -432,7 +435,7 @@ fun TestConfigDialog(
                                     )
                                     Text(
                                         "ETEA / NTS Verified KPK Syllabus Bank",
-                                        color = Color(0xFFDCFCE7),
+                                        color = tc(0xFFDCFCE7),
                                         fontSize = 10.5.sp
                                     )
                                 }
@@ -449,22 +452,22 @@ fun TestConfigDialog(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            CadreFeatureTile("📖 Chapter-wise Practice", Color(0xFFECFDF5), Color(0xFF059669), Modifier.weight(1f))
-                            CadreFeatureTile("⏱️ Full Length Mock Test", Color(0xFFEFF6FF), Color(0xFF2563EB), Modifier.weight(1f))
+                            CadreFeatureTile("📖 Chapter-wise Practice", tc(0xFFECFDF5), tc(0xFF059669), Modifier.weight(1f))
+                            CadreFeatureTile("⏱️ Full Length Mock Test", tc(0xFFEFF6FF), tc(0xFF2563EB), Modifier.weight(1f))
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            CadreFeatureTile("📚 Subject-wise Test", Color(0xFFFEF3C7), Color(0xFFD97706), Modifier.weight(1f))
-                            CadreFeatureTile("📑 Syllabus & Weightage", Color(0xFFFCE7F3), Color(0xFFDB2777), Modifier.weight(1f))
+                            CadreFeatureTile("📚 Subject-wise Test", tc(0xFFFEF3C7), tc(0xFFD97706), Modifier.weight(1f))
+                            CadreFeatureTile("📑 Syllabus & Weightage", tc(0xFFFCE7F3), tc(0xFFDB2777), Modifier.weight(1f))
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            CadreFeatureTile("🎯 Weak Areas Practice", Color(0xFFEDE9FE), Color(0xFF7C3AED), Modifier.weight(1f))
-                            CadreFeatureTile("📜 Past Papers Solved", Color(0xFFE0F2FE), Color(0xFF0284C7), Modifier.weight(1f))
+                            CadreFeatureTile("🎯 Weak Areas Practice", tc(0xFFEDE9FE), tc(0xFF7C3AED), Modifier.weight(1f))
+                            CadreFeatureTile("📜 Past Papers Solved", tc(0xFFE0F2FE), tc(0xFF0284C7), Modifier.weight(1f))
                         }
                     }
 
@@ -475,8 +478,8 @@ fun TestConfigDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Your Progress", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF334155))
-                            Text("64%", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = Color(0xFF16A34A))
+                            Text("Your Progress", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = tf(0xFF334155))
+                            Text("64%", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = tf(0xFF16A34A))
                         }
                         Spacer(Modifier.height(4.dp))
                         LinearProgressIndicator(
@@ -485,11 +488,11 @@ fun TestConfigDialog(
                                 .fillMaxWidth()
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(999.dp)),
-                            color = Color(0xFF16A34A),
-                            trackColor = Color(0xFFE2E8F0)
+                            color = tc(0xFF16A34A),
+                            trackColor = tc(0xFFE2E8F0)
                         )
                         Spacer(Modifier.height(3.dp))
-                        Text("640 / 1,000 Questions", fontSize = 10.sp, color = Color(0xFF64748B))
+                        Text("640 / 1,000 Questions", fontSize = 10.sp, color = tf(0xFF64748B))
                     }
 
                     // Government Policy Alert Box
@@ -497,8 +500,8 @@ fun TestConfigDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFFF0FDF4))
-                            .border(BorderStroke(1.dp, Color(0xFFBBF7D0)), RoundedCornerShape(10.dp))
+                            .background(tc(0xFFF0FDF4))
+                            .border(BorderStroke(1.dp, tc(0xFFBBF7D0)), RoundedCornerShape(10.dp))
                             .padding(12.dp)
                     ) {
                         Column {
@@ -509,17 +512,17 @@ fun TestConfigDialog(
                                     "Official KPK Syllabus & Distribution:",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
-                                    color = Color(0xFF166534)
+                                    color = tc(0xFF166534)
                                 )
                             }
                             Spacer(Modifier.height(4.dp))
-                            Text(govt.summary, fontSize = 11.sp, color = Color(0xFF14532D), lineHeight = 16.sp)
+                            Text(govt.summary, fontSize = 11.sp, color = tf(0xFF14532D), lineHeight = 16.sp)
                             Spacer(Modifier.height(6.dp))
                             Text(
                                 "📥 View Official Syllabus PDF ↗",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF0284C7),
+                                color = tc(0xFF0284C7),
                                 modifier = Modifier.clickable {
                                     try {
                                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(govt.link))
@@ -536,7 +539,7 @@ fun TestConfigDialog(
                             "Question Progression Order",
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
-                            color = Color(0xFF0F172A)
+                            color = tc(0xFF0F172A)
                         )
                         Spacer(Modifier.height(6.dp))
                         Row(
@@ -554,9 +557,9 @@ fun TestConfigDialog(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(if (isSelected) Color(0xFF0284C7) else Color(0xFFF1F5F9))
+                                        .background(if (isSelected) tc(0xFF0284C7) else tc(0xFFF1F5F9))
                                         .border(
-                                            BorderStroke(1.dp, if (isSelected) Color(0xFF0284C7) else Color(0xFFE2E8F0)),
+                                            BorderStroke(1.dp, if (isSelected) tc(0xFF0284C7) else tc(0xFFE2E8F0)),
                                             RoundedCornerShape(10.dp)
                                         )
                                         .clickable { difficulty = key }
@@ -567,7 +570,7 @@ fun TestConfigDialog(
                                         text = label,
                                         fontSize = 11.sp,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) Color.White else Color(0xFF334155),
+                                        color = if (isSelected) Color.White else tx(0xFF334155),
                                         textAlign = TextAlign.Center
                                     )
                                 }
@@ -581,7 +584,7 @@ fun TestConfigDialog(
                             "Per-Session Question Limit",
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
-                            color = Color(0xFF0F172A)
+                            color = tc(0xFF0F172A)
                         )
                         Spacer(Modifier.height(6.dp))
                         Row(
@@ -601,9 +604,9 @@ fun TestConfigDialog(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(if (isSelected) Color(0xFF0284C7) else Color(0xFFF1F5F9))
+                                        .background(if (isSelected) tc(0xFF0284C7) else tc(0xFFF1F5F9))
                                         .border(
-                                            BorderStroke(1.dp, if (isSelected) Color(0xFF0284C7) else Color(0xFFE2E8F0)),
+                                            BorderStroke(1.dp, if (isSelected) tc(0xFF0284C7) else tc(0xFFE2E8F0)),
                                             RoundedCornerShape(8.dp)
                                         )
                                         .clickable { dailyLimit = valKey }
@@ -614,7 +617,7 @@ fun TestConfigDialog(
                                         text = label,
                                         fontSize = 10.sp,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) Color.White else Color(0xFF334155),
+                                        color = if (isSelected) Color.White else tx(0xFF334155),
                                         textAlign = TextAlign.Center,
                                         maxLines = 1
                                     )
@@ -628,8 +631,8 @@ fun TestConfigDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFFEFF6FF))
-                            .border(BorderStroke(1.dp, Color(0xFFBFDBFE)), RoundedCornerShape(10.dp))
+                            .background(tc(0xFFEFF6FF))
+                            .border(BorderStroke(1.dp, tc(0xFFBFDBFE)), RoundedCornerShape(10.dp))
                             .clickable { includeStory = !includeStory }
                             .padding(10.dp)
                     ) {
@@ -640,7 +643,7 @@ fun TestConfigDialog(
                             Checkbox(
                                 checked = includeStory,
                                 onCheckedChange = { includeStory = it },
-                                colors = CheckboxDefaults.colors(checkedColor = Color(0xFF2563EB)),
+                                colors = CheckboxDefaults.colors(checkedColor = tx(0xFF2563EB)),
                                 modifier = Modifier.size(20.dp).padding(top = 2.dp)
                             )
                             Spacer(Modifier.width(10.dp))
@@ -649,19 +652,19 @@ fun TestConfigDialog(
                                     "📖 Include Story & Lesson Narrative Questions",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
-                                    color = Color(0xFF1E3A8A)
+                                    color = tc(0xFF1E3A8A)
                                 )
                                 Text(
                                     "(سبق و کہانی کے فہم سے متعلق سوالات)",
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 11.sp,
-                                    color = Color(0xFF2563EB)
+                                    color = tc(0xFF2563EB)
                                 )
                                 Spacer(Modifier.height(3.dp))
                                 Text(
                                     "Includes reading comprehension & narrative questions from KPK textbooks along with grammar & syllabus rules.",
                                     fontSize = 10.sp,
-                                    color = Color(0xFF475569),
+                                    color = tc(0xFF475569),
                                     lineHeight = 14.sp
                                 )
                             }
@@ -679,13 +682,13 @@ fun TestConfigDialog(
                                 "Question Formats Included",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp,
-                                color = Color(0xFF0F172A)
+                                color = tc(0xFF0F172A)
                             )
                             Text(
                                 text = "${selectedTypes.size} selected",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = Color(0xFF64748B)
+                                color = tc(0xFF64748B)
                             )
                         }
                         Spacer(Modifier.height(6.dp))
@@ -700,9 +703,9 @@ fun TestConfigDialog(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(RoundedCornerShape(8.dp))
-                                            .background(if (isChecked) Color(0xFFEFF6FF) else Color(0xFFF8FAFC))
+                                            .background(if (isChecked) tc(0xFFEFF6FF) else tc(0xFFF8FAFC))
                                             .border(
-                                                BorderStroke(1.dp, if (isChecked) Color(0xFF93C5FD) else Color(0xFFE2E8F0)),
+                                                BorderStroke(1.dp, if (isChecked) tc(0xFF93C5FD) else tc(0xFFE2E8F0)),
                                                 RoundedCornerShape(8.dp)
                                             )
                                             .clickable {
@@ -716,12 +719,12 @@ fun TestConfigDialog(
                                                 modifier = Modifier
                                                     .size(16.dp)
                                                     .clip(RoundedCornerShape(4.dp))
-                                                    .background(if (isChecked) Color(0xFF2563EB) else Color.White)
-                                                    .border(BorderStroke(1.dp, if (isChecked) Color(0xFF2563EB) else Color(0xFFCBD5E1)), RoundedCornerShape(4.dp)),
+                                                    .background(if (isChecked) tc(0xFF2563EB) else Color.White)
+                                                    .border(BorderStroke(1.dp, if (isChecked) tc(0xFF2563EB) else tc(0xFFCBD5E1)), RoundedCornerShape(4.dp)),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 if (isChecked) {
-                                                    Text("✓", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                    Text("✓", color = tf(Color.White), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                                 }
                                             }
                                             Spacer(Modifier.width(6.dp))
@@ -729,7 +732,7 @@ fun TestConfigDialog(
                                                 text = type,
                                                 fontSize = 11.sp,
                                                 fontWeight = if (isChecked) FontWeight.SemiBold else FontWeight.Normal,
-                                                color = if (isChecked) Color(0xFF1E3A8A) else Color(0xFF475569)
+                                                color = if (isChecked) tx(0xFF1E3A8A) else tx(0xFF475569)
                                             )
                                         }
                                     }
@@ -750,13 +753,13 @@ fun TestConfigDialog(
                                 text = "Syllabus Subjects (${selectedSubjects.size} Active)",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp,
-                                color = Color(0xFF0F172A)
+                                color = tc(0xFF0F172A)
                             )
                             Text(
                                 text = "Reset to Govt Policy",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF0284C7),
+                                color = tc(0xFF0284C7),
                                 modifier = Modifier.clickable {
                                     selectedSubjects.clear()
                                     selectedSubjects.addAll(govt.subjects)
@@ -781,9 +784,9 @@ fun TestConfigDialog(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(RoundedCornerShape(6.dp))
-                                            .background(if (isSelected) Color(0xFFEFF6FF) else Color(0xFFF8FAFC))
+                                            .background(if (isSelected) tc(0xFFEFF6FF) else tc(0xFFF8FAFC))
                                             .border(
-                                                BorderStroke(1.dp, if (isSelected) Color(0xFF93C5FD) else Color(0xFFE2E8F0)),
+                                                BorderStroke(1.dp, if (isSelected) tc(0xFF93C5FD) else tc(0xFFE2E8F0)),
                                                 RoundedCornerShape(6.dp)
                                             )
                                             .clickable {
@@ -797,7 +800,7 @@ fun TestConfigDialog(
                                             text = (if (isSelected) "✓ " else "") + sub,
                                             fontSize = 10.sp,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (isSelected) Color(0xFF1D4ED8) else Color(0xFF64748B),
+                                            color = if (isSelected) tx(0xFF1D4ED8) else tx(0xFF64748B),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -812,13 +815,13 @@ fun TestConfigDialog(
                     }
                 }
 
-                HorizontalDivider(color = Color(0xFFE2E8F0), thickness = 1.dp)
+                HorizontalDivider(color = tc(0xFFE2E8F0), thickness = 1.dp)
 
                 // 3. PINNED BOTTOM ACTION BAR
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color(0xFFF8FAFC))
+                        .background(tc(0xFFF8FAFC))
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -829,12 +832,12 @@ fun TestConfigDialog(
                             .weight(0.32f)
                             .height(46.dp),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Color(0xFFCBD5E1))
+                        border = BorderStroke(1.dp, tc(0xFFCBD5E1))
                     ) {
                         Text(
                             text = "Cancel",
                             fontSize = 13.sp,
-                            color = Color(0xFF475569),
+                            color = tc(0xFF475569),
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -844,7 +847,7 @@ fun TestConfigDialog(
                             .weight(0.68f)
                             .height(46.dp),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
+                        colors = ButtonDefaults.buttonColors(containerColor = tc(0xFF10B981))
                     ) {
                         Text(
                             text = "Start Practice (10 Per Page) →",

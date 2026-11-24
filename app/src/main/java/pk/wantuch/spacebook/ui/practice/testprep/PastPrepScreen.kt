@@ -1,5 +1,8 @@
 package pk.wantuch.spacebook.ui.practice.testprep
 
+import pk.wantuch.spacebook.ui.theme.tc
+import pk.wantuch.spacebook.ui.theme.tf
+import pk.wantuch.spacebook.ui.theme.tx
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.snapshotFlow
@@ -135,19 +138,19 @@ import pk.wantuch.spacebook.ui.practice.testprep.PastPrepViewModel.Tab
  */
 
 private const val PER_PAGE = 10
-private val Ink = Color(0xFF0F172A)
-private val Muted = Color(0xFF64748B)
-private val Line = Color(0xFFE2E8F0)
-private val Green = Color(0xFF16A34A)
-private val Red = Color(0xFFDC2626)
-private val Blue = Color(0xFF0B63CE)
-private val Blue2 = Color(0xFF1D8BF0)
-private val Org = Color(0xFFF26D0C)
-private val Org2 = Color(0xFFFF9A3C)
-private val Navy = Color(0xFF0B3B8C)
-private val ChipBlue = Color(0xFFDBEAFE)
+private val Ink: Color get() = tx(0xFF0F172A)
+private val Muted: Color get() = tx(0xFF64748B)
+private val Line: Color get() = tx(0xFFE2E8F0)
+private val Green: Color get() = tx(0xFF16A34A)
+private val Red: Color get() = tx(0xFFDC2626)
+private val Blue: Color get() = tx(0xFF0B63CE)
+private val Blue2: Color get() = tx(0xFF1D8BF0)
+private val Org: Color get() = tx(0xFFF26D0C)
+private val Org2: Color get() = tx(0xFFFF9A3C)
+private val Navy: Color get() = tx(0xFF0B3B8C)
+private val ChipBlue: Color get() = tx(0xFFDBEAFE)
 
-private fun colorOf(hex: String): Color = runCatching { Color(android.graphics.Color.parseColor(hex.trim())) }.getOrDefault(Color(0xFF2563EB))
+private fun colorOf(hex: String): Color = runCatching { Color(android.graphics.Color.parseColor(hex.trim())) }.getOrDefault(tc(0xFF2563EB))
 
 @Composable
 fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, onBack: () -> Unit, onOpenBook: (subjectId: String, chapter: Int) -> Unit, wordBank: @Composable () -> Unit = {}) {
@@ -255,9 +258,9 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, onBack: () -> Unit, 
     val headDp = with(density) { headPx.toDp() }
     val tenPx = with(density) { 10.dp.toPx() }
     if (vm.tab == Tab.WORDS && !vm.restudyOpen) {
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFEEF5FF), Color(0xFFF6F9FF), Color(0xFFEEF4FD))))) {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(tc(0xFFEEF5FF), tc(0xFFF6F9FF), tc(0xFFEEF4FD))))) {
             Box(Modifier.fillMaxSize().padding(top = with(density) { headPx.toDp() })) { wordBank() }
-            Column(Modifier.fillMaxWidth().onSizeChanged { headPx = it.height }.background(Color(0xFFEEF5FF))) {
+            Column(Modifier.fillMaxWidth().onSizeChanged { headPx = it.height }.background(tc(0xFFEEF5FF))) {
                 Header(track, pp, vm, onBack) { spot -> applySpot(vm, spot) }
                 Tabs(vm.tab) { vm.selectTab(it) }
                 Spacer(Modifier.height(6.dp))
@@ -280,7 +283,7 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, onBack: () -> Unit, 
     LaunchedEffect(list) {
         snapshotFlow { list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset < tenPx * 3 }.collect { if (it) headShown = true }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFEEF5FF), Color(0xFFF6F9FF), Color(0xFFEEF4FD))))) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(tc(0xFFEEF5FF), tc(0xFFF6F9FF), tc(0xFFEEF4FD))))) {
         val wide = maxWidth >= 900.dp
         LazyColumn(
             Modifier.fillMaxSize().nestedScroll(hideOnScroll),
@@ -402,7 +405,7 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, onBack: () -> Unit, 
                 item(key = "banner") { Banner(wide) }
             }
         }
-        Column(Modifier.fillMaxWidth().onSizeChanged { headPx = it.height }.offset { IntOffset(0, headOffset) }.background(Color(0xFFEEF5FF))) {
+        Column(Modifier.fillMaxWidth().onSizeChanged { headPx = it.height }.offset { IntOffset(0, headOffset) }.background(tc(0xFFEEF5FF))) {
             Header(track, pp, vm, onBack) { spot -> applySpot(vm, spot); scope.launch { list.scrollToItem(1) } }
             Tabs(vm.tab) {
                 vm.selectTab(it)
@@ -511,9 +514,9 @@ private fun LazyListScope.classWise(
                     Text("📚 Class ${b.cls} · ${b.name} · $total MCQs", fontSize = 12.5.sp, color = Navy, fontWeight = FontWeight.SemiBold)
                     if (total < ClassTests.FULL) Text(
                         "This book has $total exam-style MCQs so far; more are being added to make ${ClassTests.FULL}.",
-                        fontSize = 13.sp, color = Color(0xFF92400E),
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFFFEF3C7))
-                            .border(1.dp, Color(0xFFFDE68A), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+                        fontSize = 13.sp, color = tf(0xFF92400E),
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(tc(0xFFFEF3C7))
+                            .border(1.dp, tc(0xFFFDE68A), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
             }
@@ -593,9 +596,9 @@ private fun LazyListScope.wholeClass(
                         fontSize = 12.5.sp, color = Navy, fontWeight = FontWeight.SemiBold)
                     if (total < c.target) Text(
                         "Class ${vm.cls} has $total MCQs that fit ${track.title} so far, out of ${c.target}. More are being added; no unrelated questions are used to fill the gap.",
-                        fontSize = 13.sp, color = Color(0xFF92400E),
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFFFEF3C7))
-                            .border(1.dp, Color(0xFFFDE68A), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+                        fontSize = 13.sp, color = tf(0xFF92400E),
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(tc(0xFFFEF3C7))
+                            .border(1.dp, tc(0xFFFDE68A), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
             }
@@ -697,11 +700,11 @@ private fun Header(t: TestTrack, pp: Color, vm: PastPrepViewModel, onBack: () ->
             if (cw) vm.cw?.let { c -> StatChip("📝 ${vm.cwDone}/${c.n}", Color.White, Navy) }
             if (!ct && !cw) vm.paper?.let { p -> StatChip("📄 ${vm.paperDone}/${p.qs.size}", Color.White, Navy) }
             if (!ct && !cw) StatChip("🧠 ${vm.courseDone}" + if (vm.poolN > 0) "/" + java.text.NumberFormat.getIntegerInstance(java.util.Locale.US).format(vm.poolN) else "", Color.White, Navy)
-            StatChip("✔ $right", Color(0xFFECFDF5), Color(0xFF047857))
-            StatChip("✖ $wrong", Color(0xFFFEF2F2), Color(0xFFB91C1C))
+            StatChip("✔ $right", tc(0xFFECFDF5), tc(0xFF047857))
+            StatChip("✖ $wrong", tc(0xFFFEF2F2), tc(0xFFB91C1C))
             StatChip("${if (n > 0) Math.round(right * 100f / n) else 0}%", Color.White, Ink)
-            StatChip("🔁 Restudy ($mine)", if (mine > 0) Color(0xFFFFF7ED) else Color.White, if (mine > 0) Color(0xFF9A3412) else Muted, enabled = mine > 0) { vm.openRestudy() }
-            if (saved > 0) StatChip("🔖 Saved ($saved)", Color(0xFFFAF5FF), Color(0xFF6D28D9)) { vm.openSaved() }
+            StatChip("🔁 Restudy ($mine)", if (mine > 0) tx(0xFFFFF7ED) else Color.White, if (mine > 0) tx(0xFF9A3412) else Muted, enabled = mine > 0) { vm.openRestudy() }
+            if (saved > 0) StatChip("🔖 Saved ($saved)", tc(0xFFFAF5FF), tc(0xFF6D28D9)) { vm.openSaved() }
             if (ct && vm.ctDone > 0) StatChip("↺ Retake", Color.White, Blue) { vm.ctRetake() }
             if (cw && vm.cwDone > 0) StatChip("↺ Retake", Color.White, Blue) { vm.cwRetake() }
             if (!ct && !cw && vm.paperDone > 0) StatChip("↺ Retake", Color.White, Blue) { vm.retake() }
@@ -713,7 +716,7 @@ private fun Header(t: TestTrack, pp: Color, vm: PastPrepViewModel, onBack: () ->
 private fun StatChip(text: String, bg: Color, fg: Color, enabled: Boolean = true, onClick: (() -> Unit)? = null) {
     Text(text, color = fg, fontWeight = FontWeight.Bold, fontSize = 12.sp,
         modifier = Modifier.padding(vertical = 2.dp).shadow(1.dp, RoundedCornerShape(50)).clip(RoundedCornerShape(50)).background(bg)
-            .border(1.dp, Color(0xFFDBE6F5), RoundedCornerShape(50))
+            .border(1.dp, tc(0xFFDBE6F5), RoundedCornerShape(50))
             .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 10.dp, vertical = 5.dp))
 }
 
@@ -721,8 +724,8 @@ private fun StatChip(text: String, bg: Color, fg: Color, enabled: Boolean = true
 @Composable
 private fun Tabs(tab: Tab, onTab: (Tab) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = .8f))
-            .border(1.dp, Color(0xFFDBE6F5), RoundedCornerShape(16.dp)).padding(4.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(RoundedCornerShape(16.dp)).background(tc(Color.White.copy(alpha = .8f)))
+            .border(1.dp, tc(0xFFDBE6F5), RoundedCornerShape(16.dp)).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         listOf(Triple(Tab.CLASS, "🎓", "Class Wise"), Triple(Tab.PAST, "📄", "Past Paper"), Triple(Tab.SUBJECT, "📚", "Subject Wise"), Triple(Tab.WORDS, "🔤", "Word Bank")).forEach { (t, @Suppress("UNUSED_VARIABLE") icon, label) ->
@@ -730,11 +733,11 @@ private fun Tabs(tab: Tab, onTab: (Tab) -> Unit) {
             val shape = RoundedCornerShape(12.dp)
             Column(
                 Modifier.weight(1f).heightIn(min = 38.dp).then(if (on) Modifier.shadow(4.dp, shape) else Modifier).clip(shape)
-                    .background(if (on) Brush.verticalGradient(listOf(Blue2, Blue)) else Brush.verticalGradient(listOf(Color.White, Color(0xFFF3F7FD))))
-                    .border(1.dp, if (on) Blue else Color(0xFFE3EBF6), shape).clickable { onTab(t) }.padding(horizontal = 4.dp, vertical = 6.dp),
+                    .background(if (on) Brush.verticalGradient(listOf(Blue2, Blue)) else Brush.verticalGradient(listOf(Color.White, tc(0xFFF3F7FD))))
+                    .border(1.dp, if (on) Blue else tc(0xFFE3EBF6), shape).clickable { onTab(t) }.padding(horizontal = 4.dp, vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
-                Text(label, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1, softWrap = false, color = if (on) Color.White else Color(0xFF1E3A8A), textAlign = TextAlign.Center)
+                Text(label, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1, softWrap = false, color = if (on) Color.White else tx(0xFF1E3A8A), textAlign = TextAlign.Center)
             }
         }
     }
@@ -749,7 +752,7 @@ private fun PaperBar(vm: PastPrepViewModel, pp: Color, secs: Int, wide: Boolean,
         val hms = "%02d:%02d:%02d".format(secs / 3600, secs / 60 % 60, secs % 60)
         Row(
             Modifier.shadow(2.dp, RoundedCornerShape(50)).clip(RoundedCornerShape(50)).background(Color.White)
-                .border(1.5.dp, Color(0xFFFECACA), RoundedCornerShape(50)).padding(horizontal = if (wide) 14.dp else 9.dp, vertical = 8.dp),
+                .border(1.5.dp, tc(0xFFFECACA), RoundedCornerShape(50)).padding(horizontal = if (wide) 14.dp else 9.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(if (wide) "🎯 Time: " else "🎯 ", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Ink)
@@ -760,16 +763,16 @@ private fun PaperBar(vm: PastPrepViewModel, pp: Color, secs: Int, wide: Boolean,
         Box(
             Modifier.size(40.dp).shadow(4.dp, CircleShape).clip(CircleShape).background(Blue).clickable(onClick = onPause),
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Filled.Pause, "Pause", tint = Color.White) }
+        ) { Icon(Icons.Filled.Pause, "Pause", tint = tf(Color.White)) }
     }
     if (wide) Hint("Left: similar MCQs from the course (Classes 1–12) · Right: the real past paper")
 }
 
 @Composable
 private fun Hint(text: String) {
-    Text("💡 $text", fontSize = 12.sp, color = Color(0xFF334155),
-        modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = .85f))
-            .border(1.dp, Color(0xFFE3EBF6), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp))
+    Text("💡 $text", fontSize = 12.sp, color = tf(0xFF334155),
+        modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(50)).background(tc(Color.White.copy(alpha = .85f)))
+            .border(1.dp, tc(0xFFE3EBF6), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp))
 }
 
 /** 🎯 Time: 00:12:34 and the round Pause / Resume button */
@@ -779,7 +782,7 @@ private fun TimerRow(secs: Int, paused: Boolean, onToggle: () -> Unit) {
         val hms = "%02d:%02d:%02d".format(secs / 3600, secs / 60 % 60, secs % 60)
         Row(
             Modifier.shadow(2.dp, RoundedCornerShape(50)).clip(RoundedCornerShape(50)).background(Color.White)
-                .border(1.5.dp, Color(0xFFFECACA), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp),
+                .border(1.5.dp, tc(0xFFFECACA), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("🎯 Time: ", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Ink)
@@ -787,9 +790,9 @@ private fun TimerRow(secs: Int, paused: Boolean, onToggle: () -> Unit) {
         }
         Spacer(Modifier.width(8.dp))
         Box(
-            Modifier.size(44.dp).shadow(4.dp, CircleShape).clip(CircleShape).background(if (paused) Color(0xFF16A34A) else Blue).clickable(onClick = onToggle),
+            Modifier.size(44.dp).shadow(4.dp, CircleShape).clip(CircleShape).background(if (paused) tc(0xFF16A34A) else Blue).clickable(onClick = onToggle),
             contentAlignment = Alignment.Center,
-        ) { Icon(if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (paused) "Resume" else "Pause", tint = Color.White) }
+        ) { Icon(if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (paused) "Resume" else "Pause", tint = tf(Color.White)) }
     }
 }
 
@@ -797,20 +800,20 @@ private fun TimerRow(secs: Int, paused: Boolean, onToggle: () -> Unit) {
 @Composable
 private fun Banner(wide: Boolean) {
     val shape = RoundedCornerShape(20.dp)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).shadow(4.dp, shape).clip(shape).background(Color.White).border(1.dp, Color(0xFFDBE6F5), shape)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).shadow(4.dp, shape).clip(shape).background(Color.White).border(1.dp, tc(0xFFDBE6F5), shape)) {
         val hero: @Composable (Modifier) -> Unit = { m ->
-            Row(m.background(Brush.horizontalGradient(listOf(Color(0xFF2F8CF3), Color(0xFF0B4FAE)))).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(m.background(Brush.horizontalGradient(listOf(tc(0xFF2F8CF3), tc(0xFF0B4FAE)))).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("🎯", fontSize = 34.sp)
                 Column(Modifier.padding(start = 12.dp).weight(1f)) {
-                    Text("Practice Today…", fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 19.sp, color = Color.White)
-                    Text("Excel Tomorrow!", fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 17.sp, color = Color(0xFFFFD84D))
+                    Text("Practice Today…", fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 19.sp, color = tf(Color.White))
+                    Text("Excel Tomorrow!", fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic, fontSize = 17.sp, color = tf(0xFFFFD84D))
                 }
                 Text("📚", fontSize = 34.sp)
             }
         }
         if (wide) Row(Modifier.height(IntrinsicSize.Min)) {
             BannerPart("📊", "Track Your Progress", "Know Your Strengths", Modifier.weight(1f))
-            Box(Modifier.width(2.dp).fillMaxHeight().padding(vertical = 14.dp).background(Color(0xFFDBE6F5)))
+            Box(Modifier.width(2.dp).fillMaxHeight().padding(vertical = 14.dp).background(tc(0xFFDBE6F5)))
             BannerPart("🏆", "Improve Your Score", "With Smart Practice", Modifier.weight(1f))
             hero(Modifier.weight(1.5f).fillMaxHeight())
         } else {
@@ -828,8 +831,8 @@ private fun BannerPart(icon: String, title: String, sub: String, modifier: Modif
     Row(modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(icon, fontSize = 30.sp)
         Column(Modifier.padding(start = 10.dp)) {
-            Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = Color(0xFF0B4FAE))
-            Text(sub, fontStyle = FontStyle.Italic, fontSize = 12.5.sp, color = Color(0xFF1D4ED8))
+            Text(title, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = tf(0xFF0B4FAE))
+            Text(sub, fontStyle = FontStyle.Italic, fontSize = 12.5.sp, color = tf(0xFF1D4ED8))
         }
     }
 }
@@ -838,8 +841,8 @@ private fun BannerPart(icon: String, title: String, sub: String, modifier: Modif
 private fun Picker(label: String, options: List<String>, selected: Int, pp: Color, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        Column(Modifier.shadow(2.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(Color.White).border(1.dp, Color(0xFFD5E2F3), RoundedCornerShape(14.dp)).clickable { open = true }.padding(horizontal = if (label.isEmpty()) 10.dp else 14.dp, vertical = if (label.isEmpty()) 9.dp else 6.dp)) {
-            if (label.isNotEmpty()) Text(label, fontSize = 11.sp, color = Color(0xFF1E3A8A), fontWeight = FontWeight.SemiBold)
+        Column(Modifier.shadow(2.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(Color.White).border(1.dp, tc(0xFFD5E2F3), RoundedCornerShape(14.dp)).clickable { open = true }.padding(horizontal = if (label.isEmpty()) 10.dp else 14.dp, vertical = if (label.isEmpty()) 9.dp else 6.dp)) {
+            if (label.isNotEmpty()) Text(label, fontSize = 11.sp, color = tf(0xFF1E3A8A), fontWeight = FontWeight.SemiBold)
             Text((options.getOrNull(selected) ?: "") + "  ▾", fontSize = if (label.isEmpty()) 13.sp else 14.sp, color = Ink, fontWeight = FontWeight.ExtraBold, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
@@ -866,21 +869,21 @@ private fun QCard(past: Boolean, nav: DeckNav, i: Int, content: @Composable () -
     val shape = RoundedCornerShape(20.dp)
     Surface(
         Modifier.fillMaxWidth().fillMaxHeight(), shape = shape, color = Color.White,
-        border = BorderStroke(1.5.dp, if (past) Color(0xFFFBC58F) else Color(0xFF9CC4F2)), shadowElevation = 4.dp,
+        border = BorderStroke(1.5.dp, if (past) tc(0xFFFBC58F) else tc(0xFF9CC4F2)), shadowElevation = 4.dp,
     ) {
-        Column(Modifier.background(if (past) Brush.verticalGradient(listOf(Color(0xFFFFF6EC), Color(0xFFFFFAF4))) else Brush.verticalGradient(listOf(Color(0xFFF4F9FF), Color.White)))) {
+        Column(Modifier.background(if (past) Brush.verticalGradient(listOf(tc(0xFFFFF6EC), tc(0xFFFFFAF4))) else Brush.verticalGradient(listOf(tc(0xFFF4F9FF), Color.White)))) {
             Row(
                 Modifier.fillMaxWidth().background(
                     Brush.horizontalGradient(
-                        0f to main, .5f to (if (past) Org2 else Blue2), .51f to (if (past) Color(0xFFFFE0BF) else Color(0xFFCFE5FF)), 1f to (if (past) Color(0xFFFFF0DE) else Color(0xFFE8F2FF)),
+                        0f to main, .5f to (if (past) Org2 else Blue2), .51f to (if (past) tx(0xFFFFE0BF) else tx(0xFFCFE5FF)), 1f to (if (past) tx(0xFFFFF0DE) else tx(0xFFE8F2FF)),
                     )
                 ).padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(Color.White.copy(alpha = .22f)), contentAlignment = Alignment.Center) {
-                    Icon(if (past) Icons.Filled.Shield else SbIcons.Subjects, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(tc(Color.White.copy(alpha = .22f))), contentAlignment = Alignment.Center) {
+                    Icon(if (past) Icons.Filled.Shield else SbIcons.Subjects, null, tint = tf(Color.White), modifier = Modifier.size(20.dp))
                 }
-                Text(if (past) "Past Paper Question" else "Practice Question", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, lineHeight = 17.sp,
+                Text(if (past) "Past Paper Question" else "Practice Question", color = tf(Color.White), fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, lineHeight = 17.sp,
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp), maxLines = 2)
                 Text("Q. ${i + 1} / ${nav.total}", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = Ink, modifier = Modifier.padding(end = 8.dp))
                 Arrow(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous question", main, i > 0) { nav.prev() }
@@ -906,7 +909,7 @@ private fun Meta(chip: String, chipBg: Color, chipFg: Color, topic: String, coun
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(chip, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = chipFg, maxLines = 1,
             modifier = Modifier.clip(RoundedCornerShape(50)).background(chipBg).padding(horizontal = 12.dp, vertical = 4.dp))
-        Text(topic, fontSize = 12.5.sp, color = Color(0xFF1E293B), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
+        Text(topic, fontSize = 12.5.sp, color = tf(0xFF1E293B), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
         Text(count, fontSize = 12.sp, color = Muted, fontWeight = FontWeight.Bold)
     }
 }
@@ -917,17 +920,17 @@ private fun Options(o: List<String>, a: Int, chosen: Int?, past: Boolean, onPick
         o.forEachIndexed { k, t ->
             val answered = chosen != null
             val state = when { answered && k == a -> 1; answered && k == chosen -> 2; else -> 0 }
-            val bg = when (state) { 1 -> Color(0xFFECFDF5); 2 -> Color(0xFFFEF2F2); else -> Color.White }
-            val bd = when (state) { 1 -> Color(0xFF10B981); 2 -> Color(0xFFEF4444); else -> Line }
+            val bg = when (state) { 1 -> tx(0xFFECFDF5); 2 -> tx(0xFFFEF2F2); else -> Color.White }
+            val bd = when (state) { 1 -> tx(0xFF10B981); 2 -> tx(0xFFEF4444); else -> Line }
             val shape = RoundedCornerShape(16.dp)
             Row(
                 Modifier.fillMaxWidth().shadow(1.dp, shape).clip(shape).background(bg).border(1.dp, bd, shape)
                     .then(if (!answered) Modifier.clickable { onPick(k) } else Modifier).padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val lb = if (state == 0) (if (past) Color(0xFFFFE6E0) else Color(0xFFE0EDFF)) else bd
+                val lb = if (state == 0) (if (past) tx(0xFFFFE6E0) else tx(0xFFE0EDFF)) else bd
                 Box(Modifier.size(30.dp).clip(CircleShape).background(lb), contentAlignment = Alignment.Center) {
-                    Text(('A' + k).toString(), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = if (state != 0) Color.White else if (past) Color(0xFFB4231A) else Blue)
+                    Text(('A' + k).toString(), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = if (state != 0) Color.White else if (past) tx(0xFFB4231A) else Blue)
                 }
                 QText(t, 15, false, Modifier.padding(start = 12.dp))
             }
@@ -938,18 +941,18 @@ private fun Options(o: List<String>, a: Int, chosen: Int?, past: Boolean, onPick
 @Composable
 private fun Feedback(ok: Boolean, answer: String, wrongPrefix: String, explanation: String?) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (ok) Color(0xFFF0FDF4) else Color(0xFFFEF2F2)).padding(10.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (ok) tc(0xFFF0FDF4) else tc(0xFFFEF2F2)).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(PrepText.rich(if (ok) "✔ Right!" else "✖ $wrongPrefix$answer"), fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = if (ok) Color(0xFF166534) else Color(0xFF991B1B))
-        if (!explanation.isNullOrBlank()) QText(explanation, 13, false, color = Color(0xFF334155))
+        Text(PrepText.rich(if (ok) "✔ Right!" else "✖ $wrongPrefix$answer"), fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = if (ok) tx(0xFF166534) else tx(0xFF991B1B))
+        if (!explanation.isNullOrBlank()) QText(explanation, 13, false, color = tc(0xFF334155))
     }
 }
 
 @Composable
 private fun SmallButton(text: String, pp: Color, enabled: Boolean = true, onClick: () -> Unit) {
     Text(text, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (enabled) pp else Muted.copy(alpha = .6f),
-        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (enabled) lerp(Color.White, pp, .1f) else Color(0xFFF1F5F9))
+        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (enabled) lerp(Color.White, pp, .1f) else tc(0xFFF1F5F9))
             .border(1.dp, if (enabled) lerp(Color.White, pp, .35f) else Line, RoundedCornerShape(10.dp))
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = 12.dp, vertical = 8.dp))
 }
@@ -959,13 +962,13 @@ private fun SmallButton(text: String, pp: Color, enabled: Boolean = true, onClic
 private fun OutlineBtn(text: String, icon: ImageVector, fg: Color, border: Color, enabled: Boolean = true, on: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Row(
-        modifier.heightIn(min = 44.dp).alpha(if (enabled) 1f else .45f).clip(shape).background(if (on) Color(0xFFEDE9FE) else Color.White)
-            .border(1.5.dp, if (on) Color(0xFFA78BFA) else border, shape).then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
+        modifier.heightIn(min = 44.dp).alpha(if (enabled) 1f else .45f).clip(shape).background(if (on) tc(0xFFEDE9FE) else Color.White)
+            .border(1.5.dp, if (on) tc(0xFFA78BFA) else border, shape).then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, null, tint = if (on) Color(0xFF5B21B6) else fg, modifier = Modifier.size(18.dp))
-        Text(text, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (on) Color(0xFF5B21B6) else fg, modifier = Modifier.padding(start = 6.dp), maxLines = 1)
+        Icon(icon, null, tint = if (on) tx(0xFF5B21B6) else fg, modifier = Modifier.size(18.dp))
+        Text(text, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (on) tx(0xFF5B21B6) else fg, modifier = Modifier.padding(start = 6.dp), maxLines = 1)
     }
 }
 
@@ -974,12 +977,12 @@ private fun OutlineBtn(text: String, icon: ImageVector, fg: Color, border: Color
 internal fun SolveBtn(modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     Row(
-        modifier.heightIn(min = 44.dp).clip(shape).background(Color(0xFFF0FDF4)).border(1.5.dp, Color(0xFF86EFAC), shape).clickable(onClick = onClick)
+        modifier.heightIn(min = 44.dp).clip(shape).background(tc(0xFFF0FDF4)).border(1.5.dp, tc(0xFF86EFAC), shape).clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
-        Icon(Icons.Filled.Calculate, null, tint = Color(0xFF047857), modifier = Modifier.size(18.dp))
-        Text("How to solve", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF047857), modifier = Modifier.padding(start = 6.dp), maxLines = 1)
+        Icon(Icons.Filled.Calculate, null, tint = tf(0xFF047857), modifier = Modifier.size(18.dp))
+        Text("How to solve", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = tf(0xFF047857), modifier = Modifier.padding(start = 6.dp), maxLines = 1)
     }
 }
 
@@ -993,9 +996,9 @@ private fun FilledButton(text: String, c1: Color, c2: Color, icon: ImageVector, 
             .padding(horizontal = 18.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
-        if (!trailing) Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp).padding(end = 2.dp))
-        Text(text, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = Color.White, maxLines = 1, modifier = Modifier.padding(horizontal = 4.dp))
-        if (trailing) Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
+        if (!trailing) Icon(icon, null, tint = tf(Color.White), modifier = Modifier.size(18.dp).padding(end = 2.dp))
+        Text(text, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = tf(Color.White), maxLines = 1, modifier = Modifier.padding(horizontal = 4.dp))
+        if (trailing) Icon(icon, null, tint = tf(Color.White), modifier = Modifier.size(18.dp))
     }
 }
 
@@ -1005,8 +1008,8 @@ private fun FilledButton(text: String, c1: Color, c2: Color, icon: ImageVector, 
 private fun PracticeActs(vm: PastPrepViewModel, bm: RestudyItem?, canChange: Boolean, onChange: () -> Unit, onBook: (() -> Unit)?, nav: DeckNav, i: Int, solve: SolveItem? = null) {
     FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // no Bookmark button, and Previous / Next Question are under the cards (NavRow), not in them (Irfan, 2026-11-22)
-        OutlineBtn("Change Question", Icons.Filled.Refresh, Color(0xFF1E40AF), Color(0xFFBCD6F5), enabled = canChange, onClick = onChange)
-        if (onBook != null) OutlineBtn("View in Book", SbIcons.Subjects, Color(0xFF1E40AF), Color(0xFFBCD6F5), onClick = onBook)
+        OutlineBtn("Change Question", Icons.Filled.Refresh, tc(0xFF1E40AF), tc(0xFFBCD6F5), enabled = canChange, onClick = onChange)
+        if (onBook != null) OutlineBtn("View in Book", SbIcons.Subjects, tc(0xFF1E40AF), tc(0xFFBCD6F5), onClick = onBook)
         if (solve != null) SolveBtn { vm.openSolve(solve) }   // maths questions only
     }
 }
@@ -1025,7 +1028,7 @@ private fun CourseCard(vm: PastPrepViewModel, q: PastQuestion, pp: Color, nav: D
         val chosen = vm.done["c:" + it.i]
         Meta(if (it.c > 0) "Class ${it.c}" else "Practice", ChipBlue, Blue, it.t, "${pk.pos + 1} / ${pk.total}")
         if (vm.weak(q, it)) Text("No close match" + (if (vm.tab == Tab.CLASS) " in Class ${vm.cls}" else "") + ": this is the nearest course question",
-            fontSize = 12.sp, color = Color(0xFF92400E), modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFFFEF3C7)).padding(horizontal = 8.dp, vertical = 4.dp))
+            fontSize = 12.sp, color = tf(0xFF92400E), modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(tc(0xFFFEF3C7)).padding(horizontal = 8.dp, vertical = 4.dp))
         // the course side speaks the paper's language: an Urdu paper question gets its course question in Urdu, the English on the toggle
         val stem = PrepText.stem(it.q)
         val urMain = if (PastPapers.paperLang(q) == "ur" && !PastPapers.isUrdu(stem)) vm.urduOf(stem, it.ur) else ""
@@ -1049,7 +1052,7 @@ private fun PastCard(vm: PastPrepViewModel, q: PastQuestion, nav: DeckNav, i: In
     val paper = vm.paper ?: return
     val chosen = vm.done["p:${paper.id}:${q.n}"]
     QCard(true, nav, i) {
-        Meta("${paper.board} - ${paper.year ?: ""}", Color(0xFFFDE7B0), Color(0xFF7C2D12), "${paper.folder} • ${PastPapers.dateText(paper.date, paper.year)}", "")
+        Meta("${paper.board} - ${paper.year ?: ""}", tc(0xFFFDE7B0), tc(0xFF7C2D12), "${paper.folder} • ${PastPapers.dateText(paper.date, paper.year)}", "")
         QText(q.q, 17, true)
         UrduPill(vm, q.q, q.ur?.takeIf { it != q.q }, Org)
         Options(q.o, q.a, chosen, true) { k -> vm.answerPast(q, k) }
@@ -1062,9 +1065,9 @@ private fun PastCard(vm: PastPrepViewModel, q: PastQuestion, nav: DeckNav, i: In
 
 @Composable
 private fun RestudyCard(vm: PastPrepViewModel, x: RestudyItem, chosen: Int?, pp: Color, onPick: (Int) -> Unit, onBook: () -> Unit) {
-    Card(Color(0xFF9CC4F2)) {
-        Meta(if (x.src == "past") "📜 Past paper" else "🧠 Class ${x.c ?: ""}", if (x.src == "past") Color(0xFFFDE7B0) else ChipBlue,
-            if (x.src == "past") Color(0xFF7C2D12) else Blue, x.t, "")
+    Card(tc(0xFF9CC4F2)) {
+        Meta(if (x.src == "past") "📜 Past paper" else "🧠 Class ${x.c ?: ""}", if (x.src == "past") tx(0xFFFDE7B0) else ChipBlue,
+            if (x.src == "past") tx(0xFF7C2D12) else Blue, x.t, "")
         QText(PrepText.stem(x.q), 15, true)
         UrduPill(vm, x.q, x.ur, Blue)
         Options(x.o, x.a, chosen, x.src == "past") { onPick(it) }
@@ -1073,8 +1076,8 @@ private fun RestudyCard(vm: PastPrepViewModel, x: RestudyItem, chosen: Int?, pp:
             (if (vm.savedMode) (if (chosen == x.a) "" else "Added to Restudy. ") else if (chosen == x.a) "Removed from Restudy. " else "It stays in Restudy. ") + x.e)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!x.s.isNullOrBlank()) SmallButton("📖 View in book", Blue, onClick = onBook)
-            if (HowToSolve.isMath(x.q, x.o, x.s)) SmallButton("🧮 How to solve", Color(0xFF047857)) { vm.openSolve(SolveItem(x.q, x.o, x.a, x.e)) }
-            if (vm.savedMode) SmallButton(if (vm.isBm(x.key)) "🔖 Remove bookmark" else "🔖 Bookmark again", Color(0xFF6D28D9)) { vm.toggleBm(x) }
+            if (HowToSolve.isMath(x.q, x.o, x.s)) SmallButton("🧮 How to solve", tc(0xFF047857)) { vm.openSolve(SolveItem(x.q, x.o, x.a, x.e)) }
+            if (vm.savedMode) SmallButton(if (vm.isBm(x.key)) "🔖 Remove bookmark" else "🔖 Bookmark again", tc(0xFF6D28D9)) { vm.toggleBm(x) }
         }
     }
 }
@@ -1103,9 +1106,9 @@ private fun UrduPill(vm: PastPrepViewModel, text: String, given: String?, pp: Co
         val u = vm.urduOf(text, given)
         val shown = u.ifBlank { if (vm.urMap == null) "اردو ترجمہ لوڈ ہو رہا ہے…" else "اس سوال کا اردو ترجمہ جلد شامل کیا جائے گا۔" }
         Text(
-            PrepText.rich(shown), fontSize = if (u.isBlank()) 13.sp else 15.sp, color = if (u.isBlank()) Muted else Color(0xFF334155),
+            PrepText.rich(shown), fontSize = if (u.isBlank()) 13.sp else 15.sp, color = if (u.isBlank()) Muted else tx(0xFF334155),
             style = TextStyle(textDirection = TextDirection.Rtl), lineHeight = 24.sp,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFFF8FAFC)).padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(tc(0xFFF8FAFC)).padding(horizontal = 10.dp, vertical = 6.dp),
         )
     }
 }
@@ -1118,7 +1121,7 @@ private fun EnglishPill(vm: PastPrepViewModel, english: String, pp: Color) {
         modifier = Modifier.clip(RoundedCornerShape(50)).background(if (vm.urOn) pp else lerp(Color.White, pp, .1f))
             .border(1.dp, lerp(Color.White, pp, .35f), RoundedCornerShape(50)).clickable { vm.toggleUrdu() }.padding(horizontal = 12.dp, vertical = 4.dp),
     )
-    if (vm.urOn) QText(english, 14, false, Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFFF8FAFC)).padding(horizontal = 10.dp, vertical = 6.dp), Color(0xFF334155))
+    if (vm.urOn) QText(english, 14, false, Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(tc(0xFFF8FAFC)).padding(horizontal = 10.dp, vertical = 6.dp), tc(0xFF334155))
 }
 
 @Composable

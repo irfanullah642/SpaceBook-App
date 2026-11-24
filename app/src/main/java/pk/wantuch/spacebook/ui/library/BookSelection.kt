@@ -1,5 +1,8 @@
 package pk.wantuch.spacebook.ui.library
 
+import pk.wantuch.spacebook.ui.theme.tc
+import pk.wantuch.spacebook.ui.theme.tf
+import pk.wantuch.spacebook.ui.theme.tx
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -61,9 +64,9 @@ import pk.wantuch.spacebook.data.remote.SubjectDto
  * ProjectWords) and three information cards.
  */
 
-private val BkBg1 = Color(0xFF040A1D)
-private val BkBg2 = Color(0xFF0A1A46)
-private val BkMute = Color(0xFF9FB3D6)
+private val BkBg1: Color get() = tx(0xFF040A1D)
+private val BkBg2: Color get() = tx(0xFF0A1A46)
+private val BkMute: Color get() = tx(0xFF9FB3D6)
 
 /** Urdu names when the catalogue has none (the usual board names); the same list as sb-books.js */
 private val UR_FALLBACK = mapOf(
@@ -127,25 +130,25 @@ private fun Banner() {
     val shape = RoundedCornerShape(18.dp)
     Box(
         Modifier.fillMaxWidth()
-            .shadow(12.dp, shape, ambientColor = Color(0xFF38BDF8), spotColor = Color(0xFF38BDF8))
+            .shadow(12.dp, shape, ambientColor = tx(0xFF38BDF8), spotColor = tx(0xFF38BDF8))
             .clip(shape)
-            .background(Brush.horizontalGradient(listOf(Color(0xFF0B4FB8), Color(0xFF0A2F86), Color(0xFF0B2470), Color(0xFF0B3AA0))))
-            .border(1.5.dp, Color(0xD960A5FA), shape),
+            .background(Brush.horizontalGradient(listOf(tc(0xFF0B4FB8), tc(0xFF0A2F86), tc(0xFF0B2470), tc(0xFF0B3AA0))))
+            .border(1.5.dp, tc(0xD960A5FA), shape),
     ) {
         Image(painterResource(R.drawable.bk_banner_left), null, contentScale = ContentScale.Crop, alpha = 0.45f, modifier = Modifier.matchParentSize())
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Row {
-                        Text("Select a ", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("Book", color = Color(0xFF4ADE80), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Select a ", color = tf(Color.White), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Book", color = tf(0xFF4ADE80), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
                     }
-                    Text("Explore our comprehensive collection of books", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text("Explore our comprehensive collection of books", color = tf(Color.White), fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
             }
-            Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(1.dp).background(Color(0x4D93C5FD)))
+            Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(1.dp).background(tc(0x4D93C5FD)))
             UrText("کتاب منتخب کریں", 24.sp, Color.White, FontWeight.Bold, Modifier.padding(top = 4.dp), center = true)
-            UrText("ہماری بہترین کتابوں کے مجموعے سے استفادہ کریں۔", 14.sp, Color(0xFFDBEAFE), center = true)
+            UrText("ہماری بہترین کتابوں کے مجموعے سے استفادہ کریں۔", 14.sp, tc(0xFFDBEAFE), center = true)
         }
     }
 }
@@ -156,13 +159,13 @@ private fun Actions(className: String, count: Int, isMine: Boolean, onMakeMine: 
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Pill(
             if (isMine) "⭐ My class" else "⭐ Make this my class",
-            fg = if (isMine) Color.White else Color(0xFF1F1300),
-            bg = if (isMine) Brush.verticalGradient(listOf(Color(0xFF22C55E), Color(0xFF15803D))) else Brush.verticalGradient(listOf(Color(0xFFFDE047), Color(0xFFF5B301))),
+            fg = if (isMine) Color.White else tx(0xFF1F1300),
+            bg = if (isMine) Brush.verticalGradient(listOf(tc(0xFF22C55E), tc(0xFF15803D))) else Brush.verticalGradient(listOf(tc(0xFFFDE047), tc(0xFFF5B301))),
             onClick = onMakeMine,
         )
-        Pill("$className · $count book${if (count == 1) "" else "s"}", fg = Color(0xFFA5F3FC), bg = SolidBrush(0x1A22D3EE), border = Color(0x5922D3EE), onClick = null)
-        if (anyLocked) Pill("🔓 Unlock all chapters", fg = Color(0xFFE0E7FF), bg = SolidBrush(0x406366F1), border = Color(0x99A5B4FC), onClick = onUnlock)
-        else Pill("✓ Full access to every chapter", fg = Color(0xFFBBF7D0), bg = SolidBrush(0x2422C55E), border = Color(0x664ADE80), onClick = null)
+        Pill("$className · $count book${if (count == 1) "" else "s"}", fg = tx(0xFFA5F3FC), bg = SolidBrush(0x1A22D3EE), border = tx(0x5922D3EE), onClick = null)
+        if (anyLocked) Pill("🔓 Unlock all chapters", fg = tx(0xFFE0E7FF), bg = SolidBrush(0x406366F1), border = tx(0x99A5B4FC), onClick = onUnlock)
+        else Pill("✓ Full access to every chapter", fg = tx(0xFFBBF7D0), bg = SolidBrush(0x2422C55E), border = tx(0x664ADE80), onClick = null)
     }
 }
 
@@ -194,7 +197,7 @@ private fun BookCard(s: SubjectDto, c: Color, position: ReadingPosition?, chip: 
         Modifier.fillMaxWidth()
             .shadow(8.dp, shape, ambientColor = c, spotColor = c)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(lerp(c, Color(0xFF0A1640), 0.6f), lerp(c, Color(0xFF06102E), 0.4f))))
+            .background(Brush.verticalGradient(listOf(lerp(c, tc(0xFF0A1640), 0.6f), lerp(c, tc(0xFF06102E), 0.4f))))
             .border(2.dp, lerp(c, Color.White, 0.2f), shape)
             .clickable(role = Role.Button, onClick = onClick),
     ) {
@@ -209,23 +212,23 @@ private fun BookCard(s: SubjectDto, c: Color, position: ReadingPosition?, chip: 
             }
             if (position != null) Box(
                 Modifier.align(Alignment.TopEnd).padding(7.dp).size(22.dp).clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(Color(0xFF22C55E), Color(0xFF16A34A)))).border(2.dp, Color(0xFFBBF7D0), CircleShape),
+                    .background(Brush.linearGradient(listOf(tc(0xFF22C55E), tc(0xFF16A34A)))).border(2.dp, tc(0xFFBBF7D0), CircleShape),
                 contentAlignment = Alignment.Center,
-            ) { Text("✓", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+            ) { Text("✓", color = tf(Color.White), fontSize = 12.sp, fontWeight = FontWeight.Bold) }
             if (chip.isNotBlank()) Text(
-                "🔒 $chip", color = Color(0xFFFDE68A), fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.TopStart).padding(6.dp).clip(CircleShape).background(Color(0xCC050B1F))
-                    .border(1.dp, Color(0x8CFBBF24), CircleShape).padding(horizontal = 7.dp, vertical = 2.dp),
+                "🔒 $chip", color = tf(0xFFFDE68A), fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.TopStart).padding(6.dp).clip(CircleShape).background(tc(0xCC050B1F))
+                    .border(1.dp, tc(0x8CFBBF24), CircleShape).padding(horizontal = 7.dp, vertical = 2.dp),
             )
             Box(
-                Modifier.align(Alignment.BottomEnd).padding(7.dp).size(30.dp).clip(CircleShape).background(Color(0xFF0B1F5C)).border(2.dp, Color.White, CircleShape),
+                Modifier.align(Alignment.BottomEnd).padding(7.dp).size(30.dp).clip(CircleShape).background(tc(0xFF0B1F5C)).border(2.dp, Color.White, CircleShape),
                 contentAlignment = Alignment.Center,
-            ) { Text("→", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+            ) { Text("→", color = tf(Color.White), fontSize = 15.sp, fontWeight = FontWeight.Bold) }
         }
         Column(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp, vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(s.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 17.sp, textAlign = TextAlign.Center)
-            if (ur.isNotBlank()) Text(ur, color = Color.White, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, style = TextStyle(textDirection = TextDirection.Rtl))
-            if (position != null) Text("Continue · ch. ${position.chapterIndex + 1}", color = Color(0xFFA5F3FC), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(s.name, color = tf(Color.White), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 17.sp, textAlign = TextAlign.Center)
+            if (ur.isNotBlank()) Text(ur, color = tf(Color.White), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, style = TextStyle(textDirection = TextDirection.Rtl))
+            if (position != null) Text("Continue · ch. ${position.chapterIndex + 1}", color = tf(0xFFA5F3FC), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }
@@ -237,10 +240,10 @@ private fun Vocabulary(className: String, w: WordCounts) {
     val shape = RoundedCornerShape(16.dp)
     Column(
         Modifier.fillMaxWidth().clip(shape)
-            .background(Brush.horizontalGradient(listOf(Color(0xD90A1E5A), Color(0xD9081642))))
-            .border(1.5.dp, Color(0x9960A5FA), shape).padding(14.dp),
+            .background(Brush.horizontalGradient(listOf(tc(0xD90A1E5A), tc(0xD9081642))))
+            .border(1.5.dp, tc(0x9960A5FA), shape).padding(14.dp),
     ) {
-        Text("📚 Vocabulary of $className books", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text("📚 Vocabulary of $className books", color = tf(Color.White), fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Text("Distinct words in the book text · numbers, equations and symbols excluded", color = BkMute, fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
         val tiles = buildList {
             add("Distinct words" to w.all)
@@ -253,31 +256,31 @@ private fun Vocabulary(className: String, w: WordCounts) {
             tiles.forEach { (label, n) ->
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xFF1E4FD0), Color(0xFF133A9F))))
-                        .border(1.dp, Color(0x9993C5FD), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 9.dp),
+                        .background(Brush.verticalGradient(listOf(tc(0xFF1E4FD0), tc(0xFF133A9F))))
+                        .border(1.dp, tc(0x9993C5FD), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 9.dp),
                 ) {
-                    Text(label.uppercase(), color = Color(0xFFDBEAFE), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.3.sp, maxLines = 1)
-                    Text("%,d".format(n), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(label.uppercase(), color = tf(0xFFDBEAFE), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.3.sp, maxLines = 1)
+                    Text("%,d".format(n), color = tf(Color.White), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
         }
-        Text("Unlock the knowledge of $className with SpaceBook!", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
-        UrText((if (no.isNotBlank()) "کلاس $no کا علم حاصل کریں " else "علم حاصل کریں ") + "SpaceBook کے ساتھ!", 13.sp, Color(0xFFE0F2FE), center = true)
+        Text("Unlock the knowledge of $className with SpaceBook!", color = tf(Color.White), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
+        UrText((if (no.isNotBlank()) "کلاس $no کا علم حاصل کریں " else "علم حاصل کریں ") + "SpaceBook کے ساتھ!", 13.sp, tc(0xFFE0F2FE), center = true)
     }
 }
 
 @Composable
 private fun InfoCards(onHelp: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        InfoCard(Brush.horizontalGradient(listOf(Color(0xFF1D4ED8), Color(0xFF1E3A8A))), Color(0xB393C5FD), "i", Color(0xFF1D4ED8), Color.White, "Important Note:", Color(0xFFFDE047), null) {
-            Text("Select your book to get access to all chapters.", color = Color.White, fontSize = 13.sp)
+        InfoCard(Brush.horizontalGradient(listOf(tc(0xFF1D4ED8), tc(0xFF1E3A8A))), tc(0xB393C5FD), "i", tc(0xFF1D4ED8), Color.White, "Important Note:", tc(0xFFFDE047), null) {
+            Text("Select your book to get access to all chapters.", color = tf(Color.White), fontSize = 13.sp)
             UrText("اپنی کتاب منتخب کریں اور تمام ابواب تک رسائی حاصل کریں۔", 13.sp, Color.White)
         }
-        InfoCard(Brush.horizontalGradient(listOf(Color(0xFF15803D), Color(0xFF14532D))), Color(0x9986EFAC), "🛡", Color.White, Color(0x24FFFFFF), "Secure & Trusted", Color(0xFF86EFAC), null) {
-            Text("Your data is safe with us.", color = Color.White, fontSize = 13.sp)
+        InfoCard(Brush.horizontalGradient(listOf(tc(0xFF15803D), tc(0xFF14532D))), tc(0x9986EFAC), "🛡", Color.White, tc(0x24FFFFFF), "Secure & Trusted", tc(0xFF86EFAC), null) {
+            Text("Your data is safe with us.", color = tf(Color.White), fontSize = 13.sp)
         }
-        InfoCard(Brush.horizontalGradient(listOf(Color(0xFF16A34A), Color(0xFF166534))), Color(0xB386EFAC), "💬", Color.White, Color(0xFF22C55E), "Need Help?", Color.White, onHelp) {
-            Text("Contact on WhatsApp", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        InfoCard(Brush.horizontalGradient(listOf(tc(0xFF16A34A), tc(0xFF166534))), tc(0xB386EFAC), "💬", Color.White, tc(0xFF22C55E), "Need Help?", Color.White, onHelp) {
+            Text("Contact on WhatsApp", color = tf(Color.White), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
 }

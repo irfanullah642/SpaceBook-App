@@ -1,5 +1,8 @@
 package pk.wantuch.spacebook.ui.practice.testprep
 
+import pk.wantuch.spacebook.ui.theme.tc
+import pk.wantuch.spacebook.ui.theme.tf
+import pk.wantuch.spacebook.ui.theme.tx
 import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -105,7 +108,7 @@ fun TestPrepMainScreen(
                         },
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 17.sp,
-                        color = Color(0xFF0B2056)
+                        color = tc(0xFF0B2056)
                     )
                 },
                 navigationIcon = {
@@ -127,10 +130,10 @@ fun TestPrepMainScreen(
                         modifier = Modifier
                             .padding(end = 12.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFFECFDF5))
+                            .background(tc(0xFFECFDF5))
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
-                        Text("100% Offline", color = Color(0xFF065F46), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("100% Offline", color = tf(0xFF065F46), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
@@ -141,7 +144,7 @@ fun TestPrepMainScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(Color(0xFFF8FAFC))
+                .background(tc(0xFFF8FAFC))
         ) {
             when {
                 // BOOK READER (Exact Page View)

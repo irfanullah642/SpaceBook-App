@@ -185,8 +185,8 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
             else if (showBar && route != Routes.LIBRARY && route != Routes.PRACTICE) ReferenceBrandHeader(onSearch = { go(Routes.SEARCH) })
         },
         bottomBar = {
-            // Paper Studio (Irfan's mockup, 2026-11-24): a dark navy bar with glowing cyan icons, only on that screen
-            val navyBar = route == Routes.WEB && webPage == "papers"
+            // a dark navy bar with glowing cyan icons (Irfan's Paper Studio mockup, 2026-11-24), now on every screen in the dark look
+            val navyBar = !pk.wantuch.spacebook.ui.home.HeaderLook.isLight // the header's look for the whole app (Irfan, 2026-11-24): navy in the dark look, white in the light one
             if (barHere) NavigationBar(
                 containerColor = if (navyBar) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surface, tonalElevation = androidx.compose.ui.unit.Dp(0f),
                 modifier = if (navyBar) Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(pk.wantuch.spacebook.ui.home.HdrNavyMid, pk.wantuch.spacebook.ui.home.HdrNavyDeep))) else Modifier,

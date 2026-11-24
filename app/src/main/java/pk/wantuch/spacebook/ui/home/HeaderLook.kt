@@ -1,6 +1,9 @@
 package pk.wantuch.spacebook.ui.home
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,6 +18,9 @@ object HeaderLook {
     private const val KEY = "theme"
     private val _light = MutableStateFlow(false)
     val light: StateFlow<Boolean> = _light.asStateFlow()
+    /** the same as [light], as Compose state: any screen that reads it (ui/theme/SbTone.kt tc()) redraws when it changes */
+    var isLight by mutableStateOf(false)
+        private set
     private var app: Context? = null
 
     /** Once at start-up (MainActivity / first top bar): reads the saved choice. */
@@ -22,12 +28,14 @@ object HeaderLook {
         if (app != null) return
         app = context.applicationContext
         _light.value = app!!.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY, "dark") == "light"
+        isLight = _light.value
     }
 
     fun toggle() = set(!_light.value)
 
     fun set(light: Boolean) {
         _light.value = light
+        isLight = light
         app?.getSharedPreferences(FILE, Context.MODE_PRIVATE)?.edit()?.putString(KEY, if (light) "light" else "dark")?.apply()
     }
 }

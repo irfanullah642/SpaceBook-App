@@ -1,5 +1,8 @@
 package pk.wantuch.spacebook.ui.practice.testprep
 
+import pk.wantuch.spacebook.ui.theme.tc
+import pk.wantuch.spacebook.ui.theme.tf
+import pk.wantuch.spacebook.ui.theme.tx
 import android.Manifest
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -60,9 +63,9 @@ import pk.wantuch.spacebook.ui.practice.testprep.StudyPlans.one
 
 /* The study plan on the practice page (StudyPlan.kt; the website's public/sb-studyplan.js): two chips in front of the counters and their windows. */
 
-private val PInk = Color(0xFF0F172A)
-private val PMuted = Color(0xFF64748B)
-private val PLine = Color(0xFFE2E8F0)
+private val PInk: Color get() = tx(0xFF0F172A)
+private val PMuted: Color get() = tx(0xFF64748B)
+private val PLine: Color get() = tx(0xFFE2E8F0)
 
 /** go to where the student left off: tab, class, paper or book, page */
 fun applySpot(vm: PastPrepViewModel, s: PlanSpot?) {
@@ -97,11 +100,11 @@ fun StudyPlanChips(t: TestTrack, pp: Color, poolN: Int, onContinue: (PlanSpot?) 
             else -> "Today ${fmt(c.todayN)}/${fmt(c.todayTarget)}" + when (c.state) { "fast" -> " ⚡"; "behind" -> " · ${fmt(c.pending)} pending"; else -> "" }
         }
         val (bg, fg) = when (c.state) {
-            "fast", "done" -> Color(0xFFECFDF5) to Color(0xFF047857)
-            "behind" -> Color(0xFFFFFBEB) to Color(0xFFB45309)
+            "fast", "done" -> tx(0xFFECFDF5) to tc(0xFF047857)
+            "behind" -> tx(0xFFFFFBEB) to tc(0xFFB45309)
             else -> lerp(Color.White, pp, .1f) to pp
         }
-        PlanChip("▶ Start Study", Color(0xFF16A34A), Color.White) { stats = true }
+        PlanChip("▶ Start Study", tc(0xFF16A34A), Color.White) { stats = true }
         PlanChip("📊 $label", bg, fg) { stats = true }
     }
     PlanChip(if (plan == null) "🗓️ Create plan" else "🗓️ Edit plan", lerp(Color.White, pp, .1f), pp) { create = true }
@@ -120,7 +123,7 @@ fun TodayRing(pct: Int, color: Color, size: Int = 42) {
             val diameter = size.dp.toPx() - strokeWidth
             val radius = diameter / 2
             drawCircle(
-                color = Color(0xFFE2E8F0),
+                color = tc(0xFFE2E8F0),
                 radius = radius,
                 style = Stroke(strokeWidth)
             )
@@ -151,22 +154,22 @@ fun PlanCircles(plan: StudyPlan, activeTrackId: String?, onTrackClick: (PlanTrac
         plan.tracks.take(5).forEach { track ->
             val on = track.id == activeTrackId
             val pct = minOf(100, (track.doneToday * 100) / maxOf(1, track.targetToday))
-            val ring = if (pct >= 100) Color(0xFF16A34A) else Color(track.color)
+            val ring = if (pct >= 100) tx(0xFF16A34A) else Color(track.color)
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onTrackClick(track) }) {
-                Box(Modifier.size(46.dp).clip(CircleShape).background(if (on) Color(0xFFEFF6FF) else Color.White), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(46.dp).clip(CircleShape).background(if (on) tc(0xFFEFF6FF) else Color.White), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.size(46.dp)) {
                         val w = 3.5.dp.toPx()
                         val r = (size.minDimension - w) / 2
-                        drawCircle(Color(0xFFE2E8F0), radius = r, style = Stroke(w))
+                        drawCircle(tc(0xFFE2E8F0), radius = r, style = Stroke(w))
                         drawArc(ring, -90f, pct.coerceIn(0, 100) * 3.6f, false, topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2),
                             size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w), style = Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(track.code, fontSize = 9.5.sp, lineHeight = 10.sp, fontWeight = FontWeight.Black, color = if (on) Color(0xFF1D4ED8) else PInk, maxLines = 1, overflow = TextOverflow.Clip, modifier = Modifier.widthIn(max = 36.dp))
+                        Text(track.code, fontSize = 9.5.sp, lineHeight = 10.sp, fontWeight = FontWeight.Black, color = if (on) tx(0xFF1D4ED8) else PInk, maxLines = 1, overflow = TextOverflow.Clip, modifier = Modifier.widthIn(max = 36.dp))
                         Text("$pct%", fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.ExtraBold, color = PMuted)
                     }
                 }
-                Box(Modifier.padding(top = 1.dp).size(5.dp).clip(CircleShape).background(if (on) Color(0xFF16A34A) else Color.Transparent))
+                Box(Modifier.padding(top = 1.dp).size(5.dp).clip(CircleShape).background(if (on) tc(0xFF16A34A) else Color.Transparent))
             }
         }
     }
@@ -201,8 +204,8 @@ fun TodayBar(
             Column(
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(if (isActive) Color(0xFFEFF6FF) else Color.White)
-                    .border(1.dp, if (isActive) Color(0xFF2563EB) else Color(0xFFE2E8F0), RoundedCornerShape(12.dp))
+                    .background(if (isActive) tc(0xFFEFF6FF) else Color.White)
+                    .border(1.dp, if (isActive) tc(0xFF2563EB) else tc(0xFFE2E8F0), RoundedCornerShape(12.dp))
                     .clickable { onTrackClick(track) }
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -216,7 +219,7 @@ fun TodayBar(
                     Modifier
                         .size(6.dp)
                         .clip(CircleShape)
-                        .background(if (isActive) Color(0xFF16A34A) else Color.Transparent)
+                        .background(if (isActive) tc(0xFF16A34A) else Color.Transparent)
                 )
             }
         }
@@ -266,7 +269,7 @@ fun TrackStatsDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFF8FAFC))
+                        .background(tc(0xFFF8FAFC))
                         .border(1.dp, PLine, RoundedCornerShape(12.dp))
                         .padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -278,7 +281,7 @@ fun TrackStatsDialog(
                         Text(
                             if (left > 0) "$left more left for today's target" else "🎉 Today's target complete!",
                             fontSize = 12.sp,
-                            color = if (left > 0) PMuted else Color(0xFF16A34A),
+                            color = if (left > 0) PMuted else tx(0xFF16A34A),
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -305,15 +308,15 @@ fun TrackStatsDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (wrong > 0) Color(0xFFFEF2F2) else Color(0xFFECFDF5))
-                        .border(1.dp, if (wrong > 0) Color(0xFFFECACA) else Color(0xFFA7F3D0), RoundedCornerShape(10.dp))
+                        .background(if (wrong > 0) tc(0xFFFEF2F2) else tc(0xFFECFDF5))
+                        .border(1.dp, if (wrong > 0) tc(0xFFFECACA) else tc(0xFFA7F3D0), RoundedCornerShape(10.dp))
                         .padding(10.dp)
                 ) {
                     Text(
                         if (wrong > 0) "⚠️ Weak topics: review wrong answers in this track" else "🎉 No weak topics today! 100% on target.",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (wrong > 0) Color(0xFF991B1B) else Color(0xFF065F46)
+                        color = if (wrong > 0) tx(0xFF991B1B) else tx(0xFF065F46)
                     )
                 }
             }
@@ -340,9 +343,9 @@ private fun PlanChip(text: String, bg: Color, fg: Color, onClick: () -> Unit) {
 @Composable
 private fun Field(label: String, value: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(modifier) {
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF334155))
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = tf(0xFF334155))
         Text(value, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = PInk,
-            modifier = Modifier.padding(top = 4.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).border(1.5.dp, Color(0xFFCBD5E1), RoundedCornerShape(10.dp))
+            modifier = Modifier.padding(top = 4.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).border(1.5.dp, tc(0xFFCBD5E1), RoundedCornerShape(10.dp))
                 .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 11.dp))
     }
 }
@@ -403,11 +406,11 @@ private fun CreatePlanDialog(t: TestTrack, pp: Color, old: StudyPlan?, poolN: In
                     val perH = n / (days * h)
                     Text("$days day${if (days == 1) "" else "s"} × ${one(h)} h a day = ${one(days * h)} study hours. Target: ${fmt(Math.ceil(n.toDouble() / days))} questions a day, about ${one(perH)} an hour" +
                         (if (perH > 120) " (that is a lot: more days or hours will help)" else "") + ".",
-                        fontSize = 13.sp, color = Color(0xFF1E3A8A), modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFFEFF6FF)).padding(10.dp))
+                        fontSize = 13.sp, color = tf(0xFF1E3A8A), modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(tc(0xFFEFF6FF)).padding(10.dp))
                 }
-                if (err.isNotEmpty()) Text(err, color = Color(0xFFB91C1C), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                if (old != null) Text(if (sure) "Tap again to delete" else "Delete plan", color = Color(0xFFB91C1C), fontWeight = FontWeight.Bold, fontSize = 13.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).border(1.dp, Color(0xFFFCA5A5), RoundedCornerShape(10.dp)).clickable {
+                if (err.isNotEmpty()) Text(err, color = tf(0xFFB91C1C), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                if (old != null) Text(if (sure) "Tap again to delete" else "Delete plan", color = tf(0xFFB91C1C), fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).border(1.dp, tc(0xFFFCA5A5), RoundedCornerShape(10.dp)).clickable {
                         if (!sure) sure = true else { StudyPlans.delete(context, t.id); onDone(false) }
                     }.padding(horizontal = 12.dp, vertical = 8.dp))
             }
@@ -442,15 +445,15 @@ private fun PlanStatsDialog(t: TestTrack, pp: Color, p: StudyPlan, onEdit: () ->
     }
     val today = if (!c.inToday) "" else if (c.todayTarget > 0 && c.todayN >= c.todayTarget) "✔ Today's target is done. Anything more counts towards the next days."
         else "Today: ${fmt(maxOf(0, c.todayTarget - c.todayN))} more to reach ${fmt(c.todayTarget)}." + if (c.inHours) " This hour: ${fmt(c.hourN)}/${fmt(c.hourTarget)}." else " Study hours: ${StudyPlans.niceTime(p.from)}–${StudyPlans.niceTime(p.to)}."
-    val (mbg, mfg) = when (c.state) { "fast", "done" -> Color(0xFFECFDF5) to Color(0xFF065F46); "behind", "over" -> Color(0xFFFFFBEB) to Color(0xFF92400E); else -> Color(0xFFEFF6FF) to Color(0xFF1E3A8A) }
+    val (mbg, mfg) = when (c.state) { "fast", "done" -> tx(0xFFECFDF5) to tc(0xFF065F46); "behind", "over" -> tx(0xFFFFFBEB) to tc(0xFF92400E); else -> tx(0xFFEFF6FF) to tc(0xFF1E3A8A) }
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("📊 ${t.title} study plan", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("${StudyPlans.nice(p.start)} → ${StudyPlans.nice(p.end)} · ${StudyPlans.niceTime(p.from)}–${StudyPlans.niceTime(p.to)} daily", fontSize = 12.sp, color = PMuted)
-                LinearProgressIndicator(progress = { (c.pct / 100).toFloat() }, modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50)), color = Color(0xFF16A34A), trackColor = PLine)
-                Text("${fmt(c.done)} of ${fmt(c.total)} questions · ${c.pct.toInt()}%", fontSize = 13.sp, color = Color(0xFF475569))
+                LinearProgressIndicator(progress = { (c.pct / 100).toFloat() }, modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50)), color = tc(0xFF16A34A), trackColor = PLine)
+                Text("${fmt(c.done)} of ${fmt(c.total)} questions · ${c.pct.toInt()}%", fontSize = 13.sp, color = tf(0xFF475569))
 
                 if (p.tracks.isNotEmpty()) {
                     var selectedTrackInStats by remember { mutableStateOf<PlanTrack?>(null) }
@@ -486,7 +489,7 @@ private fun PlanStatsDialog(t: TestTrack, pp: Color, p: StudyPlan, onEdit: () ->
                     Tile(w, "🏁", c.finish?.let { StudyPlans.niceShort(it) } ?: "–", if (c.finish == null) "finish date (after your first answers)" else if (c.late) "finish at this pace: after your end date" else "finish at this pace", c.late)
                 }
                 if (p.notify) Text(if (ReminderScheduler.canNotify(context)) "🔔 Reminders at ${StudyPlans.niceTime(p.from)}, and an hour before ${StudyPlans.niceTime(p.to)} if today's work is not done."
-                    else "🔕 Notifications are off for SpaceBook. Turn them on in the phone's settings to get study reminders.", fontSize = 12.sp, color = Color(0xFF475569))
+                    else "🔕 Notifications are off for SpaceBook. Turn them on in the phone's settings to get study reminders.", fontSize = 12.sp, color = tf(0xFF475569))
             }
         },
         confirmButton = { PlanChip("▶ Continue studying", pp, Color.White, onContinue) },
@@ -496,8 +499,8 @@ private fun PlanStatsDialog(t: TestTrack, pp: Color, p: StudyPlan, onEdit: () ->
 
 @Composable
 private fun Tile(modifier: Modifier, icon: String, big: String, small: String, warn: Boolean = false) {
-    Column(modifier.clip(RoundedCornerShape(12.dp)).background(if (warn) Color(0xFFFFFBEB) else Color.White)
-        .border(1.dp, if (warn) Color(0xFFFCD34D) else PLine, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) {
+    Column(modifier.clip(RoundedCornerShape(12.dp)).background(if (warn) tc(0xFFFFFBEB) else Color.White)
+        .border(1.dp, if (warn) tc(0xFFFCD34D) else PLine, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) {
         Text(icon, fontSize = 14.sp)
         Text(big, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = PInk)
         Text(small, fontSize = 11.sp, color = PMuted, lineHeight = 14.sp)

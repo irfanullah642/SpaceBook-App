@@ -1,5 +1,8 @@
 package pk.wantuch.spacebook.ui.library
 
+import pk.wantuch.spacebook.ui.theme.tc
+import pk.wantuch.spacebook.ui.theme.tf
+import pk.wantuch.spacebook.ui.theme.tx
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
@@ -135,7 +138,7 @@ internal fun planLine(g: GalleryAccess, classes: List<ClassDto>): Pair<String, B
 @Composable
 internal fun ClassGallery(classes: List<ClassDto>, access: GalleryAccess, onOpen: (String) -> Unit, onBuy: (String) -> Unit) {
     BoxWithConstraints(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF071640), Color(0xFF050D26)))),
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(tc(0xFF071640), tc(0xFF050D26)))),
     ) {
         val cols = when { maxWidth >= 1000.dp -> 3; maxWidth >= 600.dp -> 2; else -> 1 }
         LazyVerticalGrid(
@@ -160,14 +163,14 @@ internal fun ClassGallery(classes: List<ClassDto>, access: GalleryAccess, onOpen
 @Composable
 private fun PlanBar(text: String, buy: Boolean, onBuy: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xA60F1E50)).border(1.dp, Color(0x3894A3B8), RoundedCornerShape(14.dp))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(tc(0xA60F1E50)).border(1.dp, tc(0x3894A3B8), RoundedCornerShape(14.dp))
             .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, color = Color(0xFFE2E8F0), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(vertical = 4.dp))
+        Text(text, color = tf(0xFFE2E8F0), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(vertical = 4.dp))
         if (buy) Text(
-            "Buy Plan", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.padding(start = 8.dp).clip(CircleShape).background(Brush.horizontalGradient(listOf(Color(0xFF16A34A), Color(0xFF22C55E))))
+            "Buy Plan", color = tf(Color.White), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.padding(start = 8.dp).clip(CircleShape).background(Brush.horizontalGradient(listOf(tc(0xFF16A34A), tc(0xFF22C55E))))
                 .clickable(onClick = onBuy).padding(horizontal = 16.dp, vertical = 8.dp),
         )
     }
@@ -181,7 +184,7 @@ private fun ClassTile(c: ClassDto, i: Int, a: ClassAccess, onClick: () -> Unit, 
     Box(
         Modifier.fillMaxWidth().height(104.dp).shadow(6.dp, shape).clip(shape)
             .background(Brush.horizontalGradient(listOf(Color(t.first), Color(t.second))))
-            .border(2.dp, Color(0x8CFFFFFF), shape)
+            .border(2.dp, tc(0x8CFFFFFF), shape)
             .clickable(onClickLabel = "Open ${c.name}", onClick = onClick),
     ) {
         // the class picture on the right, fading into the tile colour on its left edge
@@ -196,19 +199,19 @@ private fun ClassTile(c: ClassDto, i: Int, a: ClassAccess, onClick: () -> Unit, 
         Column(Modifier.align(Alignment.CenterStart).padding(start = 14.dp).widthIn(max = 170.dp)) {
             val size = if (b.length > 3) 30.sp else 46.sp
             Box {
-                Text(b, fontSize = size, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1,
-                    style = TextStyle(drawStyle = Stroke(width = 9f), shadow = Shadow(Color(0x590F172A), Offset(0f, 6f), 8f)))
+                Text(b, fontSize = size, fontWeight = FontWeight.Black, color = tf(Color.White), maxLines = 1,
+                    style = TextStyle(drawStyle = Stroke(width = 9f), shadow = Shadow(tc(0x590F172A), Offset(0f, 6f), 8f)))
                 Text(b, fontSize = size, fontWeight = FontWeight.Black, color = Color(t.third), maxLines = 1)
             }
-            if (label(c).isNotBlank()) Text(label(c), fontSize = 16.sp, fontWeight = FontWeight.Black, color = Color(0xFF0F172A), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${c.subjects.size} subjects", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xB30F172A))
+            if (label(c).isNotBlank()) Text(label(c), fontSize = 16.sp, fontWeight = FontWeight.Black, color = tf(0xFF0F172A), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${c.subjects.size} subjects", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = tf(0xB30F172A))
         }
         // no access badge on the tile (Irfan, 2026-11-24): the plan strip above the classes says what is free
         // arrow
         Box(
-            Modifier.align(Alignment.BottomEnd).padding(10.dp).size(34.dp).shadow(4.dp, CircleShape).clip(CircleShape).background(Color(0xFF0B1B4D)).border(2.dp, Color.White, CircleShape),
+            Modifier.align(Alignment.BottomEnd).padding(10.dp).size(34.dp).shadow(4.dp, CircleShape).clip(CircleShape).background(tc(0xFF0B1B4D)).border(2.dp, Color.White, CircleShape),
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
+        ) { Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = tf(Color.White), modifier = Modifier.size(18.dp)) }
     }
 }
 
@@ -254,12 +257,12 @@ fun LibraryTab(
         LibraryScreen(app, onOpenSubject = onOpenSubject, onSearch = onSearch, onPlans = onPlans, startClass = start)
         Row(
             Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 12.dp).shadow(6.dp, CircleShape).clip(CircleShape)
-                .background(Brush.horizontalGradient(listOf(Color(0xFF0A2A8A), Color(0xFF123A9C)))).border(1.dp, Color(0xBF38BDF8), CircleShape)
+                .background(Brush.horizontalGradient(listOf(tc(0xFF0A2A8A), tc(0xFF123A9C)))).border(1.dp, tc(0xBF38BDF8), CircleShape)
                 .clickable(onClickLabel = "All classes") { gallery = true }.padding(horizontal = 14.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, tint = Color.White, modifier = Modifier.size(16.dp))
-            Text("  All classes", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, tint = tf(Color.White), modifier = Modifier.size(16.dp))
+            Text("  All classes", color = tf(Color.White), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
         }
     }
 }
