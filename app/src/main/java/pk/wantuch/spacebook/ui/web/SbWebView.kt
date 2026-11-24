@@ -244,6 +244,8 @@ class WebController(
                 }
                 "haptic" -> main.post { webView?.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) }
                 "print" -> main.post { printPage() }
+                // Paper Studio's Model Paper Library: a downloaded PDF (base64) written into Downloads/SpaceBook (ui/web/PdfSave.saveBytes)
+                "savePdf" -> runCatching { JSONObject(detail) }.getOrNull()?.let { o -> val bytes = runCatching { android.util.Base64.decode(o.optString("b64"), android.util.Base64.DEFAULT) }.getOrNull(); if (bytes != null && bytes.isNotEmpty()) main.post { PdfSave.saveBytes(appContext, o.optString("name", "SpaceBook model paper"), bytes) } }
                 "saveFile" -> runCatching { json.decodeFromString<SaveFileDto>(detail) }.getOrNull()?.let { f -> main.post { shareFile(f) } }
                 // a window over the page (the plans) is open: the loading screen goes
                 "pageShown" -> main.post { windowOpening = false; pageOpening = false; loading = false }

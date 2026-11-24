@@ -559,9 +559,9 @@
     </div>`;
   }
   function setup() {
-    const e = CFG.exam || {}, d = (S.doc && S.doc.setup) || {};
+    const e = CFG.exam || {}, d = Object.assign({}, S.setup || {}, (S.doc && S.doc.setup) || {});
     return Object.assign({ size: e.size || 'A4', orient: e.orient || 'portrait', margin: +e.margin || 15, font: e.font || 'Times New Roman', fontSize: +e.fontSize || 12, lineHeight: +e.lineHeight || 1.35,
-      pageNumbers: e.pageNumbers !== false, header: '', footer: e.footer != null ? e.footer : 'SpaceBook Paper Maker' }, d);
+      pageNumbers: e.pageNumbers !== false, header: '', footer: e.footer != null ? e.footer : 'SpaceBook Paper Maker', bw: false }, d);
   }
   const SIZES = { A4: [210, 297], Letter: [215.9, 279.4], Legal: [215.9, 355.6], A5: [148, 210] };
   function pageMm(st) { const s = SIZES[st.size] || SIZES.A4; return st.orient === 'landscape' ? [s[1], s[0]] : s; }
@@ -633,12 +633,132 @@
     const st = res.st, n = res.pages.length;
     const sid = curStyle(), sty = sid ? STYLES[sid] : null;
     const foot = sty && (!st.footer || st.footer === 'SpaceBook Paper Maker') ? 'Learn • Practice • Excel' : st.footer;
-    if (sty) return res.pages.map((p, i) => `<div class="sbpm-page ${cls || ''} pst fr-${sty[4]}" style="width:${res.wmm}mm;height:${res.hmm}mm;padding:${st.margin}mm;--ps-ac:${sty[1]};--ps-ac2:${sty[2]}">
+    if (sty) return res.pages.map((p, i) => `<div class="sbpm-page ${cls || ''} pst fr-${sty[4]}${st.bw ? ' bw' : ''}" style="width:${res.wmm}mm;height:${res.hmm}mm;padding:${st.margin}mm;--ps-ac:${sty[1]};--ps-ac2:${sty[2]}">
       ${st.header ? `<div class="sbpm-run sbpm-run-h">${esc(st.header)}</div>` : ''}<div class="sbpm-page-body">${p}</div>
       <div class="sbpm-run sbpm-run-f ps-foot"><span class="ps-motto">${foot ? '◆ ' + esc(foot) + ' ◆' : ''}</span>${st.pageNumbers ? `<span class="ps-pg">Page ${i + 1} of ${n}</span>` : ''}</div></div>`).join('');
-    return res.pages.map((p, i) => `<div class="sbpm-page ${cls || ''}" style="width:${res.wmm}mm;height:${res.hmm}mm;padding:${st.margin}mm">
+    return res.pages.map((p, i) => `<div class="sbpm-page ${cls || ''}${st.bw ? ' bw' : ''}" style="width:${res.wmm}mm;height:${res.hmm}mm;padding:${st.margin}mm">
       ${st.header ? `<div class="sbpm-run sbpm-run-h">${esc(st.header)}</div>` : ''}<div class="sbpm-page-body">${p}</div>
       ${(st.footer || st.pageNumbers) ? `<div class="sbpm-run sbpm-run-f"><span>${esc(st.footer || '')}</span>${st.pageNumbers ? `<span>Page ${i + 1} of ${n}</span>` : ''}</div>` : ''}</div>`).join('');
+  }
+
+
+  // ================================================================== Model Paper Library (the first screen of Paper Studio)
+  const LIB = { papers: null, status: null, f: { cls: 'all', course: 'all', lang: 'all', style: 'all', access: 'all', q: '' }, busy: 0, preview: null };
+  const LANG_NAME = { en: 'English', ur: 'Urdu', ps: 'Pashto', ar: 'Arabic' };
+  const MP_API = 'api/model-papers.php';
+  const vidHeader = () => { let v = ''; try { v = window.SBHost && SBHost.visitorId ? SBHost.visitorId() : (localStorage.getItem('sb_vid') || ''); } catch (e) { v = ''; } v = String(v || '').replace(/"/g, ''); return /^[0-9a-f]{32}$/.test(v) ? { 'X-SB-Visitor': v } : {}; };
+  async function loadLibrary(force) {
+    if (LIB.papers && !force) return;
+    try {
+      const r = await fetch(MP_API + '?action=list', { credentials: 'same-origin', headers: Object.assign({ Accept: 'application/json' }, vidHeader()) });
+      const j = await r.json();
+      if (j && j.ok) { LIB.papers = j.papers || []; LIB.status = j.status || null; lsSet('sbPaper:lib', { papers: LIB.papers }); }
+    } catch (e) { const c = lsGet('sbPaper:lib', null); LIB.papers = (c && c.papers) || []; LIB.offline = true; }
+  }
+  function freeBadge() {
+    const st = LIB.status; if (!st) return '';
+    if (st.plan) return '<span class="sbpm-free plan">✨ Unlimited downloads with your plan</span>';
+    if (st.freeLeft > 0) return `<span class="sbpm-free on">🎁 ${st.freeLeft} Free Download${st.freeLeft > 1 ? 's' : ''} Available</span>`;
+    return '<span class="sbpm-free used">🔒 Free Download Used</span>';
+  }
+  const lang2 = l => (l || []).map(x => LANG_NAME[x] || x).join(', ');
+  const cls2 = c => (c || []).map(x => clsName(x).replace(/^Class\s+/i, '')).join(', ');
+  function libFiltered() {
+    const f = LIB.f, q = norm(f.q);
+    return (LIB.papers || []).filter(p => (f.cls === 'all' || p.classes.includes(f.cls)) && (f.course === 'all' || p.course === f.course || p.course === 'both')
+      && (f.lang === 'all' || p.languages.includes(f.lang)) && (f.style === 'all' || p.style === f.style) && (f.access === 'all' || p.access === f.access)
+      && (!q || norm(p.title + ' ' + p.description + ' ' + p.layout + ' ' + p.style).includes(q)));
+  }
+  function designMock(id) {   // a small drawing of a Paper Studio look (no questions on it: the real paper is made from your books)
+    const st = STYLES[id] || ['Board Design', '#111827', '#9ca3af', 'line', 'single'];
+    return `<span class="sbpm-dmock sec-${st[3]} fr-${st[4]}" style="--a:${st[1]};--b:${st[2]}"><i class="t"></i><i class="h"></i><i class="s"></i><i></i><i></i><i class="s"></i><i></i><i></i></span>`;
+  }
+  function libraryView() {
+    if (!LIB.papers) { loadLibrary().then(paint); return card('', '<div class="sbpm-load">Opening the Model Paper Library…</div>'); }
+    const all = LIB.papers, list = libFiltered(), f = LIB.f, st = LIB.status || {};
+    const uniq = k => [...new Set(all.flatMap(p => Array.isArray(p[k]) ? p[k] : [p[k]]))].filter(Boolean);
+    const clsOpts = uniq('classes').sort((a, b) => clsNum(a) - clsNum(b)).map(c => `<option value="${c}" ${f.cls === c ? 'selected' : ''}>${esc(clsName(c))}</option>`).join('');
+    const styleOpts = uniq('style').map(s => `<option ${f.style === s ? 'selected' : ''}>${esc(s)}</option>`).join('');
+    const sel = (k, opts) => `<select class="sbpm-in" data-lib="${k}">${opts}</select>`;
+    const cards = list.map(p => {
+      const mine = (st.freePapers || []).includes(p.id);
+      return `<article class="sbpm-mp">
+        <button type="button" class="sbpm-mp-img" data-mpview="${p.id}" aria-label="Preview ${esc(p.title)}">${p.thumb ? `<img src="${MP_API}?action=thumb&id=${p.id}" alt="" loading="lazy">` : '<span>📄</span>'}<i class="sbpm-mp-acc ${p.access}">${p.access === 'free' ? 'FREE' : 'PREMIUM'}</i></button>
+        <div class="sbpm-mp-b"><b>${esc(p.title)}</b>
+          <div class="sbpm-mp-tags"><span>🎨 ${esc(p.style || 'Model paper')}</span><span>🌐 ${esc(lang2(p.languages))}</span><span>🎓 Class ${esc(cls2(p.classes))}</span><span>🏛️ ${p.course === 'private' ? 'Private' : p.course === 'both' ? 'Govt & Private' : 'Government'}</span></div>
+          <small>${esc(p.layout || '')}${p.pages ? ' · ' + p.pages + ' page' + (p.pages > 1 ? 's' : '') : ''}</small>
+          <div class="sbpm-mp-acts"><button type="button" class="sbpm-btn sm ghost" data-mpview="${p.id}">👁 Preview</button>
+            <button type="button" class="sbpm-btn sm" data-mpdl="${p.id}" ${LIB.busy === p.id ? 'disabled' : ''}>${LIB.busy === p.id ? 'Downloading…' : mine ? '⬇ Download again' : '⬇ Download'}</button></div></div></article>`;
+    }).join('');
+    const designs = ['board'].concat(STYLE_IDS).map(id => `<article class="sbpm-design"><button type="button" class="sbpm-design-img" data-usedesign="${id}">${designMock(id === 'board' ? '' : id)}</button>
+        <div><b>${id === 'board' ? 'Board Design' : esc(STYLES[id][0])}</b><small>${id === 'board' ? 'The BISE board paper layout' : 'School paper · same header for every design'}</small></div>
+        <button type="button" class="sbpm-btn sm" data-usedesign="${id}">✨ Use this design</button></article>`).join('');
+    return `<section class="sbpm-lib">
+      <header class="sbpm-hero"><div><small>MODEL PAPER LIBRARY</small><h2>Model papers and paper designs</h2><p>Browse and preview for free. Download ${st.freeTotal || 1} model paper free${st.plan ? '' : '; a plan with papers (Teacher or Ultimate) downloads them all'}. Or make your own paper from your books in seven steps.</p>
+          <div class="sbpm-hero-acts">${freeBadge()}<button type="button" class="sbpm-btn main big" data-act="start-wizard">✨ Create a new paper</button>${S.cls && S.sections.length ? `<button type="button" class="sbpm-btn ghost" data-act="continue">↩ Continue my paper (${esc(S.sname)})</button>` : ''}</div></div>
+        <div class="sbpm-hero-art" aria-hidden="true">${designMock('school')}${designMock('royal')}${designMock('emerald')}</div></header>
+      <div class="sbpm-lib-filters">
+        <input type="search" class="sbpm-in" data-lib="q" placeholder="🔍 Search model papers…" value="${esc(f.q)}">
+        ${sel('cls', `<option value="all">All classes</option>${clsOpts}`)}
+        ${sel('course', `<option value="all">Government & Private</option><option value="government" ${f.course === 'government' ? 'selected' : ''}>Government</option><option value="private" ${f.course === 'private' ? 'selected' : ''}>Private</option>`)}
+        ${sel('lang', `<option value="all">All languages</option>${Object.keys(LANG_NAME).map(l => `<option value="${l}" ${f.lang === l ? 'selected' : ''}>${LANG_NAME[l]}</option>`).join('')}`)}
+        ${sel('style', `<option value="all">All paper styles</option>${styleOpts}`)}
+        ${sel('access', `<option value="all">Free & Premium</option><option value="free" ${f.access === 'free' ? 'selected' : ''}>Free</option><option value="premium" ${f.access === 'premium' ? 'selected' : ''}>Premium</option>`)}
+      </div>
+      <h3 class="sbpm-h3">📚 Model papers <span class="sbpm-pill">${list.length} of ${all.length}</span>${LIB.offline ? ' <span class="sbpm-pill warn">offline: last list</span>' : ''}</h3>
+      <div class="sbpm-mps">${cards || '<p class="sbpm-dim">No model paper matches these filters.</p>'}</div>
+      <h3 class="sbpm-h3">🎨 Paper designs for Paper Studio <span class="sbpm-pill">${STYLE_IDS.length + 1}</span></h3>
+      <div class="sbpm-designs">${designs}</div>
+    </section>${LIB.preview ? libPreviewHtml(LIB.preview) : ''}`;
+  }
+  function libPreviewHtml(id) {
+    const p = (LIB.papers || []).find(x => x.id === id); if (!p) return '';
+    return `<div class="sbpm-modal" data-mpclose="1"><div class="sbpm-modal-box" role="dialog" aria-label="${esc(p.title)}"><button type="button" class="sbpm-modal-x" data-mpclose="1">✕</button>
+      <div class="sbpm-modal-img">${p.thumb ? `<img src="${MP_API}?action=thumb&id=${p.id}" alt="">` : '<span>📄</span>'}</div>
+      <div class="sbpm-modal-b"><small class="sbpm-mp-acc ${p.access}">${p.access === 'free' ? 'FREE' : 'PREMIUM'}</small><h3>${esc(p.title)}</h3><p>${esc(p.description || '')}</p>
+        <dl><dt>Paper style</dt><dd>${esc(p.style)}</dd><dt>Language</dt><dd>${esc(lang2(p.languages))}</dd><dt>Classes</dt><dd>${esc(cls2(p.classes))}</dd><dt>Course</dt><dd>${p.course === 'private' ? 'Private' : p.course === 'both' ? 'Government & Private' : 'Government'}</dd>
+          <dt>Layout</dt><dd>${esc(p.layout || '—')}</dd><dt>Pages</dt><dd>${p.pages}</dd><dt>File</dt><dd>PDF · ${Math.max(1, Math.round(p.size / 1024))} KB · version ${p.version}</dd></dl>
+        <div class="sbpm-hero-acts">${freeBadge()}</div>
+        <div class="sbpm-mp-acts"><button type="button" class="sbpm-btn" data-mpdl="${p.id}">⬇ Download PDF</button>${p.classes.length ? `<button type="button" class="sbpm-btn ghost" data-mpuse="${p.id}">✨ Make my own paper like this</button>` : ''}</div>
+        <p class="sbpm-dim">The preview shows the first page. Downloading gives the whole paper.</p></div></div></div>`;
+  }
+  function b64(buf) { let s = ''; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
+  async function libDownload(id) {
+    const p = (LIB.papers || []).find(x => x.id === id); if (!p || LIB.busy) return;
+    const st = LIB.status || {};
+    if (!st.plan && p.access === 'free' && st.freeLeft > 0 && !(st.freePapers || []).includes(id) && !confirm(`Use your free download for “${p.title}”?\n\nYou can download ONE model paper free. After that, model papers need a plan with papers (Teacher or Ultimate).`)) return;
+    LIB.busy = id; paint();
+    try {
+      const r = await fetch(MP_API + '?action=download', { method: 'POST', credentials: 'same-origin', headers: Object.assign({ 'Content-Type': 'application/json', Accept: 'application/pdf,application/json' }, vidHeader()), body: JSON.stringify({ id }) });
+      const ct = r.headers.get('Content-Type') || '';
+      if (!r.ok || !/pdf/i.test(ct)) {
+        const j = await r.json().catch(() => ({}));
+        if (j.status) LIB.status = j.status;
+        toast(j.error || 'The download did not work. Please try again.', 'warn');
+        if (j.premium && window.SBAccess && SBAccess.paywall) SBAccess.paywall('paper', { cls: (p.classes || [])[0] });
+        return;
+      }
+      const buf = await r.arrayBuffer();
+      const name = (p.title.replace(/[^A-Za-z0-9 ._-]+/g, '') || 'model-paper') + '.pdf';
+      if (window.SBHost && SBHost.onAction) SBHost.onAction('savePdf', JSON.stringify({ name, b64: b64(buf) }));   // the app writes it into Downloads/SpaceBook
+      else { const url = URL.createObjectURL(new Blob([buf], { type: 'application/pdf' })); const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); }
+      toast(r.headers.get('X-SB-Kind') === 'free' ? 'Downloaded. Your free download is used.' : 'Downloaded: ' + name, 'ok');
+    } catch (e) { toast('No internet connection. Try again when you are online.', 'warn'); }
+    finally { LIB.busy = 0; await loadLibrary(true); paint(); }
+  }
+  function libUse(id) {   // a model paper's class and subject (and its design) start a new paper
+    const p = (LIB.papers || []).find(x => x.id === id); if (!p) return;
+    const cls = (p.classes || [])[0] || '';
+    const sub = (((data().subjects || {})[cls]) || []).find(s => !s.series && (p.subjects || []).some(k => subjKey(s.id) === k || subjKey(s.id).endsWith('-' + k)));
+    S = Object.assign(fresh(), { cls, sid: sub ? sub.id : '', sname: sub ? sub.name : '', style: p.studioStyle || '', method: sub ? 'board' : '', step: sub ? 2 : 1, maxStep: sub ? 2 : 1 });
+    LIB.preview = null; UI.screen = 'wizard'; ensureBank().then(paint);
+  }
+  function useDesign(id) {
+    const keep = S.cls ? { cls: S.cls, course: S.course, series: S.series, sid: S.sid, sname: S.sname } : {};
+    if (!S.sections.length) S = Object.assign(fresh(), keep);
+    S.style = id === 'board' ? 'board' : id;
+    UI.screen = 'wizard'; toast((id === 'board' ? 'Board Design' : STYLES[id][0]) + ' selected. It is used for your paper (you can change it in Step 5).', 'ok');
+    paint();
   }
 
   // ================================================================== the wizard
@@ -650,6 +770,8 @@
       h.innerHTML = '<div id="sbpm" class="sbpm"></div>';
       root = h.querySelector('#sbpm');
       root.addEventListener('click', onClick);
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && UI.fs && !document.getElementById('sbpe')) { UI.fs = false; document.documentElement.classList.remove('sbpm-fs-on'); paint(); } });
+      root.addEventListener('pointerdown', e => { if (e.target.classList && e.target.classList.contains('sbpm-split')) splitDrag(e); });
       root.addEventListener('input', onInput);
       root.addEventListener('change', onChange);
     }
@@ -673,7 +795,7 @@
   }
   function top() {
     return `<div class="sbpm-top"><div class="sbpm-brand"><span class="sbpm-logo">📝</span><div><b>SpaceBook Paper Studio</b><small>Professional examination papers from your books</small></div></div>
-      <div class="sbpm-top-acts"><button type="button" class="sbpm-btn ghost" data-act="history">📁 Paper History</button><button type="button" class="sbpm-btn ghost" data-act="new">＋ New paper</button>${S.sections.length ? '<button type="button" class="sbpm-btn ghost" data-act="save-draft">💾 Save draft</button>' : ''}</div></div>`;
+      <div class="sbpm-top-acts"><button type="button" class="sbpm-btn ghost ${UI.screen === 'library' ? 'on' : ''}" data-act="library">📚 Model Papers</button><button type="button" class="sbpm-btn ghost" data-act="history">📁 Paper History</button><button type="button" class="sbpm-btn ghost" data-act="new">＋ New paper</button>${S.sections.length ? '<button type="button" class="sbpm-btn ghost" data-act="save-draft">💾 Save draft</button>' : ''}</div></div>`;
   }
   function nav(canNext, nextLabel) {
     return `<div class="sbpm-nav">${S.step > 1 ? '<button type="button" class="sbpm-btn ghost" data-act="back">← Back</button>' : '<span></span>'}
@@ -684,16 +806,17 @@
     let body = '';
     try {
       if (UI.history) body = historyView();
+      else if (UI.screen === 'library') body = libraryView();
       else body = [null, step1, step2, step3, step4, step5, step6, step7][S.step]();
     } catch (e) { body = `<div class="sbpm-card"><p>Something went wrong on this step: ${esc(e.message)}</p><button class="sbpm-btn" data-act="back">← Back</button></div>`; if (window.console) console.error(e); }
     // the same step drawn again (Add, Remove, a filter): every list and the page stay where the teacher was
-    const same = paint.at === S.step + (UI.history ? 'h' : '');
+    const same = paint.at === S.step + (UI.history ? 'h' : '') + (UI.screen || '');
     const keep = same ? ['.sbpm-bqs', '.sbpm-slots', '.sbpm-stabs', '.sbpm-pv'].map(q => { const el = r.querySelector(q); return [q, el ? el.scrollTop : 0, el ? el.scrollLeft : 0]; }) : [];
     const outer = []; if (same) { for (let p = r.parentElement; p; p = p.parentElement) if (p.scrollTop) outer.push([p, p.scrollTop]); }
     const winY = window.scrollY;
-    r.className = 'sbpm sbpm-s' + S.step + (UI.history ? ' sbpm-hist' : '');
-    r.innerHTML = top() + (UI.history ? '' : stepBar() + crumbs()) + `<div class="sbpm-body">${body}</div>`;
-    paint.at = S.step + (UI.history ? 'h' : '');
+    r.className = 'sbpm sbpm-s' + S.step + (UI.history ? ' sbpm-hist' : '') + (UI.screen === 'library' && !UI.history ? ' sbpm-libv' : '');
+    r.innerHTML = top() + (UI.history || UI.screen === 'library' ? '' : stepBar() + crumbs()) + `<div class="sbpm-body">${body}</div>`;
+    paint.at = S.step + (UI.history ? 'h' : '') + (UI.screen || '');
     if (same) {
       keep.forEach(([q, t, l]) => { const el = r.querySelector(q); if (el) { el.scrollTop = t; el.scrollLeft = l; } });
       outer.forEach(([p, t]) => { p.scrollTop = t; });
@@ -756,7 +879,7 @@
     const ids = TYPE_ORDER.filter(id => typeOn(id) && (!TYPE_META[id][3] || lang));
     const tile = id => {
       const n = poolOf(id).length, on = S.types.includes(id);
-      return `<button type="button" class="sbpm-type ${on ? 'on' : ''}" data-type="${id}"><span class="sbpm-tico">${tIcon(id)}</span><b>${esc(tLabel(id))}</b><small>${n ? n + ' in the bank' : 'none in the bank · your own'}</small><i class="sbpm-check">${on ? '✓' : '+'}</i></button>`;
+      return `<button type="button" class="sbpm-type ${on ? 'on' : ''}" data-type="${id}"><span class="sbpm-tico">${tIcon(id)}</span><b>${esc(tLabel(id))}</b><small>${n ? n + ' in the bank' : 'none in the bank · your own'}</small><i class="sbpm-tick">${on ? '✓' : '+'}</i></button>`;
     };
     const gen = ids.filter(id => !TYPE_META[id][3]), lng = ids.filter(id => TYPE_META[id][3]);
     return card('', head(3, 'Select Question Types', S.method === 'own' ? 'Pick the kinds of questions you want. In the next step you can add more sections of any type, rename and reorder them.' : 'Pick one or more. Each becomes a section of the paper.') +
@@ -880,13 +1003,16 @@
       <ol class="sbpm-slots">${slots}</ol>
       ${!board ? `<div class="sbpm-slotbar"><button type="button" class="sbpm-x" data-act="slot-add">＋ One more slot</button>${s.total > 1 ? '<button type="button" class="sbpm-x" data-act="slot-less">− Remove last slot</button>' : ''}</div>` : ''}
       </div>`;
-    const right = `<div class="sbpm-right"><div class="sbpm-pvtabs"><button type="button" class="${curStyle() ? '' : 'on'}" data-style="board">🏫 Board design</button><button type="button" class="${curStyle() ? 'on' : ''}" data-act="styles-tab">🎨 Other templates</button></div>
-      ${curStyle() || UI.stylesOpen ? styleGallery() : ''}
-      <div class="sbpm-pv-bar"><b>${curStyle() ? '🎨 ' + esc(STYLES[curStyle()][0]) : board ? '🏫 Live board paper' : '📄 Live paper'}</b><span id="sbpm-pv-info"></span>
-      <span class="sbpm-zoom"><button type="button" data-act="zoom-out">−</button><span>${Math.round(UI.zoom * 100)}%</span><button type="button" data-act="zoom-in">＋</button></span></div><div class="sbpm-pv" id="sbpm-pv"></div></div>`;
+    const tplName = curStyle() ? STYLES[curStyle()][0] : 'Board Design';
+    const right = `<div class="sbpm-right">
+      <div class="sbpm-tplbar"><span class="sbpm-tplname">🎨 Template: <b>${esc(tplName)}</b></span><button type="button" class="sbpm-btn sm ${UI.stylesOpen ? '' : 'ghost'}" data-act="styles-tab">${UI.stylesOpen ? '▴ Close templates' : '🎨 Change Template'}</button></div>
+      ${UI.stylesOpen ? `<div class="sbpm-tplpick"><button type="button" class="sbpm-style ${curStyle() ? '' : 'on'}" data-style="board"><span class="sbpm-style-mock sec-line fr-single" style="--a:#111827;--b:#9ca3af"><i></i><i></i><i></i></span><small>Board Design</small></button>${styleGallery().replace('<div class="sbpm-styles">', '').replace(/<\/div>$/, '')}</div>` : ''}
+      <div class="sbpm-pv-bar"><b>${curStyle() ? '📄 Live paper' : board ? '🏫 Live board paper' : '📄 Live paper'}</b><span id="sbpm-pv-info"></span>
+      <span class="sbpm-zoom"><button type="button" data-act="zoom-out" title="Smaller">−</button><span>${Math.round(UI.zoom * 100)}%</span><button type="button" data-act="zoom-in" title="Bigger">＋</button></span>
+      <button type="button" class="sbpm-btn sm sbpm-fsbtn" data-act="${UI.fs ? 'fs-exit' : 'fs'}">${UI.fs ? '✕ Exit Full Screen' : '⛶ Full Screen'}</button></div><div class="sbpm-pv" id="sbpm-pv"></div></div>`;
     const v = validate(false);
     return `<div class="sbpm-mtabs"><button type="button" class="${UI.view === 'bank' ? 'on' : ''}" data-view="bank">📚 Questions</button><button type="button" class="${UI.view === 'paper' ? 'on' : ''}" data-view="paper">📄 Paper preview</button></div>
-      <div class="sbpm-work v-${UI.view}">${left}${right}</div>` + card('slim', `${v.err.length ? `<div class="sbpm-val"><b>${v.err.length} thing${v.err.length > 1 ? 's' : ''} to fix</b><ul>${v.err.slice(0, 6).map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : '<div class="sbpm-val ok">✓ Every slot is filled.</div>'}` + nav(S.sections.some(x => filled(x) > 0), 'Review & edit →'));
+      <div class="sbpm-work v-${UI.view}${UI.fs ? ' fs' : ''}" style="--lw:${UI.lw || 46}%">${UI.fs ? `<div class="sbpm-fsbar"><b>📝 Paper Studio · Select questions</b><span>${esc(S.sname)} · ${esc(clsName(S.cls))} · ${paperTotal()} marks</span><button type="button" class="sbpm-btn sm" data-act="fs-exit">✕ Exit Full Screen</button></div>` : ''}${left}<div class="sbpm-split" title="Drag to resize the two panels"></div>${right}</div>` + card('slim', `${v.err.length ? `<div class="sbpm-val"><b>${v.err.length} thing${v.err.length > 1 ? 's' : ''} to fix</b><ul>${v.err.slice(0, 6).map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : '<div class="sbpm-val ok">✓ Every slot is filled.</div>'}` + nav(S.sections.some(x => filled(x) > 0), 'Review & edit →'));
   }
   function livePreview() {
     const pv = document.getElementById('sbpm-pv'); if (!pv) return;
@@ -930,10 +1056,41 @@
   }
   function step6() {
     const v = validate(true);
-    return card('', head(6, 'Review and Edit the Paper', 'Fill in the header, check the paper, then open the full-screen editor to change anything before printing.') + headerForm() + valBox(v) +
+    setTimeout(() => sidePreview('sbpm-s6-pv'), 30);
+    return card('', head(6, 'Review and Edit the Paper', 'Fill in the header, check the paper, then open the full-screen editor to change anything before printing.') + `<div class="sbpm-rev"><div class="sbpm-rev-l">` + headerForm() + sectionTable() + setupCard(false) + valBox(v) + `</div><div class="sbpm-rev-r sbpm-pv" id="sbpm-s6-pv"></div></div>` +
       `<div class="sbpm-edit-cta"><div><b>✍️ Full-screen paper editor</b><small>Word-style editing: fonts, colours, alignment, lists, tables, pictures, logo, find & replace, page breaks, headers and footers, page numbers, margins, paper size, Urdu / Pashto / Arabic right-to-left.</small>
         ${S.doc && S.doc.edited ? '<small class="sbpm-note">You have edited this paper. The editor opens your edited copy.</small>' : ''}</div><button type="button" class="sbpm-btn main big" data-act="editor">Open the paper editor</button></div>` +
       nav(!v.err.length, 'Print / PDF →'));
+  }
+
+  // page settings shared by Steps 6 and 7 (also in the editor's Page setup)
+  function setupCard(full) {
+    const st = setup();
+    const o = (k, list, lab) => `<label>${lab}<select class="sbpm-in" data-setup="${k}">${list.map(x => `<option value="${x[0]}" ${String(st[k]) === String(x[0]) ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label>`;
+    return `<div class="sbpm-setup"><h3 class="sbpm-h3">📐 Page settings</h3><div class="sbpm-setup-grid">
+      ${o('size', Object.keys(SIZES).map(k => [k, k + (k === 'A4' ? ' (210 × 297 mm)' : '')]), 'Paper size')}
+      ${o('orient', [['portrait', 'Portrait'], ['landscape', 'Landscape']], 'Orientation')}
+      <label>Margins (mm)<input class="sbpm-in" type="number" min="5" max="40" data-setup="margin" value="${st.margin}"></label>
+      <label>Font size (pt)<input class="sbpm-in" type="number" min="8" max="20" data-setup="fontSize" value="${st.fontSize}"></label>
+      ${full ? '' : `<label>Header (top of every page)<input class="sbpm-in" data-setup="header" value="${esc(st.header || '')}"></label><label>Footer<input class="sbpm-in" data-setup="footer" value="${esc(st.footer || '')}"></label>`}
+      <label class="sbpm-check"><input type="checkbox" data-setup="pageNumbers" ${st.pageNumbers ? 'checked' : ''}> Page numbers</label>
+      <label class="sbpm-check"><input type="checkbox" data-setup="bw" ${st.bw ? 'checked' : ''}> Black &amp; white (for ordinary school printers)</label>
+      ${bubbleOn() || S.sections.some(x => tKind(x.type) === 'mcq') ? `<label class="sbpm-check"><input type="checkbox" data-h="bubble" ${bubbleOn() ? 'checked' : ''}> MCQ bubble answer sheet</label>` : ''}
+    </div></div>`;
+  }
+  // the sections at a glance in Step 6: marks, questions, numbering
+  function sectionTable() {
+    let q = 0;
+    return `<div class="sbpm-secs"><h3 class="sbpm-h3">🧮 Sections and marks <span class="sbpm-pill ok">${paperTotal()} marks</span></h3><table><thead><tr><th>Section</th><th>Questions</th><th>Numbers</th><th>Attempt × marks</th><th>Total</th><th></th></tr></thead><tbody>
+      ${S.sections.map((x, i) => { const f = filled(x), a = q + 1; q += f; return `<tr class="${f < x.total ? 'bad' : ''}"><td>${tIcon(x.type)} ${esc(x.sec)} · ${esc(strip(x.title))}</td><td>${f}/${x.total}</td><td>${f ? a + '–' + q : '—'}</td><td>${x.attempt} × ${x.marks}</td><td><b>${secTotal(x)}</b></td><td><button type="button" class="sbpm-x" data-gosec="${i}">Edit questions</button></td></tr>`; }).join('')}
+    </tbody></table><div class="sbpm-mp-acts"><button type="button" class="sbpm-x" data-go="4">⚖️ Change marks and sections (Step 4)</button></div></div>`;
+  }
+  function sidePreview(id) {
+    const pv = document.getElementById(id); if (!pv) return;
+    const html = S.doc && S.doc.html && !S.docStale ? S.doc.html : paperHtml();
+    const res = paginate(html, setup());
+    pv.innerHTML = `<div class="sbpm-pv-bar"><b>📄 ${id === 'sbpm-final-pv' ? 'Print preview' : 'Full paper'}</b><span>${res.pages.length} page${res.pages.length > 1 ? 's' : ''} · ${paperTotal()} marks${res.overflow ? ' · ⚠ page ' + res.overflow + ' overflows' : ''}</span></div><div class="sbpm-pages" style="zoom:${fitZoom(pv, res.wmm, 1)};width:${res.wmm}mm">${pagesHtml(res)}</div>`;
+    pv.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable'));
   }
 
   // ---------------- STEP 7: print, PDF, save
@@ -947,7 +1104,7 @@
         <button type="button" class="sbpm-big" data-act="editor"><span>✍️</span><b>Edit again</b><small>Back to the editor</small></button>
         <button type="button" class="sbpm-big" data-act="save-draft"><span>💾</span><b>Save draft</b><small>Keep working later</small></button>
         <button type="button" class="sbpm-big" data-act="save-final" ${v.err.length ? 'disabled' : ''}><span>🏁</span><b>Save as final</b><small>Into Paper History</small></button>
-      </div><div class="sbpm-pv final" id="sbpm-final-pv"></div>` + nav(false, '✓ Done'));
+      </div>` + setupCard(true) + `<p class="sbpm-dim">Answer key: “Answer key” prints the same paper with the right answers marked (MCQ options underlined, the bubble sheet filled, written answers under each question).</p><div class="sbpm-pv final" id="sbpm-final-pv"></div>` + nav(false, '✓ Done'));
   }
 
   // ---------------- Paper History
@@ -994,6 +1151,8 @@
   function changed() { S.docStale = true; }
   function addToSec(s, rec, at) {
     if (s.items.some(x => x && x.type === rec.type && x.ref === rec.ref)) return 'in';
+    const k = norm(rec.q);                                       // the same question in another section (e.g. a word under Meanings and Translation)
+    if (S.sections.some(x => x.items.some((y, i) => y && norm(y.q) === k && !(x === s && i === at)))) return 'in';
     let idx = at != null ? at : s.items.indexOf(null);
     if (idx < 0) {
       if (S.method === 'board') return 'full';
@@ -1014,7 +1173,8 @@
   }
   function randomFill() {
     const s = curSec(), r = rnd(Date.now() & 0xffffffff);
-    const free = bankList(s).filter(x => !x.used);
+    const inPaper = new Set(S.sections.flatMap(x => x.items.filter(Boolean).map(y => norm(y.q))));
+    const free = bankList(s).filter(x => !x.used && !inPaper.has(norm(x.q)));
     if (!free.length) { toast('No more questions in the bank for this section (with these filters).', 'warn'); return; }
     // spread over the chapters: one from each chapter in turn
     const byCh = {}; free.forEach(x => (byCh[x.ch] = byCh[x.ch] || []).push(x));
@@ -1042,6 +1202,7 @@
   }
   function goStep(n) {
     n = clamp(n, 1, 7);
+    if (n !== 5 && UI.fs) { UI.fs = false; document.documentElement.classList.remove('sbpm-fs-on'); }
     if (n > S.maxStep) return;
     S.step = n; window.scrollTo && window.scrollTo(0, 0);
     if (n === 5 || n === 3 || n === 4) return ensureBank().then(paint);
@@ -1086,7 +1247,7 @@
   }
 
   function onClick(e) {
-    const b = e.target.closest('button,[data-hopen]'); if (!b || b.disabled) return;
+    const b = e.target.closest('button,[data-hopen],.sbpm-modal'); if (!b || b.disabled) return;
     const d = b.dataset, s = curSec();
     if (d.go) return goStep(+d.go);
     if (d.cls) {
@@ -1108,17 +1269,26 @@
     if (d.addsec) { S.sections.push(newSection(d.addsec)); changed(); return paint(); }
     if (d.sec != null && b.classList.contains('sbpm-stab')) { UI.sec = +d.sec; UI.ch = 'all'; UI.topic = 'all'; UI.picked = {}; UI.replace = null; UI.ownOpen = false; return paint(); }
     if (d.view) { UI.view = d.view; return paint(); }
+    if (d.gosec != null) { UI.sec = +d.gosec; return goStep(5); }
     if (d.chg != null && b.closest('.sbpm-chg')) { UI.chOpen = UI.chOpen || {}; UI.chOpen[S.cls + S.sid + (curSec() || {}).type + '|' + d.chg] = d.open !== '1'; return paint(); }
-    if (d.style) { S.style = d.style; UI.stylesOpen = d.style !== 'board'; changed(); if (S.doc && !S.doc.edited) S.doc = null; return paint(); }
+    if (d.style) { S.style = d.style; UI.stylesOpen = false; changed(); if (S.doc && !S.doc.edited) S.doc = null; toast('Template: ' + (d.style === 'board' ? 'Board Design' : STYLES[d.style][0]), 'ok'); return paint(); }
     if (d.hopen || d.hprint || d.hdup || d.hfrom || d.hdel) return historyAct(d);
+    if (d.mpview) { LIB.preview = +d.mpview; return paint(); }
+    if (d.mpclose && (e.target === b || b.classList.contains('sbpm-modal-x'))) { LIB.preview = null; return paint(); }
+    if (d.mpdl) return libDownload(+d.mpdl);
+    if (d.mpuse) return libUse(+d.mpuse);
+    if (d.usedesign) return useDesign(d.usedesign);
     const a = d.act; if (!a) return;
     const cfg = b.closest('.sbpm-cfg'), ci = cfg ? +cfg.dataset.i : -1;
     switch (a) {
       case 'next': return next();
       case 'back': return goStep(S.step - 1);
       case 'history': return openHistory();
+      case 'library': UI.history = null; UI.screen = 'library'; window.scrollTo && window.scrollTo(0, 0); loadLibrary(true).then(paint); return paint();
+      case 'start-wizard': UI.screen = 'wizard'; if (S.sections.some(x => filled(x))) { saveLocalCopy('draft'); S = fresh(); } return paint();
+      case 'continue': UI.screen = 'wizard'; return paint();
       case 'history-close': UI.history = null; return paint();
-      case 'new': if (S.sections.some(x => filled(x)) && !confirm('Start a new paper? Save this one first if you need it (it stays as a draft on this device).')) return; saveLocalCopy('draft'); return reset(false);
+      case 'new': UI.screen = 'wizard'; if (S.sections.some(x => filled(x)) && !confirm('Start a new paper? Save this one first if you need it (it stays as a draft on this device).')) return; saveLocalCopy('draft'); return reset(false);
       case 'signin': if (typeof openAuthModal === 'function') openAuthModal('login'); else if (window.SBAuth && SBAuth.open) SBAuth.open(); return;
       case 'save-draft': return save('draft');
       case 'save-final': { const v = validate(true); if (v.err.length) { toast('Fix the points in red first.', 'warn'); return; } return save('final'); }
@@ -1152,7 +1322,9 @@
       case 'clear-sec': if (filled(s) && confirm('Remove every question of this section?')) { s.items = s.items.map(() => null); changed(); } return paint();
       case 'own-q': UI.ownOpen = !UI.ownOpen; return paint();
       case 'own-add': ownAdd(); return paint();
-      case 'styles-tab': UI.stylesOpen = true; if (!curStyle()) { S.style = 'school'; changed(); if (S.doc && !S.doc.edited) S.doc = null; } return paint();
+      case 'styles-tab': UI.stylesOpen = !UI.stylesOpen; return paint();
+      case 'fs': UI.fs = true; document.documentElement.classList.add('sbpm-fs-on'); try { if (window.SBHost && SBHost.onAction) SBHost.onAction('bars', 'hide'); } catch (x) { /* app bars */ } UI.zoomSet = false; return paint();
+      case 'fs-exit': UI.fs = false; document.documentElement.classList.remove('sbpm-fs-on'); try { if (window.SBHost && SBHost.onAction) SBHost.onAction('bars', 'show'); } catch (x) { /* app bars */ } UI.zoomSet = false; return paint();
       case 'zoom-in': UI.zoomSet = true; UI.zoom = clamp(UI.zoom + .1, .3, 1.5); return paint();
       case 'zoom-out': UI.zoomSet = true; UI.zoom = clamp(UI.zoom - .1, .3, 1.5); return paint();
       case 'logo-remove': S.header.logo = ''; changed(); return paint();
@@ -1165,8 +1337,9 @@
   }
   function onInput(e) {
     const t = e.target, d = t.dataset;
+    if (d.lib === 'q') { LIB.f.q = t.value; clearTimeout(onInput.l); onInput.l = setTimeout(() => { paint(); const el = root.querySelector('[data-lib="q"]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 250); return; }
     if (d.ui === 'q') { UI.q = t.value; clearTimeout(onInput.t); onInput.t = setTimeout(() => { paint(); const el = root.querySelector('[data-ui="q"]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 250); return; }
-    if (d.h && t.type !== 'checkbox' && t.type !== 'date') { S.header[d.h] = t.value; changed(); keepLocal(); return; }
+    if (d.h && t.type !== 'checkbox' && t.type !== 'date') { S.header[d.h] = t.value; changed(); keepLocal(); clearTimeout(onInput.p); onInput.p = setTimeout(() => sidePreview('sbpm-s6-pv'), 400); return; }
     if (d.title) { S.title = t.value; keepLocal(); return; }
     const cfg = t.closest('.sbpm-cfg');
     if (cfg && d.f && (d.f === 'title' || d.f === 'instr')) { S.sections[+cfg.dataset.i][d.f] = t.value; changed(); keepLocal(); }
@@ -1174,8 +1347,14 @@
   function onChange(e) {
     const t = e.target, d = t.dataset;
     if (d.ui) { UI[d.ui] = t.value; UI.picked = {}; return paint(); }
+    if (d.lib) { LIB.f[d.lib] = t.value; return paint(); }
+    if (d.setup) {
+      const k = d.setup, v = t.type === 'checkbox' ? t.checked : ['margin', 'fontSize'].includes(k) ? clamp(+t.value || 0, k === 'margin' ? 5 : 8, k === 'margin' ? 40 : 20) : t.value;
+      S.setup = Object.assign({}, S.setup || {}, { [k]: v }); if (S.doc && S.doc.setup) S.doc.setup[k] = v;
+      keepLocal(); paint(); if (S.step === 7) finalPreview(); return;
+    }
     if (d.pick) { if (t.checked) UI.picked[d.pick] = 1; else delete UI.picked[d.pick]; const b = root.querySelector('[data-act="add-picked"]'); if (b) { const n = Object.keys(UI.picked).length; b.disabled = !n; b.textContent = 'Add selected (' + n + ')'; } return; }
-    if (d.h) { S.header[d.h] = t.type === 'checkbox' ? t.checked : t.value; changed(); keepLocal(); return; }
+    if (d.h) { S.header[d.h] = t.type === 'checkbox' ? t.checked : t.value; changed(); keepLocal(); if (d.h === 'bubble' || d.h === 'showStudent') { paint(); if (S.step === 7) finalPreview(); } else if (S.step === 6) sidePreview('sbpm-s6-pv'); return; }
     if (d.logo && t.files && t.files[0]) return readImage(t.files[0], 600, url => { S.header.logo = url; changed(); paint(); });
     if (d.actChange === 'header-tpl') { const h = CFG.headers.find(x => String(x.id) === t.value); if (h) { useHeader(h, false); paint(); } return; }
     const cfg = t.closest('.sbpm-cfg');
@@ -1187,6 +1366,15 @@
       else if (d.f === 'sec') s.sec = t.value;
       changed(); paint();
     }
+  }
+  function splitDrag(e) {
+    const work = e.target.closest('.sbpm-work'); if (!work) return;
+    e.preventDefault();
+    const box = work.getBoundingClientRect();
+    const move = ev => { const x = (ev.touches ? ev.touches[0].clientX : ev.clientX) - box.left; UI.lw = clamp(Math.round(x / box.width * 100), 25, 75); work.style.setProperty('--lw', UI.lw + '%'); };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); work.classList.remove('dragging'); if (!UI.zoomSet) livePreview(); };
+    work.classList.add('dragging');
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
   }
   function readImage(file, max, done) {
     if (!/^image\//.test(file.type)) { toast('Choose a picture file.', 'warn'); return; }
@@ -1539,6 +1727,7 @@
   // the zoom that fits a page into a box's width (phones), never above max
   function fitZoom(box, wmm, max) { const w = (box && box.clientWidth) || window.innerWidth; return Math.max(.3, Math.min(max, Math.floor((w - 46) / (wmm * MM) * 100) / 100)); }
   function finalPreview() {
+    if (document.getElementById('sbpm-final-pv')) return sidePreview('sbpm-final-pv');
     const pv = document.getElementById('sbpm-final-pv'); if (!pv) return;
     const html = S.doc && S.doc.html ? S.doc.html : paperHtml();
     const res = paginate(html, (S.doc && S.doc.setup) || setup());
@@ -1589,6 +1778,8 @@
     ['subpage-nav-bar'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
     if (!shell()) return;
     if (!S.cls && !S.sections.length) { const st = restoreLocal(); if (st) S = Object.assign(fresh(), st); }
+    if (!UI.screen) UI.screen = 'library';   // the first screen: the Model Paper Library (Continue my paper / Create a new paper on it)
+    loadLibrary();
     root.innerHTML = '<div class="sbpm-load">Opening Paper Studio…</div>';
     await Promise.all([loadConfig(), loadIndex()]);
     if (S.cls) await ensureBank();

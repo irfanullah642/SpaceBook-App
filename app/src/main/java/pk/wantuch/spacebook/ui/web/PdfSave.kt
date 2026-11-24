@@ -65,6 +65,30 @@ object PdfSave {
         }.onFailure { runCatching { fd.close() }; failed(ctx, id, name); onDone(false) }
     }
 
+    /** a PDF the page already has (a model paper from the library): straight into Downloads/SpaceBook, with the same notification */
+    fun saveBytes(ctx0: Context, title: String, bytes: ByteArray) {
+        val ctx = ctx0.applicationContext
+        val name = title.removeSuffix(".pdf").replace(Regex("[\\/:*?\"<>|]+"), " ").replace(Regex("\\s+"), " ").trim().take(120).ifBlank { "SpaceBook model paper" } + ".pdf"
+        val id = (System.currentTimeMillis() % 100000).toInt() + 7000
+        notify(ctx, id, name, "Saving the PDF…", null, ongoing = true)
+        Thread {
+            val uri = runCatching {
+                val tmp = File(File(ctx.cacheDir, "exports").apply { mkdirs() }, "model-$id.pdf")
+                tmp.writeBytes(bytes)
+                publish(ctx, tmp, name)
+            }.getOrNull()
+            Handler(Looper.getMainLooper()).post {
+                if (uri == null) failed(ctx, id, name)
+                else {
+                    val open = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                    val pi = PendingIntent.getActivity(ctx, id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                    notify(ctx, id, name, "Download complete · tap to open", pi, ongoing = false)
+                    Toast.makeText(ctx, "Saved in Downloads: $name", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
+    }
+
     /** copies the made file into the phone's Downloads (Android 10+: MediaStore; older: the app's own files, opened through FileProvider) */
     private fun publish(ctx: Context, tmp: File, name: String): Uri {
         try {
