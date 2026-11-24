@@ -38,18 +38,11 @@ private val Navy = Color(0xFF0B2056)
 
 @Composable
 fun ReferenceBrandHeader(onSearch: () -> Unit) {
-    Surface(color = Color.Transparent) {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.sb_logo), "SpaceBook", Modifier.width(128.dp), contentScale = ContentScale.FillWidth)
-            Surface(
-                modifier = Modifier.weight(1f).padding(start = 10.dp).height(40.dp).clickable(onClick = onSearch), shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, Color(0xFFCFE0F5)),
-            ) {
-                Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(SbIcons.Search, "Search books", tint = Navy, modifier = Modifier.size(20.dp))
-                    Text("Search…", color = Color(0xFF6B7C9C), fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp))
-                }
-            }
+    // the dark navy header, the same as FbTopBar and the website's header (Irfan, 2026-11-24)
+    Box(Modifier.fillMaxWidth().navyHeaderBg()) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            NavyBrand()
+            NavySearch(onSearch, pill = true, modifier = Modifier.weight(1f).padding(start = 12.dp))
             // no avatar here: Me is in the bottom bar (Irfan, 2026-11-22)
         }
     }
