@@ -472,7 +472,33 @@
       });
     });
     html += `<p class="pp-end">${rtlPaper ? '— ختم شد —' : '— The End —'}</p>`;
+    if (bubbleOn()) html += '<div class="sbpe-pb" contenteditable="false">Page break</div>' + bubbleHtml(opts.key);
     return `<div class="pp" dir="${rtlPaper ? 'rtl' : 'ltr'}" style="${paperStyle()}">${html}</div>`;
+  }
+  // the board's MCQ answer sheet (Section A): roll number bubbles and A–D circles for every MCQ, on its own page
+  const bubbleOn = () => S.sections.some(s => tKind(s.type) === 'mcq') && (S.header.bubble != null ? !!S.header.bubble : S.method === 'board');
+  function bubbleHtml(key) {
+    const mcqs = []; S.sections.forEach(s => { if (tKind(s.type) === 'mcq') s.items.forEach(it => mcqs.push(it)); });
+    const n = mcqs.length; if (!n) return '';
+    const h = S.header, tpl = curTpl();
+    const board = strip(h.board) || (tpl ? tpl.board : '') || strip(h.school);
+    const opts = Math.max(4, ...mcqs.map(it => (it && it.o ? it.o.length : 4)));
+    const per = Math.ceil(n / (n > 30 ? 3 : n > 10 ? 2 : 1));
+    const cols = [];
+    for (let c = 0; c < n; c += per) cols.push(mcqs.slice(c, c + per).map((it, j) => {
+      const q = c + j + 1;
+      return `<tr><td class="bs-n">${q}</td>${LETTERS.slice(0, opts).map((L, k) => `<td><span class="bs-c${key && it && it.a === k ? ' on' : ''}">${L}</span></td>`).join('')}</tr>`;
+    }).join(''));
+    const roll = `<table class="bs-roll"><tr>${'<td class="bs-box"></td>'.repeat(6)}</tr>${Array.from({ length: 10 }, (_, d) => `<tr>${Array.from({ length: 6 }, () => `<td><span class="bs-c sm">${d}</span></td>`).join('')}</tr>`).join('')}</table>`;
+    return `<div class="pp-bubble">
+      <div class="bs-head"><div class="bs-board">${esc(board)}</div><div class="bs-title">ANSWER SHEET · SECTION A (OBJECTIVE)${key ? ' · KEY' : ''}</div>
+        <div class="bs-sub">${esc(S.sname)} · ${esc(clsName(S.cls))} · ${esc([h.exam || 'Examination', h.session].filter(Boolean).join(' · '))}${(S.sections.find(s => tKind(s.type) === 'mcq') || {}).time ? ' · Time: ' + esc(S.sections.find(s => tKind(s.type) === 'mcq').time) : ''}</div></div>
+      <div class="bs-top"><div class="bs-rollw"><b>Roll No.</b>${roll}</div>
+        <div class="bs-info"><p>Candidate's Name: ______________________</p><p>Centre: ______________________</p><p>Signature of Candidate: ____________</p><p>Signature of Supervisor: ____________</p>
+          <div class="bs-rules"><b>Instructions</b><br>Fill the circle of the correct answer completely with a blue or black pen: <span class="bs-c on">B</span><br>Do not fill more than one circle. Cutting, overwriting or using fluid gives no marks.</div></div></div>
+      <div class="bs-grid">${cols.map(t => `<table class="bs-q"><thead><tr><th>Q.</th>${LETTERS.slice(0, opts).map(L => `<th>${L}</th>`).join('')}</tr></thead><tbody>${t}</tbody></table>`).join('')}</div>
+      <div class="bs-foot">Total MCQs: ${n} · Marks: ${S.sections.filter(s => tKind(s.type) === 'mcq').reduce((t, s) => t + secTotal(s), 0)}</div>
+    </div>`;
   }
   function setup() {
     const e = CFG.exam || {}, d = (S.doc && S.doc.setup) || {};
@@ -808,6 +834,7 @@
         ${f('exam', 'Examination name', 'Annual Examination')}${f('session', 'Academic session', '2026-27')}${f('time', 'Time allowed', '3 hours')}
         <label>Date<input class="sbpm-in" type="date" data-h="date" value="${esc(h.date || '')}"></label>
         <label>Institution logo<span class="sbpm-logo-in">${h.logo ? `<img src="${esc(h.logo)}" alt="">` : ''}<input type="file" accept="image/*" data-logo="1">${h.logo ? '<button type="button" class="sbpm-x" data-act="logo-remove">Remove</button>' : ''}</span></label>
+        ${S.sections.some(x => tKind(x.type) === 'mcq') ? `<label class="sbpm-check"><input type="checkbox" data-h="bubble" ${bubbleOn() ? 'checked' : ''}> MCQ bubble answer sheet (Section A, own page)</label>` : ''}
         <label class="sbpm-check"><input type="checkbox" data-h="showStudent" ${h.showStudent !== false ? 'checked' : ''}> Student name, roll number and section boxes</label></div>
       <label class="sbpm-wide">General instructions<textarea class="sbpm-in" data-h="instructions" rows="2">${esc(h.instructions || '')}</textarea></label>
       <label class="sbpm-wide">Paper title (for Paper History)<input class="sbpm-in" data-title="1" value="${esc(S.title || autoTitle())}"></label></div>`;
@@ -1184,7 +1211,7 @@
            `<select data-ed-sel="line" title="Line spacing"><option value="">Line ↕</option>${[1, 1.15, 1.35, 1.5, 2, 2.5].map(v => `<option value="${v}">${v}</option>`).join('')}</select>
             <select data-ed-sel="para" title="Paragraph spacing"><option value="">Space ¶</option>${[0, 4, 8, 12, 18, 24].map(v => `<option value="${v}">${v} pt after</option>`).join('')}</select>` +
            b('rtl', '⇠ RTL', 'Right to left (Urdu, Pashto, Arabic)') + b('ltr', 'LTR ⇢', 'Left to right'))}
-        ${g('Insert', b('h-section', 'Section', 'Section heading') + b('h-q', 'Heading', 'Question heading') + b('instr', 'Instruction', 'Custom instructions box') + b('table', '▦ Table', 'Insert a table') + b('image', '🖼 Picture', 'Insert a picture') + b('logo', '🏫 Logo', 'Insert the school logo') + b('hr', '―', 'Horizontal line') + b('pagebreak', '⤓ Page break', 'Page break (Ctrl+Enter)'))}
+        ${g('Insert', b('h-section', 'Section', 'Section heading') + b('h-q', 'Heading', 'Question heading') + b('instr', 'Instruction', 'Custom instructions box') + b('table', '▦ Table', 'Insert a table') + b('image', '🖼 Picture', 'Insert a picture') + b('logo', '🏫 Logo', 'Insert the school logo') + b('hr', '―', 'Horizontal line') + b('pagebreak', '⤓ Page break', 'Page break (Ctrl+Enter)') + b('bubble', '◉ Bubble sheet', 'Add the MCQ bubble answer sheet on its own page'))}
         ${g('Table', b('row-add', '+Row', 'Add a row below') + b('col-add', '+Col', 'Add a column') + b('row-del', '−Row', 'Delete the row') + b('col-del', '−Col', 'Delete the column'))}
         ${g('Tools', b('find', '🔍 Find', 'Find and replace (Ctrl+F)') + b('page', '📐 Page setup', 'Paper size, orientation, margins, header, footer, page numbers') + b('rebuild', '⟳ Rebuild', 'Rebuild from the selected questions') + `<span class="sbpe-zoom"><button type="button" data-ed="zoom-out">−</button><span id="sbpe-z">100%</span><button type="button" data-ed="zoom-in">＋</button></span>`)}
       </div>
@@ -1300,6 +1327,13 @@
         case 'logo':
           if (S.header.logo) return this.insert(`<img class="pp-logo-in" src="${esc(S.header.logo)}" alt="Logo" style="height:22mm">`);
           this.imgMode = 'logo'; this.el.querySelector('#sbpe-img').click(); return;
+        case 'bubble': {
+          if (!S.sections.some(x => tKind(x.type) === 'mcq')) { toast('This paper has no MCQs.', 'warn'); return; }
+          const old = this.doc.querySelector('.pp-bubble'); if (old) { const pb = old.previousElementSibling; if (pb && pb.classList.contains('sbpe-pb')) pb.remove(); old.remove(); }
+          const d = document.createElement('div'); d.innerHTML = '<div class="sbpe-pb" contenteditable="false">Page break</div>' + bubbleHtml(false);
+          Array.from(d.childNodes).forEach(n => this.doc.appendChild(n));
+          S.header.bubble = true; this.changed(); toast('The bubble answer sheet is on the last page.', 'ok'); return;
+        }
         case 'find': this.panel = this.panel === 'find' ? '' : 'find'; return this.side();
         case 'page': this.panel = this.panel === 'page' ? '' : 'page'; return this.side();
         case 'rebuild': if (!S.doc.edited || confirm('Rebuild the paper from the selected questions? Your edits in the editor will be replaced.')) { this.rebuild(false); this.banner(''); } return;
