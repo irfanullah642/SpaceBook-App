@@ -398,17 +398,35 @@
   }
   function rowsReady() { return doc.querySelector('#sbppBody .sbpp-row') && !doc.querySelector('#sbppBody .sbpp-wait'); }
   // open the test (from anywhere in the site) at the question to study next
-  function resume(test) {
+  // opens a test's page (Tests Preps) and waits for it; true once the page is up
+  function openTest(test) {
     closeWin();
+    if (doc.querySelector('.sbpp') && curTest === test) return Promise.resolve(true);
+    var nav = doc.querySelector('[data-page="tests-preps"]');
+    if (nav && !doc.querySelector('.preps-universe-wrapper, .sbpp')) try { nav.click(); } catch (e) { /* the page opens below anyway */ }
+    return waitFor(function () { return typeof window.openCompetitiveTestModal === 'function' && (doc.getElementById('dashboard-body') || doc.getElementById('page-content')); }, 10000)
+      .then(function (ok) { if (!ok) return null; window.openCompetitiveTestModal(test); return waitFor(function () { return doc.querySelector('.sbpp-tabs'); }); });
+  }
+  // the Study Plan page's "Make a plan for Test Preps": the test's own page with its Create plan (or Edit plan) window open
+  function createFor(test) {
+    return openTest(test).then(function (ok) {
+      if (!ok) return false;
+      return waitFor(function () { return curTest === test && doc.querySelector('#sbppStats .sbplan-btns'); }, 10000).then(function (b) {
+        if (!b) return false;
+        // the test's question count (its pool) shows a moment later; the window reads it
+        return waitFor(function () { return doc.querySelector('#sbppStats .sbpp-prog'); }, 2500).then(function () { openCreate(); return true; });
+      });
+    });
+  }
+  // every test plan of this person, for the Study Plan page's "My plans"
+  function testPlans() {
+    sync();
+    var o = allPlans();
+    return Object.keys(o.plans).map(function (id) { var p = planOf(id); return p ? {test: id, info: testInfo(id), plan: p, calc: calc(p)} : null; }).filter(Boolean);
+  }
+  function resume(test) {
     var p = planOf(test), L = (p && p.last) || null;
-    var start;
-    if (doc.querySelector('.sbpp') && curTest === test) start = Promise.resolve(true);
-    else {
-      var nav = doc.querySelector('[data-page="tests-preps"]');
-      if (nav && !doc.querySelector('.preps-universe-wrapper, .sbpp')) try { nav.click(); } catch (e) { /* the page opens below anyway */ }
-      start = waitFor(function () { return typeof window.openCompetitiveTestModal === 'function' && (doc.getElementById('dashboard-body') || doc.getElementById('page-content')); }, 10000)
-        .then(function (ok) { if (!ok) return null; window.openCompetitiveTestModal(test); return waitFor(function () { return doc.querySelector('.sbpp-tabs'); }); });
-    }
+    var start = openTest(test);
     return start.then(function (ok) {
       if (!ok || !L) return null;
       if (L.tab && curTab() !== L.tab) { var tb = doc.querySelector('.sbpp-tabs [data-tab="' + L.tab + '"]'); if (tb) tb.click(); }
@@ -590,6 +608,9 @@
   window.SBStudyPlan = Object.assign(window.SBStudyPlan || {}, {
     resume: resume,
     plan: planOf,
+    createFor: createFor,
+    testPlans: testPlans,
+    dropTestPlan: function (test) { dropPlan(test); },
     calc: calc,
     sync: sync,
     _tick: tick,

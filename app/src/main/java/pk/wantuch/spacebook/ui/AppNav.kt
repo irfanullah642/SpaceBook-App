@@ -141,6 +141,13 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
             if (profile.user == null && openRequest == null) go(Routes.AUTH)
         }
     }
+    // the Study Plan page asked for a test's Create plan (FeatureScreen "testPlan"): Tests Preps opens on that test
+    androidx.compose.runtime.LaunchedEffect(pk.wantuch.spacebook.ui.practice.testprep.StudyPlans.openForPlan) {
+        val t = pk.wantuch.spacebook.ui.practice.testprep.StudyPlans.openForPlan ?: return@LaunchedEffect
+        pk.wantuch.spacebook.ui.practice.testprep.StudyPlans.openForPlan = null
+        pk.wantuch.spacebook.ui.practice.testprep.StudyPlans.pendingOpen = t
+        go(Routes.TEST_PREP)
+    }
     // a study reminder was tapped
     androidx.compose.runtime.LaunchedEffect(openRequest) {
         if (openRequest == "plan") go(Routes.web("study-plan", "Study Plan"))

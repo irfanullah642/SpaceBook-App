@@ -747,12 +747,28 @@
         <div class="spx-card-act spd-acts2"><button type="button" class="spx-btn spx-pri" data-act="open">📂 Open</button><button type="button" class="spx-btn spx-startb" data-act="study" title="One screen at a time: today's lessons and questions">▶ Start Study</button><button type="button" class="spx-btn" data-act="print">🖨 Print</button><button type="button" class="spx-btn" data-act="reset" title="Set the statistics of this plan back to 0%">↺ Reset</button><button type="button" class="spx-btn spx-del" data-act="del">🗑 Delete</button></div>
       </article>`;
     };
+    // the Tests Preps plans (sb-studyplan.js, one per test such as PST or CT), made from the blue card or inside a test
+    const tps = (!inApp() && window.SBStudyPlan && SBStudyPlan.testPlans) ? SBStudyPlan.testPlans() : [];
+    const testCard = x => {
+      const c = x.calc, p = x.plan, pct = Math.round(c.pct || 0), t = x.info;
+      const chips = [['📅', 'Today', fmt0(c.todayN) + '/' + fmt0(c.todayTarget)], ['✅', 'Done', fmt0(c.done) + '/' + fmt0(c.total)], ['🔥', 'Streak', (c.streak || 0) + ' d'], ['🗓', 'Active days', String(c.activeDays || 0)]];
+      return `<article class="spx-card spd-card" data-test="${esc(x.test)}">
+        <div class="spx-card-top"><h3>${esc(t.emoji || '📝')} ${esc(t.title)}${t.fullName ? ' · ' + esc(t.fullName) : ''}</h3><span class="spx-pct">${pct}%</span></div>
+        <span class="spd-ptag spd-p-test">${PURPOSE.test[0]} ${PURPOSE.test[1]}</span>
+        <p class="spx-muted spd-scope">MCQs of ${esc(t.title)}: past papers, class wise and subject wise tests</p>
+        <p class="spx-meta spd-meta"><span><i aria-hidden="true">🗓</i>${esc(fmtDate(p.start))} – ${esc(fmtDate(p.end))}</span><span><i aria-hidden="true">⏰</i>${hm(p.from)}–${hm(p.to)}</span></p>
+        <div class="spd-prog"><div class="spx-bar"><i style="width:${Math.max(pct, pct ? 2 : 0)}%"></i></div><b>${pct}% done</b></div>
+        <div class="spx-chips spd-chips">${chips.map(([i, l, v]) => `<span><i aria-hidden="true">${i}</i><em>${l}</em><b>${esc(v)}</b></span>`).join('')}</div>
+        ${c.state === 'behind' && c.pending ? `<p class="spx-warn spd-warn">⚠️ ${fmt0(c.pending)} questions behind plan</p>` : ''}
+        <div class="spx-card-act spd-acts2"><button type="button" class="spx-btn spx-pri" data-act="topen">📂 Open</button><button type="button" class="spx-btn spx-startb" data-act="tstudy">▶ Start Study</button><button type="button" class="spx-btn" data-act="tedit">✏️ Edit</button><button type="button" class="spx-btn spx-del spd-wide" data-act="tdel">🗑 Delete</button></div>
+      </article>`;
+    };
     document.documentElement.classList.add('spx-heroview');
     root.innerHTML = `<div class="spx spl spd">
       ${landingTop(notif)}
       ${makeCards(!plans.length)}
       ${nowHtml}${pendHtml}
-      ${active.length ? `<div class="spx-sec-h"><h3>My plans</h3></div><div class="spx-grid">${active.map(card).join('')}</div>` : ''}
+      ${active.length || tps.length ? `<div class="spx-sec-h"><h3>My plans</h3></div><div class="spx-grid">${tps.map(testCard).join('')}${active.map(card).join('')}</div>` : ''}
       ${old.length ? `<details class="spx-old"><summary>Finished plans (${old.length})</summary><div class="spx-grid">${old.map(card).join('')}</div></details>` : ''}
       ${landingFoot()}
     </div>`;
@@ -764,6 +780,16 @@
       const p = plans.find(x => x.id === id);
       switch (a.dataset.act) {
         case 'new': view = {mode: 'new', purpose: a.dataset.purpose || ''}; render(); window.scrollTo(0, 0); break;
+        case 'testplan': openTestPicker(); break;
+        case 'topen': case 'tstudy': case 'tedit': case 'tdel': {
+          const tc = a.closest('[data-test]'), test = tc && tc.dataset.test, S = window.SBStudyPlan || {};
+          if (!test) break;
+          if (a.dataset.act === 'topen' && S.resume) S.resume(test);
+          else if (a.dataset.act === 'tstudy' && S.launchStudy) S.launchStudy(test);
+          else if (a.dataset.act === 'tedit' && S.createFor) S.createFor(test);
+          else if (a.dataset.act === 'tdel' && S.dropTestPlan && confirm('Delete your study plan for this test? Its progress will be lost.')) { S.dropTestPlan(test); render(); }
+          break;
+        }
         case 'open': openPlan(id); break;
         case 'study': startStudy(p); break;
         case 'print': printPlan(p); break;
@@ -1167,11 +1193,40 @@
   }
   function makeCards(first) {
     const what = first ? 'Make my first plan' : 'Make a new plan';
-    const one = (purpose, cls, art, line2, sub) => `<button type="button" class="spd-make ${cls}" data-act="new" data-purpose="${purpose}">
+    const one = (purpose, cls, art, line2, sub) => `<button type="button" class="spd-make ${cls}" data-act="${purpose === 'test' ? 'testplan' : 'new'}" data-purpose="${purpose}">
         <span class="spd-art">${art}</span><span class="spd-div" aria-hidden="true"></span>
         <span class="spd-mt"><b><i aria-hidden="true">+</i><span>${what}<br>${line2}</span></b><small>${sub}</small></span>
         <span class="spd-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>`;
     return `<div class="spd-makes">${one('test', 'spd-blue', DARK.clip, 'For Test Preps', 'Prepare for tests with a smart study plan')}${one('exam', 'spd-purple', DARK.exam, 'for Exam', 'Plan your exam preparation easily')}</div>`;
+  }
+  const fmt0 = n => Math.round(Number(n) || 0).toLocaleString('en-US');
+  const inApp = () => !!(window.SBHost && window.SBHost.onAction);
+  // "Make a plan for Test Preps": pick the test (PST, CT ...), then that test's own Create plan (sb-studyplan.js, the same as inside a test).
+  // In the app the test pages are the app's own screens: the app opens the test with its Create plan window (SBHost action "testPlan").
+  const PREP_REMOVED = ['lecturer', 'lecturer-arabic', 'pms-tehsildar', 'junior-clerk'];   // taken off Tests Preps (sb-tests-preps.js REMOVED, the app's REMOVED_TRACKS)
+  function competitiveTests() { let l; try { l = COMPETITIVE_TESTS_DATA || []; } catch (e) { l = window.COMPETITIVE_TESTS_DATA || []; } return l.filter(t => !PREP_REMOVED.includes(t.id)); }
+  function openTestPicker() {
+    const tests = competitiveTests(), S = window.SBStudyPlan || {};
+    if (!tests.length) { toast('The Tests Preps list is not loaded yet. Try again in a moment.'); return; }
+    const old = document.getElementById('spd-picker'); if (old) old.remove();
+    const has = id => { try { return !inApp() && S.plan && S.plan(id); } catch (e) { return false; } };
+    const m = document.createElement('div');
+    m.id = 'spd-picker'; m.className = 'spd-picker'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Choose a test');
+    m.innerHTML = `<div class="spd-pk-box"><div class="spd-pk-h"><div><h3>Make a plan for Test Preps</h3><p>Choose the test you are preparing for.</p></div><button type="button" class="spd-pk-x" data-pk="close" aria-label="Close">✕</button></div>
+      <div class="spd-pk-list">${tests.map(t => `<button type="button" class="spd-pk-t" data-pk="pick" data-id="${esc(t.id)}"><span class="spd-pk-e" aria-hidden="true">${esc(t.emoji || '📝')}</span><span class="spd-pk-n"><b>${esc(t.title)}</b><small>${esc(t.fullName || '')}${t.scale ? ' · ' + esc(t.scale) : ''}</small></span>${has(t.id) ? '<em>Edit plan</em>' : ''}<i aria-hidden="true">›</i></button>`).join('')}</div></div>`;
+    const close = () => { m.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    m.addEventListener('click', e => {
+      if (e.target === m) return close();
+      const b = e.target.closest('[data-pk]'); if (!b) return;
+      if (b.dataset.pk === 'close') return close();
+      const id = b.dataset.id; close();
+      if (inApp()) { try { window.SBHost.onAction('testPlan', id); } catch (er) { /* an older app */ } return; }
+      if (S.createFor) S.createFor(id).then(ok => { if (!ok) toast('That test did not open. Check your connection and try again.'); });
+    });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(m);
+    const f = m.querySelector('.spd-pk-t'); if (f) f.focus();
   }
   function landingFoot() {
     return `<footer class="spd-foot" aria-hidden="true"><div class="spd-fl"><span class="spd-plant">${DARK.plant}</span><span class="spd-fbooks">${LAND.books.replace(/lbC/g, 'lbF')}</span></div>
@@ -1756,6 +1811,16 @@
   .spd .spd-acts2 .spx-pri{background:linear-gradient(135deg,#3b82f6,#1d4ed8);border-color:#60a5fa;box-shadow:0 0 12px -2px rgba(59,130,246,.7)}
   .spd .spd-acts2 .spx-startb{grid-column:span 2;background:linear-gradient(135deg,#06b6d4,#7c3aed);border-color:#a78bfa;box-shadow:0 0 12px -2px rgba(124,58,237,.7)}
   .spd .spd-acts2 .spx-del{background:rgba(225,29,72,.14);border-color:rgba(251,113,133,.7);color:#fecdd3}.spd .spd-acts2 .spx-del:hover{background:rgba(225,29,72,.3)}
+  .spd .spd-acts2 .spd-wide{grid-column:span 2}
+  .spd-picker{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.72);backdrop-filter:blur(4px)}
+  .spd-pk-box{width:min(560px,100%);max-height:min(86vh,720px);display:flex;flex-direction:column;background:linear-gradient(160deg,#0d2470,#06123d);border:1.5px solid rgba(96,165,250,.75);border-radius:20px;box-shadow:0 0 24px rgba(56,189,248,.55);color:#e2e8f0;overflow:hidden}
+  .spd-pk-h{display:flex;justify-content:space-between;align-items:flex-start;gap:.8rem;padding:1rem 1.1rem .7rem;border-bottom:1px solid rgba(96,165,250,.25)}.spd-pk-h h3{margin:0;color:#fff;font-size:1.2rem}.spd-pk-h p{margin:.2rem 0 0;color:#a9bde0;font-size:.9rem}
+  .spd-pk-x{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid rgba(148,163,184,.5);background:rgba(255,255,255,.08);color:#fff;font-size:1rem;cursor:pointer}
+  .spd-pk-list{overflow:auto;padding:.7rem;display:flex;flex-direction:column;gap:.45rem}
+  .spd-pk-t{display:flex;align-items:center;gap:.7rem;width:100%;text-align:left;font:inherit;color:#fff;cursor:pointer;background:rgba(56,189,248,.08);border:1px solid rgba(125,211,252,.3);border-radius:14px;padding:.6rem .8rem}
+  .spd-pk-t:hover,.spd-pk-t:focus-visible{background:rgba(56,189,248,.2);border-color:#38bdf8;outline:none}
+  .spd-pk-e{font-size:1.5rem;flex:none}.spd-pk-n{flex:1;min-width:0;display:flex;flex-direction:column}.spd-pk-n b{font-size:1rem}.spd-pk-n small{color:#a9bde0;font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .spd-pk-t em{font-style:normal;font-size:.75rem;font-weight:700;color:#7dd3fc;border:1px solid rgba(56,189,248,.5);border-radius:99px;padding:.1rem .5rem;flex:none}.spd-pk-t>i{font-style:normal;font-size:1.4rem;color:#7dd3fc;flex:none}
   .spd-foot{position:relative;display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;margin:1.4rem 0 0;padding:1.2rem 2rem .4rem;min-height:170px;
     background:radial-gradient(70% 90px at 30% 100%,rgba(37,99,235,.55),transparent 75%),radial-gradient(40% 60px at 90% 100%,rgba(56,189,248,.35),transparent 75%)}
   .spd-foot::before{content:'';position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(180deg,rgba(29,78,216,0),rgba(29,78,216,.35));clip-path:ellipse(75% 100% at 40% 100%);pointer-events:none}

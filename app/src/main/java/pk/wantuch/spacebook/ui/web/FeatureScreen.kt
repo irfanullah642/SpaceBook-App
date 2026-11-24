@@ -58,6 +58,8 @@ fun FeatureScreen(app: AppViewModel, page: String, title: String, onBack: (() ->
     controller.onAction = { name, detail ->
         when (name) {
             "bars" -> barsHidden = detail == "hide"
+            // Study Plan's "Make a plan for Test Preps" picked a test (js/sb_study_plan.js): the app's own test screen with its Create plan window
+            "testPlan" -> if (detail.isNotBlank()) { pk.wantuch.spacebook.ui.practice.testprep.StudyPlans.pendingCreate = detail; pk.wantuch.spacebook.ui.practice.testprep.StudyPlans.openForPlan = detail }
             "auth" -> onSignIn()
             // an older page asking to buy: the app's own Google Play plans screen
             "purchase" -> pk.wantuch.spacebook.billing.PlansRequest.open(detail)

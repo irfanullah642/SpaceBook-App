@@ -36,6 +36,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,6 +82,8 @@ fun StudyPlanChips(t: TestTrack, pp: Color, poolN: Int, onContinue: (PlanSpot?) 
     @Suppress("UNUSED_VARIABLE") val v = StudyPlans.version   // redraw on every change
     val plan = StudyPlans.plan(context, t.id)
     var create by remember { mutableStateOf(false) }
+    // opened from the Study Plan page's Test Preps card: the Create plan window comes up by itself
+    LaunchedEffect(StudyPlans.pendingCreate, t.id) { if (StudyPlans.pendingCreate == t.id) { StudyPlans.pendingCreate = null; create = true } }
     var stats by remember { mutableStateOf(false) }
     var selectedTrack by remember { mutableStateOf<PlanTrack?>(null) }
     if (plan != null) {

@@ -101,6 +101,9 @@ object StudyPlans {
     /** a reminder was tapped: the test to open (TestPrepMainScreen opens it) and to go to the spot in (PastPrepScreen) */
     var pendingOpen by mutableStateOf<String?>(null)
     var pendingResume by mutableStateOf<String?>(null)
+    /** the Study Plan page's "Make a plan for Test Preps" picked a test: AppNav opens Tests Preps on it, and its Create plan window opens (StudyPlanChips) */
+    var openForPlan by mutableStateOf<String?>(null)
+    var pendingCreate by mutableStateOf<String?>(null)
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("sb_study_plan", Context.MODE_PRIVATE)
 
