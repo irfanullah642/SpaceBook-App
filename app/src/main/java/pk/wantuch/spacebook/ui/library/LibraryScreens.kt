@@ -131,8 +131,8 @@ internal fun LibraryContent(
 ) {
     val cls = classes.firstOrNull { it.id == pickedId }
     val navy = Color(0xFF0B2056)
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize()) {   // no status-bar padding: the app header with its tabs is already above
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFE3EAF7)).padding(3.dp)) {
                 listOf("Government", "Private").forEachIndexed { i, label ->
                     val on = tab == i
