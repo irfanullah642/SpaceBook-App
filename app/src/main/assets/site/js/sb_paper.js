@@ -257,7 +257,7 @@
         }));
       });
     }
-    const chName = i => i < 0 ? 'Whole book' : (chapters[i] ? chapters[i].replace(/\s+[؀-ۿ].*$/, '').trim() || chapters[i] : 'Chapter ' + (i + 1));
+    const chName = i => i < 0 ? 'Whole book (Board SLO)' : (chapters[i] ? (chapters[i].replace(/[؀-ۿ].*$/, '').replace(/[\s(\-–:]+$/, '').trim() || chapters[i]) : 'Chapter ' + (i + 1));
     Object.values(out).forEach(list => list.forEach(r => { r.chName = chName(r.ch); }));
     return (BANK[key] = { types: out, chapters, chName });
   }
@@ -831,8 +831,28 @@
     const chOpts = Object.keys(chCount).sort((a, b) => +a - +b).map(c => `<option value="${c}" ${UI.ch === c ? 'selected' : ''}>${esc(bank().chName(+c))} (${chCount[c]})</option>`).join('');
     const tpOpts = Object.keys(topics).sort().slice(0, 300).map(t => `<option value="${esc(t)}" ${UI.topic === t ? 'selected' : ''}>${esc(t.slice(0, 60))} (${topics[t]})</option>`).join('');
     const srcCount = k => poolOf(s.type).filter(r => r.src === k).length;
-    const shown = list.slice(0, 120);
-    const rows = shown.map(r => bankRow(s, r)).join('');
+    // the bank in the book's order: chapter by chapter, and in each chapter the textbook exercise first, then the Board SLO-based questions
+    const byCh = {};
+    list.forEach(r => { const g = byCh[r.ch] || (byCh[r.ch] = { ch: r.ch, name: r.chName, exercise: [], slo: [], own: [] }); (g[r.src] || g.own).push(r); });
+    const groups = Object.values(byCh).sort((a, b) => (a.ch < 0 ? 1e6 : a.ch) - (b.ch < 0 ? 1e6 : b.ch));
+    const narrowed = !!UI.q || UI.ch !== 'all' || UI.topic !== 'all';
+    const isOpen = g => UI.chOpen && UI.chOpen[S.cls + S.sid + s.type + '|' + g.ch] != null ? UI.chOpen[S.cls + S.sid + s.type + '|' + g.ch] : (narrowed || g === groups[0]);
+    UI.visible = [];
+    const SUB = { exercise: '📗 Textbook / Exercise', slo: '🎯 Board SLO-based', own: '✍️ Your own' };
+    const rows = groups.map(g => {
+      const open = isOpen(g), n = g.exercise.length + g.slo.length + g.own.length;
+      const used = [...g.exercise, ...g.slo, ...g.own].filter(r => r.used).length;
+      let h = `<li class="sbpm-chg ${open ? 'open' : ''}"><button type="button" data-chg="${g.ch}" data-open="${open ? 1 : 0}"><i>${open ? '▾' : '▸'}</i><b>${esc(g.name)}</b><span>${g.exercise.length ? '📗 ' + g.exercise.length : ''}${g.slo.length ? ' · 🎯 ' + g.slo.length : ''}${used ? ' · ✓ ' + used + ' in the paper' : ''}</span></button></li>`;
+      if (!open) return h;
+      ['exercise', 'slo', 'own'].forEach(k => {
+        const arr = g[k]; if (!arr.length) return;
+        const cap = narrowed ? 120 : 60;
+        h += `<li class="sbpm-srch src-${k}">${SUB[k]} <small>${arr.length}</small></li>` + arr.slice(0, cap).map(r => { UI.visible.push(r.ref); return bankRow(s, r); }).join('');
+        if (arr.length > cap) h += `<li class="sbpm-dim sbpm-more-li">${arr.length - cap} more here: search or pick a topic to see them.</li>`;
+      });
+      return h;
+    }).join('');
+    const shown = UI.visible;
     const nPicked = Object.keys(UI.picked).length;
     const left = `<div class="sbpm-left">
       <div class="sbpm-stabs">${tabs}</div>
@@ -846,13 +866,13 @@
           <select class="sbpm-in" disabled title="The books do not record a difficulty level"><option>Difficulty: not recorded</option></select>
         </div>
         <div class="sbpm-bank-acts"><button type="button" class="sbpm-btn sm" data-act="add-picked" ${nPicked ? '' : 'disabled'}>Add selected (${nPicked})</button>
-          <button type="button" class="sbpm-btn sm ghost" data-act="pick-all">Select all shown</button>
+          <button type="button" class="sbpm-btn sm ghost" data-act="pick-all">Select all in open chapters</button>
           <button type="button" class="sbpm-btn sm ghost" data-act="random">🎲 Random fill</button>
           <button type="button" class="sbpm-btn sm ghost" data-act="clear-sec">🧹 Clear section</button>
           <button type="button" class="sbpm-btn sm ghost" data-act="own-q">✍️ Your own question</button></div>
         ${UI.ownOpen ? `<div class="sbpm-own"><textarea class="sbpm-in" id="sbpm-own-q" rows="3" placeholder="Type the question${tKind(s.type) === 'mcq' ? ' (MCQ: put each option on its own line after the question, the right one starting with *)' : ''}"></textarea><input class="sbpm-in" id="sbpm-own-a" placeholder="Answer (optional, for the answer key)"><button type="button" class="sbpm-btn sm" data-act="own-add">Add to the paper</button></div>` : ''}
         <ul class="sbpm-bqs">${rows || `<li class="sbpm-none">${poolOf(s.type).length ? 'Nothing matches the filters.' : 'The bank has no ' + esc(tLabel(s.type)) + ' for ' + esc(S.sname) + '. Add your own question above.'}</li>`}</ul>
-        ${list.length > shown.length ? `<p class="sbpm-dim">Showing ${shown.length} of ${list.length}. Search or choose a chapter to see the rest.</p>` : ''}
+        <p class="sbpm-dim">${list.length} question${list.length === 1 ? '' : 's'} in ${groups.length} chapter${groups.length === 1 ? '' : 's'}: tap a chapter to open it.</p>
       </div>
       <div class="sbpm-secinfo"><div><b>✅ Selected questions · ${esc(s.title)}</b><small>${board ? 'Board template: exactly ' + s.total + ' question' + (s.total > 1 ? 's' : '') : s.total + ' questions'} · attempt ${s.attempt} · ${mk(s.marks)} each · <b>${secTotal(s)}</b> marks</small></div>
         <div class="sbpm-progress"><i style="width:${Math.round(100 * filled(s) / Math.max(1, s.total))}%"></i></div>
@@ -1088,6 +1108,7 @@
     if (d.addsec) { S.sections.push(newSection(d.addsec)); changed(); return paint(); }
     if (d.sec != null && b.classList.contains('sbpm-stab')) { UI.sec = +d.sec; UI.ch = 'all'; UI.topic = 'all'; UI.picked = {}; UI.replace = null; UI.ownOpen = false; return paint(); }
     if (d.view) { UI.view = d.view; return paint(); }
+    if (d.chg != null && b.closest('.sbpm-chg')) { UI.chOpen = UI.chOpen || {}; UI.chOpen[S.cls + S.sid + (curSec() || {}).type + '|' + d.chg] = d.open !== '1'; return paint(); }
     if (d.style) { S.style = d.style; UI.stylesOpen = d.style !== 'board'; changed(); if (S.doc && !S.doc.edited) S.doc = null; return paint(); }
     if (d.hopen || d.hprint || d.hdup || d.hfrom || d.hdel) return historyAct(d);
     const a = d.act; if (!a) return;
@@ -1119,7 +1140,7 @@
         const tmp = document.createElement('ul'); tmp.innerHTML = bankRow(s, Object.assign({ used: li.classList.contains('used') }, r));
         li.replaceWith(tmp.firstElementChild); return;
       }
-      case 'pick-all': bankList(s).slice(0, 120).filter(r => !r.used).forEach(r => { UI.picked[r.ref] = 1; }); return paint();
+      case 'pick-all': { const vis = new Set(UI.visible || []); bankList(s).filter(r => !r.used && vis.has(r.ref)).forEach(r => { UI.picked[r.ref] = 1; }); return paint(); }
       case 'add-picked': {
         let full = 0, n = 0;
         Object.keys(UI.picked).forEach(ref => { const rec = recByRef(s.type, ref); if (!rec) return; const r = addToSec(s, rec); if (r === 'ok') n++; if (r === 'full') full++; });

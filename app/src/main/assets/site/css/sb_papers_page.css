@@ -480,3 +480,14 @@ html.sbpe-open, html.sbpe-open body { overflow:hidden !important; }
 .sbpm-styles, .sbpm-pvtabs, .sbpm-pv-bar { flex:none; }
 .ps-bar { font-size:10.5pt; gap:2mm; }
 .ps-bar span + span { padding-left:2mm; }
+.sbpm-chg { list-style:none; position:sticky; top:0; z-index:2; }
+.sbpm-chg button { width:100%; display:flex; align-items:center; gap:8px; text-align:left; border:1px solid var(--bd); background:linear-gradient(90deg,rgba(59,130,246,.22),rgba(168,85,247,.16)); color:#fff; border-radius:12px; padding:9px 12px; font:700 .84rem inherit; cursor:pointer; }
+.sbpm-chg button i { font-style:normal; width:16px; color:var(--cy); }
+.sbpm-chg button b { flex:1; }
+.sbpm-chg button span { color:var(--mu); font-weight:600; font-size:.74rem; white-space:nowrap; }
+.sbpm-chg.open button { border-color:rgba(34,211,238,.5); background:#13204a; }
+.sbpm-srch { list-style:none; margin:4px 0 0 8px; font:800 .72rem inherit; letter-spacing:.04em; text-transform:uppercase; color:#a7f3d0; }
+.sbpm-srch.src-slo { color:#f0abfc; } .sbpm-srch.src-own { color:#fde68a; }
+.sbpm-srch small { background:var(--gl2); border-radius:6px; padding:1px 6px; margin-left:4px; color:#fff; }
+.sbpm-bqs > .sbpm-bq { margin-left:8px; }
+.sbpm-more-li { list-style:none; margin-left:8px; }
