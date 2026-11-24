@@ -104,6 +104,8 @@ object StudyPlans {
     /** the Study Plan page's "Make a plan for Test Preps" picked a test: AppNav opens Tests Preps on it, and its Create plan window opens (StudyPlanChips) */
     var openForPlan by mutableStateOf<String?>(null)
     var pendingCreate by mutableStateOf<String?>(null)
+    /** "Start Study" on a test plan card of the Study Plan page: the plan window of that test opens (StudyPlanChips) */
+    var pendingStats by mutableStateOf<String?>(null)
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("sb_study_plan", Context.MODE_PRIVATE)
 
@@ -150,6 +152,20 @@ object StudyPlans {
     }
     fun plan(c: Context, test: String?): StudyPlan? = test?.let { readAll(c)[it] }
     fun save(c: Context, p: StudyPlan) { val m = readAll(c); m[p.test] = p; writeAll(c, m); schedule(c, p) }
+    /** every test plan of [who], for the Study Plan page's "My plans" (FeatureScreen sends this to js/sb_study_plan.js setAppTestPlans) */
+    fun pageJson(c: Context, who: String = user): String {
+        val a = org.json.JSONArray()
+        readAll(c, who).values.sortedBy { it.start }.forEach { p ->
+            ensureTracks(p)
+            val st = calc(p)
+            a.put(JSONObject().apply {
+                put("test", p.test); put("title", p.title); put("start", p.start); put("end", p.end); put("from", p.from); put("to", p.to)
+                put("pct", st.pct.roundToInt()); put("todayN", st.todayN); put("todayTarget", st.todayTarget); put("done", st.done); put("total", st.total)
+                put("streak", st.streak); put("activeDays", p.log.values.count { it.n > 0 }); put("state", st.state); put("pending", st.pending)
+            })
+        }
+        return a.toString()
+    }
     fun delete(c: Context, test: String) { val m = readAll(c); m.remove(test); writeAll(c, m); cancel(c, test) }
 
     fun defaultTracksFor(test: String, total: Int): MutableList<PlanTrack> {

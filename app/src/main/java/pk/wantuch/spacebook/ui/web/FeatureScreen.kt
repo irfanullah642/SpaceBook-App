@@ -59,6 +59,17 @@ fun FeatureScreen(app: AppViewModel, page: String, title: String, onBack: (() ->
         when (name) {
             "bars" -> barsHidden = detail == "hide"
             // Study Plan's "Make a plan for Test Preps" picked a test (js/sb_study_plan.js): the app's own test screen with its Create plan window
+            // a test plan card under "My plans" (js/sb_study_plan.js): "open|study|edit|del:<test>", done by the app's own Tests Preps screens
+            "testPlanAct" -> {
+                val (act, test) = detail.substringBefore(':') to detail.substringAfter(':', "")
+                val sp = pk.wantuch.spacebook.ui.practice.testprep.StudyPlans
+                if (test.isNotBlank()) when (act) {
+                    "open" -> sp.openForPlan = test
+                    "study" -> { sp.pendingStats = test; sp.openForPlan = test }
+                    "edit" -> { sp.pendingCreate = test; sp.openForPlan = test }
+                    "del" -> sp.delete(context, test)
+                }
+            }
             "testPlan" -> if (detail.isNotBlank()) { pk.wantuch.spacebook.ui.practice.testprep.StudyPlans.pendingCreate = detail; pk.wantuch.spacebook.ui.practice.testprep.StudyPlans.openForPlan = detail }
             "auth" -> onSignIn()
             // an older page asking to buy: the app's own Google Play plans screen
@@ -85,6 +96,14 @@ fun FeatureScreen(app: AppViewModel, page: String, title: String, onBack: (() ->
     if (page.startsWith("plans") || page == "my-plans") DisposableEffect(Unit) { onDispose { app.refresh() } }
     // the plans may have changed: schedule the reminders again when the student leaves them
     if (page.startsWith("study-plan")) DisposableEffect(Unit) { onDispose { app.refreshReminders() } }
+    // Study Plan's "My plans" also lists the Tests Preps plans the app keeps itself (ui/practice/testprep/StudyPlan.kt)
+    if (page.startsWith("study-plan")) LaunchedEffect(controller.ready, state.user?.id, pk.wantuch.spacebook.ui.practice.testprep.StudyPlans.version) {
+        if (!controller.ready) return@LaunchedEffect
+        val sp = pk.wantuch.spacebook.ui.practice.testprep.StudyPlans
+        sp.user = state.user?.id?.let { "u$it" } ?: "demo"
+        val data = sp.pageJson(context)
+        controller.run("(function f(n){var S=window.SBStudyPlan;if(S&&S.setAppTestPlans)S.setAppTestPlans($data);else if(n<80)setTimeout(function(){f(n+1)},250);})(0)")
+    }
     LaunchedEffect(controller.ready, state.user?.id, state.device?.id, state.syncOn) {
         val u = state.user; val d = state.device
         if (controller.ready && u != null && d != null) controller.signIn(u, d, state.syncOn)

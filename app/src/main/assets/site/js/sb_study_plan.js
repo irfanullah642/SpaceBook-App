@@ -748,7 +748,8 @@
       </article>`;
     };
     // the Tests Preps plans (sb-studyplan.js, one per test such as PST or CT), made from the blue card or inside a test
-    const tps = (!inApp() && window.SBStudyPlan && SBStudyPlan.testPlans) ? SBStudyPlan.testPlans() : [];
+    // in the app the test plans are the app's own (ui/practice/testprep/StudyPlan.kt): FeatureScreen sends them with SBStudyPlan.setAppTestPlans
+    const tps = inApp() ? appTestPlans() : (window.SBStudyPlan && SBStudyPlan.testPlans) ? SBStudyPlan.testPlans() : [];
     const testCard = x => {
       const c = x.calc, p = x.plan, pct = Math.round(c.pct || 0), t = x.info;
       const chips = [['📅', 'Today', fmt0(c.todayN) + '/' + fmt0(c.todayTarget)], ['✅', 'Done', fmt0(c.done) + '/' + fmt0(c.total)], ['🔥', 'Streak', (c.streak || 0) + ' d'], ['🗓', 'Active days', String(c.activeDays || 0)]];
@@ -784,6 +785,11 @@
         case 'topen': case 'tstudy': case 'tedit': case 'tdel': {
           const tc = a.closest('[data-test]'), test = tc && tc.dataset.test, S = window.SBStudyPlan || {};
           if (!test) break;
+          if (inApp()) {   // the app's own test screens do it (FeatureScreen "testPlanAct")
+            if (a.dataset.act === 'tdel' && !confirm('Delete your study plan for this test? Its progress will be lost.')) break;
+            try { window.SBHost.onAction('testPlanAct', a.dataset.act.slice(1) + ':' + test); } catch (er) { /* an older app */ }
+            break;
+          }
           if (a.dataset.act === 'topen' && S.resume) S.resume(test);
           else if (a.dataset.act === 'tstudy' && S.launchStudy) S.launchStudy(test);
           else if (a.dataset.act === 'tedit' && S.createFor) S.createFor(test);
@@ -1204,12 +1210,24 @@
   // "Make a plan for Test Preps": pick the test (PST, CT ...), then that test's own Create plan (sb-studyplan.js, the same as inside a test).
   // In the app the test pages are the app's own screens: the app opens the test with its Create plan window (SBHost action "testPlan").
   const PREP_REMOVED = ['lecturer', 'lecturer-arabic', 'pms-tehsildar', 'junior-clerk'];   // taken off Tests Preps (sb-tests-preps.js REMOVED, the app's REMOVED_TRACKS)
+  // the app's test plans, in the shape testPlans() of sb-studyplan.js gives on the web
+  let appPlansRaw = [];
+  function appTestPlans() {
+    const info = x => competitiveTestsAll().find(t => t.id === x.test) || {id: x.test, title: x.title || String(x.test).toUpperCase(), emoji: '📝'};
+    return (appPlansRaw || []).map(x => ({test: x.test, info: info(x), plan: {start: x.start, end: x.end, from: x.from, to: x.to},
+      calc: {pct: x.pct, todayN: x.todayN, todayTarget: x.todayTarget, done: x.done, total: x.total, streak: x.streak, activeDays: x.activeDays, state: x.state, pending: x.pending}}));
+  }
+  function setAppTestPlans(list) {
+    appPlansRaw = Array.isArray(list) ? list : [];
+    if (onPage() && view.mode === 'list') render();
+  }
+  function competitiveTestsAll() { try { return COMPETITIVE_TESTS_DATA || []; } catch (e) { return window.COMPETITIVE_TESTS_DATA || []; } }
   function competitiveTests() { let l; try { l = COMPETITIVE_TESTS_DATA || []; } catch (e) { l = window.COMPETITIVE_TESTS_DATA || []; } return l.filter(t => !PREP_REMOVED.includes(t.id)); }
   function openTestPicker() {
     const tests = competitiveTests(), S = window.SBStudyPlan || {};
     if (!tests.length) { toast('The Tests Preps list is not loaded yet. Try again in a moment.'); return; }
     const old = document.getElementById('spd-picker'); if (old) old.remove();
-    const has = id => { try { return !inApp() && S.plan && S.plan(id); } catch (e) { return false; } };
+    const has = id => { try { return inApp() ? appTestPlans().some(x => x.test === id) : S.plan && S.plan(id); } catch (e) { return false; } };
     const m = document.createElement('div');
     m.id = 'spd-picker'; m.className = 'spd-picker'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Choose a test');
     m.innerHTML = `<div class="spd-pk-box"><div class="spd-pk-h"><div><h3>Make a plan for Test Preps</h3><p>Choose the test you are preparing for.</p></div><button type="button" class="spd-pk-x" data-pk="close" aria-label="Close">✕</button></div>
@@ -1861,6 +1879,7 @@
   window._sbTextbookStartStudy = id => startStudy(typeof id === 'string' ? plans.find(x => x.id === id) : id);
   window.SBStudyPlan = Object.assign(window.SBStudyPlan || {}, {
     stats: planStats, pending: pendingFromEarlier, reset: resetPlan, scope: scopeLabel, plans: () => plans, reminders, createPlan, replan, render, open: openPlan, go, print: printPlan, tick, persist, removePlan, add: p => { plans.push(p); persist(p); },
-    startStudy: window._sbTextbookStartStudy
+    startStudy: window._sbTextbookStartStudy,
+    setAppTestPlans
   });
 })();

@@ -86,6 +86,7 @@ fun StudyPlanChips(t: TestTrack, pp: Color, poolN: Int, onContinue: (PlanSpot?) 
     LaunchedEffect(StudyPlans.pendingCreate, t.id) { if (StudyPlans.pendingCreate == t.id) { StudyPlans.pendingCreate = null; create = true } }
     var stats by remember { mutableStateOf(false) }
     var selectedTrack by remember { mutableStateOf<PlanTrack?>(null) }
+    LaunchedEffect(StudyPlans.pendingStats, t.id, plan != null) { if (StudyPlans.pendingStats == t.id && plan != null) { StudyPlans.pendingStats = null; stats = true } }
     if (plan != null) {
         StudyPlans.ensureTracks(plan)
         val c = StudyPlans.calc(plan)
