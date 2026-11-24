@@ -693,8 +693,8 @@
     const designs = ['board'].concat(STYLE_IDS).map(id => `<article class="sbpm-design"><button type="button" class="sbpm-design-img" data-usedesign="${id}">${designMock(id === 'board' ? '' : id)}</button>
         <div><b>${id === 'board' ? 'Board Design' : esc(STYLES[id][0])}</b><small>${id === 'board' ? 'The BISE board paper layout' : 'School paper · same header for every design'}</small></div>
         <button type="button" class="sbpm-btn sm" data-usedesign="${id}">✨ Use this design</button></article>`).join('');
-    return `<section class="sbpm-lib">
-      <header class="sbpm-hero"><div><small>MODEL PAPER LIBRARY</small><h2>Model papers and paper designs</h2><p>Browse and preview for free. Download ${st.freeTotal || 1} model paper free${st.plan ? '' : '; a plan with papers (Teacher or Ultimate) downloads them all'}. Or make your own paper from your books in seven steps.</p>
+    return `<div class="sbpm-backrow"><button type="button" class="sbpm-back" data-act="continue">← Back${S.cls ? ' to my paper' : ' to Paper Studio'}</button><span>${S.cls ? esc([S.sname, clsName(S.cls), 'Step ' + S.step + ' of 7'].join(' · ')) : 'Make a paper in seven steps'}</span></div><section class="sbpm-lib">
+      <header class="sbpm-hero"><div><small>MODEL PAPER LIBRARY</small><h2>Model papers and paper designs</h2><p>Browse and preview for free. Download ${st.freeTotal || 1} model paper free${st.plan ? '' : '; the Board Model Papers plan (PKR 200) downloads them all'}. Or make your own paper from your books in seven steps.</p>
           <div class="sbpm-hero-acts">${freeBadge()}<button type="button" class="sbpm-btn main big" data-act="start-wizard">✨ Create a new paper</button>${S.cls && S.sections.length ? `<button type="button" class="sbpm-btn ghost" data-act="continue">↩ Continue my paper (${esc(S.sname)})</button>` : ''}</div></div>
         <div class="sbpm-hero-art" aria-hidden="true">${designMock('school')}${designMock('royal')}${designMock('emerald')}</div></header>
       <div class="sbpm-lib-filters">
@@ -726,7 +726,7 @@
   async function libDownload(id) {
     const p = (LIB.papers || []).find(x => x.id === id); if (!p || LIB.busy) return;
     const st = LIB.status || {};
-    if (!st.plan && p.access === 'free' && st.freeLeft > 0 && !(st.freePapers || []).includes(id) && !confirm(`Use your free download for “${p.title}”?\n\nYou can download ONE model paper free. After that, model papers need a plan with papers (Teacher or Ultimate).`)) return;
+    if (!st.plan && p.access === 'free' && st.freeLeft > 0 && !(st.freePapers || []).includes(id) && !confirm(`Use your free download for “${p.title}”?\n\nYou can download ONE model paper free. After that, the Board Model Papers plan (PKR 200) downloads every model paper.`)) return;
     LIB.busy = id; paint();
     try {
       const r = await fetch(MP_API + '?action=download', { method: 'POST', credentials: 'same-origin', headers: Object.assign({ 'Content-Type': 'application/json', Accept: 'application/pdf,application/json' }, vidHeader()), body: JSON.stringify({ id }) });
@@ -735,7 +735,7 @@
         const j = await r.json().catch(() => ({}));
         if (j.status) LIB.status = j.status;
         toast(j.error || 'The download did not work. Please try again.', 'warn');
-        if (j.premium && window.SBAccess && SBAccess.paywall) SBAccess.paywall('paper', { cls: (p.classes || [])[0] });
+        if (j.premium && window.SBAccess && SBAccess.paywall) SBAccess.paywall('models', { plan: 'models' });
         return;
       }
       const buf = await r.arrayBuffer();
@@ -1112,11 +1112,11 @@
     const H = UI.history;
     if (H === 'loading') return card('', '<div class="sbpm-load">Loading your papers…</div>');
     const server = (H && H.papers) || [], local = localList();
-    const row = (p, where) => `<li class="sbpm-hrow"><div><b>${esc(p.title || 'Untitled paper')}</b><small>${esc(p.subjectName || '')} · ${esc(clsName(p.cls))} · ${p.method === 'board' ? 'Board Design' : p.method === 'own' ? 'My Own Design' : 'Generated questions'} · ${p.totalMarks} marks · ${p.questions} questions</small>
-        <small>${p.status === 'final' ? '<span class="sbpm-pill ok">Final</span>' : '<span class="sbpm-pill">Draft</span>'} ${where === 'local' ? '<span class="sbpm-pill warn">On this device</span>' : ''} Updated ${esc(String(p.updatedAt || '').replace('T', ' ').slice(0, 16))}</small></div>
-      <div class="sbpm-hacts"><button type="button" class="sbpm-x add" data-hopen="${where}:${where === 'local' ? p.localId : p.id}">Open / Edit</button><button type="button" class="sbpm-x" data-hprint="${where}:${where === 'local' ? p.localId : p.id}">🖨️ PDF</button>
-        <button type="button" class="sbpm-x" data-hdup="${where}:${where === 'local' ? p.localId : p.id}">Duplicate</button><button type="button" class="sbpm-x" data-hfrom="${where}:${where === 'local' ? p.localId : p.id}">New from this</button>
-        <button type="button" class="sbpm-x rm" data-hdel="${where}:${where === 'local' ? p.localId : p.id}">Delete</button></div></li>`;
+    const row = (p, where) => `<li class="sbpm-hrow"><span class="sbpm-hicon" aria-hidden="true">📄</span><div class="sbpm-hmain"><b>${esc(p.title || 'Untitled paper')}</b><small>${esc(p.subjectName || '')} · ${esc(clsName(p.cls))} · ${p.method === 'board' ? 'Board Design' : p.method === 'own' ? 'My Own Design' : 'Generated questions'} · ${p.totalMarks} marks · ${p.questions} questions</small>
+        <small>${p.status === 'final' ? '<span class="sbpm-pill ok">Final</span>' : '<span class="sbpm-pill">Draft</span>'} ${where === 'local' ? '<span class="sbpm-pill ok">✓ On this device</span>' : ''} <span class="sbpm-upd">🕒 Updated ${esc(String(p.updatedAt || '').replace('T', ' ').slice(0, 16))}</span></small></div>
+      <div class="sbpm-hacts"><button type="button" class="sbpm-nb g" data-hopen="${where}:${where === 'local' ? p.localId : p.id}">✏️ Open / Edit</button><button type="button" class="sbpm-nb p" data-hprint="${where}:${where === 'local' ? p.localId : p.id}">📄 PDF</button>
+        <button type="button" class="sbpm-nb b" data-hdup="${where}:${where === 'local' ? p.localId : p.id}">⧉ Duplicate</button><button type="button" class="sbpm-nb o" data-hfrom="${where}:${where === 'local' ? p.localId : p.id}">＋ New from this</button>
+        <button type="button" class="sbpm-nb r" data-hdel="${where}:${where === 'local' ? p.localId : p.id}">🗑 Delete</button></div></li>`;
     return card('', `<header class="sbpm-head"><span class="sbpm-stepno">📁</span><div><small>PAPER HISTORY</small><h2>Your saved papers</h2><p>Open a paper to edit it, print it again, or start a new paper from it.</p></div></header>
       ${H && H.signIn ? '<p class="sbpm-warnbox">Sign in to keep your papers in your account and open them on any device. <button type="button" class="sbpm-btn sm" data-act="signin">Sign in</button></p>' : ''}
       ${server.length ? `<h3 class="sbpm-h3">In your account (${server.length})</h3><ul class="sbpm-hlist">${server.map(p => row(p, 'srv')).join('')}</ul>` : ''}

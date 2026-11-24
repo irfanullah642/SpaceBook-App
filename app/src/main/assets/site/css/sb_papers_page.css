@@ -654,3 +654,70 @@ html.sbpm-fs-on, html.sbpm-fs-on body { overflow:hidden !important; }
 @media (max-width:420px) { .sbpm-mps { grid-template-columns:1fr; } }
 @media print { .sbpm-page.bw { filter:grayscale(1); } }
 label.sbpm-check { position:static; width:auto; height:auto; border-radius:0; background:none; }
+
+/* =====================================================================================================================================
+   2026-11-24 (3): the neon look of Irfan's reference ("SpaceBook Neon Paper Dashboard"): deep electric-blue night, a light burst rising
+   from the bottom, glass panels with bright cyan neon borders, solid colourful glowing action buttons, bold white text
+   ===================================================================================================================================== */
+.sbpm {
+  --neon:#38bdf8; --neon2:#60a5fa;
+  background:
+    radial-gradient(ellipse 34% 22% at 50% 100%, rgba(255,255,255,.95) 0, rgba(186,230,253,.75) 12%, rgba(56,189,248,.45) 35%, transparent 70%),
+    radial-gradient(ellipse 70% 45% at 50% 100%, rgba(37,99,235,.55) 0, rgba(29,78,216,.25) 40%, transparent 72%),
+    repeating-conic-gradient(from 270deg at 50% 100%, rgba(96,165,250,.0) 0deg, rgba(96,165,250,.10) 1.2deg, rgba(96,165,250,0) 3deg, rgba(96,165,250,0) 9deg),
+    radial-gradient(1000px 420px at 12% 0, rgba(37,99,235,.35), transparent 60%),
+    radial-gradient(900px 420px at 92% 6%, rgba(56,189,248,.25), transparent 60%),
+    linear-gradient(180deg,#041447 0%,#04103a 50%,#061a5c 100%) !important;
+  background-attachment:fixed !important;
+}
+/* glass panels with neon borders */
+.sbpm-card, .sbpm-left, .sbpm-right, .sbpm-hdr, .sbpm-cfg, .sbpm-setup, .sbpm-secs, .sbpm-steps, .sbpm-mp, .sbpm-design, .sbpm-hrow {
+  background:linear-gradient(180deg,rgba(10,32,104,.72),rgba(6,20,72,.78)) !important;
+  border:1.5px solid rgba(56,189,248,.85) !important;
+  box-shadow:0 0 0 1px rgba(56,189,248,.25), 0 0 22px rgba(56,189,248,.45), inset 0 0 26px rgba(56,189,248,.12) !important;
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+}
+.sbpm-card { border-radius:24px !important; }
+.sbpm-hero { border:1.5px solid rgba(125,211,252,.9) !important; box-shadow:0 0 0 1px rgba(56,189,248,.3),0 0 30px rgba(56,189,248,.55),inset 0 0 30px rgba(125,211,252,.15) !important;
+  background:radial-gradient(520px 260px at 85% 10%,rgba(147,197,253,.45),transparent 60%),linear-gradient(120deg,rgba(29,78,216,.92),rgba(30,58,138,.9) 55%,rgba(49,46,129,.9)) !important; }
+.sbpm-tile, .sbpm-opt, .sbpm-type, .sbpm-method, .sbpm-tpl, .sbpm-big, .sbpm-stab, .sbpm-bq, .sbpm-slot, .sbpm-chg button {
+  background:rgba(12,40,120,.55) !important; border:1.2px solid rgba(56,189,248,.55) !important; box-shadow:inset 0 0 14px rgba(56,189,248,.08); }
+.sbpm-tile.on, .sbpm-opt.on, .sbpm-type.on, .sbpm-method.on, .sbpm-tpl.on, .sbpm-stab.on, .sbpm-bq.sel, .sbpm-chg.open button {
+  background:linear-gradient(135deg,rgba(14,165,233,.55),rgba(37,99,235,.55)) !important; border-color:#7dd3fc !important;
+  box-shadow:0 0 0 1px rgba(125,211,252,.6),0 0 26px rgba(56,189,248,.75) !important; }
+.sbpm-in { background:rgba(4,16,58,.85) !important; border:1.2px solid rgba(56,189,248,.55) !important; border-radius:12px !important; }
+.sbpm-h3, .sbpm-head h2, .sbpm-hero h2, .sbpm-mp-b > b, .sbpm-hrow b { color:#fff !important; text-shadow:0 0 12px rgba(125,211,252,.45); }
+.sbpm-steps button.now { background:linear-gradient(90deg,#1d4ed8,#2563eb) !important; border:1.5px solid #7dd3fc; box-shadow:0 0 22px rgba(56,189,248,.8) !important; }
+
+/* colourful glowing action buttons */
+.sbpm-nb { display:inline-flex; align-items:center; gap:7px; border:1.5px solid rgba(255,255,255,.35); border-radius:12px; padding:9px 16px; font:800 .86rem/1 inherit; color:#fff; cursor:pointer; white-space:nowrap; transition:transform .15s, box-shadow .15s; text-shadow:0 1px 2px rgba(0,0,0,.35); }
+.sbpm-nb:hover { transform:translateY(-2px); }
+.sbpm-nb.g { background:linear-gradient(180deg,#22c55e,#15803d); box-shadow:0 0 18px rgba(34,197,94,.7); border-color:#86efac; }
+.sbpm-nb.p { background:linear-gradient(180deg,#a855f7,#6d28d9); box-shadow:0 0 18px rgba(168,85,247,.7); border-color:#d8b4fe; }
+.sbpm-nb.b { background:linear-gradient(180deg,#3b82f6,#1d4ed8); box-shadow:0 0 18px rgba(59,130,246,.75); border-color:#93c5fd; }
+.sbpm-nb.o { background:linear-gradient(180deg,#f59e0b,#c2410c); box-shadow:0 0 18px rgba(245,158,11,.7); border-color:#fcd34d; }
+.sbpm-nb.r { background:linear-gradient(180deg,#ef4444,#b91c1c); box-shadow:0 0 18px rgba(239,68,68,.7); border-color:#fca5a5; }
+.sbpm-btn { border:1.5px solid rgba(147,197,253,.8) !important; background:linear-gradient(90deg,#2563eb,#4f46e5 60%,#7c3aed) !important; box-shadow:0 0 20px rgba(79,70,229,.7) !important; font-weight:800; }
+.sbpm-btn.ghost { background:rgba(10,32,104,.6) !important; border-color:rgba(56,189,248,.7) !important; box-shadow:0 0 12px rgba(56,189,248,.35) !important; }
+.sbpm-btn.main { background:linear-gradient(90deg,#0ea5e9,#2563eb 50%,#7c3aed) !important; }
+.sbpm-x { border:1.2px solid rgba(56,189,248,.6) !important; background:rgba(10,32,104,.7) !important; }
+.sbpm-x.add { background:linear-gradient(180deg,#22c55e,#15803d) !important; border-color:#86efac !important; box-shadow:0 0 12px rgba(34,197,94,.6) !important; color:#fff !important; }
+.sbpm-x.rm { background:linear-gradient(180deg,#ef4444,#b91c1c) !important; border-color:#fca5a5 !important; box-shadow:0 0 12px rgba(239,68,68,.55) !important; color:#fff !important; }
+.sbpm-mp-acts .sbpm-btn.sm:not(.ghost) { background:linear-gradient(180deg,#3b82f6,#1d4ed8) !important; box-shadow:0 0 14px rgba(59,130,246,.7) !important; }
+
+/* Paper History rows like the reference */
+.sbpm-hrow { display:flex !important; align-items:center; gap:16px; padding:16px 18px !important; border-radius:22px !important; flex-wrap:wrap; }
+.sbpm-hicon { flex:none; width:64px; height:64px; border-radius:50%; display:grid; place-items:center; font-size:1.8rem; background:radial-gradient(circle at 35% 30%,#60a5fa,#1d4ed8 70%); box-shadow:0 0 22px rgba(59,130,246,.8),inset 0 0 0 2px rgba(255,255,255,.25); }
+.sbpm-hmain { flex:1; min-width:220px; }
+.sbpm-hmain b { font-size:1.08rem; }
+.sbpm-hmain small { color:#cfe3ff !important; font-size:.84rem !important; margin-top:4px; display:flex !important; flex-wrap:wrap; gap:8px; align-items:center; }
+.sbpm-hmain .sbpm-pill { background:#2563eb; color:#fff; } .sbpm-hmain .sbpm-pill.ok { background:#16a34a; color:#fff; box-shadow:0 0 10px rgba(34,197,94,.6); }
+.sbpm-hacts { gap:8px !important; }
+
+/* Back on the library */
+.sbpm-backrow { display:flex; align-items:center; gap:12px; margin-bottom:12px; flex-wrap:wrap; }
+.sbpm-backrow span { color:#bfdbfe; font-size:.84rem; }
+.sbpm-back { display:inline-flex; align-items:center; gap:8px; padding:11px 20px; border-radius:16px; font:800 .92rem inherit; color:#fff; cursor:pointer;
+  background:rgba(10,32,104,.75); border:1.5px solid rgba(147,197,253,.85); box-shadow:0 0 16px rgba(56,189,248,.5); }
+.sbpm-back:hover { box-shadow:0 0 24px rgba(56,189,248,.85); }
+.sbpm-pv { background:rgba(4,16,58,.6) !important; }
