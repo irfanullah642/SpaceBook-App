@@ -772,13 +772,22 @@
   const LANG_NAME = { en: 'English', ur: 'Urdu', ps: 'Pashto', ar: 'Arabic' };
   const MP_API = 'api/model-papers.php';
   const vidHeader = () => { let v = ''; try { v = window.SBHost && SBHost.visitorId ? SBHost.visitorId() : (localStorage.getItem('sb_vid') || ''); } catch (e) { v = ''; } v = String(v || '').replace(/"/g, ''); return /^[0-9a-f]{32}$/.test(v) ? { 'X-SB-Visitor': v } : {}; };
+  // The last list this browser saw is shown at once (no "Opening…" wait on the slow first request); the server's list replaces it in the background.
   async function loadLibrary(force) {
     if (LIB.papers && !force) return;
+    if (!LIB.papers && !force) {
+      const c = lsGet('sbPaper:lib', null);
+      if (c && Array.isArray(c.papers) && c.papers.length) {
+        LIB.papers = c.papers; LIB.status = c.status || null; LIB.stale = true;
+        loadLibrary(true).then(() => { if (UI.screen === 'library' && !UI.history) paint(); });
+        return;
+      }
+    }
     try {
       const r = await fetch(MP_API + '?action=list', { credentials: 'same-origin', headers: Object.assign({ Accept: 'application/json' }, vidHeader()) });
       const j = await r.json();
-      if (j && j.ok) { LIB.papers = j.papers || []; LIB.status = j.status || null; lsSet('sbPaper:lib', { papers: LIB.papers }); }
-    } catch (e) { const c = lsGet('sbPaper:lib', null); LIB.papers = (c && c.papers) || []; LIB.offline = true; }
+      if (j && j.ok) { LIB.papers = j.papers || []; LIB.status = j.status || null; LIB.stale = false; LIB.offline = false; lsSet('sbPaper:lib', { papers: LIB.papers, status: LIB.status }); }
+    } catch (e) { if (!LIB.papers) { const c = lsGet('sbPaper:lib', null); LIB.papers = (c && c.papers) || []; } LIB.offline = true; }
   }
   function freeBadge() {
     const st = LIB.status; if (!st) return '';
@@ -786,6 +795,7 @@
     if (st.freeLeft > 0) return `<span class="sbpm-free on">🎁 ${st.freeLeft} Free Download${st.freeLeft > 1 ? 's' : ''} Available</span>`;
     return '<span class="sbpm-free used">🔒 Free Download Used</span>';
   }
+  const cardUrl = p => p.thumbUrl || thumbUrl(p);
   const thumbUrl = p => `${MP_API}?action=thumb&id=${p.id}&v=${p.version || 1}-${encodeURIComponent(String(p.updatedAt || '').replace(/\D/g, ''))}`;
   const lang2 = l => (l || []).map(x => LANG_NAME[x] || x).join(', ');
   const cls2 = c => (c || []).map(x => clsName(x).replace(/^Class\s+/i, '')).join(', ');
@@ -799,7 +809,7 @@
     const cards = list.map(p => {
       const mine = (st.freePapers || []).includes(p.id);
       return `<article class="sbpm-mp">
-        <button type="button" class="sbpm-mp-img" data-mpview="${p.id}" aria-label="Preview ${esc(p.title)}">${p.thumb ? `<img src="${thumbUrl(p)}" alt="" loading="lazy">` : '<span>📄</span>'}<i class="sbpm-mp-acc ${p.access}">${p.access === 'free' ? 'FREE' : 'PREMIUM'}</i></button>
+        <button type="button" class="sbpm-mp-img" data-mpview="${p.id}" aria-label="Preview ${esc(p.title)}">${p.thumb ? `<img src="${cardUrl(p)}" alt="" loading="lazy" decoding="async" width="420" height="692">` : '<span>📄</span>'}<i class="sbpm-mp-acc ${p.access}">${p.access === 'free' ? 'FREE' : 'PREMIUM'}</i></button>
         <div class="sbpm-mp-b"><b>${esc(p.title)}</b>
           <div class="sbpm-mp-acts"><button type="button" class="sbpm-btn sm ghost" data-mpview="${p.id}">👁 Preview</button>
             <button type="button" class="sbpm-btn sm" data-mpdl="${p.id}" ${LIB.busy === p.id ? 'disabled' : ''}>${LIB.busy === p.id ? 'Downloading…' : mine ? '⬇ Download again' : '⬇ Download'}</button></div></div></article>`;
@@ -807,7 +817,7 @@
     const designs = ['board'].concat(STYLE_IDS).map(id => `<article class="sbpm-design"><button type="button" class="sbpm-design-img" data-usedesign="${id}">${designMock(id === 'board' ? '' : id)}</button>
         <div><b>${id === 'board' ? 'Board Design' : esc(STYLES[id][0])}</b><small>${id === 'board' ? 'The BISE board paper layout' : 'School paper · same header for every design'}</small></div>
         <button type="button" class="sbpm-btn sm" data-usedesign="${id}">✨ Use this design</button></article>`).join('');
-    return `<div class="sbpm-backrow"><button type="button" class="sbpm-back" data-act="continue">← Back${S.cls ? ' to my paper' : ' to Paper Studio'}</button><span>${S.cls ? esc([S.sname, clsName(S.cls), 'Step ' + S.step + ' of 7'].join(' · ')) : 'Make a paper in seven steps'}</span></div><section class="sbpm-lib">
+    return `<section class="sbpm-lib">
       ${inApp() ? `<div class="sbpm-app-banner"><span class="sbpm-app-banner-art" aria-hidden="true">🎓<i>📜</i></span><p>Explore our ready-to-use model papers for all classes!</p></div>` : ''}
       <h3 class="sbpm-h3">📚 Model papers <span class="sbpm-pill">${list.length} of ${all.length}</span>${LIB.offline ? ' <span class="sbpm-pill warn">offline: last list</span>' : ''}</h3>
       <div class="sbpm-mps">${cards || '<p class="sbpm-dim">No model paper matches these filters.</p>'}</div>
