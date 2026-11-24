@@ -672,6 +672,7 @@
     if (st.freeLeft > 0) return `<span class="sbpm-free on">🎁 ${st.freeLeft} Free Download${st.freeLeft > 1 ? 's' : ''} Available</span>`;
     return '<span class="sbpm-free used">🔒 Free Download Used</span>';
   }
+  const thumbUrl = p => `${MP_API}?action=thumb&id=${p.id}&v=${p.version || 1}-${encodeURIComponent(String(p.updatedAt || '').replace(/\D/g, ''))}`;
   const lang2 = l => (l || []).map(x => LANG_NAME[x] || x).join(', ');
   const cls2 = c => (c || []).map(x => clsName(x).replace(/^Class\s+/i, '')).join(', ');
   function libFiltered() {
@@ -694,10 +695,8 @@
     const cards = list.map(p => {
       const mine = (st.freePapers || []).includes(p.id);
       return `<article class="sbpm-mp">
-        <button type="button" class="sbpm-mp-img" data-mpview="${p.id}" aria-label="Preview ${esc(p.title)}">${p.thumb ? `<img src="${MP_API}?action=thumb&id=${p.id}" alt="" loading="lazy">` : '<span>📄</span>'}<i class="sbpm-mp-acc ${p.access}">${p.access === 'free' ? 'FREE' : 'PREMIUM'}</i></button>
+        <button type="button" class="sbpm-mp-img" data-mpview="${p.id}" aria-label="Preview ${esc(p.title)}">${p.thumb ? `<img src="${thumbUrl(p)}" alt="" loading="lazy">` : '<span>📄</span>'}<i class="sbpm-mp-acc ${p.access}">${p.access === 'free' ? 'FREE' : 'PREMIUM'}</i></button>
         <div class="sbpm-mp-b"><b>${esc(p.title)}</b>
-          <div class="sbpm-mp-tags"><span>🎨 ${esc(p.style || 'Model paper')}</span><span>🌐 ${esc(lang2(p.languages))}</span><span>🎓 Class ${esc(cls2(p.classes))}</span><span>🏛️ ${p.course === 'private' ? 'Private' : p.course === 'both' ? 'Govt & Private' : 'Government'}</span></div>
-          <small>${esc(p.layout || '')}${p.pages ? ' · ' + p.pages + ' page' + (p.pages > 1 ? 's' : '') : ''}</small>
           <div class="sbpm-mp-acts"><button type="button" class="sbpm-btn sm ghost" data-mpview="${p.id}">👁 Preview</button>
             <button type="button" class="sbpm-btn sm" data-mpdl="${p.id}" ${LIB.busy === p.id ? 'disabled' : ''}>${LIB.busy === p.id ? 'Downloading…' : mine ? '⬇ Download again' : '⬇ Download'}</button></div></div></article>`;
     }).join('');
@@ -705,9 +704,6 @@
         <div><b>${id === 'board' ? 'Board Design' : esc(STYLES[id][0])}</b><small>${id === 'board' ? 'The BISE board paper layout' : 'School paper · same header for every design'}</small></div>
         <button type="button" class="sbpm-btn sm" data-usedesign="${id}">✨ Use this design</button></article>`).join('');
     return `<div class="sbpm-backrow"><button type="button" class="sbpm-back" data-act="continue">← Back${S.cls ? ' to my paper' : ' to Paper Studio'}</button><span>${S.cls ? esc([S.sname, clsName(S.cls), 'Step ' + S.step + ' of 7'].join(' · ')) : 'Make a paper in seven steps'}</span></div><section class="sbpm-lib">
-      <header class="sbpm-hero"><div><small>MODEL PAPER LIBRARY</small><h2>Model papers and paper designs</h2><p>Browse and preview for free. Download ${st.freeTotal || 1} model paper free${st.plan ? '' : '; the Board Model Papers plan (PKR 200) downloads them all'}. Or make your own paper from your books in seven steps.</p>
-          <div class="sbpm-hero-acts">${freeBadge()}<button type="button" class="sbpm-btn main big" data-act="start-wizard">✨ Create a new paper</button>${S.cls && S.sections.length ? `<button type="button" class="sbpm-btn ghost" data-act="continue">↩ Continue my paper (${esc(S.sname)})</button>` : ''}</div></div>
-        <div class="sbpm-hero-art" aria-hidden="true">${designMock('school')}${designMock('royal')}${designMock('emerald')}</div></header>
       <div class="sbpm-lib-filters">
         <input type="search" class="sbpm-in" data-lib="q" placeholder="🔍 Search model papers…" value="${esc(f.q)}">
         ${sel('cls', `<option value="all">All classes</option>${clsOpts}`)}
@@ -725,13 +721,18 @@
   function libPreviewHtml(id) {
     const p = (LIB.papers || []).find(x => x.id === id); if (!p) return '';
     return `<div class="sbpm-modal" data-mpclose="1"><div class="sbpm-modal-box" role="dialog" aria-label="${esc(p.title)}"><button type="button" class="sbpm-modal-x" data-mpclose="1">✕</button>
-      <div class="sbpm-modal-img">${p.thumb ? `<img src="${MP_API}?action=thumb&id=${p.id}" alt="">` : '<span>📄</span>'}</div>
-      <div class="sbpm-modal-b"><small class="sbpm-mp-acc ${p.access}">${p.access === 'free' ? 'FREE' : 'PREMIUM'}</small><h3>${esc(p.title)}</h3><p>${esc(p.description || '')}</p>
-        <dl><dt>Paper style</dt><dd>${esc(p.style)}</dd><dt>Language</dt><dd>${esc(lang2(p.languages))}</dd><dt>Classes</dt><dd>${esc(cls2(p.classes))}</dd><dt>Course</dt><dd>${p.course === 'private' ? 'Private' : p.course === 'both' ? 'Government & Private' : 'Government'}</dd>
-          <dt>Layout</dt><dd>${esc(p.layout || '—')}</dd><dt>Pages</dt><dd>${p.pages}</dd><dt>File</dt><dd>PDF · ${Math.max(1, Math.round(p.size / 1024))} KB · version ${p.version}</dd></dl>
-        <div class="sbpm-hero-acts">${freeBadge()}</div>
-        <div class="sbpm-mp-acts"><button type="button" class="sbpm-btn" data-mpdl="${p.id}">⬇ Download PDF</button>${p.classes.length ? `<button type="button" class="sbpm-btn ghost" data-mpuse="${p.id}">✨ Make my own paper like this</button>` : ''}</div>
-        <p class="sbpm-dim">The preview shows the first page. Downloading gives the whole paper.</p></div></div></div>`;
+      <div class="sbpm-modal-img">${p.thumb ? `<img src="${thumbUrl(p)}" alt="${esc(p.title)}">` : '<span>📄</span>'}</div>
+      <div class="sbpm-modal-b">
+        <div class="sbpm-mdl-head"><span class="sbpm-mp-acc ${p.access}">${p.access === 'free' ? 'FREE' : 'PREMIUM'}</span><h3>${esc(p.title)}</h3>${p.description ? `<p>${esc(p.description)}</p>` : ''}</div>
+        <div class="sbpm-mdl-grid">${[
+          ['🎨', 'Paper style', p.style || 'Model paper'], ['🌐', 'Language', lang2(p.languages) || '—'], ['🎓', 'Classes', cls2(p.classes) || '—'],
+          ['🏛️', 'Course', p.course === 'private' ? 'Private' : p.course === 'both' ? 'Government & Private' : 'Government'],
+          ['📄', 'Pages', String(p.pages || 1)], ['💾', 'File', `PDF · ${Math.max(1, Math.round(p.size / 1024)).toLocaleString()} KB · v${p.version}`],
+        ].map(([ic, k, v]) => `<div class="sbpm-mdl-it"><i aria-hidden="true">${ic}</i><span><small>${k}</small><b>${esc(v)}</b></span></div>`).join('')}
+          ${p.layout ? `<div class="sbpm-mdl-it wide"><i aria-hidden="true">🧩</i><span><small>Layout</small><b>${esc(p.layout)}</b></span></div>` : ''}</div>
+        <div class="sbpm-mdl-status">${freeBadge()}</div>
+        <div class="sbpm-mdl-acts"><button type="button" class="sbpm-btn main" data-mpdl="${p.id}" ${LIB.busy === p.id ? 'disabled' : ''}>${LIB.busy === p.id ? 'Downloading…' : '⬇ Download PDF'}</button>${p.classes.length ? `<button type="button" class="sbpm-btn ghost" data-mpuse="${p.id}">✨ Make my own paper like this</button>` : ''}</div>
+        <p class="sbpm-mdl-hint">ℹ️ The preview shows the first page. Downloading gives the whole paper.</p></div></div></div>`;
   }
   function b64(buf) { let s = ''; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
   async function libDownload(id) {
@@ -806,7 +807,7 @@
   }
   function top() {
     return `<div class="sbpm-top"><div class="sbpm-brand"><span class="sbpm-logo">📝</span><div><b>SpaceBook Paper Studio</b><small>Professional examination papers from your books</small></div></div>
-      <div class="sbpm-top-acts"><button type="button" class="sbpm-btn ghost ${UI.screen === 'library' ? 'on' : ''}" data-act="library">📚 Model Papers</button><button type="button" class="sbpm-btn ghost" data-act="history">📁 Paper History</button><button type="button" class="sbpm-btn ghost" data-act="new">＋ New paper</button>${S.sections.length ? '<button type="button" class="sbpm-btn ghost" data-act="save-draft">💾 Save draft</button>' : ''}</div></div>`;
+      <div class="sbpm-top-acts"><button type="button" class="sbpm-btn ghost ${UI.screen === 'library' ? 'on' : ''}" data-act="library">📚 Model Papers</button><button type="button" class="sbpm-btn ghost" data-act="history">📁 Paper History</button>${UI.screen === 'library' && !UI.history ? freeBadge() : ''}<button type="button" class="sbpm-btn main sbpm-new" data-act="new">✨ Create a new paper</button>${S.sections.length ? '<button type="button" class="sbpm-btn ghost" data-act="save-draft">💾 Save draft</button>' : ''}</div></div>`;
   }
   function nav(canNext, nextLabel) {
     return `<div class="sbpm-nav">${S.step > 1 ? '<button type="button" class="sbpm-btn ghost" data-act="back">← Back</button>' : '<span></span>'}

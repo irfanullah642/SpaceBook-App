@@ -753,3 +753,42 @@ label.sbpm-check { position:static; width:auto; height:auto; border-radius:0; ba
 .sbpm-mcheck.bad { background:rgba(239,68,68,.18); color:#fecaca; box-shadow:0 0 14px rgba(239,68,68,.3); }
 .sbpm-pill.bad { background:rgba(239,68,68,.25); color:#fecaca; }
 @media (max-width:760px) { .sbpm-s6opts { grid-template-columns:1fr; } .sbpm-s6tbl table { min-width:560px; } }
+
+/* ---- Model Paper Library, 2026-11-24 (Irfan): no hero card; the free-download pill and "Create a new paper" in the header row;
+   cards show the picture, FREE/PREMIUM, the title and the buttons; the preview window's details as a card grid */
+.sbpm-top-acts { align-items:center; }
+.sbpm-top-acts .sbpm-free { padding:7px 12px; font-size:.8rem; }
+.sbpm-top-acts .sbpm-new { box-shadow:0 0 18px rgba(56,189,248,.45); }
+.sbpm-mp-b { justify-content:space-between; }
+.sbpm-mp-b > b { min-height:2.6em; }
+.sbpm-modal-b { display:flex; flex-direction:column; gap:14px; min-width:0; padding:4px 4px 2px; }
+.sbpm-mdl-head { display:flex; flex-direction:column; gap:8px; padding-right:40px; }
+.sbpm-mdl-head .sbpm-mp-acc { position:static; align-self:flex-start; }
+.sbpm-mdl-head h3 { margin:0; font-size:clamp(1.1rem,2.2vw,1.4rem); line-height:1.25; color:#fff; text-shadow:0 0 14px rgba(125,211,252,.45); }
+.sbpm-mdl-head p { margin:0; color:#c7d7f5; font-size:.88rem; line-height:1.5; }
+.sbpm-mdl-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.sbpm-mdl-it { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:14px; min-width:0;
+  background:linear-gradient(180deg,rgba(20,39,95,.9),rgba(11,23,57,.9)) padding-box, linear-gradient(135deg,rgba(56,189,248,.7),rgba(168,85,247,.6)) border-box; border:1px solid transparent;
+  box-shadow:0 0 14px rgba(56,189,248,.14); }
+.sbpm-mdl-it.wide { grid-column:1 / -1; }
+.sbpm-mdl-it > i { font-style:normal; font-size:1.05rem; line-height:1; width:30px; height:30px; flex:none; display:grid; place-items:center; border-radius:9px; background:rgba(56,189,248,.14); box-shadow:inset 0 0 0 1px rgba(125,211,252,.3); }
+.sbpm-mdl-it > span { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.sbpm-mdl-it small { color:#7dd3fc; font-size:.68rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+.sbpm-mdl-it b { color:#f1f6ff; font-size:.86rem; font-weight:700; overflow-wrap:anywhere; }
+.sbpm-mdl-status { display:flex; }
+.sbpm-mdl-acts { display:flex; gap:10px; flex-wrap:wrap; }
+.sbpm-mdl-acts .sbpm-btn { flex:1 1 auto; justify-content:center; padding:11px 16px; }
+.sbpm-mdl-hint { margin:0; color:#8ea6cf; font-size:.76rem; }
+.sbpm-modal-img { align-self:start; box-shadow:0 0 0 1px rgba(125,211,252,.35),0 10px 30px rgba(0,0,0,.35); }
+@media (max-width:760px) {
+  .sbpm-top-acts { width:100%; }
+  .sbpm-top-acts .sbpm-new { flex:1 1 100%; justify-content:center; }
+  .sbpm-modal { padding:10px; place-items:start center; }
+  .sbpm-modal-box { padding:14px; gap:14px; max-height:94vh; }
+  .sbpm-modal-img { max-height:46vh; }
+  .sbpm-mdl-acts { flex-direction:column; }
+  .sbpm-mdl-acts .sbpm-btn { width:100%; }
+}
+.sbpm-modal-box .sbpm-modal-x { z-index:3; background:rgba(11,23,57,.92); border:1px solid rgba(125,211,252,.6); box-shadow:0 0 16px rgba(56,189,248,.45); }
+@media (max-width:760px) { .sbpm-modal-box .sbpm-modal-x { position:sticky; top:0; margin:-4px -4px -38px auto; justify-self:end; grid-row:1; grid-column:1; } .sbpm-mdl-it { padding:9px 10px; gap:8px; } .sbpm-mdl-it > i { width:26px; height:26px; font-size:.95rem; } }
+@media (max-width:330px) { .sbpm-mdl-grid { grid-template-columns:1fr; } }
