@@ -831,3 +831,39 @@ html.sbapp .sbpm-libv .sbpm-mp-acts { flex-direction:column; gap:7px; }
 html.sbapp .sbpm-libv .sbpm-mp-acts .sbpm-btn { width:100%; justify-content:center; padding:9px 8px; }
 html.sbapp .sbpm-libv .sbpm-mp-acts .sbpm-btn.ghost { background:transparent !important; border:1.5px solid rgba(56,189,248,.8) !important; }
 @media (max-width:340px) { html.sbapp .sbpm-libv .sbpm-mps { grid-template-columns:1fr; } }
+
+/* ---------------- Answer writing space (lines, dotted lines, blank space, boxes, grid under a question) */
+.pp-asp { margin:1mm 0 2.5mm; break-inside:avoid; page-break-inside:avoid; }
+.pp-asp-ruled i, .pp-asp-dotted i { display:block; height:var(--g,8mm); border-bottom:.3mm solid #4b5563; }
+.pp-asp-dotted i { border-bottom:.45mm dotted #374151; }
+.pp-asp-box { border:.35mm solid #1f2937; border-radius:1mm; }
+.pp-asp-grid { border:.3mm solid #6b7280; overflow:hidden; }
+.pp-asp-grid svg { display:block; }
+.pp-asp-abox { display:flex; justify-content:flex-end; align-items:center; gap:2mm; margin:.5mm 0 1.5mm; font-weight:700; }
+.pp-asp-abox i { display:inline-block; width:14mm; height:7mm; border:.35mm solid #1f2937; border-radius:.8mm; }
+.pp-long + .pp-asp, .pp-long ~ .pp-asp, .ps-q + .pp-asp, .ps-q ~ .pp-asp { margin-inline-start:9mm; }
+.pp-asp + .pp-asp { margin-top:0; }
+.ps-teal .pp-asp, .ps-minimal .pp-asp { margin-bottom:2mm; }
+.sbpe-docwrap .pp-asp { cursor:default; outline:1px dashed transparent; }
+.sbpe-docwrap .pp-asp:hover { outline-color:#93c5fd; }
+.sbpm-asp-in { margin-top:10px; }
+.sbpm-asp-in > small, .sbpm-asp-row .sbpm-dim { display:block; font-size:.74rem; color:var(--mu); font-weight:700; margin-bottom:5px; }
+.sbpm-asp-in.s5 { margin:8px 0; padding:8px 10px; border:1px dashed rgba(125,211,252,.35); border-radius:12px; }
+.sbpm-asp-c { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; }
+.sbpm-asp-c > select { flex:1 1 170px; min-width:0; max-width:260px; }
+.sbpm-asp-c .sbpm-asp-pre { flex:1 1 150px; max-width:230px; }
+.sbpm-asp-n { display:inline-flex; align-items:center; gap:5px; font-size:.74rem; color:var(--mu); font-weight:700; }
+.sbpm-asp-n input { width:64px; }
+.sbpm-asp { border-radius:16px; padding:12px 14px; margin-top:12px; border:1px solid rgba(125,211,252,.25); background:rgba(8,18,52,.35); }
+.sbpm-asp > .sbpm-h3 { margin-top:0; }
+.sbpm-asp > p.sbpm-dim { margin:0 0 8px; font-size:.78rem; }
+.sbpm-asp-acts { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+.sbpm-asp-row { padding:9px 0; border-top:1px solid rgba(125,211,252,.18); }
+.sbpm-asp-h { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between; margin-bottom:6px; font-size:.84rem; }
+.sbpm-asp-ql { margin:8px 0 0; padding:0 0 0 18px; display:grid; gap:8px; }
+.sbpm-asp-ql li { font-size:.78rem; }
+.sbpm-asp-qt { display:block; margin-bottom:4px; opacity:.9; }
+@media (max-width:760px) {
+  .sbpm-asp-c > select, .sbpm-asp-c .sbpm-asp-pre { flex:1 1 100%; max-width:none; }
+  .sbpm-asp-n input { width:58px; }
+}

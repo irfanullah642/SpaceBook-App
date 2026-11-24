@@ -423,17 +423,82 @@
     if (k === 'mcq') {
       const opts = (it.o || []).map((o, j) => `<span class="pp-opt${key && j === it.a ? ' ok' : ''}"><b>(${LETTERS[j]})</b> ${fmt(o)}</span>`).join('');
       const long = (it.o || []).some(o => strip(o).length > 26);
-      return `<li class="pp-it pp-mcq" dir="${d}"${refAttr(it)}><div class="pp-q">${fmt(it.q)}</div><div class="pp-opts${long ? ' two' : ''}">${opts}</div></li>`;
+      return `<li class="pp-it pp-mcq" dir="${d}"${refAttr(it)}><div class="pp-q">${fmt(it.q)}</div><div class="pp-opts${long ? ' two' : ''}">${opts}</div>${spaceHtml(s, it, { key })}</li>`;
     }
-    if (k === 'tf') return `<li class="pp-it" dir="${d}"${refAttr(it)}><div class="pp-q">${fmt(it.q)} <span class="pp-tf">( T / F )</span></div>${mark}</li>`;
-    if (k === 'fill') return `<li class="pp-it" dir="${d}"${refAttr(it)}><div class="pp-q">${fmt(String(it.q).replace(/_{3,}|-{3,}|\.{4,}/g, '________'))}</div>${mark}</li>`;
-    return `<li class="pp-it" dir="${d}"${refAttr(it)}><div class="pp-q">${rich(it.q)}</div>${mark}</li>`;
+    if (k === 'tf') return `<li class="pp-it" dir="${d}"${refAttr(it)}><div class="pp-q">${fmt(it.q)} <span class="pp-tf">( T / F )</span></div>${mark}${spaceHtml(s, it, { key })}</li>`;
+    if (k === 'fill') return `<li class="pp-it" dir="${d}"${refAttr(it)}><div class="pp-q">${fmt(String(it.q).replace(/_{3,}|-{3,}|\.{4,}/g, '________'))}</div>${mark}${spaceHtml(s, it, { key })}</li>`;
+    return `<li class="pp-it" dir="${d}"${refAttr(it)}><div class="pp-q">${rich(it.q)}</div>${mark}${spaceHtml(s, it, { key })}</li>`;
   }
   function matchHtml(s, items, key) {
     const r = rnd(S.seed * 31 + items.length);
     const right = items.map((it, i) => ({ i, t: it.ans })).sort(() => r() - .5);
     const rows = items.map((it, i) => `<tr><td>${i + 1}. ${fmt(it.q)}</td><td>${LETTERS[i] || i + 1}. ${fmt(right[i].t)}${key ? ` <span class="pp-key">→ ${i + 1}</span>` : ''}</td></tr>`).join('');
     return `<table class="pp-match"><thead><tr><th>Column A</th><th>Column B</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
+  // ---------------- answer writing space under a question: s.space for a whole section, it.space for one question (kind 'none' = no space)
+  const ASP_KINDS = [['none', 'No space'], ['ruled', 'Ruled lines'], ['dotted', 'Dotted lines'], ['blank', 'Blank space'], ['box', 'Bordered box'], ['grid', 'Square grid (maths)'], ['abox', 'Small answer box (MCQ)']];
+  const ASP_PRESETS = { mcq: { kind: 'abox' }, short: { kind: 'ruled', lines: 3, gap: 8 }, long: { kind: 'ruled', lines: 12, gap: 8 }, math: { kind: 'grid', height: 60, gap: 5 }, drawing: { kind: 'box', height: 70 } };
+  const ASP_PRESET_NAMES = [['mcq', 'MCQ: small answer box'], ['short', 'Short question: 3 ruled lines'], ['long', 'Long question: 12 ruled lines'], ['math', 'Mathematics: working grid'], ['drawing', 'Drawing: bordered box']];
+  const isMathSub = () => /math|stat|ریاضی/i.test(subjKey(S.sid) + ' ' + S.sname);
+  function aspSuggest(type) {                            // the optional default for a question type (and maths / drawing subjects)
+    const k = tKind(type);
+    if (k === 'mcq') return ASP_PRESETS.mcq;
+    if (k === 'tf' || k === 'fill' || k === 'match') return { kind: 'none' };
+    if (k === 'word') return { kind: 'ruled', lines: 1, gap: 8 };
+    if (k === 'write') return { kind: 'ruled', lines: 20, gap: 8 };
+    if (/drawing|art/i.test(subjKey(S.sid))) return ASP_PRESETS.drawing;
+    if (isMathSub()) return k === 'long' ? { kind: 'grid', height: 90, gap: 5 } : { kind: 'grid', height: 40, gap: 5 };
+    return k === 'long' || type === 'paraTr' ? ASP_PRESETS.long : ASP_PRESETS.short;
+  }
+  const aspNorm = sp => { sp = sp || {}; return { kind: ASP_KINDS.some(x => x[0] === sp.kind) ? sp.kind : 'none', lines: clamp(Math.round(+sp.lines) || 4, 1, 40), gap: clamp(+sp.gap || (sp.kind === 'grid' ? 5 : 8), 4, 20), height: clamp(+sp.height || 40, 8, 250) }; };
+  const aspOf = (s, it) => aspNorm(it && it.space && it.space.kind ? it.space : s && s.space);
+  // the space as blocks of its own (ruled lines in groups of five, so a page can end between them)
+  function spaceHtml(s, it, opts) {
+    if (!it || (opts && opts.key)) return '';
+    const sp = aspOf(s, it); if (sp.kind === 'none') return '';
+    const ce = ' contenteditable="false"';
+    if (sp.kind === 'abox') return `<div class="pp-asp pp-asp-abox"${ce}><span>${dirOf(it.q) === 'rtl' ? 'جواب:' : 'Ans.'}</span><i></i></div>`;
+    if (sp.kind === 'ruled' || sp.kind === 'dotted') {
+      let out = '';
+      for (let i = 0; i < sp.lines; i += 5) out += `<div class="pp-asp pp-asp-${sp.kind}"${ce} style="--g:${sp.gap}mm">${'<i></i>'.repeat(Math.min(5, sp.lines - i))}</div>`;
+      return out;
+    }
+    if (sp.kind === 'grid') {
+      const g = +(sp.gap * 96 / 25.4).toFixed(2), id = 'aspg' + uid();
+      return `<div class="pp-asp pp-asp-grid"${ce} style="height:${sp.height}mm"><svg width="100%" height="100%" aria-hidden="true"><defs><pattern id="${id}" width="${g}" height="${g}" patternUnits="userSpaceOnUse"><path d="M ${g} 0 L 0 0 0 ${g}" fill="none" stroke="#9ca3af" stroke-width="0.8"/></pattern></defs><rect width="100%" height="100%" fill="url(#${id})"/></svg></div>`;
+    }
+    return `<div class="pp-asp pp-asp-${sp.kind}"${ce} style="height:${sp.height}mm"></div>`;
+  }
+  // the controls (Step 4, Step 5, Step 6): key 's:<section>' or 'q:<section>:<question>'
+  function aspControls(sp, key, inherit) {
+    const own = !inherit || (sp && sp.kind), n = aspNorm(sp), cur = own ? n.kind : '';
+    const num = (f, lab, min, max, unit) => `<label class="sbpm-asp-n">${lab}<input class="sbpm-in" type="number" min="${min}" max="${max}" data-asp="${key}" data-aspf="${f}" value="${n[f]}">${unit}</label>`;
+    return `<div class="sbpm-asp-c"><select class="sbpm-in" data-asp="${key}" data-aspf="kind" aria-label="Answer space">${inherit ? '<option value="">Same as the section</option>' : ''}${ASP_KINDS.map(k => `<option value="${k[0]}" ${cur === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('')}</select>
+      ${cur === 'ruled' || cur === 'dotted' ? num('lines', 'Lines', 1, 40, '') + num('gap', 'Spacing', 4, 20, 'mm') : ''}${cur === 'blank' || cur === 'box' || cur === 'grid' ? num('height', 'Height', 8, 250, 'mm') : ''}${cur === 'grid' ? num('gap', 'Square', 4, 20, 'mm') : ''}
+      <select class="sbpm-in sbpm-asp-pre" data-asp="${key}" data-aspf="preset" aria-label="Answer space preset"><option value="">Preset…</option><option value="auto">✨ Suggested for this type</option>${ASP_PRESET_NAMES.map(p => `<option value="${p[0]}">${p[1]}</option>`).join('')}</select></div>`;
+  }
+  function aspSet(key, f, v) {
+    const [w, i, j] = key.split(':'), s = S.sections[+i]; if (!s) return;
+    const it = w === 'q' ? s.items[+j] : null; if (w === 'q' && !it) return;
+    let sp;
+    if (f === 'preset') { if (!v) return; sp = aspNorm(v === 'auto' ? aspSuggest(s.type) : ASP_PRESETS[v]); }
+    else if (f === 'kind' && w === 'q' && !v) sp = null;
+    else { sp = w === 'q' ? aspOf(s, it) : aspNorm(s.space); if (f === 'kind') sp.kind = v; else sp[f] = +v; sp = aspNorm(sp); }
+    if (w === 'q') { if (sp) it.space = sp; else delete it.space; } else s.space = sp;
+    changed(); if (S.doc && !S.doc.edited) S.doc = null; keepLocal(); paint(); if (S.step === 7) finalPreview();
+  }
+  function aspAll(auto) { S.sections.forEach(s => { s.space = auto ? aspNorm(aspSuggest(s.type)) : { kind: 'none' }; s.items.forEach(it => { if (it) delete it.space; }); }); changed(); if (S.doc && !S.doc.edited) S.doc = null; keepLocal(); toast(auto ? 'Suggested answer space added to every section.' : 'Answer space removed from the paper.', 'ok'); paint(); }
+  // Step 6: answer space for every section, and for each question on its own
+  function answerSpaceCard() {
+    if (!S.sections.length) return '';
+    const rows = S.sections.map((s, i) => {
+      const open = UI.aspOpen && UI.aspOpen[i], own = s.items.filter(it => it && it.space && it.space.kind).length;
+      const qs = open ? `<ol class="sbpm-asp-ql">${s.items.map((it, j) => it ? `<li><span class="sbpm-asp-qt" dir="${dirOf(it.q)}">${esc(strip(it.q).slice(0, 90))}${strip(it.q).length > 90 ? '…' : ''}</span>${aspControls(it.space, 'q:' + i + ':' + j, true)}</li>` : '').join('')}</ol>` : '';
+      return `<div class="sbpm-asp-row"><div class="sbpm-asp-h"><b>${tIcon(s.type)} ${esc(s.sec)} · ${esc(strip(s.title))}</b><button type="button" class="sbpm-x" data-act="asp-q" data-i="${i}">${open ? '▴ Close' : '✏️ Each question'}${own ? ' (' + own + ' changed)' : ''}</button></div>${aspControls(s.space, 's:' + i, false)}${qs}</div>`;
+    }).join('');
+    return `<div class="sbpm-asp"><h3 class="sbpm-h3">✍️ Answer writing space</h3><p class="sbpm-dim">Ruled or dotted lines, blank space, a box or a grid under the questions, for the students to write in. Set it for a whole section, or open “Each question” to change one question.</p>
+      <div class="sbpm-asp-acts"><button type="button" class="sbpm-x" data-act="asp-auto">✨ Suggested space for every section</button><button type="button" class="sbpm-x" data-act="asp-clear">✕ No space anywhere</button></div>${rows}</div>`;
   }
   // ---------------- paper templates ("Other templates" tab of the live paper): the same header fields, eleven looks
   // id: [name, accent, second colour, section heading look, page frame, font]
@@ -488,7 +553,7 @@
         if (k === 'tf') body += ' <span class="pp-tf">( T / F )</span>';
         const opt = k === 'mcq' ? `<div class="ps-opts${(it.o || []).some(o => strip(o).length > 24) ? ' two' : ''}">${(it.o || []).map((o, j) => `<span class="${opts.key && j === it.a ? 'ok' : ''}">${LETTERS[j]}. ${fmt(o)}</span>`).join('')}</div>` : '';
         const key = opts.key && k !== 'mcq' ? `<div class="pp-key">✔ ${rich(it.ans || '')}</div>` : '';
-        html += `<div class="ps-q" dir="${d}"${refAttr(it)}><span class="ps-n">${rtl ? urNum(n) : n}.</span><div class="ps-b"><div>${body}</div>${opt}${key}</div><span class="ps-mk">(${s.marks})</span></div>`;
+        html += `<div class="ps-q" dir="${d}"${refAttr(it)}><span class="ps-n">${rtl ? urNum(n) : n}.</span><div class="ps-b"><div>${body}</div>${opt}${key}</div><span class="ps-mk">(${s.marks})</span></div>` + spaceHtml(s, it, opts);
       });
     });
     if (bubbleOn()) html += '<div class="sbpe-pb" contenteditable="false">Page break</div>' + bubbleHtml(opts.key);
@@ -525,7 +590,7 @@
           s.items.forEach((it, i) => {
             q++;
             if (!it) { if (opts.slots) html += `<div class="pp-empty">Q.${q} — empty slot</div>`; return; }
-            html += `<div class="pp-long" dir="${dirOf(it.q)}"${refAttr(it)}><span class="pp-qn">Q.${rtl ? urNum(q) : q}</span><div class="pp-q">${rich(it.q)}</div><span class="pp-mk">(${s.marks})</span>${opts.key ? `<div class="pp-key">✔ ${rich(it.ans)}</div>` : ''}</div>`;
+            html += `<div class="pp-long" dir="${dirOf(it.q)}"${refAttr(it)}><span class="pp-qn">Q.${rtl ? urNum(q) : q}</span><div class="pp-q">${rich(it.q)}</div><span class="pp-mk">(${s.marks})</span>${opts.key ? `<div class="pp-key">✔ ${rich(it.ans)}</div>` : ''}</div>` + spaceHtml(s, it, opts);
           });
           return;
         }
@@ -915,6 +980,7 @@
         </div>
         <div class="sbpm-cfg-stats"><span>📚 Available <b>${avail}</b></span><span>✅ Selected <b>${f}</b></span><span>✍️ Attempt <b>${s.attempt}</b></span><span>🔢 Each <b>${s.marks}</b></span><span>📦 Remaining in bank <b>${Math.max(0, avail - f)}</b></span>${avail < s.total ? `<span class="warn">Only ${avail} in the bank: add your own questions for the rest</span>` : ''}</div>
         ${board ? '' : `<label class="sbpm-instr">Instructions<input class="sbpm-in" data-f="instr" value="${esc(s.instr)}"></label>`}
+        <div class="sbpm-asp-in"><small>✍️ Answer writing space under each question</small>${aspControls(s.space, 's:' + i, false)}</div>
         ${err ? `<p class="sbpm-err">${err}</p>` : ''}
       </div>`;
     }).join('');
@@ -1006,6 +1072,7 @@
       <div class="sbpm-secinfo"><div><b>✅ Selected questions · ${esc(s.title)}</b><small>${board ? 'Board template: exactly ' + s.total + ' question' + (s.total > 1 ? 's' : '') : s.total + ' questions'} · attempt ${s.attempt} · ${mk(s.marks)} each · <b>${secTotal(s)}</b> marks</small></div>
         <div class="sbpm-progress"><i style="width:${Math.round(100 * filled(s) / Math.max(1, s.total))}%"></i></div>
         <small>${filled(s)} selected · ${s.total - filled(s)} remaining${s.total - filled(s) ? ' — missing slots: ' + s.items.map((x, i) => x ? 0 : i + 1).filter(Boolean).slice(0, 12).join(', ') : ''}</small></div>
+      <div class="sbpm-asp-in s5"><small>✍️ Answer space under these questions</small>${aspControls(s.space, 's:' + UI.sec, false)}</div>
       <ol class="sbpm-slots">${slots}</ol>
       ${!board ? `<div class="sbpm-slotbar"><button type="button" class="sbpm-x" data-act="slot-add">＋ One more slot</button>${s.total > 1 ? '<button type="button" class="sbpm-x" data-act="slot-less">− Remove last slot</button>' : ''}</div>` : ''}
       </div>`;
@@ -1063,7 +1130,7 @@
   function step6() {
     const v = validate(true);
     setTimeout(() => sidePreview('sbpm-s6-pv'), 30);
-    return card('', head(6, 'Review and Edit the Paper', 'Fill in the header, check the paper, then open the full-screen editor to change anything before printing.') + `<div class="sbpm-rev"><div class="sbpm-rev-l">` + headerForm() + sectionTable() + setupCard(false) + valBox(v) + `</div><div class="sbpm-rev-r sbpm-pv" id="sbpm-s6-pv"></div></div>` +
+    return card('', head(6, 'Review and Edit the Paper', 'Fill in the header, check the paper, then open the full-screen editor to change anything before printing.') + `<div class="sbpm-rev"><div class="sbpm-rev-l">` + headerForm() + sectionTable() + answerSpaceCard() + setupCard(false) + valBox(v) + `</div><div class="sbpm-rev-r sbpm-pv" id="sbpm-s6-pv"></div></div>` +
       `<div class="sbpm-edit-cta"><div><b>✍️ Full-screen paper editor</b><small>Word-style editing: fonts, colours, alignment, lists, tables, pictures, logo, find & replace, page breaks, headers and footers, page numbers, margins, paper size, Urdu / Pashto / Arabic right-to-left.</small>
         ${S.doc && S.doc.edited ? '<small class="sbpm-note">You have edited this paper. The editor opens your edited copy.</small>' : ''}</div><button type="button" class="sbpm-btn main big" data-act="editor">Open the paper editor</button></div>` +
       nav(!v.err.length, 'Print / PDF →'));
@@ -1380,6 +1447,9 @@
       case 'print': return printPaper({});
       case 'print-key': return printPaper({ key: true });
       case 'print-keyonly': return printPaper({ keyOnly: true });
+      case 'asp-q': UI.aspOpen = UI.aspOpen || {}; UI.aspOpen[+d.i] = !UI.aspOpen[+d.i]; return paint();
+      case 'asp-auto': return aspAll(true);
+      case 'asp-clear': return aspAll(false);
       case 's6-q': UI.s6open = UI.s6open || {}; UI.s6open[+d.i] = !UI.s6open[+d.i]; return paint();
       case 's6-up': case 's6-down': { const i = +d.i, j = a === 's6-up' ? i - 1 : i + 1; if (j >= 0 && j < S.sections.length) { const t = S.sections[i]; S.sections[i] = S.sections[j]; S.sections[j] = t; UI.s6open = {}; changed(); keepLocal(); } return paint(); }
       case 's6-del': if (confirm('Remove this section and its questions?')) { S.sections.splice(+d.i, 1); UI.s6open = {}; UI.sec = 0; changed(); keepLocal(); } return paint();
@@ -1402,6 +1472,7 @@
   }
   function onChange(e) {
     const t = e.target, d = t.dataset;
+    if (d.asp) return aspSet(d.asp, d.aspf, t.value);
     if (d.ui) { UI[d.ui] = t.value; UI.picked = {}; return paint(); }
     if (d.setup) {
       const k = d.setup, v = t.type === 'checkbox' ? t.checked : ['margin', 'fontSize'].includes(k) ? clamp(+t.value || 0, k === 'margin' ? 5 : 8, k === 'margin' ? 40 : 20) : t.value;
@@ -1545,7 +1616,7 @@
            `<select data-ed-sel="line" title="Line spacing"><option value="">Line ↕</option>${[1, 1.15, 1.35, 1.5, 2, 2.5].map(v => `<option value="${v}">${v}</option>`).join('')}</select>
             <select data-ed-sel="para" title="Paragraph spacing"><option value="">Space ¶</option>${[0, 4, 8, 12, 18, 24].map(v => `<option value="${v}">${v} pt after</option>`).join('')}</select>` +
            b('rtl', '⇠ RTL', 'Right to left (Urdu, Pashto, Arabic)') + b('ltr', 'LTR ⇢', 'Left to right'))}
-        ${g('Insert', b('h-section', 'Section', 'Section heading') + b('h-q', 'Heading', 'Question heading') + b('instr', 'Instruction', 'Custom instructions box') + b('table', '▦ Table', 'Insert a table') + b('image', '🖼 Picture', 'Insert a picture') + b('logo', '🏫 Logo', 'Insert the school logo') + b('hr', '―', 'Horizontal line') + b('pagebreak', '⤓ Page break', 'Page break (Ctrl+Enter)') + b('bubble', '◉ Bubble sheet', 'Add the MCQ bubble answer sheet on its own page'))}
+        ${g('Insert', b('h-section', 'Section', 'Section heading') + b('h-q', 'Heading', 'Question heading') + b('instr', 'Instruction', 'Custom instructions box') + b('table', '▦ Table', 'Insert a table') + b('image', '🖼 Picture', 'Insert a picture') + b('logo', '🏫 Logo', 'Insert the school logo') + b('hr', '―', 'Horizontal line') + b('pagebreak', '⤓ Page break', 'Page break (Ctrl+Enter)') + b('asp', '✍️ Lines', 'Answer lines under the question where the cursor is') + b('bubble', '◉ Bubble sheet', 'Add the MCQ bubble answer sheet on its own page'))}
         ${g('Table', b('row-add', '+Row', 'Add a row below') + b('col-add', '+Col', 'Add a column') + b('row-del', '−Row', 'Delete the row') + b('col-del', '−Col', 'Delete the column'))}
         ${g('Tools', b('find', '🔍 Find', 'Find and replace (Ctrl+F)') + b('page', '📐 Page setup', 'Paper size, orientation, margins, header, footer, page numbers') + b('rebuild', '⟳ Rebuild', 'Rebuild from the selected questions') + `<span class="sbpe-zoom"><button type="button" data-ed="zoom-out">−</button><span id="sbpe-z">100%</span><button type="button" data-ed="zoom-in">＋</button></span>`)}
       </div>
@@ -1571,7 +1642,7 @@
       this.doc = c.querySelector('.sbpe-docwrap > .pp') || c.querySelector('.sbpe-docwrap');
       this.doc.setAttribute('contenteditable', 'true'); this.doc.setAttribute('spellcheck', 'true');
       this.doc.querySelectorAll('[contenteditable]').forEach(e => { if (e !== this.doc) e.removeAttribute('contenteditable'); });
-      this.doc.querySelectorAll('.sbpe-pb').forEach(e => e.setAttribute('contenteditable', 'false'));
+      this.doc.querySelectorAll('.sbpe-pb,.pp-asp').forEach(e => e.setAttribute('contenteditable', 'false'));
       this.applySetupStyle();
       this.guides();
     },
@@ -1641,6 +1712,14 @@
           const p = document.createElement('p'); p.innerHTML = '<br>';
           if (n && n.parentNode === this.doc) { n.after(pb); pb.after(p); } else { this.doc.appendChild(pb); this.doc.appendChild(p); }
           const r = document.createRange(); r.setStart(p, 0); r.collapse(true); sel.removeAllRanges(); sel.addRange(r); this.savedRange = r.cloneRange();
+          return this.changed();
+        }
+        case 'asp': {                                        // five ruled lines in the question (list item) or after the block where the cursor is
+          const sel = window.getSelection(); let a = sel.rangeCount ? sel.anchorNode : null; if (a && a.nodeType === 3) a = a.parentNode;
+          const tmp = document.createElement('div'); tmp.innerHTML = spaceHtml({ space: { kind: 'ruled', lines: 5, gap: 8 } }, { q: '' }, {});
+          const li = a && a.closest ? a.closest('li') : null, nodes = Array.from(tmp.children);
+          if (li && this.doc.contains(li)) nodes.forEach(x => li.appendChild(x));
+          else { let n = a; while (n && n.parentNode && n.parentNode !== this.doc) n = n.parentNode; if (n && n.parentNode === this.doc) nodes.reverse().forEach(x => n.after(x)); else nodes.forEach(x => this.doc.appendChild(x)); }
           return this.changed();
         }
         case 'table': {
