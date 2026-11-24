@@ -148,7 +148,9 @@
   // Paragraphs are split into sentences when the original and both translations have the same number of sentences,
   // so each sentence opens its own translation just below it; otherwise the whole paragraph is one unit.
   function sentence(rec, tag, cls) {
-    if (rec && rec.ur && rec.ps && typeof rec.en === 'string' && rec.en.indexOf('$') < 0) {
+    // a paragraph holding Qur'anic ayat stays whole: js/sb_trilingual.js then shows the ayat alone and opens its translations on a click
+    const hasAyat = rec && typeof rec.en === 'string' && window.SBAyat && window.SBAyat.split && /[ً-ٰٟ]/.test(rec.en) && !!window.SBAyat.split(rec.en);
+    if (!hasAyat && rec && rec.ur && rec.ps && typeof rec.en === 'string' && rec.en.indexOf('$') < 0) {
       const a = rec.en.split(SB_SPLIT), b = String(rec.ur).split(SB_SPLIT), c = String(rec.ps).split(SB_SPLIT);
       if (a.length > 1 && a.length === b.length && a.length === c.length) {
         const w = (tag || 'p') === 'span' ? 'span' : 'div';
@@ -176,7 +178,7 @@
   }
 
   window.m6Toggle = function (el, event) {
-    if (event && event.target && event.target.closest('.m6-w')) return;
+    if (event && event.target && event.target.closest('.m6-w, .sb-ayat, .sb-tri-drawer')) return;   // an ayat opens its own translations (js/sb_trilingual.js)
     if (event && event.type === 'keydown') event.preventDefault();
     let panel = el.classList.contains('m6-auto') ? (el._m6p && el._m6p.isConnected ? el._m6p : (el._m6p = autoPanel(el))) : el.nextElementSibling;
     if (!panel || !panel.classList.contains('m6-tr')) return;

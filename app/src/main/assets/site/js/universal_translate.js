@@ -68,7 +68,7 @@
     if (/[﴿﴾۞۝]/.test(s)) return true;
     const letters = (s.match(/[ء-يٱ-ەٲ-ۓ]/g) || []).length;
     if (letters < 2) return false;
-    const marks = (s.match(/[ً-ْٰۖ-ۭ]/g) || []).length;
+    const marks = (s.match(/[ً-ٰٟۖ-ۭ]/g) || []).length;
     if (/[ۖ-ۜ]/.test(s) && letters >= 4) return true;           // waqf / sajda / pause signs
     const latin = (s.match(/[A-Za-z]/g) || []).length;
     return latin < letters && marks / letters >= 0.45 && letters >= 3;

@@ -312,7 +312,8 @@
 
 
   // ---------- Qur'anic ayat: shown alone; a click opens the translations just below ----------
-  const AYAT_L = /[ء-يٱ-ەٲ-ۓ]/, AYAT_T = /[ً-ْٰۖ-ۭ]/, AYAT_MARK = /^[﴿﴾۝۞(\[]*[\d٠-٩۰-۹]*[﴿﴾۝)\]]*$/;
+  const AYAT_L = /[ء-يٱ-ەٲ-ۓ]/, AYAT_T = /[ً-ٰٟۖ-ۭ]/,   // harakat incl. maddah U+0653 (كٓهٰيٰعٓصٓ), superscript alif, small Qur'anic signs
+  AYAT_MARK = /^[﴿﴾۝۞(\[]*[\d٠-٩۰-۹]*[﴿﴾۝)\]]*$/;
   const ayatWord = w => (AYAT_L.test(w) && AYAT_T.test(w)) || /[﴿﴾۞۝]/.test(w) || (/^[ؐ-ؚۖ-ۭ]+$/.test(w));   // a lone stop/small-sign word (ؕ ۚ ۖ ...) belongs to the ayat
   // every ayat in a block with the translation that follows it: [{ayat, rest}, ...]
   function splitAyat(text) {
@@ -337,7 +338,7 @@
     return out.map(o => ({ayat: o.ayat, rest: o.restWords.join(' ').replace(/^[\s)\]]+|[\s(\[]+$/g, '').trim()}));
   }
   function ayatTarget(sp, stored) {
-    const rest = AYAT_T.test(sp.rest) ? '' : sp.rest.replace(/^[s—–]+/, '');               // leftover Qur'anic Arabic is never a translation
+    const rest = quranic(sp.rest) ? '' : sp.rest.replace(/^[\s—–-]+/, '');               // leftover Qur'anic Arabic is never a translation (an Urdu line that only names کٓھٰیٰعٓصٓ still is one)
     sp = Object.assign({}, sp, {rest});
     const ur = srcOf(sp.rest) === 'ur' ? sp.rest : '';
     const en = !arabic(sp.rest) && latin(sp.rest) ? sp.rest : '';
@@ -348,14 +349,15 @@
     const box = document.createElement('div');
     box.className = 'sb-tri-drawer'; box.hidden = true; box._sbTri = {map, src: 'ar', more: null};
     const target = document.createElement('span');
-    target.className = 'sb-ayat sb-tri-target'; target.setAttribute('lang', 'ar'); target.setAttribute('dir', 'rtl'); target.setAttribute('role', 'button'); target.tabIndex = 0;
+    target.className = 'sb-ayat quran-ayah sb-tri-target'; target.setAttribute('lang', 'ar'); target.setAttribute('dir', 'rtl'); target.setAttribute('role', 'button'); target.tabIndex = 0;
     target.title = 'Click to see the translations'; target.textContent = sp.ayat;
     (target._sbTriBoxes = target._sbTriBoxes || []).push(box);
     return [target, box];
   }
   const OKCHILD = /^(BR|SPAN|B|I|STRONG|EM|SMALL|SUP|SUB|#text)$/;
   function ayatBlock(el) {
-    if (el.dataset.sbAyat || el.closest('.sb-tri-drawer, .sb-ayat, [data-sb-ayat], .ut-root, button, summary, textarea, input')) return;
+    // .m6-tr: the hidden translation lines of a page-book sentence are read by storedAyat(), never turned into ayat themselves
+    if (el.dataset.sbAyat || el.closest('.sb-tri-drawer, .sb-ayat, [data-sb-ayat], .m6-tr, .ut-root, button, summary, textarea, input, [contenteditable]')) return;
     if (!AYAT_T.test(el.textContent) || el.querySelector('.lesson-sentence, .sb-tri-target, [id^="sent-trans-"], div, p, details')) return;
     if ([...el.childNodes].some(n => !OKCHILD.test(n.nodeType === 3 ? '#text' : n.tagName))) return;
     const list = splitAyat(el.textContent.replace(/ /g, ' '));
@@ -379,7 +381,8 @@
       const parts = splitAyat(text);
       const rests = parts && parts.length === count ? parts.map(p => p.rest) : count === 1 ? [parts ? parts.map(p => p.rest).join(' ') : text] : [];
       rests.forEach((r, k) => {
-        if (!r) return;
+        r = r.replace(/^[\s—–-]+/, '');
+        if (!r || quranic(r)) return;
         const d = window.SBTranslate && window.SBTranslate.detectLang ? window.SBTranslate.detectLang(r).lang : srcOf(r);
         // the line's own lang tag says Pashto when it is (a short Pashto sentence such as "ووایه: هغه الله یو دی" reads as Urdu to the detector and must never show on the Urdu row)
         const l = line.getAttribute('lang') === 'ps' && latin(r) <= arabic(r) ? 'ps' : latin(r) > arabic(r) ? 'en' : d === 'ps' ? 'ps' : 'ur';
@@ -392,7 +395,7 @@
   // an ayat that sits alone in its own block, followed by blocks that only hold its translation
   function ayatAlone(el) {
     // a table cell's neighbours are the other columns of its row (e.g. a word's meaning), never its translation
-    if (el.dataset.sbAyat || el.matches('td, th') || !AYAT_T.test(el.textContent) || el.children.length > 3 || el.closest('.sb-tri-drawer, .sb-ayat, .ut-root')) return;
+    if (el.dataset.sbAyat || el.matches('td, th') || !AYAT_T.test(el.textContent) || el.children.length > 3 || el.closest('.sb-tri-drawer, .sb-ayat, .m6-tr, .ut-root, [contenteditable]')) return;
     const own = norm(el.textContent);
     if (!quranic(own) || own.length > 900) return;
     const trans = [];
@@ -408,7 +411,7 @@
     el.dataset.sbAyat = '1';
     const box = document.createElement('div');
     box.className = 'sb-tri-drawer'; box.hidden = true; box._sbTri = {map, src: 'ar', more: null};
-    el.classList.add('sb-ayat', 'sb-tri-target'); el.setAttribute('role', 'button'); el.tabIndex = 0; el.title = 'Click to see the translations';
+    el.classList.add('sb-ayat', 'quran-ayah', 'sb-tri-target'); el.setAttribute('role', 'button'); el.tabIndex = 0; el.title = 'Click to see the translations';
     (el._sbTriBoxes = el._sbTriBoxes || []).push(box);
     el.after(box);
     trans.forEach(n => { n.hidden = true; n.dataset.sbAyatTr = '1'; });
@@ -425,6 +428,64 @@
       if (!AYAT_T.test(el.textContent)) return;
       ayatBlock(el);
       if (!el.dataset.sbAyat) ayatAlone(el);
+    });
+    fontPass(root || document.body);
+  }
+
+  // ---------- one Qur'anic font for every ayat in every book (owner, 2026-11-24) ----------
+  // Ayat that stay inside other text (a list item, a question, a table cell, a quote in an Urdu sentence) are wrapped in span.quran-ayah, the same
+  // class the clickable ayat above carry, so all of them are set in the same Qur'anic face. A run counts as an ayat when it is two or more vowelled
+  // words that read as Qur'anic (SBTranslate.isQuranic), or holds an ayah sign ﴿١﴾ / ۝, or is a single word with the Qur'anic maddah (كٓهٰيٰعٓصٓ) or a vowelled word standing alone (a vocabulary cell).
+  const FONT_SKIP = 'script, style, textarea, input, select, option, svg, math, .katex, .quran-ayah, .sb-ayat, .ut-root, [contenteditable], .m6-w, title';
+  const MADDAH = /ٓ/, AYAH_SIGN = /[﴿﴾۝۞]/;
+  const fontSeen = new WeakMap();
+  function quranRuns(text) {
+    const parts = text.split(/(\s+)/);           // words at even indexes
+    const alone = !/\s/.test(text.trim());     // one vowelled word on its own (a vocabulary cell such as خَفِيًّا)
+    const runs = []; let i = 0;
+    while (i < parts.length) {
+      if (!parts[i] || !ayatWord(parts[i])) { i += 2; continue; }
+      let b = i;
+      for (let k = i + 2; k < parts.length; k += 2) {
+        const w = parts[k];
+        if (ayatWord(w) || AYAT_MARK.test(w) && w && AYAH_SIGN.test(parts[b])) { b = k; continue; }
+        // an unvowelled word inside an ayat (لا, اللہ) when the ayat goes on right after it
+        if (AYAT_L.test(w) && !/[A-Za-z0-9]/.test(w) && k + 2 < parts.length && ayatWord(parts[k + 2]) && k === b + 2) continue;
+        break;
+      }
+      const words = []; for (let k = i; k <= b; k += 2) words.push(parts[k]);
+      const seg = words.join(' '), n = words.filter(ayatWord).length;
+      if ((n >= 2 && quranic(seg)) || (AYAH_SIGN.test(seg) && words.some(w => AYAT_T.test(w))) || (n === 1 && (MADDAH.test(seg) || alone) && quranic(seg))) {
+        let start = 0; for (let k = 0; k < i; k++) start += parts[k].length;
+        let end = start; for (let k = i; k <= b; k++) end += parts[k].length;
+        runs.push([start, end]);
+      }
+      i = b + 2;
+    }
+    return runs;
+  }
+  function fontPass(root) {
+    if (!root || !root.ownerDocument && root !== document) return;
+    const walker = document.createTreeWalker(root === document ? document.body : root, NodeFilter.SHOW_TEXT, {
+      acceptNode: n => (n.nodeValue.length > 3 && AYAT_T.test(n.nodeValue) && fontSeen.get(n) !== n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP
+    });
+    const todo = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) todo.push(n);
+    todo.forEach(n => {
+      fontSeen.set(n, n.nodeValue);
+      const host = n.parentElement;
+      if (!host || host.closest(FONT_SKIP)) return;
+      const runs = quranRuns(n.nodeValue);
+      if (!runs.length) return;
+      const v = n.nodeValue, frag = document.createDocumentFragment(); let at = 0;
+      runs.forEach(([s, e]) => {
+        if (s > at) frag.append(v.slice(at, s));
+        const sp = document.createElement('span');
+        sp.className = 'quran-ayah'; sp.setAttribute('lang', 'ar'); sp.setAttribute('dir', 'rtl'); sp.textContent = v.slice(s, e);
+        frag.append(sp); at = e;
+      });
+      if (at < v.length) frag.append(v.slice(at));
+      n.replaceWith(frag);
     });
   }
 
@@ -446,7 +507,7 @@
         rests.forEach(r => { const l = lang(r); if (!m[l]) m[l] = r; });
         if (!m.ur && urdu && !AYAT_T.test(urdu) && lang(urdu) === 'ur') m.ur = urdu;
         if (!m.ps && pashto && !AYAT_T.test(pashto) && lang(pashto) === 'ps') m.ps = pashto;
-        return `<span class="lesson-sentence sb-ayat" lang="ar" dir="rtl" role="button" tabindex="0" title="Click to see the translations" data-para="${esc(idx)}" data-sent="${k}" data-source-language="ar" data-en="${esc(m.en)}" data-ur="${esc(m.ur)}" data-ps="${esc(m.ps)}" onclick="toggleSentenceTranslation(this, event)">${esc(a.ayat)}</span><span id="sent-trans-${esc(idx)}-${k}" style="display:none;"></span>`;
+        return `<span class="lesson-sentence sb-ayat quran-ayah" lang="ar" dir="rtl" role="button" tabindex="0" title="Click to see the translations" data-para="${esc(idx)}" data-sent="${k}" data-source-language="ar" data-en="${esc(m.en)}" data-ur="${esc(m.ur)}" data-ps="${esc(m.ps)}" onclick="toggleSentenceTranslation(this, event)">${esc(a.ayat)}</span><span id="sent-trans-${esc(idx)}-${k}" style="display:none;"></span>`;
       }).join('');
     }
   };
@@ -455,6 +516,10 @@
   const css = `
   .sb-ayat{direction:rtl;text-align:right;font-family:"Amiri","Noto Naskh Arabic","Scheherazade New",serif;font-size:1.5em;line-height:2.3;cursor:pointer;color:#0f172a;padding:.15rem .3rem;border-radius:6px;display:inline}
   .sb-ayat:hover{background:#f0fdf4}
+  /* one Qur'anic face for every ayat (Amiri, bundled in assets/fonts via css/sb_fonts.css): !important beats the Urdu Nastaliq rule on [lang="ur"] descendants */
+  html body .quran-ayah,html body .quran-ayah *,html body .sb-ayat,html body .sb-ayat *{font-family:"Amiri","KFGQPC Uthman Taha Naskh","Scheherazade New","Noto Naskh Arabic","Traditional Arabic",serif!important;font-style:normal!important;font-weight:400!important;letter-spacing:0!important;word-spacing:normal}
+  span.quran-ayah:not(.sb-ayat){font-size:1.18em;line-height:2.1;unicode-bidi:isolate}
+  .sb-ayat.quran-ayah{line-height:2.3}
   .sb-tri-target{cursor:pointer}
   .sb-tri-drawer{display:block;margin:.35rem 0 .7rem;padding:.5rem .8rem;background:#f0fdf4;border-inline-start:3px solid #16a34a;border-radius:0 8px 8px 0;font-size:.95rem;cursor:default;text-align:start;white-space:normal}
   .sb-tri-drawer[hidden]{display:none}
