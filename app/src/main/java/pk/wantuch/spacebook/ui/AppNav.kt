@@ -262,7 +262,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                     ))
                 }
                 composable(Routes.FEED) { HomeScreen(app, actions) }
-                composable(Routes.LIBRARY) { LibraryScreen(app, onOpenSubject = { go(Routes.subject(it)) }, onSearch = { go(Routes.SEARCH) }) }
+                composable(Routes.LIBRARY) { pk.wantuch.spacebook.ui.library.LibraryTab(app, onOpenSubject = { go(Routes.subject(it)) }, onSearch = { go(Routes.SEARCH) }, onPlans = { go(Routes.plans(cls = it)) }) }
                 composable(Routes.PRACTICE) { PracticeScreen(onOpen = { page, title -> if (page == "test-prep" || page == "tests-preps" || page.startsWith("tests-preps")) go(Routes.TEST_PREP) else go(Routes.web(page, title)) }) }
                 composable(Routes.TEST_PREP) { TestPrepMainScreen(onBack = { nav.popBackStack() }, onOpenBook = { s, c -> openReader(s, c) }, wordBank = { FeatureScreen(app, "word-bank", "Word Bank", onBack = null, onSignIn = { go(Routes.AUTH) }, onOpenOffline = { go(Routes.OFFLINE) }, embedded = true) }) }
                 composable(Routes.PLAN) { FeatureScreen(app, "study-plan", "Study Plan", onBack = null, onSignIn = { go(Routes.AUTH) }, onOpenOffline = { go(Routes.OFFLINE) }) }

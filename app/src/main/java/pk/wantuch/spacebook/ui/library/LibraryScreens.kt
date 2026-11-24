@@ -105,17 +105,38 @@ class LibraryViewModel @javax.inject.Inject constructor(library: LibraryReposito
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 }
 
-/** Library tab: pick a class, then a book. */
+/** Library tab: pick a class, then a book. Choosing a class only shows its books; "Make this my class" saves it (pref/class, as on the website). */
 @Composable
-fun LibraryScreen(app: AppViewModel, onOpenSubject: (String) -> Unit, onSearch: () -> Unit, vm: LibraryViewModel = hiltViewModel()) {
+fun LibraryScreen(app: AppViewModel, onOpenSubject: (String) -> Unit, onSearch: () -> Unit, onPlans: (String) -> Unit = {}, startClass: String = "", vm: LibraryViewModel = hiltViewModel()) {
     val catalog by app.catalog.collectAsStateWithLifecycle()
     val state by app.state.collectAsStateWithLifecycle()
     val reading by vm.reading.collectAsStateWithLifecycle()
+    val entitlements by app.entitlements.collectAsStateWithLifecycle()
+    val owner by app.ownerPass.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val words = remember { pk.wantuch.spacebook.data.prep.ProjectWords.load(context) }
     val classes = catalog?.classes.orEmpty()
-    var picked by remember(state.classId, classes.size) {
-        mutableStateOf(classes.firstOrNull { it.id == state.classId }?.id ?: classes.firstOrNull()?.id.orEmpty())
+    var picked by remember(classes.size, startClass) {   // startClass: the class tapped on the class selection page (ClassGallery.kt)
+        mutableStateOf(classes.firstOrNull { it.id == startClass.ifBlank { state.classId } }?.id ?: classes.firstOrNull()?.id.orEmpty())
     }
-    LibraryContent(classes, picked, reading, onPick = { picked = it; app.setClass(it) }, onOpenSubject = onOpenSubject, onSearch = onSearch, tab = state.libTab, onTab = { app.setLibTab(it) })
+    val free = if (state.user != null) maxOf(entitlements.free.chapters, pk.wantuch.spacebook.access.AccessRules.FREE_CHAPTERS) else entitlements.free.chapters
+    LibraryContent(
+        classes, picked, reading, onPick = { picked = it }, onOpenSubject = onOpenSubject, onSearch = onSearch, tab = state.libTab, onTab = { app.setLibTab(it) },
+        myClassId = state.classId,
+        onMakeMine = {
+            val name = classes.firstOrNull { it.id == picked }?.name ?: "This class"
+            if (state.classId == picked) {
+                android.widget.Toast.makeText(context, "$name is already your class", android.widget.Toast.LENGTH_SHORT).show()
+            } else {
+                app.setClass(picked)
+                android.widget.Toast.makeText(context, "✓ $name is now your class  ·  یہ اب آپ کی جماعت ہے", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        },
+        fullAccess = { sid -> entitlements.let { owner || app.canRead(sid, 9999) } },
+        freeChapters = free,
+        onUnlock = { onPlans(picked) },
+        words = words?.classes?.get(picked),
+    )
 }
 
 @Composable
@@ -128,10 +149,16 @@ internal fun LibraryContent(
     onSearch: () -> Unit,
     tab: Int = 0,
     onTab: (Int) -> Unit = {},
+    myClassId: String = "",
+    onMakeMine: () -> Unit = {},
+    fullAccess: (String) -> Boolean = { true },
+    freeChapters: Int = 1,
+    onUnlock: () -> Unit = {},
+    words: pk.wantuch.spacebook.data.prep.WordCounts? = null,
 ) {
     val cls = classes.firstOrNull { it.id == pickedId }
     val navy = Color(0xFF0B2056)
-    Column(Modifier.fillMaxSize()) {   // no status-bar padding: the app header with its tabs is already above
+    Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFE3EAF7)).padding(3.dp)) {
                 listOf("Government", "Private").forEachIndexed { i, label ->
@@ -151,15 +178,7 @@ internal fun LibraryContent(
         } else {
             val shown = cls.subjects.filter { (it.series.isNotBlank() || "-mun-" in it.id) == (tab == 1) }
             if (shown.isEmpty()) EmptyState("📚", if (tab == 1) "No private books" else "No books", if (tab == 1) "There are no private-publisher books for ${cls.name} yet." else "Nothing here yet.")
-            else LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                items(shown, key = { it.id }) { s -> SubjectTile(s, reading[s.id], onClick = { onOpenSubject(s.id) }) }
-            }
+            else BookSelectionGrid(cls, shown, reading, isMine = myClassId == cls.id, onMakeMine = onMakeMine, fullAccess = fullAccess, freeChapters = freeChapters, onUnlock = onUnlock, words = words, onOpenSubject = onOpenSubject)
         }
     }
 }
