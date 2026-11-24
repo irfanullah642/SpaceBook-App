@@ -31,6 +31,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.json.JSONObject
 import pk.wantuch.spacebook.BuildConfig
+import kotlinx.coroutines.launch
 import pk.wantuch.spacebook.data.offline.SiteStore
 import pk.wantuch.spacebook.data.remote.DeviceDto
 import pk.wantuch.spacebook.data.remote.Endpoint
@@ -183,6 +184,15 @@ class WebController(
     private var pendingAfterReady = mutableListOf<String>()
     private val css by lazy { appContext.assets.open("reader_mobile.css").bufferedReader().use { it.readText() } }
     private val bridgeJs by lazy { appContext.assets.open("reader_bridge.js").bufferedReader().use { it.readText() } }
+    // the light theme of the header's sun/moon button (ui/home/HeaderLook.kt): the website's own public/sb-theme-light.css and html.sb-light
+    private val themeCss by lazy { runCatching { appContext.assets.open("site/sb-theme-light.css").bufferedReader().use { it.readText() } }.getOrDefault("") }
+    private fun lookJs(light: Boolean) = "(function(){var d=document;if(d.head&&!d.getElementById('sb-theme-css')){var s=d.createElement('style');s.id='sb-theme-css';" +
+        "s.textContent=${quote(themeCss)};d.head.appendChild(s);}d.documentElement.classList.toggle('sb-light',$light);" +
+        "try{localStorage.setItem('sb-theme','${if (light) "light" else "dark"}')}catch(e){}})();"
+    private val lookJob = kotlinx.coroutines.MainScope().launch {
+        pk.wantuch.spacebook.ui.home.HeaderLook.init(appContext)
+        pk.wantuch.spacebook.ui.home.HeaderLook.light.collect { light -> webView?.evaluateJavascript(lookJs(light), null) }
+    }
     // parts of the site switched off for now (Papers, Games): the website's own sb-modules.js, fed the app's switches (ui/Features.kt)
     private val modulesJs by lazy { "window.SB_FEATURES=" + Features.js + ";" + appContext.assets.open("sb-modules.js").bufferedReader().use { it.readText() } }
 
@@ -530,6 +540,7 @@ class WebController(
                     null,
                 )
                 view.evaluateJavascript(modulesJs, null)
+                view.evaluateJavascript(lookJs(pk.wantuch.spacebook.ui.home.HeaderLook.light.value), null)
                 view.evaluateJavascript(bridgeJs, null)
             }
 
@@ -601,6 +612,7 @@ class WebController(
         store.onMissing = {}
         webView?.apply { stopLoading(); removeJavascriptInterface("SBHost"); destroy() }
         webView = null
+        lookJob.cancel()
         ctxWrapper?.baseContext = appContext
         onDestroyed()
     }

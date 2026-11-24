@@ -38,11 +38,13 @@ private val Navy = Color(0xFF0B2056)
 
 @Composable
 fun ReferenceBrandHeader(onSearch: () -> Unit) {
-    // the dark navy header, the same as FbTopBar and the website's header (Irfan, 2026-11-24)
-    Box(Modifier.fillMaxWidth().navyHeaderBg()) {
+    // the same header as FbTopBar and the website's: dark navy, or light with the sun/moon button (Irfan, 2026-11-24)
+    val p = rememberHdr()
+    Box(Modifier.fillMaxWidth().navyHeaderBg(p)) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            NavyBrand()
-            NavySearch(onSearch, pill = true, modifier = Modifier.weight(1f).padding(start = 12.dp))
+            NavyBrand(p = p)
+            NavySearch(onSearch, pill = true, modifier = Modifier.weight(1f).padding(start = 12.dp, end = 10.dp), p = p)
+            ThemeButton(p)
             // no avatar here: Me is in the bottom bar (Irfan, 2026-11-22)
         }
     }
