@@ -78,17 +78,32 @@ internal val HdrMenu = Color(0xFF0A1A4F)
 private val HdrGlass = Color(0x471E3A8A)        // rgba(30, 58, 138, .28)
 private val HdrGlassLine = Color(0x8060A5FA)    // rgba(96, 165, 250, .5)
 
-/** Navy gradient with the glowing blue line along its bottom edge. */
+private val HdrShape = RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)
+
+/**
+ * Navy gradient framed by a thin glowing blue outline on all four sides (Irfan's image 2, 2026-11-24): an outer blue glow,
+ * a soft inner glow along every edge (stronger along the bottom) and a 1dp light-blue line; the lower corners are rounded.
+ */
 internal fun Modifier.navyHeaderBg(): Modifier = this
+    .shadow(8.dp, HdrShape, ambientColor = HdrGlow, spotColor = HdrPill)
+    .clip(HdrShape)
     .background(Brush.verticalGradient(0f to HdrNavyTop, .55f to HdrNavyMid, 1f to HdrNavyDeep))
     .drawBehind {
-        val glow = 10.dp.toPx()
+        val g = 9.dp.toPx()
+        val edge = HdrGlow.copy(alpha = .16f)
+        drawRect(Brush.verticalGradient(listOf(edge, Color.Transparent), startY = 0f, endY = g), size = Size(size.width, g))
+        drawRect(Brush.horizontalGradient(listOf(edge, Color.Transparent), startX = 0f, endX = g), size = Size(g, size.height))
         drawRect(
-            Brush.verticalGradient(listOf(Color.Transparent, HdrGlow.copy(alpha = .22f)), startY = size.height - glow, endY = size.height),
-            topLeft = Offset(0f, size.height - glow), size = Size(size.width, glow),
+            Brush.horizontalGradient(listOf(Color.Transparent, edge), startX = size.width - g, endX = size.width),
+            topLeft = Offset(size.width - g, 0f), size = Size(g, size.height),
         )
-        drawRect(HdrGlow.copy(alpha = .6f), topLeft = Offset(0f, size.height - 1.dp.toPx()), size = Size(size.width, 1.dp.toPx()))
+        val bg = 12.dp.toPx()
+        drawRect(
+            Brush.verticalGradient(listOf(Color.Transparent, HdrGlow.copy(alpha = .26f)), startY = size.height - bg, endY = size.height),
+            topLeft = Offset(0f, size.height - bg), size = Size(size.width, bg),
+        )
     }
+    .border(1.dp, Brush.verticalGradient(listOf(HdrBlueLight.copy(alpha = .55f), HdrGlow.copy(alpha = .75f))), HdrShape)
 
 /** The logo in a glowing blue rounded square with "SpaceBook / KPK PORTAL" beside it, as on the website. */
 @Composable
