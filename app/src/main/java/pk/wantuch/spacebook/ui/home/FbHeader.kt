@@ -65,7 +65,7 @@ internal val SECTION_TABS = listOf(
     SectionTab("subjects", "Subjects", SbIcons.Subjects),
     SectionTab("tests-preps", "Tests Preps", SbIcons.TestsPreps),
     SectionTab("papers", "Papers", SbIcons.Papers),
-    SectionTab("create-test", "Create Test", SbIcons.CreateTest),
+    // Create Test removed (Irfan, 2026-11-24)
     SectionTab("study-plan", "Study Plan", SbIcons.StudyPlan),
     SectionTab("games", "Games", SbIcons.Games),
 ).filter { Features.on(it.key) } // Papers and Games are switched off for now (ui/Features.kt)

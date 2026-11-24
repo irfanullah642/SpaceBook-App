@@ -562,7 +562,7 @@ internal fun LazyListScope.statPostItems(posts: List<StatPost>, liked: Set<Strin
 
 private val SHORTCUTS = listOf(
     Shortcut("subjects", SbIcons.Subjects, "Subjects & Units", 0xFFE0F2FE, 0xFF0284C7), Shortcut("tests-preps", SbIcons.TestsPreps, "Tests Preps", 0xFFEDE9FE, 0xFF7C3AED),
-    Shortcut("papers", SbIcons.Papers, "Papers", 0xFFD1FAE5, 0xFF059669), Shortcut("create-test", SbIcons.CreateTest, "Create Test", 0xFFFFE4E6, 0xFFE11D48),
+    Shortcut("papers", SbIcons.Papers, "Papers", 0xFFD1FAE5, 0xFF059669),
     Shortcut("assistant", SbIcons.Assistant, "Ask SpaceBook", 0xFFE0E7FF, 0xFF4F46E5), Shortcut("study-plan", SbIcons.StudyPlan, "Study Plan", 0xFFFEF3C7, 0xFFD97706),
     Shortcut("games", SbIcons.Games, "Games", 0xFFFCE7F3, 0xFFDB2777), Shortcut("grammar-stats", SbIcons.GrammarStats, "Grammar Stats", 0xFFCCFBF1, 0xFF0D9488),
     Shortcut("saved", SbIcons.Saved, "Saved", 0xFFF3E8FF, 0xFF9333EA),

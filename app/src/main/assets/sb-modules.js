@@ -5,6 +5,17 @@
   'use strict';
   var F = window.SB_FEATURES = Object.assign({ papers: true, games: false }, window.SB_FEATURES || {});
   var off = Object.keys(F).filter(function (k) { return !F[k]; });
+  // Create Test was removed from SpaceBook (Irfan, 2026-11-24): a copy of the page that still lists it shows no tab, and #create-test opens Home
+  (function () {
+    var drop = function () { document.querySelectorAll('[data-page="create-test"],[data-sbhm-page="create-test"],[data-sbfh-page="create-test"]').forEach(function (el) { el.parentNode && el.parentNode.removeChild(el); }); };
+    drop(); document.addEventListener('DOMContentLoaded', drop);
+    var st2 = document.createElement('style'); st2.textContent = '[data-page="create-test"],[data-sbhm-page="create-test"],[data-sbfh-page="create-test"]{display:none!important}'; (document.head || document.documentElement).appendChild(st2);
+    var home = function () { if ((location.hash || '') === '#create-test') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ } if (typeof window.renderPage === 'function') window.renderPage('home'); } };
+    if ((location.hash || '') === '#create-test') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; } }
+    window.addEventListener('hashchange', home);
+    try { Object.defineProperty(window, 'renderCreateTest', { configurable: true, get: function () { return function () { if (typeof window.renderPage === 'function') window.renderPage('home'); }; }, set: function () {} }); } catch (e) { /* ignore */ }
+  })();
+
   if (!off.length) return;
   var root = document.documentElement;
   off.forEach(function (k) { root.classList.add('sb-off-' + k); });

@@ -344,7 +344,7 @@ private fun openSection(nav: NavHostController, key: String) {
         "tests-preps" -> go(Routes.TEST_PREP)
         "saved" -> go(Routes.SAVED)
         "papers" -> go(Routes.web("papers", "Papers"))
-        "create-test" -> go(Routes.web("create-test", "Create Test"))
+        "create-test" -> switchTab(nav, Routes.HOME) // Create Test was removed (Irfan, 2026-11-24): an old link opens Home
         "assistant" -> pk.wantuch.spacebook.ui.assistant.Assistant.open = true // the sheet over the current screen, as on the website
         "study-plan" -> go(Routes.web("study-plan", "Study Plan"))
         "games" -> go(Routes.web("games", "Games"))

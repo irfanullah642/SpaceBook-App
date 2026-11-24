@@ -394,3 +394,4 @@ html.sbpe-open, html.sbpe-open body { overflow:hidden !important; }
 .bs-q td.bs-n { font-weight:700; text-align:right; padding-right:2mm; }
 .bs-q tr:nth-child(5n) td { border-bottom:1px dashed #888; }
 .bs-foot { text-align:right; font-weight:700; margin-top:3mm; border-top:1px solid #000; padding-top:1.5mm; }
+.sbpm-hdr-grid label.sbpm-check { grid-column:1 / -1; display:flex; flex-direction:row; align-items:center; }

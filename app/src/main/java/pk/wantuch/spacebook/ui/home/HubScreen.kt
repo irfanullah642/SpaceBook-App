@@ -166,7 +166,7 @@ private class SideItem(val key: String, val label: String, val icon: ImageVector
 
 private val SIDE = listOf(
     SideItem("hub", "Dashboard", SbIcons.Home), SideItem("home", "News Feed", SbIcons.News), SideItem("subjects", "Classes & Subjects", SbIcons.Subjects),
-    SideItem("tests-preps", "Tests Preps", SbIcons.TestsPreps), SideItem("create-test", "Create Test", SbIcons.CreateTest),
+    SideItem("tests-preps", "Tests Preps", SbIcons.TestsPreps),
     SideItem("assistant", "Ask SpaceBook", SbIcons.Assistant), SideItem("study-plan", "Study Plan", SbIcons.StudyPlan),
     SideItem("grammar-stats", "Grammar Stats", SbIcons.GrammarStats), SideItem("saved", "Saved", SbIcons.Saved), SideItem("report", "Suggest / Report", SbIcons.Report),
 ).filter { Features.on(it.key) }
