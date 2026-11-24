@@ -335,6 +335,9 @@
       i = b + 1;
     }
     if (!out.length) return null;
+    // only a block that opens with the ayat ("ayat — translation") is shown as the ayat alone: Urdu prose that quotes an ayat in the middle
+    // ("قرآن پاک میں ارشاد ہوتا ہے: وَهُوَ ..." in Civics, a story in an Urdu book) stays as written, the ayat only in the Qur'anic font (fontPass)
+    if (lead.filter(w => AYAT_L.test(w)).length > 1) return null;
     out[0].restWords.unshift(...lead);
     return out.map(o => ({ayat: o.ayat, rest: o.restWords.join(' ').replace(/^[\s)\]]+|[\s(\[]+$/g, '').trim()}));
   }
