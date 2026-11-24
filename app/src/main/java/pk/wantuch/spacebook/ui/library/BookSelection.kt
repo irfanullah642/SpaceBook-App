@@ -7,6 +7,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -110,10 +112,10 @@ internal fun BookSelectionGrid(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize().background(BookPageBrush),
     ) {
-        item(key = "banner", span = { GridItemSpan(maxLineSpan) }) { Banner() }
+        // no "Select a Book" banner in the app (Irfan, 2026-11-24)
         item(key = "actions", span = { GridItemSpan(maxLineSpan) }) { Actions(cls.name, shown.size, isMine, onMakeMine, anyLocked, onUnlock) }
         itemsIndexed(shown, key = { _, s -> s.id }) { i, s ->
-            val chip = if (fullAccess(s.id)) "" else if (freeChapters > 1) "Ch. 1–$freeChapters free" else "Ch. 1 free"
+            val chip = ""   // no "Ch. 1 free" pill on the book cards (Irfan, 2026-11-24): "Unlock all chapters" above says it
             BookCard(s, CARD_COLORS[i % CARD_COLORS.size], reading[s.id], chip) { onOpenSubject(s.id) }
         }
         if (words != null && words.all > 0) item(key = "vocab", span = { GridItemSpan(maxLineSpan) }) { Vocabulary(cls.name, words) }
@@ -156,7 +158,8 @@ private fun Banner() {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Actions(className: String, count: Int, isMine: Boolean, onMakeMine: () -> Unit, anyLocked: Boolean, onUnlock: () -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // the three pills on one line (Irfan, 2026-11-24): it scrolls sideways on a phone too narrow for them
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Pill(
             if (isMine) "⭐ My class" else "⭐ Make this my class",
             fg = if (isMine) Color.White else tx(0xFF1F1300),
@@ -173,11 +176,11 @@ private fun SolidBrush(argb: Long) = Brush.horizontalGradient(listOf(Color(argb)
 
 @Composable
 private fun Pill(text: String, fg: Color, bg: Brush, border: Color? = null, onClick: (() -> Unit)?) {
-    var m = Modifier.height(38.dp).clip(CircleShape).background(bg)
+    var m = Modifier.height(34.dp).clip(CircleShape).background(bg)
     if (border != null) m = m.border(1.dp, border, CircleShape)
     if (onClick != null) m = m.clickable(role = Role.Button, onClick = onClick)
-    Box(m.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = fg, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    Box(m.padding(horizontal = 11.dp), contentAlignment = Alignment.Center) {
+        Text(text, color = fg, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
     }
 }
 

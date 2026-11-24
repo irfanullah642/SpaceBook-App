@@ -158,19 +158,19 @@ internal fun LibraryContent(
 ) {
     val cls = classes.firstOrNull { it.id == pickedId }
     val navy = Color(0xFF0B2056)
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().background(BookPageBrush)) {   // the navy page behind the Government / Private bar too
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFE3EAF7)).padding(3.dp)) {
+            Row(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x3394A3B8)).padding(3.dp)) {
                 listOf("Government", "Private").forEachIndexed { i, label ->
                     val on = tab == i
                     Box(
                         Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(10.dp)).background(if (on) Color.White else Color.Transparent).clickable { onTab(i) },
                         contentAlignment = Alignment.Center,
-                    ) { Text(label, fontSize = 15.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) Color(0xFF0785FF) else Color(0xFF5A6B8C)) }
+                    ) { Text(label, fontSize = 15.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) Color(0xFF0785FF) else Color(0xFFCBD5E1)) }
                 }
             }
             Spacer(Modifier.width(6.dp))
-            IconButton(onClick = onSearch) { Icon(SbIcons.Search, "Search", tint = navy) }
+            IconButton(onClick = onSearch) { Icon(SbIcons.Search, "Search", tint = Color(0xFFBFDBFE)) }
         }
         // no class carousel here: the class was chosen on the class selection page (ClassGallery.kt); "All classes" goes back to it
         if (cls == null) {
