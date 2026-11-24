@@ -726,3 +726,30 @@ label.sbpm-check { position:static; width:auto; height:auto; border-radius:0; ba
 .sbpm { background:linear-gradient(180deg,#041447 0%,#04103a 60%,#05164f 100%) !important; background-attachment:scroll !important; }
 .sbpm-card, .sbpm-left, .sbpm-right, .sbpm-hdr, .sbpm-cfg, .sbpm-setup, .sbpm-secs, .sbpm-steps, .sbpm-mp, .sbpm-design, .sbpm-hrow { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 .sbpm-work.fs { background:linear-gradient(180deg,#041447,#04103a) !important; }
+
+/* 2026-11-24 Step 6 review workspace: section names, instructions, inline question text, numbering, page breaks, marks check */
+.sbpm-rev > * { min-width:0; }   /* the wide sections table must scroll inside its card, not widen the one-column grid on phones */
+.sbpm-s6tbl { overflow-x:auto; }
+.sbpm-s6tbl table { min-width:640px; }
+.sbpm-s6name { min-width:220px; }
+.sbpm-s6name > span { display:block; font-weight:700; color:#7dd3fc; font-size:.72rem; margin-bottom:3px; }
+.sbpm-s6name .sbpm-in { padding:6px 8px; font-size:.8rem; }
+.sbpm-s6name .sbpm-s6ins { margin-top:4px; font-size:.74rem; color:#cbd5f5; }
+.sbpm-s6tools { white-space:nowrap; }
+.sbpm-s6tools > * { margin:2px 2px 2px 0; vertical-align:middle; }
+.sbpm-s6tools .sbpm-cfg-tools { display:inline-flex; margin:0; }
+.sbpm-s6tools .sbpm-cfg-tools button { width:26px; height:26px; }
+.sbpm-check.sm { font-size:.72rem; color:#bfdbfe; display:inline-flex; align-items:center; gap:4px; cursor:pointer; }
+.sbpm-secs tr.sbpm-s6qs td { background:rgba(8,18,52,.6); border-top:0; }
+.sbpm-s6ql { margin:4px 0 6px; padding-left:22px; display:grid; gap:6px; }
+.sbpm-s6ql li::marker { color:#7dd3fc; font-weight:700; }
+.sbpm-s6ql textarea { width:100%; resize:vertical; font-size:.82rem; line-height:1.35; }
+.sbpm-s6ql small { display:block; color:var(--mu); font-size:.7rem; margin-top:2px; }
+.sbpm-s6opts { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:10px 14px; margin-top:12px; padding-top:10px; border-top:1px solid rgba(125,211,252,.18); align-items:end; }
+.sbpm-s6opts > label { font-size:.74rem; color:#bfdbfe; font-weight:700; }
+.sbpm-s6opts > label .sbpm-in { margin-top:4px; }
+.sbpm-mcheck { font-weight:700; font-size:.8rem; padding:8px 12px; border-radius:10px; }
+.sbpm-mcheck.ok { background:rgba(16,185,129,.16); color:#a7f3d0; box-shadow:0 0 14px rgba(16,185,129,.25); }
+.sbpm-mcheck.bad { background:rgba(239,68,68,.18); color:#fecaca; box-shadow:0 0 14px rgba(239,68,68,.3); }
+.sbpm-pill.bad { background:rgba(239,68,68,.25); color:#fecaca; }
+@media (max-width:760px) { .sbpm-s6opts { grid-template-columns:1fr; } .sbpm-s6tbl table { min-width:560px; } }

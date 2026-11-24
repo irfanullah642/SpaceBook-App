@@ -352,6 +352,7 @@
         if (t && (!p || p.total !== s.total || +p.attempt !== +s.attempt || +p.marks !== +s.marks)) err.push(name + ' does not match the board template any more.');
       }
     });
+    if (full && +S.header.target > 0 && +S.header.target !== paperTotal()) err.push('The paper adds up to ' + paperTotal() + ' marks, but the expected total is ' + S.header.target + '. Change the marks (Step 4) or the expected total (Step 6).');
     if (S.method === 'board' && S.tplId && !curTpl()) warn.push('The board template of this paper was switched off by the administrator; its design is kept.');
     const h = S.header;
     if (!strip(h.board) && !strip(h.school)) warn.push('Add the board or school name (exam details).');
@@ -452,6 +453,7 @@
   const STYLE_IDS = Object.keys(STYLES);
   const curStyle = () => (S.style && S.style !== 'board' && STYLES[S.style]) ? S.style : '';
   const LOGO_MARK = '<svg viewBox="0 0 64 52" width="64" height="52" aria-hidden="true"><path d="M32 4 58 15 32 26 6 15z" fill="currentColor"/><path d="M16 21v9c0 5 32 5 32 0v-9l-16 7z" fill="currentColor" opacity=".8"/><path d="M8 36c8-4 16-4 24 1 8-5 16-5 24-1v12c-8-4-16-4-24 1-8-5-16-5-24-1z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M32 37v12" stroke="currentColor" stroke-width="2"/></svg>';
+  const PB_HTML = '<div class="sbpe-pb" contenteditable="false">Page break</div>';
   function styledPaperHtml(opts) {
     const id = curStyle(), st = STYLES[id], h = S.header;
     const rtlPaper = /urdu|pashto|arabic|ugram/i.test(subjKey(S.sid)) || isRtl(S.sname);
@@ -465,10 +467,15 @@
       <div class="ps-bar"><span><b>Class:</b> ${esc(clsName(S.cls).replace(/^Class\s+/i, ''))}</span><span><b>Subject:</b> ${esc(S.sname)}</span><span><b>Time:</b> ${esc(h.time || '______')}</span><span><b>Total Marks:</b> ${paperTotal()}</span></div>
     </header>`;
     if (strip(h.instructions)) html += `<p class="ps-gi"><b>${rtlPaper ? 'ہدایات:' : 'Instructions:'}</b> ${esc(h.instructions)}</p>`;
-    let n = 0;
+    let n = 0, lastSec = null;
+    const lay = setup();
     S.sections.forEach(s => {
       const items = opts.slots ? s.items : s.items.filter(Boolean);
       if (!items.some(Boolean) && !opts.slots) return;
+      const newSec = lastSec !== null && lastSec !== s.sec;
+      if ((newSec && lay.secBreak) || (s.newPage && lastSec !== null)) html += PB_HTML;
+      if (newSec && lay.numbering === 'section') n = 0;
+      lastSec = s.sec;
       const rtl = rtlPaper || isRtl(s.title), k = tKind(s.type);
       html += `<h2 class="ps-sec" dir="${rtl ? 'rtl' : 'ltr'}"><span class="ps-sec-t">${rtl ? 'حصہ' : 'Section'} – ${esc(s.sec)} : ${esc(s.title)}</span><span class="ps-sec-m">(${s.attempt} × ${s.marks} = ${secTotal(s)})</span></h2>
         <p class="ps-ins" dir="${rtl ? 'rtl' : 'ltr'}">${esc(s.instr ? s.instr + ' ' : '')}${attemptLine(s, rtl)}</p>`;
@@ -500,7 +507,10 @@
     const bySec = [];
     S.sections.forEach(s => { let g = bySec.find(x => x.sec === s.sec); if (!g) bySec.push(g = { sec: s.sec, list: [] }); g.list.push(s); });
     const showSecHead = S.method === 'board' || bySec.length > 1;
-    bySec.forEach(g => {
+    const lay = setup();                                   // Step 6 layout: numbering and page breaks
+    bySec.forEach((g, gi) => {
+      if (gi && lay.secBreak) html += PB_HTML;
+      if (lay.numbering === 'section') q = 0;
       const tot = g.list.reduce((t, s) => t + secTotal(s), 0);
       const time = g.list.map(s => s.time).filter(Boolean)[0];
       if (showSecHead) html += `<h2 class="pp-sec">${rtlPaper ? 'حصہ' : 'SECTION'} ${esc(g.sec)}${time ? ` <small>(${rtlPaper ? 'وقت' : 'Time'}: ${esc(time)})</small>` : ''} <span class="pp-mk">${rtlPaper ? 'نمبر' : 'Marks'}: ${tot}</span></h2>`;
@@ -508,6 +518,7 @@
         const items = s.items.filter(Boolean);
         const rtl = rtlPaper || isRtl(s.title);
         if (!items.length && !opts.slots) return;
+        if (s.newPage && !(lay.secBreak && g.list[0] === s)) html += PB_HTML;
         const k = tKind(s.type);
         if (k === 'long' || (k === 'write' && S.method !== 'board' && false)) {
           html += `<div class="pp-part" dir="${rtl ? 'rtl' : 'ltr'}"><h3 class="pp-qh">${esc(s.title)} ${marksTag(s, rtl)}</h3><p class="pp-ins">${esc(s.instr ? s.instr + ' ' : '')}${attemptLine(s, rtl)}</p></div>`;
@@ -1081,9 +1092,49 @@
   // the sections at a glance in Step 6: marks, questions, numbering
   function sectionTable() {
     let q = 0;
-    return `<div class="sbpm-secs"><h3 class="sbpm-h3">🧮 Sections and marks <span class="sbpm-pill ok">${paperTotal()} marks</span></h3><table><thead><tr><th>Section</th><th>Questions</th><th>Numbers</th><th>Attempt × marks</th><th>Total</th><th></th></tr></thead><tbody>
-      ${S.sections.map((x, i) => { const f = filled(x), a = q + 1; q += f; return `<tr class="${f < x.total ? 'bad' : ''}"><td>${tIcon(x.type)} ${esc(x.sec)} · ${esc(strip(x.title))}</td><td>${f}/${x.total}</td><td>${f ? a + '–' + q : '—'}</td><td>${x.attempt} × ${x.marks}</td><td><b>${secTotal(x)}</b></td><td><button type="button" class="sbpm-x" data-gosec="${i}">Edit questions</button></td></tr>`; }).join('')}
-    </tbody></table><div class="sbpm-mp-acts"><button type="button" class="sbpm-x" data-go="4">⚖️ Change marks and sections (Step 4)</button></div></div>`;
+    const board = S.method === 'board', lay = setup(), N = S.sections.length;
+    const rows = S.sections.map((x, i) => {
+      const f = filled(x), a = q + 1; q += f;
+      const open = UI.s6open && UI.s6open[i];
+      const qs = open ? `<tr class="sbpm-s6qs"><td colspan="6"><ol class="sbpm-s6ql">${x.items.map((it, j) => it ? `<li><textarea class="sbpm-in" rows="${Math.min(5, Math.max(1, Math.ceil(strip(it.q).length / 70)))}" data-s6q="${i}:${j}" dir="${dirOf(it.q)}" aria-label="Question ${j + 1}">${esc(it.q)}</textarea>${it.o ? `<small>${it.o.map((o, k) => `${LETTERS[k]}. ${esc(strip(o).slice(0, 40))}`).join(' · ')}</small>` : ''}</li>` : `<li class="sbpm-dim">Empty slot</li>`).join('')}</ol><small class="sbpm-dim">Changes show on the paper at once. Options, pictures and formatting are changed in the full-screen editor.</small></td></tr>` : '';
+      return `<tr class="${f < x.total ? 'bad' : ''}"><td class="sbpm-s6name"><span>${tIcon(x.type)} ${esc(x.sec)}</span><input class="sbpm-in" data-s6="title" data-i="${i}" value="${esc(x.title)}" aria-label="Section name">
+          <input class="sbpm-in sbpm-s6ins" data-s6="instr" data-i="${i}" value="${esc(x.instr || '')}" placeholder="Instructions for this section" aria-label="Section instructions"></td>
+        <td>${f}/${x.total}</td><td>${f ? (lay.numbering === 'section' ? 'own' : a + '–' + q) : '—'}</td><td>${x.attempt} × ${x.marks}</td><td><b>${secTotal(x)}</b></td>
+        <td class="sbpm-s6tools"><button type="button" class="sbpm-x" data-act="s6-q" data-i="${i}">${open ? '▴ Close' : '✏️ Edit text'}</button><button type="button" class="sbpm-x" data-gosec="${i}">Questions</button>
+          <label class="sbpm-check sm" title="Start this section on a new page"><input type="checkbox" data-s6pb="${i}" ${x.newPage ? 'checked' : ''}> ⤓ New page</label>
+          ${board ? '' : `<span class="sbpm-cfg-tools"><button type="button" data-act="s6-up" data-i="${i}" ${i ? '' : 'disabled'} title="Move up">↑</button><button type="button" data-act="s6-down" data-i="${i}" ${i < N - 1 ? '' : 'disabled'} title="Move down">↓</button><button type="button" data-act="s6-del" data-i="${i}" title="Remove section">✕</button></span>`}</td></tr>${qs}`;
+    }).join('');
+    const target = +S.header.target > 0 ? +S.header.target : 0, ok = !target || target === paperTotal();
+    return `<div class="sbpm-secs"><h3 class="sbpm-h3">🧮 Sections, questions and marks <span class="sbpm-pill ${ok ? 'ok' : 'bad'}">${paperTotal()} marks</span></h3>
+      <div class="sbpm-s6tbl"><table><thead><tr><th>Section (name and instructions)</th><th>Questions</th><th>Numbers</th><th>Attempt × marks</th><th>Total</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="sbpm-s6opts">
+        <label>Question numbering<select class="sbpm-in" data-setup="numbering"><option value="continuous" ${lay.numbering !== 'section' ? 'selected' : ''}>Continuous (Q.1, Q.2 … through the paper)</option><option value="section" ${lay.numbering === 'section' ? 'selected' : ''}>Start again in every section</option></select></label>
+        <label class="sbpm-check"><input type="checkbox" data-setup="secBreak" ${lay.secBreak ? 'checked' : ''}> ⤓ Start every section (A, B, C) on a new page</label>
+        <label>Marks check: expected total<input class="sbpm-in" type="number" min="0" max="1000" data-h="target" value="${target || ''}" placeholder="e.g. 75"></label>
+        <span class="sbpm-mcheck ${ok ? 'ok' : 'bad'}">${target ? (ok ? '✓ Marks add up to ' + target : '✕ ' + paperTotal() + ' of ' + target + ' marks') : 'Sections add up to ' + paperTotal() + ' marks'}</span>
+      </div>
+      <div class="sbpm-mp-acts"><button type="button" class="sbpm-x" data-go="4">⚖️ Change marks and sections (Step 4)</button></div></div>`;
+  }
+  // the answer key on its own: every answer, numbered as on the paper
+  function keyHtml() {
+    const rtlPaper = /urdu|pashto|arabic|ugram/i.test(subjKey(S.sid)) || isRtl(S.sname), lay = setup(), styled = !!curStyle();
+    let q = 0, n = 0, lastSec = null, html = `<header class="pp-hd"><div class="pp-hd-t"><div class="pp-exam">ANSWER KEY</div><div class="pp-school">${esc(strip(S.header.school) || strip(S.header.board) || '')}</div></div>
+      <table class="pp-meta"><tr><td><b>Class:</b> ${esc(clsName(S.cls))}</td><td><b>Subject:</b> ${esc(S.sname)}</td><td><b>Total Marks:</b> ${paperTotal()}</td></tr></table></header>`;
+    const ans = it => { const k = it.o ? it.o[it.a] : ''; return it.o && it.a != null ? `<b>(${LETTERS[it.a]})</b> ${fmt(k)}` : rich(it.ans || '—'); };
+    S.sections.forEach(s => {
+      const items = s.items.filter(Boolean); if (!items.length) return;
+      if (lastSec !== s.sec && lastSec !== null && lay.numbering === 'section') { q = 0; n = 0; }
+      lastSec = s.sec;
+      const k = tKind(s.type), rtl = rtlPaper || isRtl(s.title);
+      if (styled || k === 'long') {
+        html += `<h3 class="pp-qh" dir="${rtl ? 'rtl' : 'ltr'}">${esc(s.sec)} · ${esc(s.title)}</h3><ol class="pp-list pp-keyl" style="list-style:none;padding:0">` + items.map(it => { const no = styled ? ++n : ++q; return `<li class="pp-it" dir="${dirOf(it.q)}"><b>${styled ? no + '.' : 'Q.' + no}</b> ${ans(it)}</li>`; }).join('') + '</ol>';
+        return;
+      }
+      q++;
+      if (k === 'match') { html += `<h3 class="pp-qh"><span class="pp-qn">Q.${q}</span> ${esc(s.title)}</h3><ol class="pp-list">${items.map(it => `<li class="pp-it">${fmt(it.q)} → ${fmt(it.ans)}</li>`).join('')}</ol>`; return; }
+      html += `<h3 class="pp-qh" dir="${rtl ? 'rtl' : 'ltr'}"><span class="pp-qn">Q.${q}</span> ${esc(s.title)}</h3><ol class="pp-list" style="list-style-type:${k === 'mcq' ? 'decimal' : rtl ? 'arabic-indic' : 'lower-roman'}">` + items.map(it => `<li class="pp-it" dir="${dirOf(it.q)}">${ans(it)}</li>`).join('') + '</ol>';
+    });
+    return `<div class="pp" dir="${rtlPaper ? 'rtl' : 'ltr'}" style="${paperStyle()}">${html}</div>`;
   }
   function sidePreview(id) {
     const pv = document.getElementById(id); if (!pv) return;
@@ -1100,11 +1151,12 @@
       `<div class="sbpm-final">
         <button type="button" class="sbpm-big" data-act="print" ${v.err.length ? 'disabled' : ''}><span>🖨️</span><b>Print directly</b><small>Opens the print window</small></button>
         <button type="button" class="sbpm-big" data-act="pdf" ${v.err.length ? 'disabled' : ''}><span>📄</span><b>Download PDF</b><small>${inApp() ? 'Saved to Downloads' : 'Choose “Save as PDF” in the print window'}</small></button>
-        <button type="button" class="sbpm-big" data-act="print-key" ${v.err.length ? 'disabled' : ''}><span>🔑</span><b>Answer key</b><small>The paper with the answers</small></button>
+        <button type="button" class="sbpm-big" data-act="print-key" ${v.err.length ? 'disabled' : ''}><span>🔑</span><b>Paper with answers</b><small>The paper with the answers marked</small></button>
+        <button type="button" class="sbpm-big" data-act="print-keyonly" ${v.err.length ? 'disabled' : ''}><span>🗝️</span><b>Answer key only</b><small>A short list of the answers</small></button>
         <button type="button" class="sbpm-big" data-act="editor"><span>✍️</span><b>Edit again</b><small>Back to the editor</small></button>
         <button type="button" class="sbpm-big" data-act="save-draft"><span>💾</span><b>Save draft</b><small>Keep working later</small></button>
         <button type="button" class="sbpm-big" data-act="save-final" ${v.err.length ? 'disabled' : ''}><span>🏁</span><b>Save as final</b><small>Into Paper History</small></button>
-      </div>` + setupCard(true) + `<p class="sbpm-dim">Answer key: “Answer key” prints the same paper with the right answers marked (MCQ options underlined, the bubble sheet filled, written answers under each question).</p><div class="sbpm-pv final" id="sbpm-final-pv"></div>` + nav(false, '✓ Done'));
+      </div>` + setupCard(true) + `<p class="sbpm-dim">Answer key: “Paper with answers” prints the same paper with the right answers marked (MCQ options underlined, the bubble sheet filled, written answers under each question). “Answer key only” prints just the answers, numbered as on the paper.</p><div class="sbpm-pv final" id="sbpm-final-pv"></div>` + nav(false, '✓ Done'));
   }
 
   // ---------------- Paper History
@@ -1332,6 +1384,10 @@
       case 'editor': return Editor.open();
       case 'print': return printPaper({});
       case 'print-key': return printPaper({ key: true });
+      case 'print-keyonly': return printPaper({ keyOnly: true });
+      case 's6-q': UI.s6open = UI.s6open || {}; UI.s6open[+d.i] = !UI.s6open[+d.i]; return paint();
+      case 's6-up': case 's6-down': { const i = +d.i, j = a === 's6-up' ? i - 1 : i + 1; if (j >= 0 && j < S.sections.length) { const t = S.sections[i]; S.sections[i] = S.sections[j]; S.sections[j] = t; UI.s6open = {}; changed(); keepLocal(); } return paint(); }
+      case 's6-del': if (confirm('Remove this section and its questions?')) { S.sections.splice(+d.i, 1); UI.s6open = {}; UI.sec = 0; changed(); keepLocal(); } return paint();
       case 'pdf': return printPaper({ pdf: true });
     }
   }
@@ -1339,6 +1395,12 @@
     const t = e.target, d = t.dataset;
     if (d.lib === 'q') { LIB.f.q = t.value; clearTimeout(onInput.l); onInput.l = setTimeout(() => { paint(); const el = root.querySelector('[data-lib="q"]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 250); return; }
     if (d.ui === 'q') { UI.q = t.value; clearTimeout(onInput.t); onInput.t = setTimeout(() => { paint(); const el = root.querySelector('[data-ui="q"]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 250); return; }
+    if (d.s6 || d.s6q) {
+      if (d.s6) S.sections[+d.i][d.s6] = t.value;
+      else { const [i, j] = d.s6q.split(':').map(Number), it = S.sections[i] && S.sections[i].items[j]; if (it) it.q = t.value; }
+      changed(); if (S.doc && !S.doc.edited) S.doc = null; keepLocal(); clearTimeout(onInput.p); onInput.p = setTimeout(() => sidePreview('sbpm-s6-pv'), 400); return;
+    }
+    if (d.h === 'target') { S.header.target = t.value; keepLocal(); return; }
     if (d.h && t.type !== 'checkbox' && t.type !== 'date') { S.header[d.h] = t.value; changed(); keepLocal(); clearTimeout(onInput.p); onInput.p = setTimeout(() => sidePreview('sbpm-s6-pv'), 400); return; }
     if (d.title) { S.title = t.value; keepLocal(); return; }
     const cfg = t.closest('.sbpm-cfg');
@@ -1351,8 +1413,11 @@
     if (d.setup) {
       const k = d.setup, v = t.type === 'checkbox' ? t.checked : ['margin', 'fontSize'].includes(k) ? clamp(+t.value || 0, k === 'margin' ? 5 : 8, k === 'margin' ? 40 : 20) : t.value;
       S.setup = Object.assign({}, S.setup || {}, { [k]: v }); if (S.doc && S.doc.setup) S.doc.setup[k] = v;
+      if (k === 'numbering' || k === 'secBreak') { changed(); if (S.doc && !S.doc.edited) S.doc = null; }
       keepLocal(); paint(); if (S.step === 7) finalPreview(); return;
     }
+    if (d.s6pb != null) { const x = S.sections[+d.s6pb]; if (x) x.newPage = t.checked; changed(); if (S.doc && !S.doc.edited) S.doc = null; keepLocal(); return paint(); }
+    if (d.h === 'target') { S.header.target = t.value; keepLocal(); return paint(); }
     if (d.pick) { if (t.checked) UI.picked[d.pick] = 1; else delete UI.picked[d.pick]; const b = root.querySelector('[data-act="add-picked"]'); if (b) { const n = Object.keys(UI.picked).length; b.disabled = !n; b.textContent = 'Add selected (' + n + ')'; } return; }
     if (d.h) { S.header[d.h] = t.type === 'checkbox' ? t.checked : t.value; changed(); keepLocal(); if (d.h === 'bubble' || d.h === 'showStudent') { paint(); if (S.step === 7) finalPreview(); } else if (S.step === 6) sidePreview('sbpm-s6-pv'); return; }
     if (d.logo && t.files && t.files[0]) return readImage(t.files[0], 600, url => { S.header.logo = url; changed(); paint(); });
@@ -1746,7 +1811,7 @@
     if (!(await allowed())) return;
     if (!S.doc) Editor.rebuild(true);
     const st = S.doc.setup || setup();
-    const html = opts.key ? paperHtml({ key: true }) : (S.doc.html || paperHtml());
+    const html = opts.keyOnly ? keyHtml() : opts.key ? paperHtml({ key: true }) : (S.doc.html || paperHtml());
     const res = paginate(html, st);
     S.doc.overflow = res.overflow;
     document.querySelectorAll('#sbpm-print,#sbpm-print-css').forEach(n => n.remove());
@@ -1757,7 +1822,7 @@
     css.textContent = `@page{size:${res.wmm}mm ${res.hmm}mm;margin:0}`;
     document.head.appendChild(css); document.body.appendChild(box); document.body.classList.add('sbpm-printing');
     const oldTitle = document.title;
-    document.title = (S.title || autoTitle()) + (opts.key ? ' — answer key' : '');
+    document.title = (S.title || autoTitle()) + (opts.key || opts.keyOnly ? ' — answer key' : '');
     const done = () => { document.body.classList.remove('sbpm-printing'); document.documentElement.classList.remove('sbdl-viewing', 'sbdl-printing'); box.remove(); css.remove(); document.title = oldTitle; window.removeEventListener('afterprint', done); };
     if (window.SBHost && opts.pdf) {                                    // the Android app writes the PDF straight into Downloads (ui/web/PdfSave.kt)
       document.documentElement.classList.add('sbdl-viewing');
@@ -1766,7 +1831,7 @@
     } else if (window.SBHost) setTimeout(done, 60000);
     else window.addEventListener('afterprint', done);
     if (opts.pdf && !window.SBHost) toast('In the print window choose “Save as PDF” as the printer.', 'ok');
-    if (S.status !== 'final' && !opts.key) keepLocal();
+    if (S.status !== 'final' && !opts.key && !opts.keyOnly) keepLocal();
     setTimeout(() => { try { window.print(); } catch (e) { done(); } }, 60);
   }
 
