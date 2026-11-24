@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FormatListNumbered
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.SportsEsports
@@ -132,6 +133,9 @@ fun ReaderScreen(
     var pendingPage by remember { mutableIntStateOf(startPage) }
     var tab by remember { mutableStateOf(ReaderTab.Read) }
     var showJump by remember { mutableStateOf(false) }
+    // the Lessons view over the pages (LessonsView.kt): the section's lessons as cards; a card opens its page (Irfan, 2026-11-24)
+    var lessonsOpen by remember { mutableStateOf(false) }
+    var lessonList by remember { mutableStateOf<List<WebLesson>?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val web = controller.state
     val chapterDto = subject?.chapters?.getOrNull(chapter)
@@ -257,6 +261,10 @@ fun ReaderScreen(
         if (!controller.ready) return@LaunchedEffect
         if (tab == ReaderTab.Games) controller.openGames() else controller.closeGames()
     }
+    LaunchedEffect(lessonsOpen, chapter, web.tab, web.pages) {
+        if (lessonsOpen) { lessonList = null; controller.lessons { lessonList = it } }
+    }
+    BackHandler(enabled = lessonsOpen && tab == ReaderTab.Read) { lessonsOpen = false }
     BackHandler(enabled = tab != ReaderTab.Read) { if (tab == ReaderTab.Games) controller.gamesBack() else tab = ReaderTab.Read }
     // the Board centre opened over the chapter: Back returns to the chapter and tab (as its own ← Back does)
     BackHandler(enabled = tab == ReaderTab.Read && web.board) { controller.boardBack() }
@@ -272,7 +280,7 @@ fun ReaderScreen(
             Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                 Row(Modifier.fillMaxWidth().navigationBarsPadding().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                     CornerArrow(left = true, isNext = isRtlSubject) { 
-                        tab = ReaderTab.Read
+                        tab = ReaderTab.Read; lessonsOpen = false
                         if (isRtlSubject) controller.next() else controller.prev() 
                     }
                     Text(
@@ -281,7 +289,8 @@ fun ReaderScreen(
                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "Go to a page") { showJump = true }.padding(horizontal = 8.dp, vertical = 8.dp),
                     )
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                        TabButton(tab == ReaderTab.Read, "Read", Icons.AutoMirrored.Rounded.MenuBook) { tab = ReaderTab.Read }
+                        TabButton(tab == ReaderTab.Read && lessonsOpen, "Lessons", Icons.Rounded.GridView) { tab = ReaderTab.Read; lessonsOpen = true }
+                        TabButton(tab == ReaderTab.Read && !lessonsOpen, "Pages", Icons.AutoMirrored.Rounded.MenuBook) { tab = ReaderTab.Read; lessonsOpen = false }
                         if (Features.GAMES) TabButton(tab == ReaderTab.Games, "Games", Icons.Rounded.SportsEsports) { tab = ReaderTab.Games } // switched off for now (ui/Features.kt)
                         TabButton(tab == ReaderTab.Notes, if (notes.isNotEmpty()) "Notes ${notes.size}" else "Notes", Icons.Rounded.Edit) { tab = ReaderTab.Notes }
                         // Ask SpaceBook and Report live in the bars, as on every screen with a bottom bar (no floating buttons over the page)
@@ -339,7 +348,7 @@ fun ReaderScreen(
                         }
                     }
                     CornerArrow(left = false, isNext = !isRtlSubject) { 
-                        tab = ReaderTab.Read
+                        tab = ReaderTab.Read; lessonsOpen = false
                         if (isRtlSubject) controller.prev() else controller.next() 
                     }
                 }
@@ -404,6 +413,12 @@ fun ReaderScreen(
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     EmptyState("📡", "No connection", msg) { Button(onClick = controller::reload) { Text("Try again") } }
                 }
+            }
+            AnimatedVisibility(lessonsOpen && tab == ReaderTab.Read && isBookReady, enter = fadeIn(), exit = fadeOut()) {
+                LessonsView(
+                    lessonList, section = web.part.ifBlank { tabName }, title = title.primary, currentPage = web.page,
+                    onPick = { controller.go(it.p); lessonsOpen = false }, onPages = { lessonsOpen = false },
+                )
             }
             AnimatedVisibility(tab == ReaderTab.Notes, enter = fadeIn(), exit = fadeOut()) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

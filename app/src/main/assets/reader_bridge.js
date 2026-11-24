@@ -11,6 +11,7 @@
  *   SBApp.openAccount()                               the website's own "My account" dialog (details, password, download my data, delete my account)
  *   SBApp.setAuth(user, device, flags) / clearAuth()  hand the app's sign-in to the web page (cookie is shared already); flags = the owner's switches as the server published them
  *   SBApp.pageText()                                  text of the page on screen (for read aloud)
+ *   SBApp.lessons()                                   the section's lessons as JSON [{p: page index, t: title, s: first line, l: printed page}] (Lessons view)
  *   SBApp.openGames() / gamesBack() / closeGames()    the arcade (js/sb_arcade.js) made from the page on screen; it reports SBHost.onAction('gamesClosed') when it closes itself
  *   SBApp.state()                                     {ready, pages, page, tab, title, part, parts, first, last}
  *
@@ -552,6 +553,26 @@
       host('onAction', ['start', '']);
     },
     openPart: function (t, s) { return openPart(+t, s == null || s < 0 ? 0 : +s, false); },
+    // the Lessons view (ui/reader/LessonsView.kt): one entry per heading of every page of the section on screen, with the page it is on
+    // (the page's index in units, the same number go() takes), so a lesson card opens its own page. JSON: [{p, t, s, l}]
+    lessons: function () {
+      var HEADS = '.m6-h3,.m6-h4,.m6-example-t,.m6-exercise-t,.m6-box-t,[role="heading"],.math-acc-header,.para-card-header';
+      var HINT = /click any sentence|point at a word|tap any sentence/i;
+      var clean = function (t) { t = String(t || '').replace(/\uD83D\uDD0A/g, '').replace(/\s+/g, ' ').trim(); var e = t.split(/[\u0600-\u06FF]/)[0].replace(/[\s·—–-]+$/, '').trim(); return e.length > 1 ? e : t; };
+      var out = [];
+      units.forEach(function (u, i) {
+        var wrap = u.closest ? u.closest('.bk-wrap') : null;
+        var lab = (u.dataset && (u.dataset.label || u.dataset.key)) || (wrap && wrap.dataset.label) || String(i + 1);
+        var hs = $$(HEADS, u).filter(function (h) { return !h.closest('.bk-unit-banner, .sb-pt, .sb-tp, .bk-head, .bk-modal') && !(h.classList && h.classList.contains('sbd-dup')) && !HINT.test(h.textContent || '') && clean(h.textContent).length > 1; });
+        if (!hs.length) { var f = $$('p, li, .para-text-box', u).filter(function (x) { return clean(x.textContent).length > 3 && !HINT.test(x.textContent); })[0]; if (f) hs = [f]; }
+        hs.slice(0, 5).forEach(function (h) {
+          var nx = h.nextElementSibling, sub = nx && !(nx.matches && nx.matches(HEADS)) && !HINT.test(nx.textContent || '') ? clean(nx.textContent).slice(0, 140) : '';
+          var t = clean(h.textContent).slice(0, 110);
+          out.push({ p: i, t: t, s: sub === t ? '' : sub, l: String(lab) });
+        });
+      });
+      return JSON.stringify(out);
+    },
     pageText: function () {
       var u = units[cur] || root();
       return u ? (u.innerText || '').replace(/\n{3,}/g, '\n\n').trim() : '';

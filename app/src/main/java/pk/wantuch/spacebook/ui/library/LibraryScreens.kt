@@ -195,7 +195,8 @@ fun SubjectScreen(app: AppViewModel, subjectId: String, onBack: () -> Unit, onOp
     val subject = catalog?.subject(subjectId)
     val focus = (reading[subjectId]?.chapterIndex ?: 0).coerceIn(0, ((subject?.chapters?.size ?: 1) - 1).coerceAtLeast(0))
     // Irfan (2026-11-22): no Board line and no tab row on the title card any more; the tabs are inside the chapter (reader), Board centre last
-    SubjectContent(subject, catalog?.classOf(subjectId), reading[subjectId], onBack, onOpenChapter, locked = { i -> entitlements.let { owner.not() && !app.canRead(subjectId, i) } }, focus = focus)
+    // the Chapter Reader's dark navy chapter screen (ChapterHome.kt, Irfan 2026-11-24); SubjectContent below is the older list
+    ChapterHome(subject, catalog?.classOf(subjectId), reading[subjectId], onBack, onOpenChapter, locked = { i -> entitlements.let { owner.not() && !app.canRead(subjectId, i) } }, focus = focus)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

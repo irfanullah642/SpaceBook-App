@@ -464,6 +464,15 @@ class WebController(
         wv.evaluateJavascript("SBApp.pageText()") { raw -> callback(runCatching { JSONObject("{\"v\":$raw}").getString("v") }.getOrDefault("")) }
     }
 
+    /** the section's lessons for the Lessons view (reader_bridge.js SBApp.lessons): one per heading, with the page it opens */
+    fun lessons(callback: (List<pk.wantuch.spacebook.ui.reader.WebLesson>) -> Unit) {
+        val wv = webView ?: return callback(emptyList())
+        wv.evaluateJavascript("window.SBApp&&SBApp.lessons?SBApp.lessons():'[]'") { raw ->
+            val v = runCatching { JSONObject("{\"v\":$raw}").getString("v") }.getOrDefault("[]")
+            callback(pk.wantuch.spacebook.ui.reader.WebLesson.parse(v))
+        }
+    }
+
     fun selectedText(callback: (String) -> Unit) {
         val wv = webView ?: return callback("")
         wv.evaluateJavascript("SBApp.selectedText()") { raw -> callback(runCatching { JSONObject("{\"v\":$raw}").getString("v") }.getOrDefault("")) }
