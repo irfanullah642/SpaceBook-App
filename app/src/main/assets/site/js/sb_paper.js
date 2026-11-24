@@ -414,17 +414,19 @@
     return (n < t ? `Attempt any ${n} out of ${t}.` : 'Attempt all.') + ` Each carries ${m} mark${m === 1 ? '' : 's'}.`;
   }
   const marksTag = (s, rtl) => `<span class="pp-mk">(${rtl ? urNum(s.attempt) + ' × ' + urNum(s.marks) + ' = ' + urNum(secTotal(s)) : s.attempt + ' × ' + s.marks + ' = ' + secTotal(s)})</span>`;
+  let markRefs = false;                                  // the live preview marks each question with its bank id, to find it again
+  const refAttr = it => markRefs && it && it.ref ? ` data-pq="${esc(it.type + '|' + it.ref)}"` : '';
   function itemHtml(s, it, i, key) {
     const k = tKind(s.type), d = dirOf(it.q);
     const mark = key ? `<div class="pp-key">✔ ${rich(it.ans || (it.o ? it.o[it.a] : ''))}</div>` : '';
     if (k === 'mcq') {
       const opts = (it.o || []).map((o, j) => `<span class="pp-opt${key && j === it.a ? ' ok' : ''}"><b>(${LETTERS[j]})</b> ${fmt(o)}</span>`).join('');
       const long = (it.o || []).some(o => strip(o).length > 26);
-      return `<li class="pp-it pp-mcq" dir="${d}"><div class="pp-q">${fmt(it.q)}</div><div class="pp-opts${long ? ' two' : ''}">${opts}</div></li>`;
+      return `<li class="pp-it pp-mcq" dir="${d}"${refAttr(it)}><div class="pp-q">${fmt(it.q)}</div><div class="pp-opts${long ? ' two' : ''}">${opts}</div></li>`;
     }
-    if (k === 'tf') return `<li class="pp-it" dir="${d}"><div class="pp-q">${fmt(it.q)} <span class="pp-tf">( T / F )</span></div>${mark}</li>`;
-    if (k === 'fill') return `<li class="pp-it" dir="${d}"><div class="pp-q">${fmt(String(it.q).replace(/_{3,}|-{3,}|\.{4,}/g, '________'))}</div>${mark}</li>`;
-    return `<li class="pp-it" dir="${d}"><div class="pp-q">${rich(it.q)}</div>${mark}</li>`;
+    if (k === 'tf') return `<li class="pp-it" dir="${d}"${refAttr(it)}><div class="pp-q">${fmt(it.q)} <span class="pp-tf">( T / F )</span></div>${mark}</li>`;
+    if (k === 'fill') return `<li class="pp-it" dir="${d}"${refAttr(it)}><div class="pp-q">${fmt(String(it.q).replace(/_{3,}|-{3,}|\.{4,}/g, '________'))}</div>${mark}</li>`;
+    return `<li class="pp-it" dir="${d}"${refAttr(it)}><div class="pp-q">${rich(it.q)}</div>${mark}</li>`;
   }
   function matchHtml(s, items, key) {
     const r = rnd(S.seed * 31 + items.length);
@@ -454,7 +456,7 @@
           s.items.forEach((it, i) => {
             q++;
             if (!it) { if (opts.slots) html += `<div class="pp-empty">Q.${q} — empty slot</div>`; return; }
-            html += `<div class="pp-long" dir="${dirOf(it.q)}"><span class="pp-qn">Q.${rtl ? urNum(q) : q}</span><div class="pp-q">${rich(it.q)}</div><span class="pp-mk">(${s.marks})</span>${opts.key ? `<div class="pp-key">✔ ${rich(it.ans)}</div>` : ''}</div>`;
+            html += `<div class="pp-long" dir="${dirOf(it.q)}"${refAttr(it)}><span class="pp-qn">Q.${rtl ? urNum(q) : q}</span><div class="pp-q">${rich(it.q)}</div><span class="pp-mk">(${s.marks})</span>${opts.key ? `<div class="pp-key">✔ ${rich(it.ans)}</div>` : ''}</div>`;
           });
           return;
         }
@@ -778,9 +780,19 @@
   function livePreview() {
     const pv = document.getElementById('sbpm-pv'); if (!pv) return;
     if (!UI.zoomSet) { UI.zoomSet = true; UI.zoom = fitZoom(pv, pageMm(setup())[0], .62); const z = document.querySelector('.sbpm-zoom span'); if (z) z.textContent = Math.round(UI.zoom * 100) + '%'; }
-    const res = paginate(paperHtml({ slots: S.method === 'board' }));
+    markRefs = true; let flow; try { flow = paperHtml({ slots: S.method === 'board' }); } finally { markRefs = false; }
+    const res = paginate(flow);
+    const keepTop = pv.scrollTop;
     pv.innerHTML = `<div class="sbpm-pages" style="zoom:${UI.zoom};width:${res.wmm}mm">${pagesHtml(res)}</div>`;
     pv.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable'));
+    pv.scrollTop = keepTop;                                   // the paper stays where it was ...
+    const hit = UI.lastAdded && Array.from(pv.querySelectorAll('[data-pq]')).find(e => e.getAttribute('data-pq') === UI.lastAdded);
+    if (hit) {                                                // ... or shows the question just added, highlighted
+      UI.lastAdded = '';
+      const pr = pv.getBoundingClientRect(), hr = hit.getBoundingClientRect();
+      pv.scrollTop += (hr.top - pr.top) - pr.height / 3;
+      hit.classList.add('pp-new'); setTimeout(() => hit.classList.remove('pp-new'), 2200);
+    }
     const info = document.getElementById('sbpm-pv-info'); if (info) info.textContent = res.pages.length + ' page' + (res.pages.length > 1 ? 's' : '') + ' · ' + paperTotal() + ' marks';
   }
 
@@ -877,6 +889,7 @@
     }
     const copy = { type: rec.type, ref: rec.ref, q: rec.q, q2: rec.q2 || '', o: rec.o ? rec.o.slice() : null, a: rec.a, ans: rec.ans, ch: rec.ch, chName: rec.chName, src: rec.src, topic: rec.topic };
     s.items[idx] = copy; changed();
+    UI.lastAdded = copy.type + '|' + copy.ref;
     return 'ok';
   }
   function bankAdd(ref) {

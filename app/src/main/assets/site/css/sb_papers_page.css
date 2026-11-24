@@ -363,3 +363,4 @@ html.sbpe-open, html.sbpe-open body { overflow:hidden !important; }
   .sbpe-top { gap:6px; }
   .sbpe-title { order:9; flex-basis:100%; }
 }
+.pp-new { background:#fff59d !important; outline:2px solid #f59e0b; outline-offset:1px; border-radius:2px; transition:background 1.5s; }
