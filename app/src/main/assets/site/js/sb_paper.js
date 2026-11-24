@@ -489,55 +489,58 @@
     const headH = st.header ? 8 : 0, footH = (st.footer || st.pageNumbers) ? 8 : 0;
     const box = document.createElement('div');
     box.className = 'sbpm-measure';
-    box.style.cssText = `position:absolute;left:-99999px;top:0;width:${(wmm - 2 * pad) * MM}px;visibility:hidden`;
+    box.style.cssText = `position:fixed;left:-99999px;top:0;width:${(wmm - 2 * pad) * MM}px;height:20000px;overflow:hidden;visibility:hidden;contain:strict`;   // its own layout: measuring does not re-lay the whole page
     document.body.appendChild(box);
     const src = document.createElement('div'); src.innerHTML = flowHtml;
     const root = src.firstElementChild && src.firstElementChild.classList.contains('pp') ? src.firstElementChild : src;
     const limit = (hmm - 2 * pad - headH - footH) * MM;
-    const pages = []; let overflow = 0;
-    const shell = () => { const p = root.cloneNode(false); box.innerHTML = ''; box.appendChild(p); return p; };
-    let cur = shell();
-    const flush = () => { if (cur.childNodes.length) pages.push(cur.outerHTML); cur = shell(); };
-    const nodes = Array.from(root.childNodes).filter(n => n.nodeType === 1 || String(n.textContent).trim());
-    const place = n => {
-      if (n.nodeType === 1 && n.classList && n.classList.contains('sbpe-pb')) { flush(); return; }
-      cur.appendChild(n);
-      if (cur.scrollHeight <= limit + 1 || cur.childNodes.length === 1 && !splittable(n)) {
-        if (cur.scrollHeight > limit + 1) overflow = overflow || pages.length + 1;
-        return;
-      }
-      cur.removeChild(n);
-      if (splittable(n)) {                                   // a list or table: as many of its rows as fit, the rest on the next page
-        const kids = Array.from(n.children).filter(c => c.tagName !== 'THEAD');
-        const body = n.tagName === 'TABLE' ? n.querySelector('tbody') || n : n;
-        const rows = n.tagName === 'TABLE' ? Array.from(body.children) : kids;
-        const make = () => { const c = n.cloneNode(false); if (n.tagName === 'TABLE') { const th = n.querySelector('thead'); if (th) c.appendChild(th.cloneNode(true)); const tb = document.createElement('tbody'); c.appendChild(tb); return [c, tb]; } return [c, c]; };
-        let [part, holder] = make(); let start = +(n.getAttribute('start') || 1), used = 0;
-        cur.appendChild(part);
-        rows.forEach(r => {
-          holder.appendChild(r);
-          if (cur.scrollHeight > limit + 1) {
-            if (holder.children.length > 1 || cur.childNodes.length > 1) {
-              holder.removeChild(r);
-              if (!holder.children.length) cur.removeChild(part);
-              flush();
-              [part, holder] = make();
-              if (part.tagName === 'OL') part.setAttribute('start', String(start + used));
-              cur.appendChild(part); holder.appendChild(r);
-            }
-            if (cur.scrollHeight > limit + 1) overflow = overflow || pages.length + 1;
-          }
-          used++;
-        });
-        return;
-      }
-      flush(); cur.appendChild(n);
-      if (cur.scrollHeight > limit + 1) overflow = overflow || pages.length + 1;
-    };
-    nodes.forEach(place);
-    flush();
+    // one layout for the whole flow, then every block's position is read once (re-measuring after each block took seconds)
+    const meas = root.cloneNode(true);
+    box.appendChild(meas);
+    const kids = [], orig = [];
+    Array.from(meas.childNodes).forEach((n, k) => {
+      if (n.nodeType === 1) { kids.push(n); orig.push(root.childNodes[k]); }
+      else if (String(n.textContent).trim()) { const p = document.createElement('p'); p.textContent = n.textContent; meas.replaceChild(p, n); kids.push(p); orig.push(p.cloneNode(true)); }
+    });
+    const base = meas.getBoundingClientRect().top;
+    const pos = el => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return [r.top - base, r.bottom - base + (parseFloat(cs.marginBottom) || 0)]; };
+    const geo = kids.map(el => ({ el, box: pos(el), rows: splittable(el) ? (el.tagName === 'TABLE' ? Array.from((el.querySelector('tbody') || el).children) : Array.from(el.children)).map(r => pos(r)) : null }));
     box.remove();
-    return { pages: pages.length ? pages : [root.cloneNode(false).outerHTML], overflow, st, wmm, hmm };
+    const pages = []; let overflow = 0, cur = [], top = null;
+    const newPage = () => { if (cur.length) pages.push(cur); cur = []; top = null; };
+    geo.forEach((g, k) => {
+      const el = g.el, src = orig[k];
+      if (el.classList.contains('sbpe-pb')) { newPage(); return; }
+      const [t, b] = g.box;
+      if (top === null) top = t;
+      if (b - top <= limit + 1) { cur.push(src.cloneNode(true)); return; }
+      if (g.rows) {                                        // a list or table: as many of its rows as fit, the rest on the next page
+        const isT = src.tagName === 'TABLE';
+        const rows = isT ? Array.from((src.querySelector('tbody') || src).children) : Array.from(src.children);
+        const start = +(src.getAttribute('start') || 1);
+        const make = used => { const c = src.cloneNode(false); if (isT) { const th = src.querySelector('thead'); if (th) c.appendChild(th.cloneNode(true)); const tb = document.createElement('tbody'); c.appendChild(tb); return [c, tb]; } if (c.tagName === 'OL') c.setAttribute('start', String(start + used)); return [c, c]; };
+        let [part, holder] = make(0);
+        rows.forEach((r, ri) => {
+          const [rt, rb] = g.rows[ri] || [t, b];
+          if (top === null) top = rt;
+          if (rb - top > limit + 1 && (holder.children.length || cur.length)) {
+            if (holder.children.length) cur.push(part);
+            newPage(); top = rt;
+            [part, holder] = make(ri);
+          }
+          holder.appendChild(r.cloneNode(true));
+          if (rb - top > limit + 1) overflow = overflow || pages.length + 1;
+        });
+        if (holder.children.length) cur.push(part);
+        return;
+      }
+      if (cur.length) { newPage(); top = t; }
+      cur.push(src.cloneNode(true));
+      if (b - t > limit + 1) overflow = overflow || pages.length + 1;
+    });
+    newPage();
+    const html = pages.map(list => { const p = root.cloneNode(false); list.forEach(n => p.appendChild(n)); return p.outerHTML; });
+    return { pages: html.length ? html : [root.cloneNode(false).outerHTML], overflow, st, wmm, hmm };
   }
   const splittable = n => n.nodeType === 1 && (n.tagName === 'OL' || n.tagName === 'UL' || n.tagName === 'TABLE') && (n.tagName === 'TABLE' ? (n.querySelector('tbody') || n).children.length > 1 : n.children.length > 1);
   function pagesHtml(res, cls) {
@@ -594,7 +597,7 @@
     } catch (e) { body = `<div class="sbpm-card"><p>Something went wrong on this step: ${esc(e.message)}</p><button class="sbpm-btn" data-act="back">← Back</button></div>`; if (window.console) console.error(e); }
     r.className = 'sbpm sbpm-s' + S.step + (UI.history ? ' sbpm-hist' : '');
     r.innerHTML = top() + (UI.history ? '' : stepBar() + crumbs()) + `<div class="sbpm-body">${body}</div>`;
-    if (S.step === 5 && !UI.history) livePreview();
+    if (S.step === 5 && !UI.history) { clearTimeout(paint.pv); paint.pv = setTimeout(livePreview, 60); }   // the click answers first, the paper follows
     keepLocal();
   }
   function paintBusy() { document.querySelectorAll('[data-act="save-draft"],[data-act="save-final"]').forEach(b => { b.disabled = !!UI.busy; }); }
@@ -699,6 +702,16 @@
       && (!q || norm(r.q + ' ' + (r.q2 || '') + ' ' + (r.o || []).join(' ')).includes(q))).map(r => Object.assign({ used: used.has(r.type + '|' + r.ref) }, r));
   }
   const SRC = { exercise: ['📗', 'Textbook / Exercise'], slo: ['🎯', 'Board SLO-based'], own: ['✍️', 'Your own question'] };
+  function bankRow(s, r) {
+      const sel = !!UI.picked[r.ref], open = UI.open[r.ref];
+      return `<li class="sbpm-bq ${r.used ? 'used' : ''} ${sel ? 'sel' : ''}" dir="${dirOf(r.q)}">
+        <label class="sbpm-bq-c"><input type="checkbox" data-pick="${esc(r.ref)}" ${sel ? 'checked' : ''} ${r.used ? 'disabled' : ''}></label>
+        <div class="sbpm-bq-b"><div class="sbpm-bq-q">${fmt(strip(r.q).slice(0, open ? 2000 : 220))}${!open && strip(r.q).length > 220 ? '…' : ''}</div>
+          ${open ? `${r.o ? `<ol class="sbpm-bq-o" type="A">${r.o.map((o, j) => `<li class="${j === r.a ? 'ok' : ''}">${fmt(o)}</li>`).join('')}</ol>` : ''}${r.ans && !r.o ? `<div class="sbpm-bq-a"><b>Answer:</b> ${rich(String(r.ans).slice(0, 1500))}</div>` : ''}${r.q2 ? `<div class="sbpm-bq-a" dir="rtl">${esc(r.q2)}</div>` : ''}` : ''}
+          <div class="sbpm-bq-m"><span>${esc(r.chName)}</span>${r.topic && r.topic !== 'Board SLO-based' ? `<span>${esc(r.topic.slice(0, 40))}</span>` : ''}<span class="src-${r.src}">${SRC[r.src][0]} ${SRC[r.src][1]}</span><span>${mk(s.marks)}</span>${r.used ? '<span class="in">✓ In the paper</span>' : ''}</div></div>
+        <div class="sbpm-bq-acts"><button type="button" class="sbpm-x" data-act="preview-q" data-ref="${esc(r.ref)}">${open ? 'Hide' : 'Preview'}</button>
+          ${r.used ? `<button type="button" class="sbpm-x rm" data-act="bank-remove" data-ref="${esc(r.ref)}">Remove</button>` : `<button type="button" class="sbpm-x add" data-act="bank-add" data-ref="${esc(r.ref)}">${UI.replace ? 'Use here' : 'Add'}</button>`}</div></li>`;
+  }
   function step5() {
     if (!S.sections.length) return card('', '<p>No sections yet.</p>' + nav(false));
     UI.sec = clamp(UI.sec, 0, S.sections.length - 1);
@@ -717,16 +730,7 @@
     const tpOpts = Object.keys(topics).sort().slice(0, 300).map(t => `<option value="${esc(t)}" ${UI.topic === t ? 'selected' : ''}>${esc(t.slice(0, 60))} (${topics[t]})</option>`).join('');
     const srcCount = k => poolOf(s.type).filter(r => r.src === k).length;
     const shown = list.slice(0, 120);
-    const rows = shown.map(r => {
-      const sel = !!UI.picked[r.ref], open = UI.open[r.ref];
-      return `<li class="sbpm-bq ${r.used ? 'used' : ''} ${sel ? 'sel' : ''}" dir="${dirOf(r.q)}">
-        <label class="sbpm-bq-c"><input type="checkbox" data-pick="${esc(r.ref)}" ${sel ? 'checked' : ''} ${r.used ? 'disabled' : ''}></label>
-        <div class="sbpm-bq-b"><div class="sbpm-bq-q">${fmt(strip(r.q).slice(0, open ? 2000 : 220))}${!open && strip(r.q).length > 220 ? '…' : ''}</div>
-          ${open ? `${r.o ? `<ol class="sbpm-bq-o" type="A">${r.o.map((o, j) => `<li class="${j === r.a ? 'ok' : ''}">${fmt(o)}</li>`).join('')}</ol>` : ''}${r.ans && !r.o ? `<div class="sbpm-bq-a"><b>Answer:</b> ${rich(String(r.ans).slice(0, 1500))}</div>` : ''}${r.q2 ? `<div class="sbpm-bq-a" dir="rtl">${esc(r.q2)}</div>` : ''}` : ''}
-          <div class="sbpm-bq-m"><span>${esc(r.chName)}</span>${r.topic && r.topic !== 'Board SLO-based' ? `<span>${esc(r.topic.slice(0, 40))}</span>` : ''}<span class="src-${r.src}">${SRC[r.src][0]} ${SRC[r.src][1]}</span><span>${mk(s.marks)}</span>${r.used ? '<span class="in">✓ In the paper</span>' : ''}</div></div>
-        <div class="sbpm-bq-acts"><button type="button" class="sbpm-x" data-act="preview-q" data-ref="${esc(r.ref)}">${open ? 'Hide' : 'Preview'}</button>
-          ${r.used ? `<button type="button" class="sbpm-x rm" data-act="bank-remove" data-ref="${esc(r.ref)}">Remove</button>` : `<button type="button" class="sbpm-x add" data-act="bank-add" data-ref="${esc(r.ref)}">${UI.replace ? 'Use here' : 'Add'}</button>`}</div></li>`;
-    }).join('');
+    const rows = shown.map(r => bankRow(s, r)).join('');
     const nPicked = Object.keys(UI.picked).length;
     const left = `<div class="sbpm-left">
       <div class="sbpm-stabs">${tabs}</div>
@@ -991,7 +995,13 @@
       case 'slot-less': if (s.items[s.items.length - 1] && !confirm('The last slot has a question. Remove it?')) return; resize(s, s.total - 1); if (!s.attempt) s.attempt = 1; changed(); return paint();
       case 'bank-add': bankAdd(d.ref); return paint();
       case 'bank-remove': { S.sections.forEach(x => x.items.forEach((it, i) => { if (it && it.ref === d.ref && it.type === s.type) x.items[i] = null; })); changed(); return paint(); }
-      case 'preview-q': UI.open[d.ref] = !UI.open[d.ref]; return paint();
+      case 'preview-q': {                                   // only this question's card opens: nothing else is drawn again
+        UI.open[d.ref] = !UI.open[d.ref];
+        const li = b.closest('.sbpm-bq'), r = poolOf(s.type).find(x => x.ref === d.ref);
+        if (!li || !r) return paint();
+        const tmp = document.createElement('ul'); tmp.innerHTML = bankRow(s, Object.assign({ used: li.classList.contains('used') }, r));
+        li.replaceWith(tmp.firstElementChild); return;
+      }
       case 'pick-all': bankList(s).slice(0, 120).filter(r => !r.used).forEach(r => { UI.picked[r.ref] = 1; }); return paint();
       case 'add-picked': {
         let full = 0, n = 0;
