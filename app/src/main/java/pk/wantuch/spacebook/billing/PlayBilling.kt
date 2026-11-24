@@ -63,7 +63,9 @@ class PlayBilling @Inject constructor(
         const val PRODUCT_STUDENT = "spacebook_student_plan"
         const val PRODUCT_TEACHER = "spacebook_teacher_plan"
         const val PRODUCT_ULTIMATE = "spacebook_ultimate_plan"
-        val PRODUCTS = mapOf("student" to PRODUCT_STUDENT, "teacher" to PRODUCT_TEACHER, "ultimate" to PRODUCT_ULTIMATE)
+        /** Board Model Papers (PKR 200): downloads every model paper of Paper Studio's Model Paper Library */
+        const val PRODUCT_MODELS = "spacebook_models_plan"
+        val PRODUCTS = mapOf("student" to PRODUCT_STUDENT, "teacher" to PRODUCT_TEACHER, "ultimate" to PRODUCT_ULTIMATE, "models" to PRODUCT_MODELS)
         private const val PREFS = "sb_play_billing"
 
         /** the same tag the server expects (PlayBilling::accountTag): ties a purchase to one SpaceBook account */

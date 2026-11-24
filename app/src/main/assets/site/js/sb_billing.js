@@ -13,7 +13,7 @@
     } catch (e) { /* the app screen did not open */ }
     return false;
   };
-  const open = (o = {}) => toApp({ cls: o.cls || '', subject: o.subject || '', why: o.why || '' });
+  const open = (o = {}) => toApp({ cls: o.cls || '', subject: o.subject || '', why: o.why || '', plan: o.plan || '' });
   const checkout = (o = {}) => toApp({ plan: o.plan || '', cls: o.cls || '', subjects: Array.isArray(o.subjects) ? o.subjects : [] });
   const openAccount = () => toApp({ mine: true });
   const close = () => { document.dispatchEvent(new CustomEvent('sbbilling:close')); };
