@@ -324,8 +324,8 @@ fun ReaderScreen(
                                 onClick = { menuOpen = false; tab = ReaderTab.Read; controller.run("window.SBOpenChapterDownloadModal&&SBOpenChapterDownloadModal()") },
                             )
                             if (boardClass && !web.board) DropdownMenuItem(
-                                // the website's "Board centre ▸" on the BISE Swat strip over a chapter (js/sb_bise.js); the app hides that strip
-                                text = { Text("BISE Swat Board centre") },
+                                // the website's "Board centre ▸" on the BISE strip over a chapter (js/sb_bise.js); the app hides that strip
+                                text = { Text("BISE Board centre") },
                                 leadingIcon = { Icon(Icons.Rounded.AccountBalance, null) },
                                 onClick = { menuOpen = false; tab = ReaderTab.Read; controller.openBoard() },
                             )

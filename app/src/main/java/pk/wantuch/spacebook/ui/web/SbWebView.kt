@@ -57,7 +57,7 @@ data class WebPageState(
     /** the first / last page of the whole chapter (not just of the section) */
     val first: Boolean = true,
     val last: Boolean = true,
-    /** the BISE Swat Board centre is on screen (opened over the chapter): Back returns to the chapter */
+    /** the BISE Board centre is on screen (opened over the chapter): Back returns to the chapter */
     val board: Boolean = false,
 )
 
@@ -452,7 +452,7 @@ class WebController(
     fun setMode(paginate: Boolean) = run("SBApp.setMode({paginate:$paginate})")
     fun clickTab(label: String) = run("SBApp.clickTab(${quote(label)})")
     fun openPart(t: Int, s: Int) = run("SBApp.openPart($t,$s)")
-    /** the BISE Swat Board centre of this chapter's book (Classes 9-12), as the strip over a chapter opens it on the website */
+    /** the BISE Board centre of this chapter's book (Classes 9-12), as the strip over a chapter opens it on the website */
     fun openBoard() = run("SBApp.openBoard&&SBApp.openBoard()")
     /** from the Board centre back to the chapter and tab it was opened over */
     fun boardBack() = run("SBApp.boardBack&&SBApp.boardBack()")

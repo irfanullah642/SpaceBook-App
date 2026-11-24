@@ -187,7 +187,7 @@ class WebPool @Inject constructor(
 }
 
 /** What the website shows over a chapter, read off the page (SBApp.chapterInfo in reader_bridge.js): its tabs as labelled there
- *  ("1. Lessons (6)", "2. Exercises (7)" ...) and its Board line ("BISE Swat", "Weightage 7%", "3 MCQ · 1 short · 0 long", "0/21 SLOs", "Board centre"). */
+ *  ("1. Lessons (6)", "2. Exercises (7)" ...) and its Board line ("BISE", "Weightage 7%", "3 MCQ · 1 short · 0 long", "0/21 SLOs", "Board centre"). */
 @kotlinx.serialization.Serializable
 data class ChapterInfo(val key: String = "", val tabs: List<String> = emptyList(), val info: List<String> = emptyList()) {
     companion object { fun key(classId: String, subjectId: String, call: String) = "$classId|$subjectId|$call" }

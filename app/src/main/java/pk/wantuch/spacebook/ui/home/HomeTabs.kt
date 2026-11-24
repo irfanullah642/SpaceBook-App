@@ -233,7 +233,7 @@ internal fun ProjectStatsTab(words: ProjectWords?, catalog: Catalog?, grammar: G
     Card {
         Text("📊 Academic Curriculum & Library", style = MaterialTheme.typography.titleMedium)
         Text(
-            "Master academic stats across Classes 1–12 (KPK & BISE Swat Alignment)" + if (words.generated.isNotBlank()) " · indexed ${words.generated}" else "",
+            "Master academic stats across Classes 1–12 (KPK & BISE Alignment)" + if (words.generated.isNotBlank()) " · indexed ${words.generated}" else "",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(12.dp))

@@ -1,4 +1,4 @@
-/* sb_bise.css — BISE Swat Board centre (js/sb_bise.js) */
+/* sb_bise.css — BISE Board centre (js/sb_bise.js) */
 .bise-root {
   --bc: #0f766e; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --soft: #f8fafc;
   display: flex; flex-direction: column; gap: 0.8rem; color: var(--ink);

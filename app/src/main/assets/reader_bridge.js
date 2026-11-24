@@ -425,7 +425,7 @@
       part: partName(), parts: parts(), first: isFirst(), last: isLast(), board: boardOn() };
   }
 
-  // ---------- the BISE Swat Board centre (Classes 9-12, js/sb_bise.js) ----------
+  // ---------- the BISE Board centre (Classes 9-12, js/sb_bise.js) ----------
   // The website opens it from the last tab of the chapter's tab row ("Board centre", Irfan 2026-11-22; it was a strip over the chapter).
   // The reader shows that row at the top of the pages, so a tap on it opens the Board centre here too; the reader's menu opens it as well:
   // the tab's own button when it is there (the same subject, tab and way back as on the web), otherwise SBBise.open for this book. Its "← Back" (and the phone's Back) returns to the chapter and tab
@@ -809,7 +809,7 @@
         report();
       }
     },
-    // The app's chapter list shows, in its title card, the same strips the website puts over a chapter: the Board line (BISE Swat,
+    // The app's chapter list shows, in its title card, the same strips the website puts over a chapter: the Board line (BISE,
     // weightage, MCQ / short / long, SLOs, Board centre) and the chapter's tabs with their counts (1. Lessons (6) ...). The chapter is drawn
     // on this (warm, unseen) page exactly as the reader draws it, the strips are read off it and sent as ("chapterInfo", json). A real
     // chapter open that starts meanwhile wins: nothing is sent then.

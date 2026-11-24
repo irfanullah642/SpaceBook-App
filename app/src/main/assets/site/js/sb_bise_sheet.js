@@ -146,7 +146,7 @@
     const all = (parts || []).concat([board]);
     const ok = SS.open({
       title: 'Class ' + classNum + ' · ' + (o.subject || '') + ' · Ch ' + o.ch.no + ' ' + (o.ch.t || ''),
-      sub: 'BISE Swat: ' + (o.ch.m || 0) + ' MCQ · ' + (o.ch.r || 0) + ' short · ' + (o.ch.e || 0) + ' long · ' + ((o.ch.slos || []).length) + ' SLOs',
+      sub: 'BISE: ' + (o.ch.m || 0) + ' MCQ · ' + (o.ch.r || 0) + ' short · ' + (o.ch.e || 0) + ' long · ' + ((o.ch.slos || []).length) + ' SLOs',
       parts: all, start: 0, finishLabel: '✅ I have finished',
       // each finish counts once in the "Studied" column of the weightage table (owner, 2026-11-02)
       onRead: () => {}, onFinish: () => { countOne(o.sid, o.ch.app); SS.close(); showCount(o.sid, o.ch.app); },
