@@ -141,14 +141,26 @@
     // While offline the paid access is worked out again from the saved subscriptions with this device's clock, so a paid answer never outlives its end date.
     function access() {
       if (fresh || !st.subscriptions || !st.subscriptions.length) return st.access;
-      const acc = { readClasses: [], readSubjects: [], planClasses: [], paperSubjects: [], prep: false };
+      const acc = { readClasses: [], readSubjects: [], planClasses: [], paperSubjects: [], prep: false, readAll: false, studyAll: false, paperAll: false, all: false };
+      if (st.access && st.access.deviceBlocked) return st.access;   // this device is not one of the account's (one PC + one mobile)
       const t = now();
       st.subscriptions.forEach(s => {
         if (s.status !== 'active' || Date.parse(s.expiresAt) <= t) return;
-        if (s.planType === 'student' && s.classId) { acc.readClasses.push(s.classId); acc.planClasses.push(s.classId); }
-        else if (s.planType === 'teacher') { (s.subjects || []).forEach(x => { acc.readSubjects.push(x.id); acc.paperSubjects.push(x.id); }); acc.prep = true; }
-        else if (s.planType === 'prep') acc.prep = true;
+        // what the plan opens (the server sends it with each plan since 2026-11-24; older answers: by plan name)
+        const e = s.ent || (s.planType === 'student' ? { read: 'class', study: 'class', paper: 'none', prep: false } : s.planType === 'teacher' ? { read: 'subjects', study: 'subjects', paper: 'subjects', prep: true }
+          : s.planType === 'ultimate' ? { read: 'all', study: 'all', paper: 'all', prep: true } : s.planType === 'prep' ? { read: 'none', study: 'none', paper: 'none', prep: true } : {});
+        const subs = (s.subjects || []);
+        const put = (scope, cls, list, allKey, asClass) => {
+          if (scope === 'all') acc[allKey] = true;
+          else if (scope === 'class' && s.classId) acc[list].push(s.classId);
+          else if (scope === 'subjects') subs.forEach(x => acc[list].push(asClass ? x.class : x.id));
+        };
+        if (e.read === 'class') put('class', true, 'readClasses', 'readAll'); else put(e.read, false, 'readSubjects', 'readAll', false);
+        put(e.study, true, 'planClasses', 'studyAll', true);
+        put(e.paper === 'class' ? 'none' : e.paper, false, 'paperSubjects', 'paperAll', false);
+        if (e.prep) acc.prep = true;
       });
+      acc.all = acc.readAll && acc.studyAll && acc.paperAll && acc.prep;
       return acc;
     }
 
@@ -162,14 +174,14 @@
     function canRead(cls, subject, idx) {
       if (ownerPass()) return true;
       const a = access();
-      return (idx | 0) < freeChapters() || a.readClasses.indexOf(cls) >= 0 || a.readSubjects.indexOf(subject) >= 0;
+      return (idx | 0) < freeChapters() || !!a.readAll || a.readClasses.indexOf(cls) >= 0 || a.readSubjects.indexOf(subject) >= 0;
     }
     function unlimited(metric, ctx) {
       if (ownerPass() && (metric === 'prep_q' || metric === 'plan_q' || metric === 'paper')) return true;
       const a = access(); ctx = ctx || {};
       if (metric === 'prep_q') return !!a.prep;
-      if (metric === 'plan_q') return !!ctx.cls && a.planClasses.indexOf(ctx.cls) >= 0;
-      if (metric === 'paper') return !!ctx.subject && a.paperSubjects.indexOf(ctx.subject) >= 0;
+      if (metric === 'plan_q') return !!a.studyAll || (!!ctx.cls && a.planClasses.indexOf(ctx.cls) >= 0);
+      if (metric === 'paper') return !!a.paperAll || (!!ctx.subject && a.paperSubjects.indexOf(ctx.subject) >= 0);
       return false;
     }
     function free(metric) {

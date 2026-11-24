@@ -165,7 +165,18 @@ data class AccessDto(
     val planClasses: List<String> = emptyList(),
     val paperSubjects: List<String> = emptyList(),
     val prep: Boolean = false,
+    /** the Ultimate plan (or any plan that opens everything): every chapter / Study Plan / paper (since 2026-11-24) */
+    val readAll: Boolean = false,
+    val studyAll: Boolean = false,
+    val paperAll: Boolean = false,
+    val all: Boolean = false,
+    /** this phone is not one of the account's devices (one PC + one mobile): the paid plan does not work here */
+    val deviceBlocked: Boolean = false,
 )
+
+/** What a plan opens: read / study / paper = class | subjects | all | none, prep = all Tests Preps (App\Domain\Billing\Plans). */
+@Serializable
+data class PlanEntDto(val read: String = "none", val study: String = "none", val paper: String = "none", val prep: Boolean = false)
 
 @Serializable
 data class FreeUseDto(val limit: Int = 0, val used: Int = 0)
@@ -184,7 +195,7 @@ data class FreeDto(
 )
 
 @Serializable
-data class SubjectRefDto(val id: String = "", val name: String = "")
+data class SubjectRefDto(val id: String = "", val name: String = "", @SerialName("class") val cls: String = "")
 
 /** One plan of the signed-in person. Times are ISO 8601 UTC; status is active | expired | suspended as the server saw it. */
 @Serializable
@@ -198,6 +209,7 @@ data class SubscriptionDto(
     val startsAt: String? = null,
     val expiresAt: String? = null,
     val daysLeft: Int = 0,
+    val ent: PlanEntDto? = null,
 )
 
 @Serializable
@@ -211,6 +223,8 @@ data class EntitlementsDto(
     val free: FreeDto = FreeDto(),
     val subscriptions: List<SubscriptionDto> = emptyList(),
     val pendingPayments: Int = 0,
+    /** set when this phone may not use the paid plan (a third device): the warning to show */
+    val device: pk.wantuch.spacebook.access.DeviceLimitDto? = null,
     /** "all" or a list; kept as JSON because the server may send either */
     val classes: JsonElement? = null,
     val features: Map<String, Boolean> = emptyMap(),
@@ -236,6 +250,7 @@ data class SalePlansDto(
     val plans: List<SalePlanDto> = emptyList(),
     val classes: List<SaleClassDto> = emptyList(),
     val subjects: List<SaleSubjectDto> = emptyList(),
+    val payment: kotlinx.serialization.json.JsonElement? = null,
 )
 
 @Serializable
@@ -250,6 +265,21 @@ data class SalePlanDto(
     val includes: List<String> = emptyList(),
     val excludes: List<String> = emptyList(),
     val notice: String = "",
+    // since 2026-11-24 (plans edited at /manage/plans): Urdu text, looks, offer and what the plan opens
+    val titleUr: String = "",
+    val durationUr: String = "",
+    val taglineUr: String = "",
+    val description: String = "",
+    val descriptionUr: String = "",
+    val includesUr: List<String> = emptyList(),
+    val excludesUr: List<String> = emptyList(),
+    val regularPrice: Int = 0,
+    val promo: Boolean = false,
+    val theme: String = "blue",
+    val badge: String = "",
+    val icon: String = "",
+    val playProduct: String = "",
+    val ent: PlanEntDto = PlanEntDto(),
 )
 
 @Serializable

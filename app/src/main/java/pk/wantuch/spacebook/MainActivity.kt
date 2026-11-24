@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
                         pk.wantuch.spacebook.ui.report.ReportHost(app, nav, report) {
                             AppNav(app, nav, openRequest = openRequest, onOpenHandled = { openRequest = null })
                         }
+                        pk.wantuch.spacebook.access.DeviceLimitHost() // a third device: the warning over every screen
                     }
                 }
             }

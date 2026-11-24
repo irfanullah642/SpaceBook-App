@@ -46,6 +46,10 @@ class Endpoint @Inject constructor() {
     companion object {
         val DEFAULT: HttpUrl = BuildConfig.SITE_URL.toHttpUrl()
         val LOCAL_HOSTS = setOf("10.0.2.2", "localhost", "127.0.0.1")
+
+        /** this phone for the one-PC-one-mobile rule (access/DeviceLimit.kt DeviceId), set when the app starts */
+        @Volatile var deviceId: String = ""
+        @Volatile var deviceName: String = ""
     }
 }
 
@@ -60,6 +64,8 @@ class SiteInterceptor(private val endpoint: Endpoint) : Interceptor {
         if (endpoint.token.isNotEmpty()) b.header("Authorization", "Bearer ${endpoint.token}")
         b.header("X-SB-Platform", "app")
         if (endpoint.visitor.isNotEmpty()) b.header("X-SB-Visitor", endpoint.visitor)
+        if (Endpoint.deviceId.isNotEmpty()) b.header("X-SB-Device", Endpoint.deviceId)
+        if (Endpoint.deviceName.isNotEmpty()) b.header("X-SB-Device-Name", Endpoint.deviceName)
         return chain.proceed(b.build())
     }
 }
@@ -95,6 +101,9 @@ suspend fun <T> apiCall(json: Json, block: suspend () -> RetrofitResponse<T>): A
         } else {
             val text = runCatching { r.errorBody()?.string() }.getOrNull().orEmpty()
             val msg = runCatching { json.decodeFromString<OkResponse>(text).error }.getOrNull()
+            if (r.code() == 403 && text.contains("device_limit")) { // a third device: the warning with WhatsApp (access/DeviceLimit.kt)
+                runCatching { json.decodeFromString<pk.wantuch.spacebook.access.DeviceLimitAnswer>(text).deviceLimit }.getOrNull()?.let { pk.wantuch.spacebook.access.DeviceLimitBus.post(it) }
+            }
             // server faults (5xx) never show their own wording; other answers keep the site's plain message
             val shown = if (r.code() >= 500) null else msg?.takeIf { it.isNotBlank() }
             ApiResult.Failure(shown ?: FRIENDLY_ERROR, r.code())

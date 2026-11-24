@@ -62,7 +62,8 @@ class PlayBilling @Inject constructor(
     companion object {
         const val PRODUCT_STUDENT = "spacebook_student_plan"
         const val PRODUCT_TEACHER = "spacebook_teacher_plan"
-        val PRODUCTS = mapOf("student" to PRODUCT_STUDENT, "teacher" to PRODUCT_TEACHER)
+        const val PRODUCT_ULTIMATE = "spacebook_ultimate_plan"
+        val PRODUCTS = mapOf("student" to PRODUCT_STUDENT, "teacher" to PRODUCT_TEACHER, "ultimate" to PRODUCT_ULTIMATE)
         private const val PREFS = "sb_play_billing"
 
         /** the same tag the server expects (PlayBilling::accountTag): ties a purchase to one SpaceBook account */

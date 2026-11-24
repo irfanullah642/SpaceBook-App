@@ -315,6 +315,8 @@ class EntitlementsRepository @Inject constructor(
         if (r is ApiResult.Success && r.value.ok) {
             prefs.setEntitlements(json.encodeToString(r.value))
             prefs.setSyncOn(r.value.flags["syncV2"] == true)      // one switch for the website and the app (api/lib/flags.php)
+            // this phone is not one of the account's devices (one PC + one mobile): the warning over every screen
+            pk.wantuch.spacebook.access.DeviceLimitBus.post(r.value.device)
 
             // Remote Admin Lock check
             val isRemoteLocked = r.value.app_locked || r.value.flags["app_locked"] == true
