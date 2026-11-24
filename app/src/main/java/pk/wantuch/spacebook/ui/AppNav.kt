@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -177,8 +178,17 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
             else if (showBar && route != Routes.LIBRARY && route != Routes.PRACTICE) ReferenceBrandHeader(onSearch = { go(Routes.SEARCH) })
         },
         bottomBar = {
-            if (barHere) NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = androidx.compose.ui.unit.Dp(0f)) {
-                val colors = NavigationBarItemDefaults.colors(
+            // Paper Studio (Irfan's mockup, 2026-11-24): a dark navy bar with glowing cyan icons, only on that screen
+            val navyBar = route == Routes.WEB && webPage == "papers"
+            if (barHere) NavigationBar(
+                containerColor = if (navyBar) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surface, tonalElevation = androidx.compose.ui.unit.Dp(0f),
+                modifier = if (navyBar) Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(pk.wantuch.spacebook.ui.home.HdrNavyMid, pk.wantuch.spacebook.ui.home.HdrNavyDeep))) else Modifier,
+            ) {
+                val glow = pk.wantuch.spacebook.ui.home.HdrGlow
+                val colors = if (navyBar) NavigationBarItemDefaults.colors(
+                    selectedIconColor = androidx.compose.ui.graphics.Color.White, selectedTextColor = glow, indicatorColor = glow.copy(alpha = .28f),
+                    unselectedIconColor = glow, unselectedTextColor = pk.wantuch.spacebook.ui.home.HdrSub,
+                ) else NavigationBarItemDefaults.colors(
                     selectedIconColor = MaterialTheme.colorScheme.primary,
                     selectedTextColor = MaterialTheme.colorScheme.primary,
                     indicatorColor = MaterialTheme.colorScheme.primaryContainer,
@@ -301,7 +311,8 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                         pk.wantuch.spacebook.ui.plans.PlansScreen(app, startClass = p.getOrElse(1) { "" }, startSubject = p.getOrElse(2) { "" }, startPlan = "",
                             onBack = { nav.popBackStack() }, onSignIn = { go(Routes.AUTH) })
                     } else {
-                        FeatureScreen(app, page, title, onBack = { nav.popBackStack() }, onSignIn = { go(Routes.AUTH) }, onOpenOffline = { go(Routes.OFFLINE) })
+                        FeatureScreen(app, page, title, onBack = { nav.popBackStack() }, onSignIn = { go(Routes.AUTH) }, onOpenOffline = { go(Routes.OFFLINE) },
+                            onHome = if (page == "papers") ({ switchTab(nav, Routes.HOME) }) else null)
                     }
                 }
             }

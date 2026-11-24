@@ -3,6 +3,10 @@ package pk.wantuch.spacebook.ui.web
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -44,7 +48,7 @@ import pk.wantuch.spacebook.ui.reader.ReaderViewModel
  * @param page the sidebar section: tests-preps | papers | study-plan | subjects | home
  */
 @Composable
-fun FeatureScreen(app: AppViewModel, page: String, title: String, onBack: (() -> Unit)?, onSignIn: () -> Unit, onOpenOffline: () -> Unit, vm: ReaderViewModel = hiltViewModel(), embedded: Boolean = false) {
+fun FeatureScreen(app: AppViewModel, page: String, title: String, onBack: (() -> Unit)?, onSignIn: () -> Unit, onOpenOffline: () -> Unit, vm: ReaderViewModel = hiltViewModel(), embedded: Boolean = false, onHome: (() -> Unit)? = null) {
     val state by app.state.collectAsStateWithLifecycle()
     val controller = remember(vm, page) { vm.newController() }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -87,7 +91,9 @@ fun FeatureScreen(app: AppViewModel, page: String, title: String, onBack: (() ->
     // The page comes first: a main tab (Plan) has no bar at all, a pushed page (Papers, Tests Preps, Games) only a slim line with Back and its name.
     Scaffold(
         topBar = {
-            if (onBack != null) Row(
+            // Paper Studio (Irfan's mockup, 2026-11-24): a dark navy bar with Back, "Papers" and a round glowing Home button
+            if (onBack != null && page == "papers") PapersTopBar(title, barH, onBack, onHome)
+            else if (onBack != null) Row(
                 Modifier.fillMaxWidth().statusBarsPadding().height(barH).clipToBounds().background(MaterialTheme.colorScheme.surface),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -96,7 +102,7 @@ fun FeatureScreen(app: AppViewModel, page: String, title: String, onBack: (() ->
             }
         },
         contentWindowInsets = WindowInsets(0),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = if (page == "papers") pk.wantuch.spacebook.ui.home.HdrNavyDeep else MaterialTheme.colorScheme.background,
     ) { pad ->
         // embedded = inside the Ask SpaceBook sheet (ui/assistant/AssistantSheet.kt), which is below the status bar already
         Box(Modifier.fillMaxSize().padding(pad).then(if (onBack == null && !embedded) Modifier.statusBarsPadding() else Modifier)) {
@@ -120,5 +126,30 @@ fun FeatureScreen(app: AppViewModel, page: String, title: String, onBack: (() ->
                 }
             }
         }
+    }
+}
+
+/** Paper Studio's top bar: dark navy gradient, Back, the title and a round glowing Home button on the right (Irfan's mockup, 2026-11-24) */
+@Composable
+private fun PapersTopBar(title: String, height: androidx.compose.ui.unit.Dp, onBack: () -> Unit, onHome: (() -> Unit)?) {
+    val glow = pk.wantuch.spacebook.ui.home.HdrGlow
+    Row(
+        Modifier.fillMaxWidth()
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(pk.wantuch.spacebook.ui.home.HdrNavyTop, pk.wantuch.spacebook.ui.home.HdrNavyMid, pk.wantuch.spacebook.ui.home.HdrNavyDeep)))
+            .statusBarsPadding().height(height * 1.3f).clipToBounds().padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) { Icon(SbIcons.Back, "Back", tint = androidx.compose.ui.graphics.Color.White) }
+        Text(title, color = androidx.compose.ui.graphics.Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.weight(1f))
+        if (onHome != null) Box(
+            Modifier.padding(end = 8.dp).size(38.dp)
+                .shadow(10.dp, androidx.compose.foundation.shape.CircleShape, ambientColor = glow, spotColor = glow)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF22D3EE), androidx.compose.ui.graphics.Color(0xFF2563EB), androidx.compose.ui.graphics.Color(0xFF7C3AED))))
+                .border(1.5.dp, glow.copy(alpha = .9f), androidx.compose.foundation.shape.CircleShape)
+                .clickable(onClickLabel = "Home", onClick = onHome),
+            contentAlignment = Alignment.Center,
+        ) { Icon(SbIcons.Home, "Home", tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(20.dp)) }
     }
 }
