@@ -33,6 +33,34 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fileUrl = (src, v) => src + '?v=' + v;
   const err = (code, message) => Object.assign(new Error(message || code), { code });
+  // a subject's book files and, for a book split into chapters (tools/build/split_chapters.cjs), every chapter's own files
+  const filesOf = s => (s.files || []).concat(...(s.chapters || []));
+
+  // ---- the Offline Books dialog's icons (inline SVG, no icon font needed offline)
+  const svg = (d, extra) => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (extra || '') + '>' + d + '</svg>';
+  const ICON = {
+    book: svg('<path d="M2 5.5C4.5 4 8 4 12 6c4-2 7.5-2 10-.5V19c-2.5-1.5-6-1.5-10 .5-4-2-7.5-2-10-.5z"/><path d="M12 6v13.5"/>'),
+    x: svg('<path d="M6 6l12 12M18 6L6 18"/>', ' stroke-width="2.6"'),
+    wifi: svg('<path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M6 12.5a9 9 0 0 1 12 0"/><path d="M12 13v8"/><path d="M8.8 17.8 12 21l3.2-3.2"/>'),
+    lock: svg('<rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor" stroke="none"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>'),
+    info: svg('<circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><path d="M12 7.5h.01"/>'),
+    i: '<span class="sb-off-i" aria-hidden="true">i</span>',
+    dl: svg('<path d="M12 3.5v12"/><path d="m7 10.5 5 5 5-5"/><path d="M4.5 20h15"/>'),
+    trash: svg('<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>'),
+    chev: svg('<path d="m6 9 6 6 6-6"/>', ' stroke-width="2.4"'),
+  };
+  const CLASS_LABEL = { 'cls-pg': 'Play Group', 'cls-nur': 'Nursery', 'cls-kg': 'Kindergarten (KG)', meanings: 'Meanings for hover and sentence click' };
+  const RING = ['#06b6d4', '#a855f7', '#22c55e', '#f97316', '#3b82f6', '#8b5cf6'];
+  function classIcon(cid) {
+    const wrap = (cls, inner, bg) => '<span class="sb-off-cic ' + cls + '"' + (bg ? ' style="background:' + bg + '"' : '') + ' aria-hidden="true">' + inner + '</span>';
+    if (cid === 'cls-pg') return wrap('sb-off-cic-pg', '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>');
+    if (cid === 'cls-nur') return wrap('sb-off-cic-nur', '<svg viewBox="0 0 24 24" width="18" height="18"><circle cx="6.5" cy="6.5" r="2.6" fill="currentColor"/><circle cx="17.5" cy="6.5" r="2.6" fill="currentColor"/><path d="M12 20.5s-7-4.3-7-9.3A4.2 4.2 0 0 1 12 8.6a4.2 4.2 0 0 1 7 2.6c0 5-7 9.3-7 9.3z" fill="currentColor"/></svg>');
+    if (cid === 'cls-kg') return wrap('sb-off-cic-kg', '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="3" y="12" width="8" height="8" rx="1.5"/><rect x="13" y="12" width="8" height="8" rx="1.5" opacity=".75"/><rect x="8" y="3.5" width="8" height="8" rx="1.5" opacity=".9"/></svg>');
+    if (cid === 'meanings') return wrap('sb-off-cic-mean', ICON.book);
+    const m = /^cls(\d+)$/.exec(cid);
+    if (m) return wrap('sb-off-cic-num', m[1], RING[(parseInt(m[1], 10) - 1) % RING.length]);
+    return wrap('sb-off-cic-num', esc(String(cid).charAt(0).toUpperCase()), RING[4]);
+  }
 
   // ---- what is on the device (which subjects the student downloaded)
   async function readDownloaded() {
@@ -60,7 +88,7 @@
     for (const id of ids) {
       const s = map.subjects[id];
       if (!s) continue;
-      s.files.forEach(src => files.set(src, map.files[src]));
+      filesOf(s).forEach(src => { if (map.files[src]) files.set(src, map.files[src]); });
       s.assets.forEach(a => assets.set(a, map.assets[a]));
     }
     const todoFiles = [], todoAssets = [];
@@ -139,13 +167,13 @@
     const have = await readDownloaded();
     ids.forEach(id => { delete have[id]; });
     const keepFiles = new Set(), keepAssets = new Set();
-    for (const id of Object.keys(have)) { const s = map.subjects[id]; if (s) { s.files.forEach(f => keepFiles.add(f)); s.assets.forEach(a => keepAssets.add(a)); } }
+    for (const id of Object.keys(have)) { const s = map.subjects[id]; if (s) { filesOf(s).forEach(f => keepFiles.add(f)); s.assets.forEach(a => keepAssets.add(a)); } }
     const content = await win.caches.open(CONTENT), assets = await win.caches.open(ASSETS);
     let freed = 0;
     for (const id of ids) {
       const s = map.subjects[id];
       if (!s) continue;
-      for (const src of s.files) if (!keepFiles.has(src) && await content.delete(fileUrl(src, map.files[src].v))) freed += map.files[src].bytes;
+      for (const src of filesOf(s)) if (map.files[src] && !keepFiles.has(src) && await content.delete(fileUrl(src, map.files[src].v))) freed += map.files[src].bytes;
       for (const a of s.assets) if (!keepAssets.has(a) && await assets.delete(a)) freed += map.assets[a].bytes;
     }
     await writeDownloaded(have);
@@ -223,11 +251,21 @@
     if (!doc || panel) return;
     const overlay = doc.createElement('div');
     overlay.className = 'sb-off-overlay'; overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true'); overlay.setAttribute('aria-labelledby', 'sbOffTitle');
-    overlay.innerHTML = '<div class="sb-off-box"><div class="sb-off-head"><h2 id="sbOffTitle">Offline books</h2><button type="button" class="sb-off-close" aria-label="Close">✕</button></div>' +
-      '<p class="sb-off-note">Download a subject while you are online. It then opens with no connection. Your progress is kept on this device and sent when you are back online.</p>' +
-      '<div class="sb-off-meter" aria-live="polite"></div><div class="sb-off-sync" role="status"></div><div class="sb-off-list">Loading…</div>' +
-      '<div class="sb-off-actions"><button type="button" data-act="download" disabled>Download</button><button type="button" data-act="remove" disabled>Remove from this device</button></div>' +
-      '<div class="sb-off-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div class="sb-off-bar"></div></div><p class="sb-off-msg" role="status"></p></div>';
+    // Neon navy design (2026-11-24): header, info banner, storage line, class list (scrolls), footer with About / Store Selected Book. Class names kept for sb-app-download.js and sb-reader-fixes.js.
+    overlay.innerHTML = '<div class="sb-off-box"><span class="sb-off-glow sb-off-glow-t" aria-hidden="true"></span><span class="sb-off-glow sb-off-glow-b" aria-hidden="true"></span>' +
+      '<div class="sb-off-head"><span class="sb-off-tile" aria-hidden="true">' + ICON.book + '</span><h2 id="sbOffTitle">Offline Books</h2><button type="button" class="sb-off-close" aria-label="Close">' + ICON.x + '</button></div>' +
+      '<div class="sb-off-scroll">' +
+      '<div class="sb-off-hero"><span class="sb-off-hero-ic" aria-hidden="true">' + ICON.wifi + '</span><div class="sb-off-hero-tx"><b>Download a subject while you are online</b>' +
+      '<p class="sb-off-note">It then opens with no connection, kept in this app on this device. Your progress is kept on this device and sent when you are back online.</p></div>' +
+      '<span class="sb-off-pill">' + ICON.lock + '<span>Stored for Offline Use<small>inside this app</small></span></span></div>' +
+      '<div class="sb-off-meter" aria-live="polite"></div><div class="sb-off-sync" role="status"></div>' +
+      '<div class="sb-off-about" hidden><b>About Offline Books</b><p>Tick the subjects you want and press Store Selected Book while you are online. They are stored inside this app on this device (not as separate files) and then open with no connection. ' +
+      'Your progress is kept on this device and sent when you are back online. Tick a stored subject and press Remove to free its space.</p></div>' +
+      '<div class="sb-off-list">Loading…</div></div>' +
+      '<div class="sb-off-foot"><div class="sb-off-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><div class="sb-off-bar"></div></div><p class="sb-off-msg" role="status"></p>' +
+      '<div class="sb-off-actions"><button type="button" data-act="about" aria-expanded="false">' + ICON.info + '<span>About Offline Books</span></button>' +
+      '<button type="button" data-act="remove" disabled hidden>' + ICON.trash + '<span>Remove</span></button>' +
+      '<button type="button" data-act="download" disabled>' + ICON.dl + '<span class="sb-off-dltx">Store Selected Book</span></button></div></div></div>';
     doc.body.appendChild(overlay);
     panel = overlay;
     const q = s => overlay.querySelector(s);
@@ -254,22 +292,30 @@
           (none ? 'always available' : mb(s.bytes) + (isHave ? ' · on this device' : '')) + '</small></label>';
       }).join('');
       const n = byClass[cid].filter(id => have[id]).length;
-      return '<details' + (cid === 'meanings' ? ' open' : '') + '><summary>' + esc(classNames[cid] || (cid === 'meanings' ? 'Meanings for hover and sentence click' : cid)) + (n ? ' <small>(' + n + ' on this device)</small>' : '') + '</summary>' + rows + '</details>';
+      const name = classNames[cid] || CLASS_LABEL[cid] || (/^cls(\d+)$/.test(cid) ? 'Class ' + cid.slice(3) : cid);
+      return '<details data-cid="' + esc(cid) + '" data-sbfix-named="1"><summary>' + classIcon(cid) + '<span class="sb-off-cname">' + esc(name) + (n ? ' <small>(' + n + ' on this device)</small>' : '') + '</span>' +
+        '<span class="sb-off-chev" aria-hidden="true">' + ICON.chev + '</span></summary>' + rows + '</details>';
     }).join('');
+    // the "About Offline Books" button shows / hides the short explanation above the list
+    q('[data-act="about"]').addEventListener('click', () => { const a = q('.sb-off-about'), b = q('[data-act="about"]'); a.hidden = !a.hidden; b.setAttribute('aria-expanded', String(!a.hidden)); if (!a.hidden) a.scrollIntoView({ block: 'nearest' }); });
 
     const selected = () => [...overlay.querySelectorAll('input[data-id]:checked')].map(i => i.getAttribute('data-id'));
     const refreshMeter = async () => {
       const u = await usage();
-      q('.sb-off-meter').textContent = u.usage != null ? 'Stored by this app: ' + mb(u.usage) + (u.quota ? ' of about ' + mb(u.quota) + ' allowed' : '') + (u.persisted ? ' · protected from automatic clean-up' : '') : '';
+      const m = q('.sb-off-meter');
+      m.hidden = u.usage == null;
+      m.innerHTML = u.usage != null ? ICON.i + '<span>Stored by this app: <em>' + esc(mb(u.usage)) + '</em>' + (u.quota ? ' of about <em>' + esc(mb(u.quota)) + '</em> allowed' : '') + (u.persisted ? ' · protected from automatic clean-up' : '') + '</span>' : '';
     };
     const refreshButtons = async () => {
       const ids = selected();
-      const dl = q('[data-act="download"]'), rm = q('[data-act="remove"]');
-      rm.disabled = !ids.some(id => have[id]);
-      if (!ids.length) { dl.disabled = true; dl.textContent = 'Download'; return; }
+      const dl = q('[data-act="download"]'), rm = q('[data-act="remove"]'), tx = dl.querySelector('.sb-off-dltx');
+      rm.disabled = !ids.some(id => have[id]); rm.hidden = rm.disabled;
+      const busyNow = overlay.classList.contains('sb-off-busy');
+      if (!ids.length) { dl.disabled = true; tx.textContent = 'Store Selected Book'; if (!busyNow) msg('Tick a subject in a class to store it.'); return; }
+      if (!busyNow && /^Tick a subject/.test(q('.sb-off-msg').textContent)) msg('');
       const e = await estimate(ids);
       dl.disabled = e.bytes === 0 && ids.every(id => have[id]);
-      dl.textContent = e.bytes ? 'Download (' + mb(e.bytes) + ')' : 'Already on this device';
+      tx.textContent = e.bytes ? 'Store Selected Book' + (ids.length > 1 ? 's' : '') + ' (' + mb(e.bytes) + ')' : 'Already on this device';
     };
     // What happened to the student's progress: waiting on this device, sent to the account, or refused / needs a new sign-in (never pretended sent)
     const refreshSync = async () => {
@@ -284,15 +330,16 @@
       else if (st.pending > 0) { t = st.pending + ' change' + (st.pending === 1 ? '' : 's') + ' saved on this device, waiting to be sent' + (nav.onLine === false ? ' (no connection: they are sent when it returns)' : st.lastError ? ' (the last try failed; it will try again)' : '') + '.'; kind = 'wait'; }
       else { t = 'Everything is saved to your account.'; }
       if (rej.length) t += ' ' + rej.length + ' older change' + (rej.length === 1 ? ' was' : 's were') + ' refused by the server (out of date or not allowed) and dropped.';
-      const mark = { ok: '✅', info: 'ℹ️', wait: '⏳', bad: '⚠️' }[kind];
+      const mark = { ok: '✅', info: '', wait: '⏳', bad: '⚠️' }[kind];
       el.hidden = false; el.className = 'sb-off-sync sb-off-sync-' + kind;
-      el.innerHTML = mark + ' ' + esc(t) + (kind === 'wait' && nav.onLine !== false ? ' <button type="button" data-act="syncnow">Send now</button>' : '');
+      el.innerHTML = (mark ? mark + ' ' : '') + esc(t) + (kind === 'wait' && nav.onLine !== false ? ' <button type="button" data-act="syncnow">Send now</button>' : '');
     };
     overlay.addEventListener('click', async e => { if (e.target.closest && e.target.closest('[data-act="syncnow"]')) { try { await win.SBSync.sync(); } catch (x) { /* shown below */ } await refreshSync(); } });
     win.addEventListener('online', refreshSync);
     overlay.addEventListener('change', refreshButtons);
     await refreshMeter();
     await refreshSync();
+    await refreshButtons();
 
     q('[data-act="download"]').addEventListener('click', async () => {
       const ids = selected();
