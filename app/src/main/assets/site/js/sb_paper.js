@@ -434,9 +434,67 @@
     const rows = items.map((it, i) => `<tr><td>${i + 1}. ${fmt(it.q)}</td><td>${LETTERS[i] || i + 1}. ${fmt(right[i].t)}${key ? ` <span class="pp-key">→ ${i + 1}</span>` : ''}</td></tr>`).join('');
     return `<table class="pp-match"><thead><tr><th>Column A</th><th>Column B</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
+  // ---------------- paper templates ("Other templates" tab of the live paper): the same header fields, eleven looks
+  // id: [name, accent, second colour, section heading look, page frame, font]
+  const STYLES = {
+    school: ['Classic School', '#111827', '#9ca3af', 'band', 'double', "'Times New Roman',serif"],
+    royal: ['Royal Blue', '#1e3a8a', '#93c5fd', 'band', 'single', "'Times New Roman',serif"],
+    emerald: ['Emerald Academy', '#065f46', '#6ee7b7', 'pill', 'double', 'Georgia,serif'],
+    maroon: ['Maroon Classic', '#7f1d1d', '#fca5a5', 'line', 'double', 'Georgia,serif'],
+    modern: ['Modern Sans', '#0f172a', '#38bdf8', 'bar', 'none', "Arial,'Segoe UI',sans-serif"],
+    minimal: ['Minimal Clean', '#111827', '#d1d5db', 'line', 'none', 'Calibri,Arial,sans-serif'],
+    boxed: ['Boxed Grid', '#111827', '#e5e7eb', 'box', 'single', "'Times New Roman',serif"],
+    ribbon: ['Purple Ribbon', '#5b21b6', '#c4b5fd', 'ribbon', 'single', 'Cambria,Georgia,serif'],
+    sunrise: ['Sunrise Orange', '#9a3412', '#fdba74', 'pill', 'corner', "Arial,'Segoe UI',sans-serif"],
+    teal: ['Teal Compact', '#115e59', '#5eead4', 'bar', 'single', 'Calibri,Arial,sans-serif'],
+    ink: ['Ink & Gold', '#1c1917', '#d4a017', 'band', 'corner', 'Cambria,Georgia,serif']
+  };
+  const STYLE_IDS = Object.keys(STYLES);
+  const curStyle = () => (S.style && S.style !== 'board' && STYLES[S.style]) ? S.style : '';
+  const LOGO_MARK = '<svg viewBox="0 0 64 52" width="64" height="52" aria-hidden="true"><path d="M32 4 58 15 32 26 6 15z" fill="currentColor"/><path d="M16 21v9c0 5 32 5 32 0v-9l-16 7z" fill="currentColor" opacity=".8"/><path d="M8 36c8-4 16-4 24 1 8-5 16-5 24-1v12c-8-4-16-4-24 1-8-5-16-5-24-1z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M32 37v12" stroke="currentColor" stroke-width="2"/></svg>';
+  function styledPaperHtml(opts) {
+    const id = curStyle(), st = STYLES[id], h = S.header;
+    const rtlPaper = /urdu|pashto|arabic|ugram/i.test(subjKey(S.sid)) || isRtl(S.sname);
+    const school = strip(h.school) || strip(h.board) || 'School / College name';
+    const exam = [h.exam || 'Examination', h.session].filter(Boolean).join(' – ');
+    const stu = h.showStudent !== false && (CFG.exam || {}).studentFields !== false;
+    let html = `<header class="ps-hd">
+      <div class="ps-hd-row"><div class="ps-logo">${h.logo ? `<img src="${esc(h.logo)}" alt="">` : LOGO_MARK + '<b>SpaceBook</b>'}</div>
+        <div class="ps-hd-c"><div class="ps-school">${esc(school)}</div>${strip(h.board) && strip(h.school) ? `<div class="ps-board">${esc(h.board)}</div>` : ''}${strip(h.address) ? `<div class="ps-addr">${esc(h.address)}</div>` : ''}<div class="ps-exam">${esc(exam)}</div></div>
+        <div class="ps-roll"><div>Roll No: <i></i></div><div>Date: ${h.date ? `<span>${esc(h.date)}</span>` : '<i></i>'}</div>${stu ? '<div>Name: <i></i></div><div>Section: <i></i></div>' : ''}</div></div>
+      <div class="ps-bar"><span><b>Class:</b> ${esc(clsName(S.cls).replace(/^Class\s+/i, ''))}</span><span><b>Subject:</b> ${esc(S.sname)}</span><span><b>Time:</b> ${esc(h.time || '______')}</span><span><b>Total Marks:</b> ${paperTotal()}</span></div>
+    </header>`;
+    if (strip(h.instructions)) html += `<p class="ps-gi"><b>${rtlPaper ? 'ہدایات:' : 'Instructions:'}</b> ${esc(h.instructions)}</p>`;
+    let n = 0;
+    S.sections.forEach(s => {
+      const items = opts.slots ? s.items : s.items.filter(Boolean);
+      if (!items.some(Boolean) && !opts.slots) return;
+      const rtl = rtlPaper || isRtl(s.title), k = tKind(s.type);
+      html += `<h2 class="ps-sec" dir="${rtl ? 'rtl' : 'ltr'}"><span class="ps-sec-t">${rtl ? 'حصہ' : 'Section'} – ${esc(s.sec)} : ${esc(s.title)}</span><span class="ps-sec-m">(${s.attempt} × ${s.marks} = ${secTotal(s)})</span></h2>
+        <p class="ps-ins" dir="${rtl ? 'rtl' : 'ltr'}">${esc(s.instr ? s.instr + ' ' : '')}${attemptLine(s, rtl)}</p>`;
+      if (k === 'match') { const real = items.filter(Boolean); html += matchHtml(s, real, opts.key); n += real.length; return; }
+      items.forEach(it => {
+        n++;
+        if (!it) { html += `<div class="ps-q pp-empty"><span class="ps-n">${n}.</span><div class="ps-b">empty slot</div></div>`; return; }
+        const d = dirOf(it.q);
+        let body = k === 'mcq' ? fmt(it.q) : k === 'fill' ? fmt(String(it.q).replace(/_{3,}|-{3,}|\.{4,}/g, '________')) : rich(it.q);
+        if (k === 'tf') body += ' <span class="pp-tf">( T / F )</span>';
+        const opt = k === 'mcq' ? `<div class="ps-opts${(it.o || []).some(o => strip(o).length > 24) ? ' two' : ''}">${(it.o || []).map((o, j) => `<span class="${opts.key && j === it.a ? 'ok' : ''}">${LETTERS[j]}. ${fmt(o)}</span>`).join('')}</div>` : '';
+        const key = opts.key && k !== 'mcq' ? `<div class="pp-key">✔ ${rich(it.ans || '')}</div>` : '';
+        html += `<div class="ps-q" dir="${d}"${refAttr(it)}><span class="ps-n">${rtl ? urNum(n) : n}.</span><div class="ps-b"><div>${body}</div>${opt}${key}</div><span class="ps-mk">(${s.marks})</span></div>`;
+      });
+    });
+    if (bubbleOn()) html += '<div class="sbpe-pb" contenteditable="false">Page break</div>' + bubbleHtml(opts.key);
+    return `<div class="pp ps ps-${id} ps-sec-${st[3]}" dir="${rtlPaper ? 'rtl' : 'ltr'}" style="--ps-ac:${st[1]};--ps-ac2:${st[2]};${paperStyle().replace(/font-family:[^;]*;/, 'font-family:' + st[5] + ",'Noto Nastaliq Urdu',serif;")}">${html}</div>`;
+  }
+  function styleGallery() {
+    const cur = curStyle();
+    return `<div class="sbpm-styles">${STYLE_IDS.map(id => { const st = STYLES[id]; return `<button type="button" class="sbpm-style ${cur === id ? 'on' : ''}" data-style="${id}" style="--a:${st[1]};--b:${st[2]}"><span class="sbpm-style-mock sec-${st[3]} fr-${st[4]}"><i></i><i></i><i></i></span><small>${esc(st[0])}</small></button>`; }).join('')}</div>`;
+  }
   // the paper as one flow of blocks: header, sections, questions (paginate() cuts it into pages)
   function paperHtml(opts) {
     opts = opts || {};
+    if (curStyle()) return styledPaperHtml(opts);
     const rtlPaper = /urdu|pashto|arabic|ugram/i.test(subjKey(S.sid)) || isRtl(S.sname);
     let q = 0, html = headerHtml(rtlPaper);
     const bySec = [];
@@ -573,6 +631,11 @@
   const splittable = n => n.nodeType === 1 && (n.tagName === 'OL' || n.tagName === 'UL' || n.tagName === 'TABLE') && (n.tagName === 'TABLE' ? (n.querySelector('tbody') || n).children.length > 1 : n.children.length > 1);
   function pagesHtml(res, cls) {
     const st = res.st, n = res.pages.length;
+    const sid = curStyle(), sty = sid ? STYLES[sid] : null;
+    const foot = sty && (!st.footer || st.footer === 'SpaceBook Paper Maker') ? 'Learn • Practice • Excel' : st.footer;
+    if (sty) return res.pages.map((p, i) => `<div class="sbpm-page ${cls || ''} pst fr-${sty[4]}" style="width:${res.wmm}mm;height:${res.hmm}mm;padding:${st.margin}mm;--ps-ac:${sty[1]};--ps-ac2:${sty[2]}">
+      ${st.header ? `<div class="sbpm-run sbpm-run-h">${esc(st.header)}</div>` : ''}<div class="sbpm-page-body">${p}</div>
+      <div class="sbpm-run sbpm-run-f ps-foot"><span class="ps-motto">${foot ? '◆ ' + esc(foot) + ' ◆' : ''}</span>${st.pageNumbers ? `<span class="ps-pg">Page ${i + 1} of ${n}</span>` : ''}</div></div>`).join('');
     return res.pages.map((p, i) => `<div class="sbpm-page ${cls || ''}" style="width:${res.wmm}mm;height:${res.hmm}mm;padding:${st.margin}mm">
       ${st.header ? `<div class="sbpm-run sbpm-run-h">${esc(st.header)}</div>` : ''}<div class="sbpm-page-body">${p}</div>
       ${(st.footer || st.pageNumbers) ? `<div class="sbpm-run sbpm-run-f"><span>${esc(st.footer || '')}</span>${st.pageNumbers ? `<span>Page ${i + 1} of ${n}</span>` : ''}</div>` : ''}</div>`).join('');
@@ -797,7 +860,9 @@
       <ol class="sbpm-slots">${slots}</ol>
       ${!board ? `<div class="sbpm-slotbar"><button type="button" class="sbpm-x" data-act="slot-add">＋ One more slot</button>${s.total > 1 ? '<button type="button" class="sbpm-x" data-act="slot-less">− Remove last slot</button>' : ''}</div>` : ''}
       </div>`;
-    const right = `<div class="sbpm-right"><div class="sbpm-pv-bar"><b>${board ? '🏫 Live board paper' : '📄 Live paper'}</b><span id="sbpm-pv-info"></span>
+    const right = `<div class="sbpm-right"><div class="sbpm-pvtabs"><button type="button" class="${curStyle() ? '' : 'on'}" data-style="board">🏫 Board design</button><button type="button" class="${curStyle() ? 'on' : ''}" data-act="styles-tab">🎨 Other templates</button></div>
+      ${curStyle() || UI.stylesOpen ? styleGallery() : ''}
+      <div class="sbpm-pv-bar"><b>${curStyle() ? '🎨 ' + esc(STYLES[curStyle()][0]) : board ? '🏫 Live board paper' : '📄 Live paper'}</b><span id="sbpm-pv-info"></span>
       <span class="sbpm-zoom"><button type="button" data-act="zoom-out">−</button><span>${Math.round(UI.zoom * 100)}%</span><button type="button" data-act="zoom-in">＋</button></span></div><div class="sbpm-pv" id="sbpm-pv"></div></div>`;
     const v = validate(false);
     return `<div class="sbpm-mtabs"><button type="button" class="${UI.view === 'bank' ? 'on' : ''}" data-view="bank">📚 Questions</button><button type="button" class="${UI.view === 'paper' ? 'on' : ''}" data-view="paper">📄 Paper preview</button></div>
@@ -1023,6 +1088,7 @@
     if (d.addsec) { S.sections.push(newSection(d.addsec)); changed(); return paint(); }
     if (d.sec != null && b.classList.contains('sbpm-stab')) { UI.sec = +d.sec; UI.ch = 'all'; UI.topic = 'all'; UI.picked = {}; UI.replace = null; UI.ownOpen = false; return paint(); }
     if (d.view) { UI.view = d.view; return paint(); }
+    if (d.style) { S.style = d.style; UI.stylesOpen = d.style !== 'board'; changed(); if (S.doc && !S.doc.edited) S.doc = null; return paint(); }
     if (d.hopen || d.hprint || d.hdup || d.hfrom || d.hdel) return historyAct(d);
     const a = d.act; if (!a) return;
     const cfg = b.closest('.sbpm-cfg'), ci = cfg ? +cfg.dataset.i : -1;
@@ -1065,6 +1131,7 @@
       case 'clear-sec': if (filled(s) && confirm('Remove every question of this section?')) { s.items = s.items.map(() => null); changed(); } return paint();
       case 'own-q': UI.ownOpen = !UI.ownOpen; return paint();
       case 'own-add': ownAdd(); return paint();
+      case 'styles-tab': UI.stylesOpen = true; if (!curStyle()) { S.style = 'school'; changed(); if (S.doc && !S.doc.edited) S.doc = null; } return paint();
       case 'zoom-in': UI.zoomSet = true; UI.zoom = clamp(UI.zoom + .1, .3, 1.5); return paint();
       case 'zoom-out': UI.zoomSet = true; UI.zoom = clamp(UI.zoom - .1, .3, 1.5); return paint();
       case 'logo-remove': S.header.logo = ''; changed(); return paint();
