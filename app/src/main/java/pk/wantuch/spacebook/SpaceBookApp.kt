@@ -20,7 +20,10 @@ class SpaceBookApp : Application(), Configuration.Provider {
         val prefs = getSharedPreferences("spacebook_store", android.content.Context.MODE_PRIVATE)
         val lastVersion = prefs.getInt("bundle_version", 0)
         if (lastVersion != BuildConfig.VERSION_CODE) {
-            runCatching { java.io.File(filesDir, "site").deleteRecursively() }
+            // only the list files that must match the new app's own page go with an update: downloaded books, the shared files and the
+            // practice files are kept (books are kept per ?v= hash, so they are never stale). Deleting all of site/ took every downloaded book
+            // off the phone with each app update, and the reader asked to download them again (2026-11-24)
+            listOf("content/offline_map.json", "content/lazy_manifest.json", "content/app_catalog.json").forEach { runCatching { java.io.File(filesDir, "site/-/$it").delete() } }
             prefs.edit().putInt("bundle_version", BuildConfig.VERSION_CODE).apply()
         }
         runCatching { java.io.File(filesDir, "site/-/lazy.html").delete() }

@@ -134,7 +134,9 @@ class SiteStore @Inject constructor(
     fun has(path: String, v: String?): Boolean =
         safe(path) && (runCatching { context.assets.open("site/$path").close(); true }.getOrDefault(false) ||
                        runCatching { context.assets.open("books/$path").close(); true }.getOrDefault(false) ||
-                       diskFile(path, v).let { it.isFile && !dropIfWebPage(path, it) })
+                       diskFile(path, v).let { it.isFile && !dropIfWebPage(path, it) } ||
+                       // a script asked for with no version (the shared files of OfflineRepository): a copy of any version will do
+                       (v.isNullOrEmpty() && path.startsWith("js/") && anyCopy(path) != null))
 
     /**
      * A data file (.js / .json) that holds a web page instead: a server that did not have the file answered with its own error page
@@ -341,12 +343,28 @@ class SiteStore @Inject constructor(
             if (fresh) diskFile(rel, null).takeIf { it.isFile }?.let { f -> runCatching { vault.open(f) }.getOrNull()?.let { return respond(rel, it) } }
         }
         open(rel, v)?.let { return respond(rel, it, !v.isNullOrEmpty()) }
-        if (!networkFirst && download(rel, v, shortTry = isBookData(rel))) {
+        // A shared file that a book's download keeps with no version (OfflineRepository.addShared: js/bise_swat_data.js, 600 KB, loaded over
+        // every Class 9-12 chapter): served at once whatever ?v= the page asks, the asked version is fetched in the background for next time.
+        // Before (2026-11-24) it got one 8-second try, which failed on a slow line or offline, and the reader then asked to download the book
+        // again on every open.
+        if (!networkFirst && !v.isNullOrEmpty() && rel.startsWith("js/")) File(root, "-/$rel").takeIf { it.isFile }?.let { f ->
+            runCatching { vault.open(f) }.getOrNull()?.let { fetchLater(rel, v); return respond(rel, it) }
+        }
+        // the Word Bank's word lists (content/words/, up to 1 MB, never shipped in the app) get a full download, not the 8-second try
+        if (!networkFirst && download(rel, v, shortTry = isBookData(rel) && !rel.startsWith("content/words/"))) {
             open(rel, v)?.let { return respond(rel, it, !v.isNullOrEmpty()) }
         }
         // A chapter file of another chapter (a book split by tools/build/split_chapters.cjs; the page reads it when, say, a word list covers
         // the whole book) is not a reason to hide the page: the page carries on without it. The chapter being opened was checked before.
-        if (isBookData(rel) && !rel.startsWith("content/ch/")) onMissing(rel)
+        // The 8-second try failed (a big file on a slow line, or offline): another version of the file on the phone is better than none, and
+        // the asked version is fetched in full in the background, so the next open has it
+        if (isBookData(rel) && !v.isNullOrEmpty() && !rel.startsWith("content/ch/")) {
+            anyCopy(rel)?.let { f -> runCatching { vault.open(f) }.getOrNull()?.let { fetchLater(rel, v); return respond(rel, it) } }
+            fetchLater(rel, v)
+        }
+        // a Word Bank list that could not be fetched is not a missing book: the Word Bank page says so itself (Tests Preps > Word Bank showed
+        // "These books are not on this phone yet" instead of the words, 2026-11-24)
+        if (isBookData(rel) && !rel.startsWith("content/ch/") && !rel.startsWith("content/words/")) onMissing(rel)
         return notFound()
     }
 
@@ -388,6 +406,18 @@ class SiteStore @Inject constructor(
                 runCatching { if (rel == "lazy.html") refreshEntry() else download(rel, null, quickTimeout = true, force = true) }
             }
         }
+    }
+
+    /** a copy of [rel] in any version folder (the "-" folder, a file downloaded with no version, first) */
+    private fun anyCopy(rel: String): File? =
+        File(root, "-/$rel").takeIf { it.isFile } ?: root.listFiles()?.asSequence()?.map { File(it, rel) }?.firstOrNull { it.isFile }
+
+    private val fetching = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    /** downloads [rel]@[v] in full (long timeout) on a background thread, once at a time per file */
+    private fun fetchLater(rel: String, v: String?) {
+        val key = rel + "@" + (v ?: "")
+        if (!fetching.add(key)) return
+        runCatching { refresher.execute { try { download(rel, v) } finally { fetching.remove(key) } } }.onFailure { fetching.remove(key) }
     }
 
     private fun isBookData(rel: String) = rel.startsWith("js/") || rel.startsWith("content/")

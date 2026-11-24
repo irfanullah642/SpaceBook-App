@@ -177,8 +177,8 @@ class PastPrepViewModel @Inject constructor(
                 val c: ClassMcqs? = null
                 p to c
             }.onSuccess { (p, c) ->
-                paper = p; clsData = c; picks.clear(); loading = false
-            }.onFailure { loading = false; failed = true }
+                paper = p; clsData = c; picks.clear(); loading = false; failed = false
+            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; loading = false; failed = true }
         }
     }
 
@@ -328,7 +328,7 @@ class PastPrepViewModel @Inject constructor(
             if (ref == null) { ctBook = null; loading = false; return@launch }
             runCatching { ClassTests.book(context, ref) }
                 .onSuccess { ctBook = it; ctPicks.clear(); loading = false; failed = it == null }
-                .onFailure { ctBook = null; loading = false; failed = true }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; ctBook = null; loading = false; failed = true }
         }
     }
 
@@ -409,8 +409,11 @@ class PastPrepViewModel @Inject constructor(
                 val c = f.classes[wantCls.toString()]
                 val books = if (c != null && c.n > 0) ClassTests.classFile(context, "cls$wantCls.json").books else emptyMap()
                 c to books
-            }.onSuccess { (c, books) -> cwBooks = books; cw = c; cwPos.clear(); loading = false }
-             .onFailure { cw = null; loading = false; failed = true }
+            }.onSuccess { (c, books) -> cwBooks = books; cw = c; cwPos.clear(); loading = false; failed = false }
+             // A load that was replaced by a newer one (load() cancels the running job: the screen asks again when the tab or the class is set)
+             // is cancelled, not failed: before, its CancellationException was caught here and put up "This test could not be opened" over the
+             // newer load, and a success never cleared it, so on a slow line the test never opened (2026-11-24)
+             .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; cw = null; loading = false; failed = true }
         }
     }
 

@@ -99,8 +99,19 @@ class OfflineRepository @Inject constructor(
             val s = map.subjects[id] ?: continue
             for (src in s.files + s.chapters.flatten()) add(map, out, src)
             for (a in s.assets) out.putIfAbsent(a, DownloadItem(a, null, null, map.assets[a]?.bytes ?: 0))
+            addShared(s, out)
         }
         return out.values.toList()
+    }
+
+    /**
+     * Files every chapter of a book loads that the book list does not name: the BISE board data (js/sb_bise.js and js/sb_page_tabs.js load
+     * js/bise_swat_data.js, about 600 KB, over every Class 9-12 chapter). It was never downloaded with the book, the page's short try for it
+     * failed on a slow line, and the reader asked to download the book again on every open (2026-11-24). Kept with no version: the page asks
+     * for it by its own ?v=, and SiteStore serves the copy on the phone when that exact version is not there.
+     */
+    private fun addShared(s: OffSubject, out: LinkedHashMap<String, DownloadItem>) {
+        if (s.classId in BISE_CLASSES) out.putIfAbsent(BISE_DATA, DownloadItem(BISE_DATA, null, null, BISE_BYTES))
     }
 
     /**
@@ -113,6 +124,7 @@ class OfflineRepository @Inject constructor(
         val out = LinkedHashMap<String, DownloadItem>()
         for (src in s.files + s.chapters.getOrElse(chapter) { emptyList() }) add(map, out, src)
         for (a in s.assets) out.putIfAbsent(a, DownloadItem(a, null, null, map.assets[a]?.bytes ?: 0))
+        addShared(s, out)
         return out.values.toList()
     }
 
@@ -171,4 +183,10 @@ class OfflineRepository @Inject constructor(
     }
 
     fun usedBytes(): Long = store.usedBytes()
+
+    private companion object {
+        const val BISE_DATA = "js/bise_swat_data.js"
+        const val BISE_BYTES = 626_796L
+        val BISE_CLASSES = setOf("cls9", "cls10", "cls11", "cls12")
+    }
 }

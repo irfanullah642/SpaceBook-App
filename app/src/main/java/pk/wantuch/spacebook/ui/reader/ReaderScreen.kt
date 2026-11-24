@@ -271,6 +271,21 @@ fun ReaderScreen(
     val boardClass = classDto?.id?.let { Regex("^cls(9|10|11|12)$").matches(it) } == true
 
     var menuOpen by remember { mutableStateOf(false) }
+    // Full screen (the Lessons row's button): the phone's status and navigation bars are hidden while the book is open; a swipe from the
+    // edge shows them for a moment. They come back when the reader closes.
+    var fullScreen by remember { mutableStateOf(false) }
+    val hostView = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(fullScreen, hostView) {
+        val activity = (context as? android.app.Activity) ?: generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()
+        val ctl = activity?.window?.let { androidx.core.view.WindowCompat.getInsetsController(it, hostView) }
+        if (ctl != null) {
+            if (fullScreen) {
+                ctl.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                ctl.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            } else ctl.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose { if (fullScreen) ctl?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars()) }
+    }
     val pageLine = listOfNotNull(classDto?.name, subject?.name, title.primary.takeIf { it.isNotBlank() }).joinToString(" · ")
 
     // The page comes first: no title bar. Back, bookmark, read aloud and "go to page" live in the footer's menu, so the page starts
@@ -419,8 +434,11 @@ fun ReaderScreen(
             }
             AnimatedVisibility(lessonsOpen && tab == ReaderTab.Read && isBookReady, enter = fadeIn(), exit = fadeOut()) {
                 LessonsView(
-                    lessonList, section = web.part.ifBlank { tabName }, title = title.primary, currentPage = web.page,
+                    lessonList, currentPage = web.page,
                     onPick = { controller.go(it.p); lessonsOpen = false }, onPages = { lessonsOpen = false },
+                    // the website's chapter Download window (Only Book, Book with Answers, Only SLO Based PDFs), as the ⋮ menu's "Download chapter PDF"
+                    onDownload = { controller.run("window.SBOpenChapterDownloadModal&&SBOpenChapterDownloadModal()") },
+                    fullScreen = fullScreen, onFullScreen = { fullScreen = !fullScreen },
                 )
             }
             AnimatedVisibility(tab == ReaderTab.Notes, enter = fadeIn(), exit = fadeOut()) {

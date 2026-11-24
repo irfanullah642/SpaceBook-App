@@ -26,7 +26,12 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +42,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -78,6 +84,19 @@ fun ReadModeSwitch(lessons: Boolean, onLessons: () -> Unit, onPages: () -> Unit,
     }
 }
 
+/** a small icon button of the Lessons row (Download, Full screen), in the switch's own look; [label] is what TalkBack reads */
+@Composable
+private fun RowIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, on: Boolean = false, onClick: () -> Unit) {
+    Box(
+        Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
+            .background(if (on) Brush.horizontalGradient(listOf(tc(0xFF0891B2), tc(0xFF2563EB))) else Brush.horizontalGradient(listOf(tc(0xF00B1A46), tc(0xF00B1A46))))
+            .border(1.dp, tc(0x5967E8F9), RoundedCornerShape(12.dp))
+            .semantics { role = Role.Button; contentDescription = label }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, Modifier.size(20.dp), tint = tf(0xFFE2E8F0)) }
+}
+
 /**
  * The Lessons view of the app's reader: every lesson (heading) of the section on screen as a numbered card, two columns on a tablet,
  * read from the same pages the Textbook pages view turns (reader_bridge.js SBApp.lessons). A card opens its page; the place in the book
@@ -85,7 +104,8 @@ fun ReadModeSwitch(lessons: Boolean, onLessons: () -> Unit, onPages: () -> Unit,
  */
 @Composable
 fun LessonsView(
-    lessons: List<WebLesson>?, section: String, title: String, currentPage: Int, onPick: (WebLesson) -> Unit, onPages: () -> Unit,
+    lessons: List<WebLesson>?, currentPage: Int, onPick: (WebLesson) -> Unit, onPages: () -> Unit,
+    onDownload: () -> Unit, fullScreen: Boolean, onFullScreen: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(tc(0xFF0A1A46), tc(0xFF040A1D))))) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -101,13 +121,11 @@ fun LessonsView(
                 contentPadding = PaddingValues(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(9.dp),
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Column(Modifier.fillMaxWidth()) {
-                        ReadModeSwitch(lessons = true, onLessons = {}, onPages = onPages)
-                        if (title.isNotBlank()) Text(title, color = tf(Color.White), fontSize = 20.sp, fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
-                        Text(
-                            listOf(section, if (list.isNotEmpty()) "${list.size} lessons on ${list.map { it.p }.distinct().size} pages" else "").filter { it.isNotBlank() }.joinToString(" · "),
-                            color = tf(0xFF94A3B8), fontSize = 12.5.sp, modifier = Modifier.padding(top = 2.dp),
-                        )
+                    // the switch, then Download and Full screen (as on the website's Lessons row); no chapter title and no lesson count (Irfan, 2026-11-24)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ReadModeSwitch(lessons = true, onLessons = {}, onPages = onPages, modifier = Modifier.weight(1f, fill = false))
+                        RowIconButton(Icons.Rounded.FileDownload, "Download", onClick = onDownload)
+                        RowIconButton(if (fullScreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen, if (fullScreen) "Exit full screen" else "Full screen", on = fullScreen, onClick = onFullScreen)
                     }
                 }
                 when {
