@@ -779,7 +779,7 @@
   }
   function livePreview() {
     const pv = document.getElementById('sbpm-pv'); if (!pv) return;
-    if (!UI.zoomSet) { UI.zoomSet = true; UI.zoom = fitZoom(pv, pageMm(setup())[0], .62); const z = document.querySelector('.sbpm-zoom span'); if (z) z.textContent = Math.round(UI.zoom * 100) + '%'; }
+    if (!UI.zoomSet) { UI.zoom = fitZoom(pv, pageMm(setup())[0], 1.2); const z = document.querySelector('.sbpm-zoom span'); if (z) z.textContent = Math.round(UI.zoom * 100) + '%'; }   // the paper fills the preview's width until the teacher zooms
     markRefs = true; let flow; try { flow = paperHtml({ slots: S.method === 'board' }); } finally { markRefs = false; }
     const res = paginate(flow);
     const keepTop = pv.scrollTop;
@@ -1415,12 +1415,12 @@
 
   // ================================================================== print and PDF (the same pages as the editor's Pages view)
   // the zoom that fits a page into a box's width (phones), never above max
-  function fitZoom(box, wmm, max) { const w = (box && box.clientWidth) || window.innerWidth; return Math.max(.3, Math.min(max, Math.floor((w - 28) / (wmm * MM) * 100) / 100)); }
+  function fitZoom(box, wmm, max) { const w = (box && box.clientWidth) || window.innerWidth; return Math.max(.3, Math.min(max, Math.floor((w - 46) / (wmm * MM) * 100) / 100)); }
   function finalPreview() {
     const pv = document.getElementById('sbpm-final-pv'); if (!pv) return;
     const html = S.doc && S.doc.html ? S.doc.html : paperHtml();
     const res = paginate(html, (S.doc && S.doc.setup) || setup());
-    pv.innerHTML = `<p class="sbpm-dim">${res.pages.length} page${res.pages.length > 1 ? 's' : ''} · ${paperTotal()} marks</p><div class="sbpm-pages" style="zoom:${fitZoom(pv, res.wmm, .6)};width:${res.wmm}mm">${pagesHtml(res)}</div>`;
+    pv.innerHTML = `<p class="sbpm-dim">${res.pages.length} page${res.pages.length > 1 ? 's' : ''} · ${paperTotal()} marks</p><div class="sbpm-pages" style="zoom:${fitZoom(pv, res.wmm, 1)};width:${res.wmm}mm">${pagesHtml(res)}</div>`;
     pv.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable'));
   }
   function allowed() {
@@ -1482,6 +1482,7 @@
     render().then(() => { const t = templatesFor(); if (t.fit[0]) { S.tplId = t.fit[0].id; paint(); } });
     return true;
   }
+  window.addEventListener('resize', () => { clearTimeout(render.rz); render.rz = setTimeout(() => { if (document.getElementById('sbpm-pv') && S.step === 5) livePreview(); if (document.getElementById('sbpm-final-pv')) finalPreview(); }, 200); });
   window.renderPapersView = render;
   window.SBPaper = { open: render, preset, get state() { return S; }, validate, paperHtml, paginate, editor: Editor, types: () => TYPE_ORDER.slice(), bank: () => bank() };
 })();
