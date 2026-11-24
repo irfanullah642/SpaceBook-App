@@ -721,3 +721,8 @@ label.sbpm-check { position:static; width:auto; height:auto; border-radius:0; ba
   background:rgba(10,32,104,.75); border:1.5px solid rgba(147,197,253,.85); box-shadow:0 0 16px rgba(56,189,248,.5); }
 .sbpm-back:hover { box-shadow:0 0 24px rgba(56,189,248,.85); }
 .sbpm-pv { background:rgba(4,16,58,.6) !important; }
+
+/* 2026-11-24 (Irfan): no background picture (the light burst, rays and fixed background made the page slow); no blur behind panels */
+.sbpm { background:linear-gradient(180deg,#041447 0%,#04103a 60%,#05164f 100%) !important; background-attachment:scroll !important; }
+.sbpm-card, .sbpm-left, .sbpm-right, .sbpm-hdr, .sbpm-cfg, .sbpm-setup, .sbpm-secs, .sbpm-steps, .sbpm-mp, .sbpm-design, .sbpm-hrow { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+.sbpm-work.fs { background:linear-gradient(180deg,#041447,#04103a) !important; }
