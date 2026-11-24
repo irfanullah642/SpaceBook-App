@@ -706,7 +706,7 @@
     const tabs = S.sections.map((x, i) => `<button type="button" class="sbpm-stab ${i === UI.sec ? 'on' : ''} ${filled(x) === x.total ? 'full' : ''}" data-sec="${i}"><span>${tIcon(x.type)} ${esc(strip(x.title).slice(0, 34))}</span><b>${filled(x)}/${x.total}</b></button>`).join('');
     const slots = s.items.map((it, i) => {
       const rep = UI.replace && UI.replace.sec === UI.sec && UI.replace.idx === i;
-      if (!it) return `<li class="sbpm-slot empty ${rep ? 'rep' : ''}"><span class="sbpm-sn">${i + 1}</span><span class="sbpm-slot-t">Empty slot — add a question from the bank below</span><button type="button" class="sbpm-x" data-act="slot-target" data-idx="${i}">${rep ? 'Choosing…' : 'Choose'}</button></li>`;
+      if (!it) return `<li class="sbpm-slot empty ${rep ? 'rep' : ''}"><span class="sbpm-sn">${i + 1}</span><span class="sbpm-slot-t">Empty slot — add a question from the bank above</span><button type="button" class="sbpm-x" data-act="slot-target" data-idx="${i}">${rep ? 'Choosing…' : 'Choose'}</button></li>`;
       return `<li class="sbpm-slot ${rep ? 'rep' : ''}" dir="${dirOf(it.q)}"><span class="sbpm-sn">${i + 1}</span><span class="sbpm-slot-t">${fmt(strip(it.q).slice(0, 140))}${strip(it.q).length > 140 ? '…' : ''}<small>${SRC[it.src] ? SRC[it.src][0] + ' ' + SRC[it.src][1] : ''}${it.chName ? ' · ' + esc(it.chName) : ''} · ${mk(s.marks)}</small></span>
         <span class="sbpm-slot-acts"><button type="button" data-act="slot-up" data-idx="${i}" ${i ? '' : 'disabled'} title="Move up">↑</button><button type="button" data-act="slot-down" data-idx="${i}" ${i < s.items.length - 1 ? '' : 'disabled'} title="Move down">↓</button><button type="button" data-act="slot-replace" data-idx="${i}" title="Replace">⇄</button><button type="button" data-act="slot-remove" data-idx="${i}" title="Remove">✕</button></span></li>`;
     }).join('');
@@ -730,11 +730,6 @@
     const nPicked = Object.keys(UI.picked).length;
     const left = `<div class="sbpm-left">
       <div class="sbpm-stabs">${tabs}</div>
-      <div class="sbpm-secinfo"><div><b>${esc(s.title)}</b><small>${board ? 'Board template: exactly ' + s.total + ' question' + (s.total > 1 ? 's' : '') : s.total + ' questions'} · attempt ${s.attempt} · ${mk(s.marks)} each · <b>${secTotal(s)}</b> marks</small></div>
-        <div class="sbpm-progress"><i style="width:${Math.round(100 * filled(s) / Math.max(1, s.total))}%"></i></div>
-        <small>${filled(s)} selected · ${s.total - filled(s)} remaining${s.total - filled(s) ? ' — missing slots: ' + s.items.map((x, i) => x ? 0 : i + 1).filter(Boolean).slice(0, 12).join(', ') : ''}</small></div>
-      <ol class="sbpm-slots">${slots}</ol>
-      ${!board ? `<div class="sbpm-slotbar"><button type="button" class="sbpm-x" data-act="slot-add">＋ One more slot</button>${s.total > 1 ? '<button type="button" class="sbpm-x" data-act="slot-less">− Remove last slot</button>' : ''}</div>` : ''}
       <div class="sbpm-bank">
         <div class="sbpm-bank-h"><b>📚 Question bank · ${esc(tLabel(s.type))}</b><span>${poolOf(s.type).length} questions${UI.replace ? ` · <em>replacing question ${UI.replace.idx + 1}</em> <button type="button" class="sbpm-x" data-act="cancel-replace">Cancel</button>` : ''}</span></div>
         <div class="sbpm-filters">
@@ -752,7 +747,13 @@
         ${UI.ownOpen ? `<div class="sbpm-own"><textarea class="sbpm-in" id="sbpm-own-q" rows="3" placeholder="Type the question${tKind(s.type) === 'mcq' ? ' (MCQ: put each option on its own line after the question, the right one starting with *)' : ''}"></textarea><input class="sbpm-in" id="sbpm-own-a" placeholder="Answer (optional, for the answer key)"><button type="button" class="sbpm-btn sm" data-act="own-add">Add to the paper</button></div>` : ''}
         <ul class="sbpm-bqs">${rows || `<li class="sbpm-none">${poolOf(s.type).length ? 'Nothing matches the filters.' : 'The bank has no ' + esc(tLabel(s.type)) + ' for ' + esc(S.sname) + '. Add your own question above.'}</li>`}</ul>
         ${list.length > shown.length ? `<p class="sbpm-dim">Showing ${shown.length} of ${list.length}. Search or choose a chapter to see the rest.</p>` : ''}
-      </div></div>`;
+      </div>
+      <div class="sbpm-secinfo"><div><b>✅ Selected questions · ${esc(s.title)}</b><small>${board ? 'Board template: exactly ' + s.total + ' question' + (s.total > 1 ? 's' : '') : s.total + ' questions'} · attempt ${s.attempt} · ${mk(s.marks)} each · <b>${secTotal(s)}</b> marks</small></div>
+        <div class="sbpm-progress"><i style="width:${Math.round(100 * filled(s) / Math.max(1, s.total))}%"></i></div>
+        <small>${filled(s)} selected · ${s.total - filled(s)} remaining${s.total - filled(s) ? ' — missing slots: ' + s.items.map((x, i) => x ? 0 : i + 1).filter(Boolean).slice(0, 12).join(', ') : ''}</small></div>
+      <ol class="sbpm-slots">${slots}</ol>
+      ${!board ? `<div class="sbpm-slotbar"><button type="button" class="sbpm-x" data-act="slot-add">＋ One more slot</button>${s.total > 1 ? '<button type="button" class="sbpm-x" data-act="slot-less">− Remove last slot</button>' : ''}</div>` : ''}
+      </div>`;
     const right = `<div class="sbpm-right"><div class="sbpm-pv-bar"><b>${board ? '🏫 Live board paper' : '📄 Live paper'}</b><span id="sbpm-pv-info"></span>
       <span class="sbpm-zoom"><button type="button" data-act="zoom-out">−</button><span>${Math.round(UI.zoom * 100)}%</span><button type="button" data-act="zoom-in">＋</button></span></div><div class="sbpm-pv" id="sbpm-pv"></div></div>`;
     const v = validate(false);
