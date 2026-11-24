@@ -157,7 +157,7 @@ class ChapterPdfViewModel @javax.inject.Inject constructor(private val pool: Web
  */
 @Composable
 fun DownloadChaptersPdf(
-    subject: SubjectDto, classId: String, locked: (Int) -> Boolean, vm: ChapterPdfViewModel = hiltViewModel(),
+    subject: SubjectDto, classId: String, locked: (Int) -> Boolean, modifier: Modifier = Modifier, fill: Boolean = false, vm: ChapterPdfViewModel = hiltViewModel(),
 ) {
     var open by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<Int?>(null) }
@@ -166,8 +166,10 @@ fun DownloadChaptersPdf(
     val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
     Text(
         "📄 Download chapters in PDF",
-        color = Color(0xFF0B2056), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-        modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(16.dp)).background(Color.White)
+        color = Color(0xFF0B2056), fontSize = if (fill) 12.5.sp else 13.sp, fontWeight = FontWeight.Bold, maxLines = if (fill) 2 else 1,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        modifier = (if (fill) modifier.fillMaxWidth() else modifier.padding(top = 6.dp))
+            .clip(RoundedCornerShape(16.dp)).background(Color.White)
             .semantics { contentDescription = "Download chapters of ${subject.name} in PDF" }
             .clickable {
                 open = true; picked = null

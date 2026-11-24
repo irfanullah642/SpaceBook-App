@@ -145,16 +145,7 @@ internal fun LibraryContent(
             Spacer(Modifier.width(6.dp))
             IconButton(onClick = onSearch) { Icon(SbIcons.Search, "Search", tint = navy) }
         }
-        val chipState = androidx.compose.foundation.lazy.rememberLazyListState()
-        androidx.compose.runtime.LaunchedEffect(pickedId, classes.size) {
-            val i = classes.indexOfFirst { it.id == pickedId }
-            if (i > 1) chipState.animateScrollToItem(i - 1)
-        }
-        LazyRow(state = chipState, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(classes, key = { it.id }) { c ->
-                pk.wantuch.spacebook.ui.components.ClassCardImage(c.id, c.name, selected = c.id == pickedId, modifier = Modifier.width(128.dp)) { onPick(c.id) }
-            }
-        }
+        // no class carousel here: the class was chosen on the class selection page (ClassGallery.kt); "All classes" goes back to it
         if (cls == null) {
             EmptyState("📚", "Loading books…", "The list of classes is on its way.")
         } else {

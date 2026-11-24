@@ -147,54 +147,57 @@ internal fun ChapterHome(
     }
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun Banner(subject: SubjectDto, cls: ClassDto?, title: String, titleUr: String, cur: Int, onBack: () -> Unit, locked: (Int) -> Boolean) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(18.dp)
+    // a compact card (Irfan, 2026-11-24): back + badges in one row, the titles under it, the two download buttons alike
     Column(
         Modifier.fillMaxWidth()
-            .shadow(14.dp, shape, ambientColor = RdCyan, spotColor = RdCyan)
+            .shadow(12.dp, shape, ambientColor = RdCyan, spotColor = RdCyan)
             .clip(shape)
             .background(Brush.linearGradient(listOf(Color(0xFF0E225C), Color(0xFF0A1842), Color(0xFF221250))))
             .border(1.dp, Color(0x5267E8F9), shape)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack, modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x1F22D3EE)).border(1.dp, Color(0x6622D3EE), RoundedCornerShape(12.dp))) {
-                Icon(SbIcons.Back, "Back", tint = Color(0xFFA5F3FC))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack, modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x1F22D3EE)).border(1.dp, Color(0x6622D3EE), RoundedCornerShape(10.dp))) {
+                Icon(SbIcons.Back, "Back", tint = Color(0xFFA5F3FC), modifier = Modifier.size(20.dp))
             }
-            Spacer(Modifier.width(10.dp))
-            Text(
-                listOfNotNull(cls?.name, subject.name).joinToString(" · "), color = Color(0xFFE0F2FE), fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).clip(RoundedCornerShape(12.dp)).background(Color(0x1F22D3EE)).border(1.dp, Color(0x8022D3EE), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 5.dp),
-            )
             Spacer(Modifier.width(8.dp))
-            Text("Unit ${cur + 1}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black,
-                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF1D4ED8), Color(0xFF3B82F6)))).padding(horizontal = 10.dp, vertical = 5.dp))
+            Text(
+                listOfNotNull(cls?.name, subject.name).joinToString(" · "), color = Color(0xFFE0F2FE), fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false).clip(RoundedCornerShape(10.dp)).background(Color(0x1F22D3EE)).border(1.dp, Color(0x8022D3EE), RoundedCornerShape(10.dp)).padding(horizontal = 9.dp, vertical = 4.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text("Unit ${cur + 1}", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Black, maxLines = 1,
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Brush.horizontalGradient(listOf(Color(0xFF1D4ED8), Color(0xFF3B82F6)))).padding(horizontal = 9.dp, vertical = 4.dp))
         }
-        Spacer(Modifier.size(10.dp))
         val words = title.trim().split(Regex("\\s+"))
         Text(
             buildAnnotatedString {
                 if (words.size > 1) { append(words.dropLast(1).joinToString(" ") + " "); withStyle(SpanStyle(color = RdGreen)) { append(words.last()) } } else append(title)
             },
-            color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black, lineHeight = 29.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, lineHeight = 25.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 8.dp, start = 2.dp),
         )
         Text(
-            "Chapter ${cur + 1} of ${subject.chapters.size} · Lessons and textbook pages", color = Color(0xFFCBD5E1), fontSize = 12.5.sp,
-            modifier = Modifier.padding(top = 2.dp),
+            "Chapter ${cur + 1} of ${subject.chapters.size} · Lessons and textbook pages", color = Color(0xFFCBD5E1), fontSize = 12.sp, lineHeight = 15.sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 2.dp, top = 1.dp),
         )
         if (titleUr.isNotBlank()) Text(
-            titleUr, color = Color(0xFFFDE68A), fontSize = 19.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp,
-            style = TextStyle(textDirection = TextDirection.Rtl), textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            titleUr, color = Color(0xFFFDE68A), fontSize = 17.sp, fontWeight = FontWeight.Bold, lineHeight = 26.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            style = TextStyle(textDirection = TextDirection.Rtl), textAlign = TextAlign.Right, modifier = Modifier.fillMaxWidth().padding(top = 2.dp, end = 2.dp),
         )
-        // the book's two download buttons (offline cache, chapter PDFs), as on the website's banner
-        androidx.compose.foundation.layout.FlowRow(
-            Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        ) {
-            DownloadAllChapters(subject.id, subject.name)
-            DownloadChaptersPdf(subject, cls?.id.orEmpty(), locked)
+        // the book's two download buttons (offline cache, chapter PDFs): side by side on a wide screen, else one under the other, full width
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            if (maxWidth >= 520.dp) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DownloadAllChapters(subject.id, subject.name, Modifier.weight(1f), fill = true)
+                DownloadChaptersPdf(subject, cls?.id.orEmpty(), locked, Modifier.weight(1f), fill = true)
+            } else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                DownloadAllChapters(subject.id, subject.name, Modifier.fillMaxWidth(), fill = true)
+                DownloadChaptersPdf(subject, cls?.id.orEmpty(), locked, Modifier.fillMaxWidth(), fill = true)
+            }
         }
     }
 }

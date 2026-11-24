@@ -57,7 +57,8 @@ class BookDownloadViewModel @javax.inject.Inject constructor(private val offline
  * on the phone the button is not shown at all.
  */
 @Composable
-fun DownloadAllChapters(subjectId: String, name: String, vm: BookDownloadViewModel = hiltViewModel()) {
+/** [fill]: the chapter banner's look, the button as wide as [modifier] allows and the same height as "Download chapters in PDF" */
+fun DownloadAllChapters(subjectId: String, name: String, modifier: Modifier = Modifier, fill: Boolean = false, vm: BookDownloadViewModel = hiltViewModel()) {
     val progress by vm.progress.collectAsStateWithLifecycle()
     val revision by vm.revision.collectAsStateWithLifecycle()
     var missing by remember(subjectId) { mutableStateOf<Long?>(null) }
@@ -69,13 +70,14 @@ fun DownloadAllChapters(subjectId: String, name: String, vm: BookDownloadViewMod
     val left = missing ?: return                       // not known yet, or a book with nothing to download
     if (left <= 0L && running == null) return          // every chapter is on the phone: no button
 
-    Column(Modifier.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(if (fill) modifier else modifier.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (running == null) {
             Text(
                 "⬇ Download all chapters to app cache" + if (left > 0) " (${formatBytes(left)})" else "",
-                color = Color(0xFF0B2056), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2,
+                color = Color(0xFF0B2056), fontSize = if (fill) 12.5.sp else 13.sp, fontWeight = FontWeight.Bold, maxLines = 2,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White)
+                modifier = (if (fill) Modifier.fillMaxWidth() else Modifier)
+                    .clip(RoundedCornerShape(16.dp)).background(Color.White)
                     .semantics { contentDescription = "Download all chapters of $name" }
                     .clickable { pressed = true; vm.start(subjectId, name) }
                     .padding(horizontal = 12.dp, vertical = 7.dp),
