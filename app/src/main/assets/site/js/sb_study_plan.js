@@ -735,15 +735,16 @@
     const card = p => {
       const st = planStats(p);
       const pe = pendingFromEarlier(p).length;
-      return `<article class="spx-card" data-id="${p.id}">
+      const short = {read: 'Lessons', ex: 'Exercise', num: 'Numericals', blank: 'Blanks', sq: 'Short Qs', lq: 'Long Qs', tf: 'True/False'};
+      return `<article class="spx-card spd-card" data-id="${p.id}">
         <div class="spx-card-top"><h3>${esc(p.name)}</h3><span class="spx-pct">${st.pct}%</span></div>
         ${PURPOSE[p.purpose] ? `<span class="spd-ptag spd-p-${p.purpose}">${PURPOSE[p.purpose][0]} ${PURPOSE[p.purpose][1]}</span>` : ''}
-        <p class="spx-muted">${esc(scopeLabel(p))}</p>
-        <p class="spx-meta">🗓 ${esc(fmtDate(p.start))} – ${esc(fmtDate(p.end))}<br>⏰ ${p.slots.map(s => hm(s.from) + '–' + hm(s.to)).join(', ')}</p>
-        <div class="spx-bar"><i style="width:${st.pct}%"></i></div>
-        <div class="spx-chips">${Object.entries(st.byCat).map(([c, v]) => `<span title="${esc(CAT[c].en)}">${CAT[c].ic} ${v.done}/${v.n}</span>`).join('')}${st.checked ? `<span title="Tasks learnt by passing the check">🧠 ${st.checked}</span>` : ''}</div>
-        ${pe ? `<p class="spx-warn">⚠️ ${pe} unfinished from earlier</p>` : ''}
-        <div class="spx-card-act"><button type="button" class="spx-btn spx-pri" data-act="open">Open</button><button type="button" class="spx-btn spx-startb" data-act="study" title="One screen at a time: today's lessons and questions">▶ Start Study</button><button type="button" class="spx-btn" data-act="print">🖨 Print</button><button type="button" class="spx-btn" data-act="reset" title="Set the statistics of this plan back to 0%">↺ Reset</button><button type="button" class="spx-btn spx-del" data-act="del">Delete</button></div>
+        <p class="spx-muted spd-scope">${esc(scopeLabel(p))}</p>
+        <p class="spx-meta spd-meta"><span><i aria-hidden="true">🗓</i>${esc(fmtDate(p.start))} – ${esc(fmtDate(p.end))}</span><span><i aria-hidden="true">⏰</i>${p.slots.map(s => hm(s.from) + '–' + hm(s.to)).join(', ')}</span></p>
+        <div class="spd-prog"><div class="spx-bar"><i style="width:${Math.max(st.pct, st.pct ? 2 : 0)}%"></i></div><b>${st.pct}% done</b></div>
+        <div class="spx-chips spd-chips">${Object.entries(st.byCat).map(([c, v]) => `<span title="${esc(CAT[c].en)}"><i aria-hidden="true">${CAT[c].ic}</i><em>${esc(short[c] || CAT[c].en)}</em><b>${v.done}/${v.n}</b></span>`).join('')}${st.checked ? `<span title="Tasks learnt by passing the check"><i aria-hidden="true">🧠</i><em>Learnt</em><b>${st.checked}</b></span>` : ''}</div>
+        ${pe ? `<p class="spx-warn spd-warn">⚠️ ${pe} unfinished from earlier</p>` : ''}
+        <div class="spx-card-act spd-acts2"><button type="button" class="spx-btn spx-pri" data-act="open">📂 Open</button><button type="button" class="spx-btn spx-startb" data-act="study" title="One screen at a time: today's lessons and questions">▶ Start Study</button><button type="button" class="spx-btn" data-act="print">🖨 Print</button><button type="button" class="spx-btn" data-act="reset" title="Set the statistics of this plan back to 0%">↺ Reset</button><button type="button" class="spx-btn spx-del" data-act="del">🗑 Delete</button></div>
       </article>`;
     };
     document.documentElement.classList.add('spx-heroview');
@@ -1739,6 +1740,22 @@
   .spd .spx-work{color:#e2e8f0}.spd .spx-min{color:#94a3b8}.spd .spx-part{color:#b8c4dc}.spd .spx-part input{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(148,163,184,.4)}
   .spd .spx-chk span{background:transparent;border-color:#7a8bb0}
   .spd .spx-old summary{color:#cbd5e1}
+  .spd .spd-card{gap:.55rem;padding:1.15rem 1.15rem 1.1rem;background:linear-gradient(160deg,rgba(18,44,120,.92),rgba(8,20,60,.96));border:1.5px solid rgba(96,165,250,.7);box-shadow:0 0 18px -4px rgba(56,189,248,.65),inset 0 0 26px rgba(56,189,248,.1)}
+  .spd .spd-card h3{font-size:1.15rem;font-weight:800;line-height:1.25}
+  .spd .spd-card .spx-pct{flex:none;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border-radius:99px;padding:.15rem .65rem;font-size:.95rem;box-shadow:0 0 12px rgba(56,189,248,.55)}
+  .spd .spd-scope{color:#c7d6f5;font-size:.9rem;margin:0}
+  .spd .spd-meta{display:flex;flex-direction:column;gap:.25rem;margin:0;color:#9fd4ff;font-size:.92rem;font-weight:600}.spd-meta span{display:flex;align-items:center;gap:.45rem}.spd-meta i{font-style:normal;width:1.2rem;text-align:center}
+  .spd-prog{display:flex;align-items:center;gap:.6rem}.spd-prog .spx-bar{flex:1;height:10px;background:rgba(255,255,255,.14);box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}.spd-prog .spx-bar i{background:linear-gradient(90deg,#22d3ee,#3b82f6,#a855f7);box-shadow:0 0 8px rgba(34,211,238,.7)}.spd-prog b{flex:none;font-size:.85rem;color:#e0f2fe}
+  .spd .spd-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:.4rem}
+  .spd .spd-chips span{display:flex;align-items:center;gap:.35rem;min-width:0;background:rgba(56,189,248,.1);border:1px solid rgba(125,211,252,.28);border-radius:10px;padding:.3rem .5rem;font-size:.8rem;color:#e2e8f0}
+  .spd-chips i{font-style:normal}.spd-chips em{font-style:normal;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b8c9e8}.spd-chips b{color:#fff;font-weight:800}
+  .spd .spd-warn{align-self:flex-start;margin:0;background:rgba(245,158,11,.16);border:1px solid rgba(251,191,36,.6);color:#fcd34d;border-radius:99px;padding:.2rem .7rem;font-size:.82rem}
+  .spd .spd-acts2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin-top:.35rem}
+  .spd .spd-acts2 .spx-btn{justify-content:center;min-height:40px;padding:.45rem .4rem;font-weight:700;color:#fff;background:rgba(255,255,255,.07);border:1px solid rgba(148,163,184,.45);border-radius:11px;white-space:nowrap}
+  .spd .spd-acts2 .spx-btn:hover{background:rgba(56,189,248,.18);border-color:#38bdf8}
+  .spd .spd-acts2 .spx-pri{background:linear-gradient(135deg,#3b82f6,#1d4ed8);border-color:#60a5fa;box-shadow:0 0 12px -2px rgba(59,130,246,.7)}
+  .spd .spd-acts2 .spx-startb{grid-column:span 2;background:linear-gradient(135deg,#06b6d4,#7c3aed);border-color:#a78bfa;box-shadow:0 0 12px -2px rgba(124,58,237,.7)}
+  .spd .spd-acts2 .spx-del{background:rgba(225,29,72,.14);border-color:rgba(251,113,133,.7);color:#fecdd3}.spd .spd-acts2 .spx-del:hover{background:rgba(225,29,72,.3)}
   .spd-foot{position:relative;display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;margin:1.4rem 0 0;padding:1.2rem 2rem .4rem;min-height:170px;
     background:radial-gradient(70% 90px at 30% 100%,rgba(37,99,235,.55),transparent 75%),radial-gradient(40% 60px at 90% 100%,rgba(56,189,248,.35),transparent 75%)}
   .spd-foot::before{content:'';position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(180deg,rgba(29,78,216,0),rgba(29,78,216,.35));clip-path:ellipse(75% 100% at 40% 100%);pointer-events:none}

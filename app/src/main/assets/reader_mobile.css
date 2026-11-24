@@ -172,9 +172,9 @@ html.sbapp .paper-preview-canvas { min-height: 0 !important; }
 html.sbapp #page-content:has(.papers-creator-view) { padding: 0 !important; }
 
 /* ---- Study Plan and Tests Preps: a phone layout with a look of its own (app only; the website keeps its desktop layout) ------------------ */
-html.sbapp body:has(.spx), html.sbapp body:has(.preps-one-look-view) { background: linear-gradient(180deg, #eef6ff 0, #f8fafc 220px) !important; }
-html.sbapp html:has(.spx), html.sbapp:has(.spx), html.sbapp:has(.preps-one-look-view) { background: #f4f8fd !important; }
-html.sbapp:has(.spx) body, html.sbapp:has(.preps-one-look-view) body { background: linear-gradient(180deg, #e8f2ff 0, #f6f9fd 260px) !important; }
+html.sbapp body:has(.spx:not(.spd)), html.sbapp body:has(.preps-one-look-view) { background: linear-gradient(180deg, #eef6ff 0, #f8fafc 220px) !important; }
+html.sbapp html:has(.spx:not(.spd)), html.sbapp:has(.spx:not(.spd)), html.sbapp:has(.preps-one-look-view) { background: #f4f8fd !important; }
+html.sbapp:has(.spx:not(.spd)) body, html.sbapp:has(.preps-one-look-view) body { background: linear-gradient(180deg, #e8f2ff 0, #f6f9fd 260px) !important; }
 html.sbapp .spx { padding: 12px 12px 28px !important; }
 html.sbapp .spx-head { background: linear-gradient(135deg, #0369a1, #0ea5e9) !important; color: #fff !important; border-radius: 20px !important; padding: 16px 16px 14px !important; box-shadow: 0 10px 24px -12px rgba(3, 105, 161, .7); display: block !important; margin-bottom: 12px; }
 html.sbapp .spx-head h2 { color: #fff !important; font-size: 1.35rem !important; margin: 0 0 4px !important; }
@@ -184,8 +184,8 @@ html.sbapp .spx-head-act .spx-btn { flex: 1 1 0; min-height: 44px; border-radius
 html.sbapp .spx .spx-head-act .spx-btn.spx-pri { background: #fff !important; color: #0369a1 !important; box-shadow: none !important; }
 html.sbapp .spx-note { border-radius: 14px !important; font-size: .84rem !important; }
 html.sbapp .spx-empty { background: #fff !important; border: 0 !important; border-radius: 20px !important; box-shadow: 0 8px 22px -14px rgba(15, 23, 42, .35); padding: 26px 18px !important; }
-html.sbapp .spx-empty .spx-btn.spx-pri, html.sbapp .spx .spx-btn.spx-pri { background: linear-gradient(135deg, #0369a1, #0ea5e9) !important; color: #fff !important; border: 0 !important; border-radius: 14px !important; min-height: 46px; font-weight: 800 !important; box-shadow: 0 8px 18px -10px rgba(3, 105, 161, .8); }
-html.sbapp .spx-card { border-radius: 18px !important; box-shadow: 0 8px 22px -14px rgba(15, 23, 42, .35) !important; border: 0 !important; background: #fff !important; margin-bottom: 12px !important; }
+html.sbapp .spx-empty .spx-btn.spx-pri , html.sbapp .spx:not(.spd) .spx-btn.spx-pri { background: linear-gradient(135deg, #0369a1, #0ea5e9) !important; color: #fff !important; border: 0 !important; border-radius: 14px !important; min-height: 46px; font-weight: 800 !important; box-shadow: 0 8px 18px -10px rgba(3, 105, 161, .8); }
+html.sbapp .spx-card:not(.spd-card) { border-radius: 18px !important; box-shadow: 0 8px 22px -14px rgba(15, 23, 42, .35) !important; border: 0 !important; background: #fff !important; margin-bottom: 12px !important; }
 
 html.sbapp .preps-universe-wrapper { padding: 10px !important; gap: 10px !important; }
 html.sbapp .preps-stage-bar { display: block !important; border-radius: 20px !important; padding: 14px 14px 12px !important; background: linear-gradient(135deg, #1e3a8a, #0284c7) !important; box-shadow: 0 10px 24px -12px rgba(30, 58, 138, .8); }
