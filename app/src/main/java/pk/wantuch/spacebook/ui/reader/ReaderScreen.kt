@@ -290,7 +290,7 @@ fun ReaderScreen(
                     )
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                         TabButton(tab == ReaderTab.Read && lessonsOpen, "Lessons", Icons.Rounded.GridView) { tab = ReaderTab.Read; lessonsOpen = true }
-                        TabButton(tab == ReaderTab.Read && !lessonsOpen, "Pages", Icons.AutoMirrored.Rounded.MenuBook) { tab = ReaderTab.Read; lessonsOpen = false }
+                        TabButton(tab == ReaderTab.Read && !lessonsOpen, "Pages", Icons.AutoMirrored.Rounded.MenuBook, showLabel = false) { tab = ReaderTab.Read; lessonsOpen = false }
                         if (Features.GAMES) TabButton(tab == ReaderTab.Games, "Games", Icons.Rounded.SportsEsports) { tab = ReaderTab.Games } // switched off for now (ui/Features.kt)
                         TabButton(tab == ReaderTab.Notes, if (notes.isNotEmpty()) "Notes ${notes.size}" else "Notes", Icons.Rounded.Edit) { tab = ReaderTab.Notes }
                         // Ask SpaceBook and Report live in the bars, as on every screen with a bottom bar (no floating buttons over the page)
@@ -361,7 +361,10 @@ fun ReaderScreen(
         Box(Modifier.fillMaxSize().padding(pad).statusBarsPadding()) {
             // the page stays alive under the Games / Notes tabs so nothing reloads when the student comes back
             SbWebView(controller, textZoom = state.fontScale, modifier = Modifier.fillMaxSize(), destroyOnDispose = false)
-            val isBookReady = controller.ready && !controller.loading && web.pages > 0
+            // the same chapter again (Back, then the same chapter): the recycled page still has it drawn, so it shows at once with no
+            // "Opening your book" bar (WebController.shows); the open still runs behind it to set the tab and page
+            val alreadyDrawn = controller.shows(classDto?.id, subject?.id, chapterDto?.o)
+            val isBookReady = alreadyDrawn || (controller.ready && !controller.loading && web.pages > 0)
             // the chapter has not opened after 45 seconds (a very slow or lost connection while the page fetches the chapter): say so
             // plainly and offer Try again, instead of a loading bar that never moves
             var stalled by remember { mutableStateOf(false) }
@@ -460,7 +463,7 @@ private fun CornerArrow(left: Boolean, isNext: Boolean = !left, onClick: () -> U
 
 /** Read / Games / Notes: an icon in a pill; the chosen one shows its word beside the icon. */
 @Composable
-private fun TabButton(selected: Boolean, label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+private fun TabButton(selected: Boolean, label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, showLabel: Boolean = true, onClick: () -> Unit) {
     val tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         Modifier
@@ -468,11 +471,12 @@ private fun TabButton(selected: Boolean, label: String, icon: androidx.compose.u
             .background(if (selected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
             .clickable(onClick = onClick)
             .semantics { contentDescription = label }
-            .padding(horizontal = if (selected) 12.dp else 10.dp, vertical = 7.dp),
+            .padding(horizontal = if (selected && showLabel) 12.dp else 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, Modifier.size(22.dp), tint = tint)
-        if (selected) Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, color = tint, modifier = Modifier.padding(start = 5.dp))
+        // "Pages" is the icon alone (the pill still shows it is chosen; the word stays for TalkBack in the content description)
+        if (selected && showLabel) Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, color = tint, modifier = Modifier.padding(start = 5.dp))
     }
 }
 

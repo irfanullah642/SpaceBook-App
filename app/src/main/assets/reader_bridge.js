@@ -675,6 +675,9 @@
           collect().units.length);
         if (sameChapter) { /* already on screen */ }
         else {
+        // the app showed this open with no loading screen when it believed the chapter was still drawn here (SbWebView.shows): it is not, so
+        // the app puts its "Opening your book" screen back up for the full open
+        host('onAction', ['drawing', '']);
         if (!subjectAlreadyLoaded) {
           try { window.openSubject(classId, subjectId); } catch (e) { host('onAction', ['error', String(e && e.message || e)]); return false; }
         }

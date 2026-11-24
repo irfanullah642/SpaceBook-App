@@ -149,6 +149,23 @@ class WebController(
     var state by mutableStateOf(WebPageState())
         private set
 
+    /**
+     * The chapter this page has drawn and reported ("class|subject|call"). The page is recycled (WebPool) with the chapter still drawn, so
+     * opening the SAME chapter again shows it at once: no "Opening your book" screen ([shows], ReaderScreen). Before this, every open set
+     * [loading] (and recycling set it too), so a chapter already on the page still sat behind the loading bar until the page reported again.
+     * The page itself checks it really still has that chapter (reader_bridge.js sameChapter); if not it says "drawing" and the loading screen
+     * comes back for the full open.
+     */
+    var shownChapter by mutableStateOf<String?>(null)
+        private set
+    private var openingChapter: String? = null
+    private fun chapterKey(classId: String, subjectId: String, call: String) = "$classId|$subjectId|$call"
+
+    /** this page already shows that chapter: the reader opens it with no loading screen */
+    fun shows(classId: String?, subjectId: String?, call: String?): Boolean =
+        classId != null && subjectId != null && call != null && ready && webView != null && error == null && missing == null &&
+            state.pages > 0 && shownChapter == chapterKey(classId, subjectId, call)
+
     /** how much of the page the WebView has loaded, 0..100 (the loading screens show it as a percent) */
     var pageProgress by mutableStateOf(0)
         private set
@@ -213,6 +230,7 @@ class WebController(
                     perf("first state after open (content visible)")
                     loading = false
                 }
+                if (validContent && openingChapter != null && !loading) shownChapter = openingChapter
             }
         }
 
@@ -245,6 +263,8 @@ class WebController(
                 }
                 "meaningUpdate" -> runCatching { json.decodeFromString<MeaningUpdateDto>(detail) }.getOrNull()?.let { u -> main.post { meaning = meaning?.apply(u) } }
                 "chapterInfo" -> main.post { onChapterInfo(detail) }
+                // the open did not find the chapter still drawn (another chapter, the Board centre ...): it is drawn the full way, with the loading screen
+                "drawing" -> main.post { shownChapter = null; if (!loadingState && error == null && missing == null) loading = true }
                 // a chapter open is still at work (reader_bridge.js, every 5 s): a big chapter on a slow phone takes longer than the 40 s watch,
                 // which is not a lost connection (Maths 9 Unit 1, 2026-11-22). The watch starts again, up to [OPEN_LIMIT_MS] from the tap.
                 "opening" -> main.post {
@@ -374,14 +394,19 @@ class WebController(
     private fun quote(s: String) = JSONObject.quote(s)
 
     fun openChapter(classId: String, subjectId: String, call: String, page: Int, tab: String = "") {
-        loading = true; missing = null; meaning = null
-        openT0 = android.os.SystemClock.elapsedRealtime(); perf("openChapter")
+        val instant = shows(classId, subjectId, call)
+        openingChapter = chapterKey(classId, subjectId, call)
+        if (!instant) shownChapter = null
+        loading = !instant; missing = null; meaning = null
+        openT0 = android.os.SystemClock.elapsedRealtime(); perf("openChapter" + if (instant) " (already drawn: no loading screen)" else "")
         run("SBApp.open(${quote(classId)},${quote(subjectId)},${quote(call)},$page,${quote(tab)})")
     }
 
     /** draws the chapter on this (unseen) page and reads its Board line and tabs off it; the answer comes through [onChapterInfo] */
-    fun chapterInfo(classId: String, subjectId: String, call: String) =
+    fun chapterInfo(classId: String, subjectId: String, call: String) {
+        openingChapter = chapterKey(classId, subjectId, call)      // the page draws that chapter now
         run("SBApp.chapterInfo&&SBApp.chapterInfo(${quote(classId)},${quote(subjectId)},${quote(call)})")
+    }
 
     /**
      * The book's data files are read and run now, while the student looks at its chapter list, as the website does when a book is tapped
@@ -393,7 +418,7 @@ class WebController(
     private var pageOpening = false
     private var pageOpenSeq = 0
     fun openPage(name: String) {
-        loading = true; error = null; pageOpening = true
+        loading = true; error = null; pageOpening = true; shownChapter = null; openingChapter = null
         val seq = ++pageOpenSeq
         run("SBApp.openPage(${quote(name)})")
         watchPageOpen(seq)
@@ -491,7 +516,7 @@ class WebController(
     }
 
     fun reload() {
-        error = null; missing = null; ready = false; loading = true
+        error = null; missing = null; ready = false; loading = true; shownChapter = null
         webView?.loadUrl(entryUrl())
     }
 
@@ -528,7 +553,7 @@ class WebController(
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? = store.intercept(request)
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-                ready = false; pageProgress = 0; perf("page started")
+                ready = false; pageProgress = 0; shownChapter = null; perf("page started")
             }
 
             override fun onPageFinished(view: WebView, url: String) {
