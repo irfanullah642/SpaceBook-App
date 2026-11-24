@@ -789,7 +789,7 @@
       shares: baseShares,
       commentList: [
         { author: "Zainab Khan", text: "Important textbook term for KPK Board exams!", time: "2h ago" },
-        { author: "Ahmad Swati", text: "Check page context for complete formula understanding.", time: "4h ago" }
+        { author: "Ahmad Khan", text: "Check page context for complete formula understanding.", time: "4h ago" }
       ]
     };
     try { localStorage.setItem(key, JSON.stringify(def)); } catch (e) {}

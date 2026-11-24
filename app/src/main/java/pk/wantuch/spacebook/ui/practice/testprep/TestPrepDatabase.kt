@@ -123,7 +123,7 @@ abstract class TestPrepDatabase : RoomDatabase() {
                                 FeedPostEntity(
                                     id = 3L,
                                     author = "Usman Tariq",
-                                    body = "Completed 100 questions of Mathematics syllabus today! ETEA Swat cadre practice is going strong. 📐✨",
+                                    body = "Completed 100 questions of Mathematics syllabus today! ETEA cadre practice is going strong. 📐✨",
                                     kind = "stats",
                                     likeCount = 9,
                                     commentCount = 1,
