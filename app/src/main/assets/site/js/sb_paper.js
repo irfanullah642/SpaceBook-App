@@ -654,7 +654,7 @@
 
 
   // ================================================================== Model Paper Library (the first screen of Paper Studio)
-  const LIB = { papers: null, status: null, f: { cls: 'all', course: 'all', lang: 'all', style: 'all', access: 'all', q: '' }, busy: 0, preview: null };
+  const LIB = { papers: null, status: null, busy: 0, preview: null };
   const LANG_NAME = { en: 'English', ur: 'Urdu', ps: 'Pashto', ar: 'Arabic' };
   const MP_API = 'api/model-papers.php';
   const vidHeader = () => { let v = ''; try { v = window.SBHost && SBHost.visitorId ? SBHost.visitorId() : (localStorage.getItem('sb_vid') || ''); } catch (e) { v = ''; } v = String(v || '').replace(/"/g, ''); return /^[0-9a-f]{32}$/.test(v) ? { 'X-SB-Visitor': v } : {}; };
@@ -675,23 +675,13 @@
   const thumbUrl = p => `${MP_API}?action=thumb&id=${p.id}&v=${p.version || 1}-${encodeURIComponent(String(p.updatedAt || '').replace(/\D/g, ''))}`;
   const lang2 = l => (l || []).map(x => LANG_NAME[x] || x).join(', ');
   const cls2 = c => (c || []).map(x => clsName(x).replace(/^Class\s+/i, '')).join(', ');
-  function libFiltered() {
-    const f = LIB.f, q = norm(f.q);
-    return (LIB.papers || []).filter(p => (f.cls === 'all' || p.classes.includes(f.cls)) && (f.course === 'all' || p.course === f.course || p.course === 'both')
-      && (f.lang === 'all' || p.languages.includes(f.lang)) && (f.style === 'all' || p.style === f.style) && (f.access === 'all' || p.access === f.access)
-      && (!q || norm(p.title + ' ' + p.description + ' ' + p.layout + ' ' + p.style).includes(q)));
-  }
   function designMock(id) {   // a small drawing of a Paper Studio look (no questions on it: the real paper is made from your books)
     const st = STYLES[id] || ['Board Design', '#111827', '#9ca3af', 'line', 'single'];
     return `<span class="sbpm-dmock sec-${st[3]} fr-${st[4]}" style="--a:${st[1]};--b:${st[2]}"><i class="t"></i><i class="h"></i><i class="s"></i><i></i><i></i><i class="s"></i><i></i><i></i></span>`;
   }
   function libraryView() {
     if (!LIB.papers) { loadLibrary().then(paint); return card('', '<div class="sbpm-load">Opening the Model Paper Library…</div>'); }
-    const all = LIB.papers, list = libFiltered(), f = LIB.f, st = LIB.status || {};
-    const uniq = k => [...new Set(all.flatMap(p => Array.isArray(p[k]) ? p[k] : [p[k]]))].filter(Boolean);
-    const clsOpts = uniq('classes').sort((a, b) => clsNum(a) - clsNum(b)).map(c => `<option value="${c}" ${f.cls === c ? 'selected' : ''}>${esc(clsName(c))}</option>`).join('');
-    const styleOpts = uniq('style').map(s => `<option ${f.style === s ? 'selected' : ''}>${esc(s)}</option>`).join('');
-    const sel = (k, opts) => `<select class="sbpm-in" data-lib="${k}">${opts}</select>`;
+    const all = LIB.papers, list = all, st = LIB.status || {};   // no filters (Irfan, 2026-11-24): every published paper
     const cards = list.map(p => {
       const mine = (st.freePapers || []).includes(p.id);
       return `<article class="sbpm-mp">
@@ -704,14 +694,7 @@
         <div><b>${id === 'board' ? 'Board Design' : esc(STYLES[id][0])}</b><small>${id === 'board' ? 'The BISE board paper layout' : 'School paper · same header for every design'}</small></div>
         <button type="button" class="sbpm-btn sm" data-usedesign="${id}">✨ Use this design</button></article>`).join('');
     return `<div class="sbpm-backrow"><button type="button" class="sbpm-back" data-act="continue">← Back${S.cls ? ' to my paper' : ' to Paper Studio'}</button><span>${S.cls ? esc([S.sname, clsName(S.cls), 'Step ' + S.step + ' of 7'].join(' · ')) : 'Make a paper in seven steps'}</span></div><section class="sbpm-lib">
-      <div class="sbpm-lib-filters">
-        <input type="search" class="sbpm-in" data-lib="q" placeholder="🔍 Search model papers…" value="${esc(f.q)}">
-        ${sel('cls', `<option value="all">All classes</option>${clsOpts}`)}
-        ${sel('course', `<option value="all">Government & Private</option><option value="government" ${f.course === 'government' ? 'selected' : ''}>Government</option><option value="private" ${f.course === 'private' ? 'selected' : ''}>Private</option>`)}
-        ${sel('lang', `<option value="all">All languages</option>${Object.keys(LANG_NAME).map(l => `<option value="${l}" ${f.lang === l ? 'selected' : ''}>${LANG_NAME[l]}</option>`).join('')}`)}
-        ${sel('style', `<option value="all">All paper styles</option>${styleOpts}`)}
-        ${sel('access', `<option value="all">Free & Premium</option><option value="free" ${f.access === 'free' ? 'selected' : ''}>Free</option><option value="premium" ${f.access === 'premium' ? 'selected' : ''}>Premium</option>`)}
-      </div>
+      ${inApp() ? `<div class="sbpm-app-banner"><span class="sbpm-app-banner-art" aria-hidden="true">🎓<i>📜</i></span><p>Explore our ready-to-use model papers for all classes!</p></div>` : ''}
       <h3 class="sbpm-h3">📚 Model papers <span class="sbpm-pill">${list.length} of ${all.length}</span>${LIB.offline ? ' <span class="sbpm-pill warn">offline: last list</span>' : ''}</h3>
       <div class="sbpm-mps">${cards || '<p class="sbpm-dim">No model paper matches these filters.</p>'}</div>
       <h3 class="sbpm-h3">🎨 Paper designs for Paper Studio <span class="sbpm-pill">${STYLE_IDS.length + 1}</span></h3>
@@ -805,7 +788,18 @@
       return `<button type="button" class="${st}" data-go="${n}" ${n > S.maxStep ? 'disabled' : ''} title="Step ${n}: ${t}"><i>${n < S.step && n <= S.maxStep ? '✓' : n}</i><span><small>STEP ${n}</small>${t}</span></button>`;
     }).join('')}</nav>`;
   }
+  // Model Paper Library inside the Android app (Irfan's mockup, 2026-11-24): a big header card, the two section pills, the free-download
+  // pill and a full-width "Create a New Paper" (the website keeps top())
+  function appLibTop() {
+    return `<div class="sbpm-apptop"><div class="sbpm-apphead"><span class="sbpm-applogo" aria-hidden="true">📝</span>
+        <div class="sbpm-apphead-t"><b>SpaceBook<br>Paper Studio</b><small>Create, practice and download model papers</small></div>
+        <i class="sbpm-apptag" aria-hidden="true">Plan Smart…<br>Study Better…</i></div>
+      <div class="sbpm-apppills"><button type="button" class="sbpm-btn ghost on" data-act="library">📚 Model Papers</button><button type="button" class="sbpm-btn ghost" data-act="history">🕘 Paper History</button></div>
+      <div class="sbpm-appfree">${freeBadge()}</div>
+      <button type="button" class="sbpm-btn main sbpm-appnew" data-act="new">✨ Create a New Paper</button></div>`;
+  }
   function top() {
+    if (inApp() && UI.screen === 'library' && !UI.history) return appLibTop();
     return `<div class="sbpm-top"><div class="sbpm-brand"><span class="sbpm-logo">📝</span><div><b>SpaceBook Paper Studio</b><small>Professional examination papers from your books</small></div></div>
       <div class="sbpm-top-acts"><button type="button" class="sbpm-btn ghost ${UI.screen === 'library' ? 'on' : ''}" data-act="library">📚 Model Papers</button><button type="button" class="sbpm-btn ghost" data-act="history">📁 Paper History</button>${UI.screen === 'library' && !UI.history ? freeBadge() : ''}<button type="button" class="sbpm-btn main sbpm-new" data-act="new">✨ Create a new paper</button>${S.sections.length ? '<button type="button" class="sbpm-btn ghost" data-act="save-draft">💾 Save draft</button>' : ''}</div></div>`;
   }
@@ -1394,7 +1388,6 @@
   }
   function onInput(e) {
     const t = e.target, d = t.dataset;
-    if (d.lib === 'q') { LIB.f.q = t.value; clearTimeout(onInput.l); onInput.l = setTimeout(() => { paint(); const el = root.querySelector('[data-lib="q"]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 250); return; }
     if (d.ui === 'q') { UI.q = t.value; clearTimeout(onInput.t); onInput.t = setTimeout(() => { paint(); const el = root.querySelector('[data-ui="q"]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 250); return; }
     if (d.s6 || d.s6q) {
       if (d.s6) S.sections[+d.i][d.s6] = t.value;
@@ -1410,7 +1403,6 @@
   function onChange(e) {
     const t = e.target, d = t.dataset;
     if (d.ui) { UI[d.ui] = t.value; UI.picked = {}; return paint(); }
-    if (d.lib) { LIB.f[d.lib] = t.value; return paint(); }
     if (d.setup) {
       const k = d.setup, v = t.type === 'checkbox' ? t.checked : ['margin', 'fontSize'].includes(k) ? clamp(+t.value || 0, k === 'margin' ? 5 : 8, k === 'margin' ? 40 : 20) : t.value;
       S.setup = Object.assign({}, S.setup || {}, { [k]: v }); if (S.doc && S.doc.setup) S.doc.setup[k] = v;
