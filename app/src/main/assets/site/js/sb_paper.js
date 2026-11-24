@@ -436,35 +436,79 @@
     const fl = L.filter(m => /^float/.test(m.align)), bl = L.filter(m => !/^float/.test(m.align));
     return fl.map(figHtml).join('') + text + (bl.length ? `<div class="pp-imgs">${bl.map(figHtml).join('')}</div>` : '') + (fl.length ? '<span class="pp-img-clr"></span>' : '');
   }
-  const IMG_V = '20261124a';
+  const IMG_V = '20261124b';
   let imgLib = null;
   function loadImgLib() {
     if (window.SBPaperImg) return Promise.resolve(window.SBPaperImg);
-    return imgLib || (imgLib = new Promise((ok, no) => {
-      const sc = document.createElement('script'); sc.src = 'js/sb_paper_img.js?v=' + IMG_V;
-      sc.onload = () => (window.SBPaperImg ? ok(window.SBPaperImg) : no());
-      sc.onerror = () => { imgLib = null; no(); };
+    // a request that hangs (seen once on the live site behind the service worker) is tried again with a fresh address after 8 s
+    const one = (src, ms) => new Promise((ok, no) => {
+      const sc = document.createElement('script'); sc.src = src;
+      const t = setTimeout(() => (window.SBPaperImg ? ok(window.SBPaperImg) : no(new Error('timeout'))), ms);
+      sc.onload = () => { clearTimeout(t); window.SBPaperImg ? ok(window.SBPaperImg) : no(new Error('empty')); };
+      sc.onerror = () => { clearTimeout(t); no(new Error('error')); };
       document.head.appendChild(sc);
-    }));
+    });
+    return imgLib || (imgLib = one('js/sb_paper_img.js?v=' + IMG_V, 8000).catch(() => window.SBPaperImg || one('js/sb_paper_img.js?v=' + IMG_V + '&r=' + Date.now(), 20000)).catch(e => { imgLib = null; throw e; }));
   }
   // spec 'i:j' = question j of section i, 'own' = the "Your own question" form (kept in UI.ownImgs until it is added)
   function openImg(spec) {
-    let t;
-    if (spec === 'own') t = { title: 'Your own question', q: (document.getElementById('sbpm-own-q') || {}).value || '', get: () => UI.ownImgs || [], set: v => { UI.ownImgs = v; } };
+    let t, sec = curSec(), item = null, aspKey = '';
+    if (spec === 'own') t = { title: 'Your own question', q: UI.ownQ || '', get: () => UI.ownImgs || [], set: v => { UI.ownImgs = v; } };
     else {
       const [i, j] = String(spec).split(':').map(Number), it = S.sections[i] && S.sections[i].items[j]; if (!it) return;
+      sec = S.sections[i]; item = it; aspKey = 'q:' + i + ':' + j;
       t = { title: (strip(S.sections[i].title) || tLabel(S.sections[i].type)) + ' · question ' + (j + 1), q: it.q, get: () => it.imgs || [], set: v => { if (v && v.length) it.imgs = v; else delete it.imgs; } };
     }
     const ctx = {
       api, toast, esc, cls: S.cls, sid: S.sid, sname: S.sname, signedIn: () => UI.signedIn, inApp: inApp(),
-      preview: (L, q) => withImgs({ imgs: L }, rich(q || '')),
+      // the question as it prints: text, pictures and its answer space
+      preview: (L, q) => withImgs({ imgs: L }, rich(q || '')) + (sec ? spaceHtml(sec, spec === 'own' ? { q: q || '', space: UI.ownSpace } : item, {}) : ''),
+      // answer space of this question (the answer-space controls of sb_paper.js; 'own' is kept in UI.ownSpace until the question is added)
+      aspHtml: () => sec ? aspControls(spec === 'own' ? UI.ownSpace : item.space, spec === 'own' ? 'own' : aspKey, spec !== 'own') : '',
+      aspSet: (key, f, v) => { if (key === 'own') ownAspSet(f, v); else aspSet(key, f, v); },
       signIn: () => { if (typeof openAuthModal === 'function') openAuthModal('login'); else if (window.SBAuth && SBAuth.open) SBAuth.open(); },
       refresh: () => {
-        if (spec === 'own') { const b = document.querySelector('[data-pimg="own"]'); if (b) b.textContent = '🖼 Add picture' + ((UI.ownImgs || []).length ? ' (' + UI.ownImgs.length + ')' : ''); return; }
+        if (spec === 'own') { paint(); return; }
         changed(); if (S.doc && !S.doc.edited) S.doc = null; keepLocal(); paint(); if (S.step === 7) finalPreview();
       }
     };
+    if (!window.SBPaperImg) toast('Opening the picture library…', 'ok');
     loadImgLib().then(M => M.open(Object.assign(t, { ctx })), () => toast('The picture library could not be opened. Check the internet connection and try again.', 'warn'));
+  }
+  // pictures of a bank question that is in this section of the paper
+  const imgCount = (s, ref) => { const it = s.items.find(x => x && x.ref === ref && x.type === s.type); return it && it.imgs ? it.imgs.length : 0; };
+  // a bank card's "Add shape/picture": the question goes into the paper first, then the picture panel opens for it
+  function bankImg(ref) {
+    const s = curSec(); if (!s) return;
+    let j = s.items.findIndex(x => x && x.ref === ref && x.type === s.type);
+    if (j < 0) { bankAdd(ref); j = s.items.findIndex(x => x && x.ref === ref && x.type === s.type); }
+    if (j < 0) { paint(); return; }
+    paint(); openImg(UI.sec + ':' + j);
+  }
+  // the "Your own question" composer: its answer space before it is added (same values as it.space)
+  function ownAspSet(f, v) {
+    const s = curSec(); if (!s) return;
+    let sp;
+    if (f === 'preset') { if (!v) return; sp = aspNorm(v === 'auto' ? aspSuggest(s.type) : ASP_PRESETS[v]); }
+    else { sp = aspNorm(UI.ownSpace || aspSuggest(s.type)); if (f === 'kind') sp.kind = v; else sp[f] = +v; sp = aspNorm(sp); }
+    UI.ownSpace = sp; paint();
+  }
+  function ownHtml(s) {
+    if (UI.ownSpace === undefined) UI.ownSpace = aspNorm(aspSuggest(s.type));
+    const L = UI.ownImgs || [], mcq = tKind(s.type) === 'mcq';
+    const pics = L.map((m, i) => `<span class="sbpm-own-th"><img src="${esc(m.src)}" alt=""><button type="button" data-ownrm="${i}" title="Remove">✕</button></span>`).join('');
+    return `<div class="sbpm-own"><div class="sbpm-own-h"><b>✍️ Your own question</b><small>${esc(tLabel(s.type))} · text, diagram / shape / picture and answer space, added to the paper together</small></div>
+      <textarea class="sbpm-in" id="sbpm-own-q" rows="3" placeholder="Type the question${mcq ? ' (MCQ: put each option on its own line after the question, the right one starting with *)' : ''}">${esc(UI.ownQ || '')}</textarea>
+      <input class="sbpm-in" id="sbpm-own-a" placeholder="Answer (optional, for the answer key)" value="${esc(UI.ownA || '')}">
+      <div class="sbpm-own-pics"><b>🖼 Diagram / shape / picture</b><div class="sbpm-own-ths">${pics}<button type="button" class="sbpm-btn sm" data-pimg="own">🖼 Add diagram / shape / picture${L.length ? ' (' + L.length + ')' : ''}</button></div></div>
+      <div class="sbpm-own-asp"><b>✍️ Answer space</b>${aspControls(UI.ownSpace, 'own', false)}</div>
+      <div class="sbpm-own-pv"><small>How it looks on the paper</small><div class="pp" id="sbpm-own-pv">${ownPreview(s)}</div></div>
+      <div class="sbpm-own-b"><button type="button" class="sbpm-btn sm main" data-act="own-add">＋ Add to the paper</button><button type="button" class="sbpm-btn sm ghost" data-act="own-q">Cancel</button></div></div>`;
+  }
+  function ownPreview(s) {
+    const q = UI.ownQ || '', mcq = tKind(s.type) === 'mcq', lines = q.split(/\n+/).map(x => x.trim()).filter(Boolean);
+    const text = mcq && lines.length > 1 ? lines[0] : q, opts = mcq && lines.length > 1 ? `<div class="pp-opts">${lines.slice(1).map((o, j) => `<span class="pp-opt"><b>(${LETTERS[j] || j + 1})</b> ${fmt(o.replace(/^\*\s*/, ''))}</span>`).join('')}</div>` : '';
+    return `<div class="pp-q">${withImgs({ imgs: UI.ownImgs || [] }, text ? rich(text) : '<i style="color:#9ca3af">Your question</i>')}</div>${opts}${spaceHtml(s, { q, space: UI.ownSpace }, {})}`;
   }
   function itemHtml(s, it, i, key) {
     const k = tKind(s.type), d = dirOf(it.q);
@@ -940,6 +984,8 @@
       else body = [null, step1, step2, step3, step4, step5, step6, step7][S.step]();
     } catch (e) { body = `<div class="sbpm-card"><p>Something went wrong on this step: ${esc(e.message)}</p><button class="sbpm-btn" data-act="back">← Back</button></div>`; if (window.console) console.error(e); }
     // the same step drawn again (Add, Remove, a filter): every list and the page stay where the teacher was
+    if (S.step !== 5 && UI.bankOpen) UI.bankOpen = false;
+    document.documentElement.classList.toggle('sbpm-bank-on', !!(UI.bankOpen && S.step === 5 && !UI.history));
     const same = paint.at === S.step + (UI.history ? 'h' : '') + (UI.screen || '');
     const keep = same ? ['.sbpm-bqs', '.sbpm-slots', '.sbpm-stabs', '.sbpm-pv'].map(q => { const el = r.querySelector(q); return [q, el ? el.scrollTop : 0, el ? el.scrollLeft : 0]; }) : [];
     const outer = []; if (same) { for (let p = r.parentElement; p; p = p.parentElement) if (p.scrollTop) outer.push([p, p.scrollTop]); }
@@ -1075,9 +1121,11 @@
           ${open ? `${r.o ? `<ol class="sbpm-bq-o" type="A">${r.o.map((o, j) => `<li class="${j === r.a ? 'ok' : ''}">${fmt(o)}</li>`).join('')}</ol>` : ''}${r.ans && !r.o ? `<div class="sbpm-bq-a"><b>Answer:</b> ${rich(String(r.ans).slice(0, 1500))}</div>` : ''}${r.q2 ? `<div class="sbpm-bq-a" dir="rtl">${esc(r.q2)}</div>` : ''}` : ''}
           <div class="sbpm-bq-m"><span>${esc(r.chName)}</span>${r.topic && r.topic !== 'Board SLO-based' ? `<span>${esc(r.topic.slice(0, 40))}</span>` : ''}<span class="src-${r.src}">${SRC[r.src][0]} ${SRC[r.src][1]}</span><span>${mk(s.marks)}</span>${r.used ? '<span class="in">✓ In the paper</span>' : ''}</div></div>
         <div class="sbpm-bq-acts"><button type="button" class="sbpm-x" data-act="preview-q" data-ref="${esc(r.ref)}">${open ? 'Hide' : 'Preview'}</button>
+          <button type="button" class="sbpm-x img" data-bimg="${esc(r.ref)}" title="Add a shape, diagram or picture to this question (it is added to the paper with it)">🖼 Add shape/picture${(() => { const n = imgCount(s, r.ref); return n ? ` <b class="sbpm-imgn">🖼 ${n}</b>` : ''; })()}</button>
           ${r.used ? `<button type="button" class="sbpm-x rm" data-act="bank-remove" data-ref="${esc(r.ref)}">Remove</button>` : `<button type="button" class="sbpm-x add" data-act="bank-add" data-ref="${esc(r.ref)}">${UI.replace ? 'Use here' : 'Add'}</button>`}</div></li>`;
   }
   function step5() {
+    if (!window.SBPaperImg && !imgLib) setTimeout(() => loadImgLib().catch(() => {}), 1500);   // the picture library is ready before the first 🖼 tap
     if (!S.sections.length) return card('', '<p>No sections yet.</p>' + nav(false));
     UI.sec = clamp(UI.sec, 0, S.sections.length - 1);
     const s = S.sections[UI.sec], board = S.method === 'board';
@@ -1086,7 +1134,7 @@
       const rep = UI.replace && UI.replace.sec === UI.sec && UI.replace.idx === i;
       if (!it) return `<li class="sbpm-slot empty ${rep ? 'rep' : ''}"><span class="sbpm-sn">${i + 1}</span><span class="sbpm-slot-t">Empty slot — add a question from the bank above</span><button type="button" class="sbpm-x" data-act="slot-target" data-idx="${i}">${rep ? 'Choosing…' : 'Choose'}</button></li>`;
       return `<li class="sbpm-slot ${rep ? 'rep' : ''}" dir="${dirOf(it.q)}"><span class="sbpm-sn">${i + 1}</span><span class="sbpm-slot-t">${fmt(strip(it.q).slice(0, 140))}${strip(it.q).length > 140 ? '…' : ''}<small>${SRC[it.src] ? SRC[it.src][0] + ' ' + SRC[it.src][1] : ''}${it.chName ? ' · ' + esc(it.chName) : ''} · ${mk(s.marks)}</small></span>
-        <span class="sbpm-slot-acts"><button type="button" data-act="slot-up" data-idx="${i}" ${i ? '' : 'disabled'} title="Move up">↑</button><button type="button" data-act="slot-down" data-idx="${i}" ${i < s.items.length - 1 ? '' : 'disabled'} title="Move down">↓</button><button type="button" class="sbpm-imgbtn" data-pimg="${UI.sec}:${i}" title="Pictures and drawings">🖼${(it.imgs || []).length ? `<sup>${it.imgs.length}</sup>` : ''}</button><button type="button" data-act="slot-replace" data-idx="${i}" title="Replace">⇄</button><button type="button" data-act="slot-remove" data-idx="${i}" title="Remove">✕</button></span></li>`;
+        <span class="sbpm-slot-acts"><button type="button" data-act="slot-up" data-idx="${i}" ${i ? '' : 'disabled'} title="Move up">↑</button><button type="button" data-act="slot-down" data-idx="${i}" ${i < s.items.length - 1 ? '' : 'disabled'} title="Move down">↓</button><button type="button" class="sbpm-imgbtn" data-pimg="${UI.sec}:${i}" title="Add a shape, diagram or picture">🖼 Picture${(it.imgs || []).length ? `<sup>${it.imgs.length}</sup>` : ''}</button><button type="button" data-act="slot-replace" data-idx="${i}" title="Replace">⇄</button><button type="button" data-act="slot-remove" data-idx="${i}" title="Remove">✕</button></span></li>`;
     }).join('');
     const list = bankList(s);
     const chapters = bank().chapters, chCount = {}, topics = {};
@@ -1117,7 +1165,7 @@
     }).join('');
     const shown = UI.visible;
     const nPicked = Object.keys(UI.picked).length;
-    const left = `<div class="sbpm-left">
+    let left = `<div class="sbpm-left">
       <div class="sbpm-stabs">${tabs}</div>
       <div class="sbpm-bank">
         <div class="sbpm-bank-h"><b>📚 Question bank · ${esc(tLabel(s.type))}</b><span>${poolOf(s.type).length} questions${UI.replace ? ` · <em>replacing question ${UI.replace.idx + 1}</em> <button type="button" class="sbpm-x" data-act="cancel-replace">Cancel</button>` : ''}</span></div>
@@ -1132,8 +1180,8 @@
           <button type="button" class="sbpm-btn sm ghost" data-act="pick-all">Select all in open chapters</button>
           <button type="button" class="sbpm-btn sm ghost" data-act="random">🎲 Random fill</button>
           <button type="button" class="sbpm-btn sm ghost" data-act="clear-sec">🧹 Clear section</button>
-          <button type="button" class="sbpm-btn sm ghost" data-act="own-q">✍️ Your own question</button></div>
-        ${UI.ownOpen ? `<div class="sbpm-own"><textarea class="sbpm-in" id="sbpm-own-q" rows="3" placeholder="Type the question${tKind(s.type) === 'mcq' ? ' (MCQ: put each option on its own line after the question, the right one starting with *)' : ''}"></textarea><input class="sbpm-in" id="sbpm-own-a" placeholder="Answer (optional, for the answer key)"><button type="button" class="sbpm-btn sm ghost" data-pimg="own">🖼 Add picture${(UI.ownImgs || []).length ? ' (' + UI.ownImgs.length + ')' : ''}</button><button type="button" class="sbpm-btn sm" data-act="own-add">Add to the paper</button></div>` : ''}
+          <button type="button" class="sbpm-btn sm sbpm-ownbtn ${UI.ownOpen ? 'on' : ''}" data-act="own-q">✍️ Add your own question with diagram</button></div>
+        ${UI.ownOpen ? ownHtml(s) : ''}
         <ul class="sbpm-bqs">${rows || `<li class="sbpm-none">${poolOf(s.type).length ? 'Nothing matches the filters.' : 'The bank has no ' + esc(tLabel(s.type)) + ' for ' + esc(S.sname) + '. Add your own question above.'}</li>`}</ul>
         <p class="sbpm-dim">${list.length} question${list.length === 1 ? '' : 's'} in ${groups.length} chapter${groups.length === 1 ? '' : 's'}: tap a chapter to open it.</p>
       </div>
@@ -1151,8 +1199,17 @@
       <div class="sbpm-pv-bar"><b>${curStyle() ? '📄 Live paper' : board ? '🏫 Live board paper' : '📄 Live paper'}</b><span id="sbpm-pv-info"></span>
       <span class="sbpm-zoom"><button type="button" data-act="zoom-out" title="Smaller">−</button><span>${Math.round(UI.zoom * 100)}%</span><button type="button" data-act="zoom-in" title="Bigger">＋</button></span>
       <button type="button" class="sbpm-btn sm sbpm-fsbtn" data-act="${UI.fs ? 'fs-exit' : 'fs'}">${UI.fs ? '✕ Exit Full Screen' : '⛶ Full Screen'}</button></div><div class="sbpm-pv" id="sbpm-pv"></div></div>`;
+    // the question bank opens in its own full-screen window (Irfan, 2026-11-24); the left panel keeps the section tabs and the chosen questions
+    const bi = left.indexOf('<div class="sbpm-bank">'), si = left.indexOf('<div class="sbpm-secinfo">');
+    let bankHtml = '';
+    if (bi > 0 && si > bi) {
+      bankHtml = left.slice(bi, si);
+      left = left.slice(0, bi) + `<button type="button" class="sbpm-bankopen" data-act="bank-open"><span>📚</span><b>Open the question bank</b><small>${poolOf(s.type).length} ${esc(tLabel(s.type))} · filters, Select all, Random fill, Preview and Add</small><i>${filled(s)}/${s.total}</i></button>` + left.slice(si);
+    }
+    const bankModal = UI.bankOpen && bankHtml ? `<div class="sbpm-bankmodal" role="dialog" aria-label="Question bank"><div class="sbpm-bankmodal-top"><div><small>SELECT QUESTIONS</small><b>📚 ${esc(s.title)} · ${filled(s)}/${s.total} chosen</b></div>
+        <button type="button" class="sbpm-nb g" data-act="bank-close">✓ Done</button></div><div class="sbpm-stabs">${tabs}</div>${UI.replace ? `<p class="sbpm-warnbox">Replacing question ${UI.replace.idx + 1}: tap “Use here” on the question you want. <button type="button" class="sbpm-x" data-act="cancel-replace">Cancel</button></p>` : ''}${bankHtml}</div>` : '';
     const v = validate(false);
-    return `<div class="sbpm-mtabs"><button type="button" class="${UI.view === 'bank' ? 'on' : ''}" data-view="bank">📚 Questions</button><button type="button" class="${UI.view === 'paper' ? 'on' : ''}" data-view="paper">📄 Paper preview</button></div>
+    return bankModal + `<div class="sbpm-mtabs"><button type="button" class="${UI.view === 'bank' ? 'on' : ''}" data-view="bank">📚 Questions</button><button type="button" class="${UI.view === 'paper' ? 'on' : ''}" data-view="paper">📄 Paper preview</button></div>
       <div class="sbpm-work v-${UI.view}${UI.fs ? ' fs' : ''}" style="--lw:${UI.lw || 46}%">${UI.fs ? `<div class="sbpm-fsbar"><b>📝 Paper Studio · Select questions</b><span>${esc(S.sname)} · ${esc(clsName(S.cls))} · ${paperTotal()} marks</span><button type="button" class="sbpm-btn sm" data-act="fs-exit">✕ Exit Full Screen</button></div>` : ''}${left}<div class="sbpm-split" title="Drag to resize the two panels"></div>${right}</div>` + card('slim', `${v.err.length ? `<div class="sbpm-val"><b>${v.err.length} thing${v.err.length > 1 ? 's' : ''} to fix</b><ul>${v.err.slice(0, 6).map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : '<div class="sbpm-val ok">✓ Every slot is filled.</div>'}` + nav(S.sections.some(x => filled(x) > 0), 'Review & edit →'));
   }
   function livePreview() {
@@ -1342,6 +1399,7 @@
     }
     const copy = { type: rec.type, ref: rec.ref, q: rec.q, q2: rec.q2 || '', o: rec.o ? rec.o.slice() : null, a: rec.a, ans: rec.ans, ch: rec.ch, chName: rec.chName, src: rec.src, topic: rec.topic };
     if (Array.isArray(rec.imgs) && rec.imgs.length) copy.imgs = JSON.parse(JSON.stringify(rec.imgs));
+    if (rec.space && rec.space.kind) copy.space = Object.assign({}, rec.space);
     s.items[idx] = copy; changed();
     UI.lastAdded = copy.type + '|' + copy.ref;
     return 'ok';
@@ -1378,10 +1436,10 @@
       q = lines[0]; o = lines.slice(1).map(x => x.replace(/^\*\s*/, '').replace(/^\(?[A-Da-d][).]\s*/, ''));
       a = Math.max(0, lines.slice(1).findIndex(x => x.startsWith('*'))); ans = o[a];
     }
-    const rec = { type: s.type, ref: 'own:' + uid(), q, o, a, ans, ch: -1, chName: 'Your own', src: 'own', topic: '', imgs: UI.ownImgs || [] };
+    const rec = { type: s.type, ref: 'own:' + uid(), q, o, a, ans, ch: -1, chName: 'Your own', src: 'own', topic: '', imgs: UI.ownImgs || [], space: UI.ownSpace || null };
     const r = addToSec(s, rec);
     if (r === 'full') { toast('All slots are filled. Remove one first.', 'warn'); return; }
-    UI.ownOpen = false; UI.ownImgs = []; toast('Your question was added.', 'ok');
+    UI.ownOpen = false; UI.ownImgs = []; UI.ownQ = ''; UI.ownA = ''; UI.ownSpace = undefined; toast('Your question was added' + (rec.imgs.length ? ' with its picture' + (rec.imgs.length > 1 ? 's' : '') : '') + '.', 'ok');
   }
   function goStep(n) {
     n = clamp(n, 1, 7);
@@ -1463,6 +1521,8 @@
     if (d.mpuse) return libUse(+d.mpuse);
     if (d.usedesign) return useDesign(d.usedesign);
     if (d.pimg) return openImg(d.pimg);
+    if (d.bimg) return bankImg(d.bimg);
+    if (d.ownrm != null) { (UI.ownImgs || []).splice(+d.ownrm, 1); return paint(); }
     const a = d.act; if (!a) return;
     const cfg = b.closest('.sbpm-cfg'), ci = cfg ? +cfg.dataset.i : -1;
     switch (a) {
@@ -1482,7 +1542,9 @@
       case 'sec-del': if (confirm('Remove this section and its questions?')) { S.sections.splice(ci, 1); changed(); } return paint();
       case 'slot-up': case 'slot-down': { const i = +d.idx, j = a === 'slot-up' ? i - 1 : i + 1; if (j >= 0 && j < s.items.length) { const t = s.items[i]; s.items[i] = s.items[j]; s.items[j] = t; changed(); } return paint(); }
       case 'slot-remove': s.items[+d.idx] = null; changed(); return paint();
-      case 'slot-replace': case 'slot-target': UI.replace = { sec: UI.sec, idx: +d.idx }; paint(); { const bq = root.querySelector('.sbpm-bank'); if (bq) bq.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return;
+      case 'bank-open': UI.bankOpen = true; return paint();
+      case 'bank-close': UI.bankOpen = false; UI.replace = null; return paint();
+      case 'slot-replace': case 'slot-target': UI.replace = { sec: UI.sec, idx: +d.idx }; UI.bankOpen = true; paint(); { const bq = root.querySelector('.sbpm-bank'); if (bq) bq.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return;
       case 'cancel-replace': UI.replace = null; return paint();
       case 'slot-add': resize(s, s.total + 1); changed(); return paint();
       case 'slot-less': if (s.items[s.items.length - 1] && !confirm('The last slot has a question. Remove it?')) return; resize(s, s.total - 1); if (!s.attempt) s.attempt = 1; changed(); return paint();
@@ -1529,6 +1591,11 @@
   }
   function onInput(e) {
     const t = e.target, d = t.dataset;
+    if (t.id === 'sbpm-own-q' || t.id === 'sbpm-own-a') {   // the composer keeps its text across repaints; its preview follows the typing
+      if (t.id === 'sbpm-own-q') UI.ownQ = t.value; else UI.ownA = t.value;
+      const pv = document.getElementById('sbpm-own-pv'), s = curSec(); if (pv && s && t.id === 'sbpm-own-q') pv.innerHTML = ownPreview(s);
+      return;
+    }
     if (d.ui === 'q') { UI.q = t.value; clearTimeout(onInput.t); onInput.t = setTimeout(() => { paint(); const el = root.querySelector('[data-ui="q"]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 250); return; }
     if (d.s6 || d.s6q) {
       if (d.s6) S.sections[+d.i][d.s6] = t.value;
@@ -1543,6 +1610,7 @@
   }
   function onChange(e) {
     const t = e.target, d = t.dataset;
+    if (d.asp === 'own') return ownAspSet(d.aspf, t.value);
     if (d.asp) return aspSet(d.asp, d.aspf, t.value);
     if (d.ui) { UI[d.ui] = t.value; UI.picked = {}; return paint(); }
     if (d.setup) {

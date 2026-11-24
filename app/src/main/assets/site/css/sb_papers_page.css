@@ -985,3 +985,83 @@ html.sbpm-appmodal-on, html.sbpm-appmodal-on body { overflow:hidden !important; 
   background:linear-gradient(180deg,rgba(4,16,58,.85),#041447); border-top:1.5px solid rgba(56,189,248,.8); box-shadow:0 -6px 24px rgba(56,189,248,.35); }
 .sbpm-dlbar .sbpm-nb { flex:1; justify-content:center; max-width:260px; padding:12px 10px; }
 .sbpm-dlbar .sbpm-nb:disabled { opacity:.45; }
+
+/* ---- Pictures in questions (2): bank card "Add shape/picture", the own-question composer, Step 5 filters on one line (2026-11-24) */
+.sbpm-bq-acts .sbpm-x.img { border-color:rgba(34,211,238,.55); background:rgba(34,211,238,.12); color:#a5f3fc; }
+.sbpm-bq-acts .sbpm-x.img:hover { background:rgba(34,211,238,.22); }
+.sbpm-imgn { display:inline-block; margin-left:3px; padding:0 5px; border-radius:6px; background:#22d3ee; color:#04121f; font-size:.66rem; }
+.sbpm-slot-acts .sbpm-imgbtn { width:auto; padding:0 7px; white-space:nowrap; color:#a5f3fc; border-color:rgba(34,211,238,.55); }
+.sbpm-bank-acts .sbpm-ownbtn { background:linear-gradient(90deg,#7c3aed,#a855f7); box-shadow:0 0 14px rgba(168,85,247,.4); }
+.sbpm-bank-acts .sbpm-ownbtn.on { outline:2px solid #e9d5ff; }
+.sbpm-own { gap:8px; padding:10px; }
+.sbpm-own-h b { display:block; font-size:.9rem; }
+.sbpm-own-h small { color:var(--mu); font-size:.72rem; }
+.sbpm-own-pics, .sbpm-own-asp { display:flex; flex-direction:column; gap:6px; padding:8px; border-radius:10px; background:rgba(5,11,26,.45); border:1px solid var(--bd); }
+.sbpm-own-pics > b, .sbpm-own-asp > b { font-size:.78rem; }
+.sbpm-own-ths { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.sbpm-own-th { position:relative; width:64px; height:64px; background:#fff; border-radius:8px; display:grid; place-items:center; overflow:hidden; }
+.sbpm-own-th img { max-width:92%; max-height:92%; object-fit:contain; }
+.sbpm-own-th button { position:absolute; top:2px; right:2px; width:20px; height:20px; border:0; border-radius:6px; background:rgba(5,11,26,.8); color:#fff; font-size:.7rem; cursor:pointer; }
+.sbpm-own-pv small { display:block; color:var(--mu); font-size:.7rem; font-weight:700; margin-bottom:4px; }
+.sbpm-own-pv .pp { background:#fff; color:#111; border-radius:10px; padding:10px 12px; font:12pt/1.35 'Times New Roman',serif; max-height:320px; overflow:auto; }
+.sbpm-own-b { display:flex; gap:8px; flex-wrap:wrap; }
+.sbpi-asp .sbpm-asp-c { margin-top:4px; }
+@media (min-width:761px) {
+  .sbpm-filters { display:flex; flex-wrap:nowrap; gap:6px; align-items:center; }
+  .sbpm-filters > .sbpm-in { width:auto; min-width:0; padding:8px 8px; font-size:.8rem; }
+  .sbpm-filters input[type=search] { flex:1 1 180px; min-width:120px; }
+  .sbpm-filters select { flex:0 1 140px; text-overflow:ellipsis; }
+}
+@media (max-width:760px) {
+  .sbpm-filters { display:flex; flex-wrap:wrap; gap:6px; }
+  .sbpm-filters input[type=search] { flex:1 1 100%; }
+  .sbpm-filters select { flex:1 1 calc(50% - 3px); min-width:0; width:auto; }
+}
+
+/* 2026-11-24 (Irfan): paper creation always in the dark navy neon look, also when the site's light theme is on (sb-theme-light.css made the
+   step cards pale with white titles). The examination paper itself stays white. */
+html.sb-light #sbpm.sbpm {
+  --nv0:#050b1a; --nv1:#0a1430; --nv2:#101d42; --gl:rgba(255,255,255,.06); --gl2:rgba(255,255,255,.1); --bd:rgba(148,178,255,.18); --tx:#e8eeff; --mu:#9fb0d9; --cy:#22d3ee;
+  background:linear-gradient(180deg,#041447 0%,#04103a 60%,#05164f 100%) !important; color:#f1f6ff !important; }
+html.sb-light #sbpm :is(h1, h2, h3, h4), html.sb-light #sbpm .sbpm-h3, html.sb-light #sbpm .sbpm-head h2 { color:#fff !important; }
+html.sb-light #sbpm .sbpm-head p, html.sb-light #sbpm .sbpm-dim, html.sb-light #sbpm small { color:#bfdbfe; }
+html.sb-light #sbpm .sbpm-brand b { color:transparent !important; -webkit-text-fill-color:transparent !important; background:linear-gradient(90deg,#ffffff,#7dd3fc 60%,#c4b5fd) !important; -webkit-background-clip:text !important; background-clip:text !important; }
+html.sb-light #sbpm .sbpm-back, html.sb-light #sbpm .sbpm-btn.ghost, html.sb-light #sbpm .sbpm-x {
+  background:rgba(10,32,104,.7) !important; color:#fff !important; border:1.2px solid rgba(56,189,248,.6) !important; box-shadow:0 0 10px rgba(56,189,248,.3) !important; }
+html.sb-light #sbpm .sbpm-x.add { background:linear-gradient(180deg,#22c55e,#15803d) !important; border-color:#86efac !important; }
+html.sb-light #sbpm .sbpm-x.rm { background:linear-gradient(180deg,#ef4444,#b91c1c) !important; border-color:#fca5a5 !important; }
+html.sb-light #sbpm .sbpm-in { background:rgba(4,16,58,.85) !important; color:#fff !important; border-color:rgba(56,189,248,.55) !important; }
+html.sb-light #sbpm .sbpm-in::placeholder { color:#93a8d6 !important; }
+html.sb-light #sbpm select.sbpm-in option { background:#0a1430; color:#fff; }
+html.sb-light #sbpm .sbpm-steps, html.sb-light #sbpm .sbpm-mp, html.sb-light #sbpm .sbpm-card, html.sb-light #sbpm .sbpm-left, html.sb-light #sbpm .sbpm-right {
+  background:linear-gradient(180deg,rgba(10,32,104,.92),rgba(6,20,72,.95)) !important; border:1.5px solid rgba(56,189,248,.85) !important; color:#f1f6ff !important;
+  box-shadow:0 0 0 1px rgba(56,189,248,.25),0 0 22px rgba(56,189,248,.45) !important; }
+html.sb-light #sbpm .sbpm-mp-b, html.sb-light #sbpm .sbpm-mp-b b { color:#fff !important; }
+html.sb-light #sbpm .sbpm-pv { background:rgba(4,16,58,.6) !important; color:#f1f6ff !important; }
+html.sb-light #sbpm .sbpm-pill { background:rgba(59,130,246,.3) !important; color:#dbeafe !important; }
+html.sb-light #sbpm .sbpm-steps button { color:#cfe0ff; }
+html.sb-light #sbpm .sbpm-steps button.now { color:#fff; }
+/* the step header card ("STEP 2 OF 7 · Choose a Paper Designing Method"): always a bright navy banner with a white title */
+#sbpm .sbpm-card > .sbpm-head { margin:-4px -4px 18px; padding:14px 16px; border-radius:18px; background:linear-gradient(120deg,#1d4ed8,#312e81 60%,#4c1d95); border:1.5px solid rgba(125,211,252,.85); box-shadow:0 0 22px rgba(56,189,248,.45), inset 0 0 22px rgba(125,211,252,.15); }
+#sbpm .sbpm-card > .sbpm-head h2 { color:#fff !important; }
+#sbpm .sbpm-card > .sbpm-head p { color:#dbeafe !important; }
+
+/* Step 5 (Irfan, 2026-11-24): the question bank in its own full-screen window */
+.sbpm-bankopen { display:flex; align-items:center; gap:12px; width:100%; margin:10px 0; padding:14px 16px; border-radius:16px; cursor:pointer; text-align:left; color:#fff;
+  background:linear-gradient(120deg,#1d4ed8,#312e81 60%,#4c1d95); border:1.5px solid rgba(125,211,252,.9); box-shadow:0 0 22px rgba(56,189,248,.5); font:inherit; }
+.sbpm-bankopen > span { font-size:1.8rem; }
+.sbpm-bankopen b { display:block; font-size:1.02rem; }
+.sbpm-bankopen small { display:block; color:#dbeafe; font-size:.78rem; margin-top:2px; }
+.sbpm-bankopen > b, .sbpm-bankopen > small { flex:none; }
+.sbpm-bankopen i { margin-left:auto; font-style:normal; font-weight:900; background:#22c55e; color:#fff; border-radius:999px; padding:4px 10px; box-shadow:0 0 12px rgba(34,197,94,.7); }
+.sbpm-bankopen { flex-wrap:wrap; }
+html.sbpm-bank-on, html.sbpm-bank-on body { overflow:hidden !important; }
+.sbpm-bankmodal { position:fixed; inset:0; z-index:2147482500; overflow:auto; -webkit-overflow-scrolling:touch; padding:0 14px 24px; color:#f1f6ff;
+  background:linear-gradient(180deg,#041447 0%,#04103a 60%,#05164f 100%); }
+.sbpm-bankmodal-top { position:sticky; top:0; z-index:3; display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 -14px 10px; padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+  background:linear-gradient(90deg,#1d4ed8,#4c1d95); box-shadow:0 0 24px rgba(56,189,248,.5); border-bottom:1.5px solid rgba(125,211,252,.85); }
+.sbpm-bankmodal-top small { display:block; color:#67e8f9; font-weight:800; letter-spacing:.12em; font-size:.66rem; }
+.sbpm-bankmodal-top b { color:#fff; font-size:1rem; }
+.sbpm-bankmodal .sbpm-bank { margin-top:8px; }
+.sbpm-bankmodal .sbpm-bqs { max-height:none; }
+.sbpm-bankmodal .sbpm-stabs { padding-bottom:8px; }
