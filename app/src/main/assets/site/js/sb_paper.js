@@ -28,6 +28,7 @@
     mcq: ['🔘', 'A', 'mcq', false], tf: ['✅', 'A', 'tf', false], fill: ['✏️', 'A', 'fill', false], match: ['🔗', 'A', 'match', false],
     short: ['💬', 'B', 'text', false], long: ['📝', 'C', 'long', false],
     meaning: ['📖', 'B', 'word', true], wordUse: ['🗣️', 'B', 'word', true], syn: ['🟰', 'B', 'word', true], ant: ['↔️', 'B', 'word', true],
+    shapes: ['🔷', 'B', 'text', false],
     wordTr: ['🔤', 'B', 'word', true], sentTr: ['🌐', 'B', 'text', true], paraTr: ['📜', 'C', 'text', true], compr: ['🔎', 'B', 'text', true],
     app: ['📨', 'C', 'write', true], story: ['📕', 'C', 'write', true], letter: ['✉️', 'C', 'write', true], essay: ['📃', 'C', 'write', true]
   };
@@ -40,9 +41,10 @@
     paraTr: ['Paragraph Translation', 5, 'Translate the following paragraph.'], sentTr: ['Sentence Translation', 1, 'Translate the following sentences.'],
     wordTr: ['Word Translation', 1, 'Translate the following words.'], compr: ['Read a Paragraph and Answer Questions', 2, 'Read the passage carefully and answer the questions.'],
     app: ['Applications', 5, 'Write an application on ONE of the following.'], story: ['Stories', 5, 'Write a story on ONE of the following.'],
+    shapes: ['Shapes / Diagram Questions', 3, 'Look at the figure and answer the question.'],
     letter: ['Letters', 5, 'Write a letter on ONE of the following.'], essay: ['Essays', 10, 'Write an essay on ONE of the following.']
   };
-  const TYPE_ORDER = ['mcq', 'tf', 'fill', 'match', 'short', 'meaning', 'wordUse', 'syn', 'ant', 'wordTr', 'sentTr', 'compr', 'long', 'paraTr', 'app', 'letter', 'story', 'essay'];
+  const TYPE_ORDER = ['mcq', 'tf', 'fill', 'match', 'short', 'shapes', 'meaning', 'wordUse', 'syn', 'ant', 'wordTr', 'sentTr', 'compr', 'long', 'paraTr', 'app', 'letter', 'story', 'essay'];
   const typeOn = id => { const t = CFG.types && CFG.types[id]; return !t || t.on !== false; };
   const tLabel = id => (CFG.types && CFG.types[id] && CFG.types[id].label) || (TYPE_DEF[id] || [id])[0];
   const tMarks = id => +((CFG.types && CFG.types[id] && CFG.types[id].marks) ?? (TYPE_DEF[id] || [0, 1])[1]);
@@ -207,6 +209,7 @@
       if (RX.compr.test(hq)) out.push('compr');
       if (RX.tr.test(hq)) out.push(q.length > 220 ? 'paraTr' : 'sentTr');
     }
+    if (/\b(figure|fig\.|diagram|draw|sketch|label the|shape|triangle|rectangle|square|circle|polygon|parallelogram|trapezium|rhombus|angle|graph|map|flow ?chart|cylinder|cone|sphere|cube)\b|شکل|خاکہ/i.test(q)) out.push('shapes');
     if (y === 'long') out.push('long');
     else if (y === 'task') out.push(q.length > 260 ? 'long' : 'short');
     else out.push('short');                                       // short and numerical questions
@@ -417,17 +420,63 @@
   const marksTag = (s, rtl) => `<span class="pp-mk">(${rtl ? urNum(s.attempt) + ' × ' + urNum(s.marks) + ' = ' + urNum(secTotal(s)) : s.attempt + ' × ' + s.marks + ' = ' + secTotal(s)})</span>`;
   let markRefs = false;                                  // the live preview marks each question with its bank id, to find it again
   const refAttr = it => markRefs && it && it.ref ? ` data-pq="${esc(it.type + '|' + it.ref)}"` : '';
+  // ---------------- pictures in a question (it.imgs, js/sb_paper_img.js): shapes, illustrations, textbook pictures, uploads, drawings.
+  // Each box has its width (percent of the text column) and its aspect ratio, so paginate() knows its height before the picture loads.
+  // m = {id, src, w, align: center|left|right|float-left|float-right, cap, rot: 0|90|180|270, flip, border, iw, ih (the picture's own size)}
+  function figHtml(m) {
+    const w = clamp(Math.round(+m.w || 50), 10, 100), rot = [90, 180, 270].includes(+m.rot) ? +m.rot : 0, side = rot === 90 || rot === 270;
+    const iw = +m.iw > 0 ? +m.iw : 4, ih = +m.ih > 0 ? +m.ih : 3, tf = (rot ? `rotate(${rot}deg)` : '') + (m.flip ? ' scaleX(-1)' : '');
+    const al = ['left', 'right', 'float-left', 'float-right'].includes(m.align) ? m.align : 'center';
+    const img = side ? `position:absolute;left:50%;top:50%;width:${(100 * iw / ih).toFixed(3)}%;height:${(100 * ih / iw).toFixed(3)}%;transform:translate(-50%,-50%) ${tf}` : `width:100%;height:100%;${tf ? 'transform:' + tf : ''}`;
+    return `<figure class="pp-fig al-${al}${m.border ? ' bd' : ''}" style="width:${w}%"><span class="pp-fig-box" style="aspect-ratio:${side ? ih + '/' + iw : iw + '/' + ih}"><img src="${esc(m.src)}" alt="${esc(m.cap || '')}" style="${img}"></span>${strip(m.cap) ? `<figcaption>${esc(m.cap)}</figcaption>` : ''}</figure>`;
+  }
+  function withImgs(it, text) {                          // the question text with its pictures: floating ones beside it, the others under it
+    const L = it && Array.isArray(it.imgs) ? it.imgs.filter(m => m && m.src) : [];
+    if (!L.length) return text;
+    const fl = L.filter(m => /^float/.test(m.align)), bl = L.filter(m => !/^float/.test(m.align));
+    return fl.map(figHtml).join('') + text + (bl.length ? `<div class="pp-imgs">${bl.map(figHtml).join('')}</div>` : '') + (fl.length ? '<span class="pp-img-clr"></span>' : '');
+  }
+  const IMG_V = '20261124a';
+  let imgLib = null;
+  function loadImgLib() {
+    if (window.SBPaperImg) return Promise.resolve(window.SBPaperImg);
+    return imgLib || (imgLib = new Promise((ok, no) => {
+      const sc = document.createElement('script'); sc.src = 'js/sb_paper_img.js?v=' + IMG_V;
+      sc.onload = () => (window.SBPaperImg ? ok(window.SBPaperImg) : no());
+      sc.onerror = () => { imgLib = null; no(); };
+      document.head.appendChild(sc);
+    }));
+  }
+  // spec 'i:j' = question j of section i, 'own' = the "Your own question" form (kept in UI.ownImgs until it is added)
+  function openImg(spec) {
+    let t;
+    if (spec === 'own') t = { title: 'Your own question', q: (document.getElementById('sbpm-own-q') || {}).value || '', get: () => UI.ownImgs || [], set: v => { UI.ownImgs = v; } };
+    else {
+      const [i, j] = String(spec).split(':').map(Number), it = S.sections[i] && S.sections[i].items[j]; if (!it) return;
+      t = { title: (strip(S.sections[i].title) || tLabel(S.sections[i].type)) + ' · question ' + (j + 1), q: it.q, get: () => it.imgs || [], set: v => { if (v && v.length) it.imgs = v; else delete it.imgs; } };
+    }
+    const ctx = {
+      api, toast, esc, cls: S.cls, sid: S.sid, sname: S.sname, signedIn: () => UI.signedIn, inApp: inApp(),
+      preview: (L, q) => withImgs({ imgs: L }, rich(q || '')),
+      signIn: () => { if (typeof openAuthModal === 'function') openAuthModal('login'); else if (window.SBAuth && SBAuth.open) SBAuth.open(); },
+      refresh: () => {
+        if (spec === 'own') { const b = document.querySelector('[data-pimg="own"]'); if (b) b.textContent = '🖼 Add picture' + ((UI.ownImgs || []).length ? ' (' + UI.ownImgs.length + ')' : ''); return; }
+        changed(); if (S.doc && !S.doc.edited) S.doc = null; keepLocal(); paint(); if (S.step === 7) finalPreview();
+      }
+    };
+    loadImgLib().then(M => M.open(Object.assign(t, { ctx })), () => toast('The picture library could not be opened. Check the internet connection and try again.', 'warn'));
+  }
   function itemHtml(s, it, i, key) {
     const k = tKind(s.type), d = dirOf(it.q);
     const mark = key ? `<div class="pp-key">✔ ${rich(it.ans || (it.o ? it.o[it.a] : ''))}</div>` : '';
     if (k === 'mcq') {
       const opts = (it.o || []).map((o, j) => `<span class="pp-opt${key && j === it.a ? ' ok' : ''}"><b>(${LETTERS[j]})</b> ${fmt(o)}</span>`).join('');
       const long = (it.o || []).some(o => strip(o).length > 26);
-      return `<li class="pp-it pp-mcq" dir="${d}"${refAttr(it)}><div class="pp-q">${fmt(it.q)}</div><div class="pp-opts${long ? ' two' : ''}">${opts}</div>${spaceHtml(s, it, { key })}</li>`;
+      return `<li class="pp-it pp-mcq" dir="${d}"${refAttr(it)}><div class="pp-q">${withImgs(it, fmt(it.q))}</div><div class="pp-opts${long ? ' two' : ''}">${opts}</div>${spaceHtml(s, it, { key })}</li>`;
     }
-    if (k === 'tf') return `<li class="pp-it" dir="${d}"${refAttr(it)}><div class="pp-q">${fmt(it.q)} <span class="pp-tf">( T / F )</span></div>${mark}${spaceHtml(s, it, { key })}</li>`;
-    if (k === 'fill') return `<li class="pp-it" dir="${d}"${refAttr(it)}><div class="pp-q">${fmt(String(it.q).replace(/_{3,}|-{3,}|\.{4,}/g, '________'))}</div>${mark}${spaceHtml(s, it, { key })}</li>`;
-    return `<li class="pp-it" dir="${d}"${refAttr(it)}><div class="pp-q">${rich(it.q)}</div>${mark}${spaceHtml(s, it, { key })}</li>`;
+    if (k === 'tf') return `<li class="pp-it" dir="${d}"${refAttr(it)}><div class="pp-q">${withImgs(it, fmt(it.q) + ' <span class="pp-tf">( T / F )</span>')}</div>${mark}${spaceHtml(s, it, { key })}</li>`;
+    if (k === 'fill') return `<li class="pp-it" dir="${d}"${refAttr(it)}><div class="pp-q">${withImgs(it, fmt(String(it.q).replace(/_{3,}|-{3,}|\.{4,}/g, '________')))}</div>${mark}${spaceHtml(s, it, { key })}</li>`;
+    return `<li class="pp-it" dir="${d}"${refAttr(it)}><div class="pp-q">${withImgs(it, rich(it.q))}</div>${mark}${spaceHtml(s, it, { key })}</li>`;
   }
   function matchHtml(s, items, key) {
     const r = rnd(S.seed * 31 + items.length);
@@ -553,7 +602,7 @@
         if (k === 'tf') body += ' <span class="pp-tf">( T / F )</span>';
         const opt = k === 'mcq' ? `<div class="ps-opts${(it.o || []).some(o => strip(o).length > 24) ? ' two' : ''}">${(it.o || []).map((o, j) => `<span class="${opts.key && j === it.a ? 'ok' : ''}">${LETTERS[j]}. ${fmt(o)}</span>`).join('')}</div>` : '';
         const key = opts.key && k !== 'mcq' ? `<div class="pp-key">✔ ${rich(it.ans || '')}</div>` : '';
-        html += `<div class="ps-q" dir="${d}"${refAttr(it)}><span class="ps-n">${rtl ? urNum(n) : n}.</span><div class="ps-b"><div>${body}</div>${opt}${key}</div><span class="ps-mk">(${s.marks})</span></div>` + spaceHtml(s, it, opts);
+        html += `<div class="ps-q" dir="${d}"${refAttr(it)}><span class="ps-n">${rtl ? urNum(n) : n}.</span><div class="ps-b"><div>${withImgs(it, body)}</div>${opt}${key}</div><span class="ps-mk">(${s.marks})</span></div>` + spaceHtml(s, it, opts);
       });
     });
     if (bubbleOn()) html += '<div class="sbpe-pb" contenteditable="false">Page break</div>' + bubbleHtml(opts.key);
@@ -590,7 +639,7 @@
           s.items.forEach((it, i) => {
             q++;
             if (!it) { if (opts.slots) html += `<div class="pp-empty">Q.${q} — empty slot</div>`; return; }
-            html += `<div class="pp-long" dir="${dirOf(it.q)}"${refAttr(it)}><span class="pp-qn">Q.${rtl ? urNum(q) : q}</span><div class="pp-q">${rich(it.q)}</div><span class="pp-mk">(${s.marks})</span>${opts.key ? `<div class="pp-key">✔ ${rich(it.ans)}</div>` : ''}</div>` + spaceHtml(s, it, opts);
+            html += `<div class="pp-long" dir="${dirOf(it.q)}"${refAttr(it)}><span class="pp-qn">Q.${rtl ? urNum(q) : q}</span><div class="pp-q">${withImgs(it, rich(it.q))}</div><span class="pp-mk">(${s.marks})</span>${opts.key ? `<div class="pp-key">✔ ${rich(it.ans)}</div>` : ''}</div>` + spaceHtml(s, it, opts);
           });
           return;
         }
@@ -886,8 +935,15 @@
     const outer = []; if (same) { for (let p = r.parentElement; p; p = p.parentElement) if (p.scrollTop) outer.push([p, p.scrollTop]); }
     const winY = window.scrollY;
     r.className = 'sbpm sbpm-s' + S.step + (UI.history ? ' sbpm-hist' : '') + (UI.screen === 'library' && !UI.history ? ' sbpm-libv' : '');
+    const appModal = !!window.SBHost && !UI.history && UI.screen !== 'library';   // the Android app: the seven steps open full screen
+    if (appModal !== !!paint.modal) { paint.modal = appModal; document.documentElement.classList.toggle('sbpm-appmodal-on', appModal); try { SBHost.onAction('bars', appModal ? 'hide' : 'show'); } catch (x) { /* the app's bars */ } }
+    r.classList.toggle('sbpm-appmodal', appModal);
     r.innerHTML = top() + (UI.history || UI.screen === 'library' ? '' : stepBar() + crumbs()) + `<div class="sbpm-body">${body}</div>`;
     paint.at = S.step + (UI.history ? 'h' : '') + (UI.screen || '');
+    if (appModal && S.step >= 6) {                                   // the paper is made: Download stays in reach
+      const ok = !validate(true).err.length;
+      r.insertAdjacentHTML('beforeend', `<div class="sbpm-dlbar"><button type="button" class="sbpm-nb g" data-act="pdf" ${ok ? '' : 'disabled'}>⬇ Download paper (PDF)</button><button type="button" class="sbpm-nb b" data-act="print" ${ok ? '' : 'disabled'}>🖨 Print</button><button type="button" class="sbpm-nb p" data-act="save-final" ${ok ? '' : 'disabled'}>💾 Save</button></div>`);
+    }
     if (same) {
       keep.forEach(([q, t, l]) => { const el = r.querySelector(q); if (el) { el.scrollTop = t; el.scrollLeft = l; } });
       outer.forEach(([p, t]) => { p.scrollTop = t; });
@@ -954,8 +1010,10 @@
     };
     const gen = ids.filter(id => !TYPE_META[id][3]), lng = ids.filter(id => TYPE_META[id][3]);
     return card('', head(3, 'Select Question Types', S.method === 'own' ? 'Pick the kinds of questions you want. In the next step you can add more sections of any type, rename and reorder them.' : 'Pick one or more. Each becomes a section of the paper.') +
-      `<h3 class="sbpm-h3">General question types</h3><div class="sbpm-grid types">${gen.map(tile).join('')}</div>` +
-      (lng.length ? `<h3 class="sbpm-h3">Language question types <span class="sbpm-pill">${esc(S.sname)}</span></h3><div class="sbpm-grid types">${lng.map(tile).join('')}</div>` : `<p class="sbpm-dim">Word meanings, translation, letters, essays and the other language types are shown only for English, Urdu, Pashto and Arabic.</p>`) +
+      `<div class="sbpm-selall"><button type="button" class="sbpm-btn sm" data-tall="${esc(ids.join(','))}">${ids.every(id => S.types.includes(id)) ? '✕ Clear all' : '✓ Select all'} (${ids.length})</button><span class="sbpm-dim">${S.types.length} selected</span></div>` +
+      `<h3 class="sbpm-h3">General question types <button type="button" class="sbpm-x" data-tall="${esc(gen.join(','))}">${gen.every(id => S.types.includes(id)) ? 'Clear' : 'Select all'}</button></h3><div class="sbpm-grid types">${gen.map(tile).join('')}</div>` +
+      (S.types.includes('shapes') ? '<p class="sbpm-dim">🔷 Shapes / Diagram Questions: in Step 5 each question has a 🖼 button that opens the Drawing & Image Library (shapes, drawings, textbook pictures, your own) to put the figure with the question.</p>' : '') +
+      (lng.length ? `<h3 class="sbpm-h3">Language question types <span class="sbpm-pill">${esc(S.sname)}</span> <button type="button" class="sbpm-x" data-tall="${esc(lng.join(','))}">${lng.every(id => S.types.includes(id)) ? 'Clear' : 'Select all'}</button></h3><div class="sbpm-grid types">${lng.map(tile).join('')}</div>` : `<p class="sbpm-dim">Word meanings, translation, letters, essays and the other language types are shown only for English, Urdu, Pashto and Arabic.</p>`) +
       nav(S.types.length > 0));
   }
 
@@ -1018,7 +1076,7 @@
       const rep = UI.replace && UI.replace.sec === UI.sec && UI.replace.idx === i;
       if (!it) return `<li class="sbpm-slot empty ${rep ? 'rep' : ''}"><span class="sbpm-sn">${i + 1}</span><span class="sbpm-slot-t">Empty slot — add a question from the bank above</span><button type="button" class="sbpm-x" data-act="slot-target" data-idx="${i}">${rep ? 'Choosing…' : 'Choose'}</button></li>`;
       return `<li class="sbpm-slot ${rep ? 'rep' : ''}" dir="${dirOf(it.q)}"><span class="sbpm-sn">${i + 1}</span><span class="sbpm-slot-t">${fmt(strip(it.q).slice(0, 140))}${strip(it.q).length > 140 ? '…' : ''}<small>${SRC[it.src] ? SRC[it.src][0] + ' ' + SRC[it.src][1] : ''}${it.chName ? ' · ' + esc(it.chName) : ''} · ${mk(s.marks)}</small></span>
-        <span class="sbpm-slot-acts"><button type="button" data-act="slot-up" data-idx="${i}" ${i ? '' : 'disabled'} title="Move up">↑</button><button type="button" data-act="slot-down" data-idx="${i}" ${i < s.items.length - 1 ? '' : 'disabled'} title="Move down">↓</button><button type="button" data-act="slot-replace" data-idx="${i}" title="Replace">⇄</button><button type="button" data-act="slot-remove" data-idx="${i}" title="Remove">✕</button></span></li>`;
+        <span class="sbpm-slot-acts"><button type="button" data-act="slot-up" data-idx="${i}" ${i ? '' : 'disabled'} title="Move up">↑</button><button type="button" data-act="slot-down" data-idx="${i}" ${i < s.items.length - 1 ? '' : 'disabled'} title="Move down">↓</button><button type="button" class="sbpm-imgbtn" data-pimg="${UI.sec}:${i}" title="Pictures and drawings">🖼${(it.imgs || []).length ? `<sup>${it.imgs.length}</sup>` : ''}</button><button type="button" data-act="slot-replace" data-idx="${i}" title="Replace">⇄</button><button type="button" data-act="slot-remove" data-idx="${i}" title="Remove">✕</button></span></li>`;
     }).join('');
     const list = bankList(s);
     const chapters = bank().chapters, chCount = {}, topics = {};
@@ -1065,7 +1123,7 @@
           <button type="button" class="sbpm-btn sm ghost" data-act="random">🎲 Random fill</button>
           <button type="button" class="sbpm-btn sm ghost" data-act="clear-sec">🧹 Clear section</button>
           <button type="button" class="sbpm-btn sm ghost" data-act="own-q">✍️ Your own question</button></div>
-        ${UI.ownOpen ? `<div class="sbpm-own"><textarea class="sbpm-in" id="sbpm-own-q" rows="3" placeholder="Type the question${tKind(s.type) === 'mcq' ? ' (MCQ: put each option on its own line after the question, the right one starting with *)' : ''}"></textarea><input class="sbpm-in" id="sbpm-own-a" placeholder="Answer (optional, for the answer key)"><button type="button" class="sbpm-btn sm" data-act="own-add">Add to the paper</button></div>` : ''}
+        ${UI.ownOpen ? `<div class="sbpm-own"><textarea class="sbpm-in" id="sbpm-own-q" rows="3" placeholder="Type the question${tKind(s.type) === 'mcq' ? ' (MCQ: put each option on its own line after the question, the right one starting with *)' : ''}"></textarea><input class="sbpm-in" id="sbpm-own-a" placeholder="Answer (optional, for the answer key)"><button type="button" class="sbpm-btn sm ghost" data-pimg="own">🖼 Add picture${(UI.ownImgs || []).length ? ' (' + UI.ownImgs.length + ')' : ''}</button><button type="button" class="sbpm-btn sm" data-act="own-add">Add to the paper</button></div>` : ''}
         <ul class="sbpm-bqs">${rows || `<li class="sbpm-none">${poolOf(s.type).length ? 'Nothing matches the filters.' : 'The bank has no ' + esc(tLabel(s.type)) + ' for ' + esc(S.sname) + '. Add your own question above.'}</li>`}</ul>
         <p class="sbpm-dim">${list.length} question${list.length === 1 ? '' : 's'} in ${groups.length} chapter${groups.length === 1 ? '' : 's'}: tap a chapter to open it.</p>
       </div>
@@ -1158,7 +1216,7 @@
     const rows = S.sections.map((x, i) => {
       const f = filled(x), a = q + 1; q += f;
       const open = UI.s6open && UI.s6open[i];
-      const qs = open ? `<tr class="sbpm-s6qs"><td colspan="6"><ol class="sbpm-s6ql">${x.items.map((it, j) => it ? `<li><textarea class="sbpm-in" rows="${Math.min(5, Math.max(1, Math.ceil(strip(it.q).length / 70)))}" data-s6q="${i}:${j}" dir="${dirOf(it.q)}" aria-label="Question ${j + 1}">${esc(it.q)}</textarea>${it.o ? `<small>${it.o.map((o, k) => `${LETTERS[k]}. ${esc(strip(o).slice(0, 40))}`).join(' · ')}</small>` : ''}</li>` : `<li class="sbpm-dim">Empty slot</li>`).join('')}</ol><small class="sbpm-dim">Changes show on the paper at once. Options, pictures and formatting are changed in the full-screen editor.</small></td></tr>` : '';
+      const qs = open ? `<tr class="sbpm-s6qs"><td colspan="6"><ol class="sbpm-s6ql">${x.items.map((it, j) => it ? `<li><textarea class="sbpm-in" rows="${Math.min(5, Math.max(1, Math.ceil(strip(it.q).length / 70)))}" data-s6q="${i}:${j}" dir="${dirOf(it.q)}" aria-label="Question ${j + 1}">${esc(it.q)}</textarea><button type="button" class="sbpm-x sbpm-imgbtn" data-pimg="${i}:${j}">🖼 Picture${(it.imgs || []).length ? ' (' + it.imgs.length + ')' : ''}</button>${it.o ? `<small>${it.o.map((o, k) => `${LETTERS[k]}. ${esc(strip(o).slice(0, 40))}`).join(' · ')}</small>` : ''}</li>` : `<li class="sbpm-dim">Empty slot</li>`).join('')}</ol><small class="sbpm-dim">Changes show on the paper at once. Options, pictures and formatting are changed in the full-screen editor.</small></td></tr>` : '';
       return `<tr class="${f < x.total ? 'bad' : ''}"><td class="sbpm-s6name"><span>${tIcon(x.type)} ${esc(x.sec)}</span><input class="sbpm-in" data-s6="title" data-i="${i}" value="${esc(x.title)}" aria-label="Section name">
           <input class="sbpm-in sbpm-s6ins" data-s6="instr" data-i="${i}" value="${esc(x.instr || '')}" placeholder="Instructions for this section" aria-label="Section instructions"></td>
         <td>${f}/${x.total}</td><td>${f ? (lay.numbering === 'section' ? 'own' : a + '–' + q) : '—'}</td><td>${x.attempt} × ${x.marks}</td><td><b>${secTotal(x)}</b></td>
@@ -1273,6 +1331,7 @@
       s.items.push(null); s.total = s.items.length; idx = s.items.length - 1;
     }
     const copy = { type: rec.type, ref: rec.ref, q: rec.q, q2: rec.q2 || '', o: rec.o ? rec.o.slice() : null, a: rec.a, ans: rec.ans, ch: rec.ch, chName: rec.chName, src: rec.src, topic: rec.topic };
+    if (Array.isArray(rec.imgs) && rec.imgs.length) copy.imgs = JSON.parse(JSON.stringify(rec.imgs));
     s.items[idx] = copy; changed();
     UI.lastAdded = copy.type + '|' + copy.ref;
     return 'ok';
@@ -1309,10 +1368,10 @@
       q = lines[0]; o = lines.slice(1).map(x => x.replace(/^\*\s*/, '').replace(/^\(?[A-Da-d][).]\s*/, ''));
       a = Math.max(0, lines.slice(1).findIndex(x => x.startsWith('*'))); ans = o[a];
     }
-    const rec = { type: s.type, ref: 'own:' + uid(), q, o, a, ans, ch: -1, chName: 'Your own', src: 'own', topic: '' };
+    const rec = { type: s.type, ref: 'own:' + uid(), q, o, a, ans, ch: -1, chName: 'Your own', src: 'own', topic: '', imgs: UI.ownImgs || [] };
     const r = addToSec(s, rec);
     if (r === 'full') { toast('All slots are filled. Remove one first.', 'warn'); return; }
-    UI.ownOpen = false; toast('Your question was added.', 'ok');
+    UI.ownOpen = false; UI.ownImgs = []; toast('Your question was added.', 'ok');
   }
   function goStep(n) {
     n = clamp(n, 1, 7);
@@ -1379,6 +1438,7 @@
     }
     if (d.method) { if (S.method !== d.method) { if (S.sections.some(x => filled(x)) && !confirm('Change the designing method? The sections and questions of this paper will be cleared.')) return; S.method = d.method; S.sections = []; S.types = []; S.tplId = 0; S.maxStep = 2; S.doc = null; } return paint(); }
     if (d.tpl) { if (S.tplId !== +d.tpl) { S.tplId = +d.tpl; S.sections = []; S.maxStep = 3; S.doc = null; } return paint(); }
+    if (d.tall) { const list = d.tall.split(',').filter(Boolean), all = list.every(id => S.types.includes(id)); S.types = all ? S.types.filter(id => !list.includes(id)) : S.types.concat(list.filter(id => !S.types.includes(id))); S.maxStep = 3; return paint(); }
     if (d.type) { const i = S.types.indexOf(d.type); if (i >= 0) S.types.splice(i, 1); else S.types.push(d.type); S.maxStep = 3; return paint(); }
     if (d.addsec) { S.sections.push(newSection(d.addsec)); changed(); return paint(); }
     if (d.sec != null && b.classList.contains('sbpm-stab')) { UI.sec = +d.sec; UI.ch = 'all'; UI.topic = 'all'; UI.picked = {}; UI.replace = null; UI.ownOpen = false; return paint(); }
@@ -1392,6 +1452,7 @@
     if (d.mpdl) return libDownload(+d.mpdl);
     if (d.mpuse) return libUse(+d.mpuse);
     if (d.usedesign) return useDesign(d.usedesign);
+    if (d.pimg) return openImg(d.pimg);
     const a = d.act; if (!a) return;
     const cfg = b.closest('.sbpm-cfg'), ci = cfg ? +cfg.dataset.i : -1;
     switch (a) {
@@ -1904,7 +1965,9 @@
     else window.addEventListener('afterprint', done);
     if (opts.pdf && !window.SBHost) toast('In the print window choose “Save as PDF” as the printer.', 'ok');
     if (S.status !== 'final' && !opts.key && !opts.keyOnly) keepLocal();
-    setTimeout(() => { try { window.print(); } catch (e) { done(); } }, 60);
+    // the question pictures are loaded before the print window (and the app's PDF) takes the pages
+    const waitImgs = Array.from(box.querySelectorAll('img')).filter(im => !im.complete).map(im => new Promise(ok => { im.addEventListener('load', ok, { once: true }); im.addEventListener('error', ok, { once: true }); }));
+    Promise.race([Promise.all(waitImgs), new Promise(ok => setTimeout(ok, 15000))]).then(() => setTimeout(() => { try { window.print(); } catch (e) { done(); } }, 60));
   }
 
   // ================================================================== entry points
