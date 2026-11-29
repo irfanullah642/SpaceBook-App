@@ -58,6 +58,8 @@ class WebPool @Inject constructor(
 
     /** the activity on screen (SpaceBookApp's lifecycle callbacks): the warm page is put in its window while it works */
     fun onActivityResumed(a: android.app.Activity) { activity = java.lang.ref.WeakReference(a) }
+    /** the activity on screen, for a page that works unseen behind it (ui/library/PdfJobs.kt, a chapter PDF made in the background) */
+    fun hostActivity(): android.app.Activity? = activity?.get()?.takeIf { !it.isFinishing && !it.isDestroyed }
     fun onActivityDestroyed(a: android.app.Activity) {
         if (parked?.rootView === a.window?.decorView) unpark()
         if (activity?.get() === a) activity = null

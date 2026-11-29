@@ -29,12 +29,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,21 +49,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
-import pk.wantuch.spacebook.data.Prefs
 import pk.wantuch.spacebook.data.remote.SubjectDto
 import pk.wantuch.spacebook.data.splitTitle
-import pk.wantuch.spacebook.ui.web.SbWebView
-import pk.wantuch.spacebook.ui.web.WebController
-import pk.wantuch.spacebook.ui.web.WebPool
 
 /** One of the website's four chapter PDFs (js/sb_chapter_tools.js EDITIONS). */
 private data class Edition(val mode: String, val name: String, val tag: String, val desc: String, val color: Color)
@@ -76,81 +63,16 @@ private val EDITIONS = listOf(
     Edition("ex_answers", "Only Exercise with Answers", "Exercise Edition", "Only the exercise of this chapter, every question with its answer and step-by-step solution.", tc(0xFFEA580C)),
 )
 
-/** js/sb_access.js canRead and the plans window answer "allowed" while __sbPdfOpen is on (only on the unseen PDF page) */
-private const val OPEN_FOR_PDF = "(function(){window.__sbPdfOpen=true;var A=window.SBAccess;if(A&&!A.__sbPdfWrap){A.__sbPdfWrap=1;var r=A.canRead;" +
-    "A.canRead=function(){return window.__sbPdfOpen?true:r.apply(this,arguments)};if(typeof A.paywall==='function'){var p=A.paywall;" +
-    "A.paywall=function(){if(window.__sbPdfOpen)return;return p.apply(this,arguments)}}}})()"
-
-/** what the page says while it makes a PDF (status() in js/sb_chapter_tools.js): shown under the pressed button */
-@Serializable
-private data class PdfStatusDto(val text: String = "", val err: Boolean = false, val ok: Boolean = false)
-
 data class PdfLine(val text: String, val busy: Boolean, val ok: Boolean, val err: Boolean)
 
 /**
- * The chapter PDFs of the book page. The PDF is made by the website's own code (the same pages as the reader) on a page that is never
- * shown: the window stays on the book page, the status shows under the pressed button, and the file goes to Downloads with a notification
- * (ui/web/PdfSave.kt). The page is the warm reader page of the pool, given back when the window closes.
+ * The chapter PDFs of the book page. Each Download PDF is a job of PdfJobs (made in the background, on a page of its own, by the
+ * website's own code; the file goes to Downloads with a notification, ui/web/PdfSave.kt): the window can be closed at once, and the status of
+ * each PDF of the chapter shows under its button while the window is open.
  */
 @HiltViewModel
-class ChapterPdfViewModel @javax.inject.Inject constructor(private val pool: WebPool, private val prefs: Prefs, private val json: Json) : ViewModel() {
-    var page by mutableStateOf<WebController?>(null)
-        private set
-    var lines by mutableStateOf<Map<String, PdfLine>>(emptyMap())
-        private set
-    var busy by mutableStateOf(false)
-        private set
-    private var job: Job? = null
-
-    private fun line(mode: String, text: String, busy: Boolean = false, ok: Boolean = false, err: Boolean = false) {
-        lines = lines + (mode to PdfLine(text, busy, ok, err))
-    }
-
-    fun clearLines() { if (!busy) lines = emptyMap() }
-
-    fun download(classId: String, subjectId: String, call: String, mode: String) {
-        if (busy) return
-        busy = true
-        line(mode, "Opening the chapter…", busy = true)
-        job = viewModelScope.launch {
-            var finished = false
-            val c = page ?: pool.take().also { page = it }
-            c.onAction = { name, detail ->
-                if (name == "pdfStatus") {
-                    val s = runCatching { json.decodeFromString<PdfStatusDto>(detail) }.getOrNull()
-                    if (s != null && s.text.isNotBlank()) {
-                        line(mode, s.text, busy = !s.ok && !s.err, ok = s.ok, err = s.err)
-                        if (s.ok || s.err) { finished = true; busy = false }
-                    }
-                }
-            }
-            val fail = { t: String -> line(mode, t, err = true); busy = false }
-            // the page is put in the window by the screen (SbWebView below); then it is signed in like the reader and opens the chapter
-            if (withTimeoutOrNull(30_000) { snapshotFlow { c.ready }.first { it } } == null) { fail("The page did not open. Check your internet and try again."); return@launch }
-            prefs.state.first().let { s -> if (s.user != null && s.device != null) c.signIn(s.user, s.device, s.syncOn) }
-            // the book page already allowed this chapter (its lock follows the plans and the owner's pass); the unseen page may not have its
-            // sign-in and plans yet, and would show its plans window instead of the chapter: for this PDF it reads the chapter as allowed
-            c.run(OPEN_FOR_PDF)
-            // opened on the tab the PDF starts from (Lessons, or SLOs & MCQs for the Board SLO PDF), so the page does not turn it back
-            c.openChapter(classId, subjectId, call, 0, if (mode == "with_slos") "#2" else "#0")
-            delay(400)
-            if (withTimeoutOrNull(60_000) { snapshotFlow { !c.loading }.first { it } } == null || c.error != null) { fail("The chapter did not open. Check your internet and try again."); return@launch }
-            delay(2000)
-            line(mode, when (mode) { "with_slos" -> "Preparing the Board SLO questions…"; "ex_answers" -> "Preparing the exercise…"; else -> "Preparing the lesson pages…" }, busy = true)
-            c.run("window.SBHandleChapterPdf&&SBHandleChapterPdf('$mode',true)")
-            // nothing came back (the chapter needs a plan: the plans open instead)
-            delay(240_000)
-            if (!finished) fail("The PDF could not be made. Please try again.")
-        }
-    }
-
-    fun release() {
-        job?.cancel(); job = null; busy = false
-        page?.let { it.run("window.__sbPdfOpen=false"); it.onAction = { _, _ -> }; pool.recycle(it) }
-        page = null
-    }
-
-    override fun onCleared() { release() }
+class ChapterPdfViewModel @javax.inject.Inject constructor(val pdf: PdfJobs) : ViewModel() {
+    fun download(classId: String, subjectId: String, call: String, mode: String, label: String) = pdf.start(classId, subjectId, call, mode, label)
 }
 
 /**
@@ -182,12 +104,10 @@ fun DownloadChaptersPdf(
             .padding(horizontal = 12.dp, vertical = 7.dp),
     )
     if (!open) return
-    val close = { open = false; picked = null; vm.release() }
-    DisposableEffect(Unit) { onDispose { vm.release() } }
-    Dialog(onDismissRequest = { if (!vm.busy) close() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    val close = { open = false; picked = null }
+    val all by vm.pdf.jobs.collectAsState()
+    Dialog(onDismissRequest = { close() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.86f)) {
-            // the page that makes the PDF: under the window, never seen
-            vm.page?.let { SbWebView(it, textZoom = 100, modifier = Modifier.matchParentSize(), destroyOnDispose = false) }
             Surface(Modifier.matchParentSize(), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
                 Column(Modifier.fillMaxSize()) {
                     Row(
@@ -199,23 +119,33 @@ fun DownloadChaptersPdf(
                             Text(if (ch == null) "Download chapters in PDF" else splitTitle(ch.t).primary.ifBlank { ch.t }, color = tf(Color.White), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(if (ch == null) subject.name else "${subject.name} · Unit ${splitTitle(ch.t).number.ifBlank { "${picked!! + 1}" }}", color = tf(0xFFBFDBFE), fontSize = 12.sp)
                         }
-                        if (picked != null && !vm.busy) Text(
+                        if (picked != null) Text(
                             "‹ Chapters", color = tf(Color.White), fontSize = 13.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(end = 8.dp).clip(RoundedCornerShape(14.dp)).background(tc(Color.White.copy(alpha = 0.18f)))
-                                .clickable { picked = null; vm.clearLines() }.padding(horizontal = 10.dp, vertical = 6.dp),
+                                .clickable { picked = null }.padding(horizontal = 10.dp, vertical = 6.dp),
                         )
                         Text(
                             "✕", color = tf(Color.White), fontSize = 16.sp,
                             modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(tc(Color.White.copy(alpha = 0.18f)))
                                 .semantics { contentDescription = "Close" }
-                                .clickable(enabled = !vm.busy) { close() }.padding(horizontal = 11.dp, vertical = 6.dp),
+                                .clickable { close() }.padding(horizontal = 11.dp, vertical = 6.dp),
                         )
                     }
                     val p = picked
                     if (p == null) ChapterGrid(subject, locked) { i ->
                         if (locked(i)) { close(); pk.wantuch.spacebook.billing.PlansRequest.open("{\"cls\":\"$classId\",\"subject\":\"${subject.id}\"}") }
-                        else { vm.clearLines(); picked = i }
-                    } else EditionList(vm) { mode -> vm.download(classId, subject.id, subject.chapters[p].o, mode) }
+                        else picked = i
+                    } else {
+                        val ch = subject.chapters[p]
+                        val key = vm.pdf.key(classId, subject.id, ch.o)
+                        // the newest job of each PDF of this chapter
+                        val lines = all.filter { it.key == key }.groupBy { it.mode }.mapValues { (_, js) -> js.first().let { PdfLine(it.text, it.busy, it.ok, it.err) } }
+                        val unit = "Unit ${splitTitle(ch.t).number.ifBlank { "${p + 1}" }}"
+                        EditionList(lines) { mode ->
+                            val ed = EDITIONS.first { it.mode == mode }.name
+                            vm.download(classId, subject.id, ch.o, mode, "${subject.name} · $unit · $ed")
+                        }
+                    }
                 }
             }
         }
@@ -257,11 +187,14 @@ private fun ChapterGrid(subject: SubjectDto, locked: (Int) -> Boolean, onPick: (
 }
 
 @Composable
-private fun EditionList(vm: ChapterPdfViewModel, onDownload: (String) -> Unit) {
+private fun EditionList(lines: Map<String, PdfLine>, onDownload: (String) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Download this chapter as a PDF", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+        Text("The PDF is made in the background: you can close this window and keep reading. Its progress shows in your notifications, and the file goes to Downloads/SpaceBook.",
+            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         for (e in EDITIONS) {
-            val l = vm.lines[e.mode]
+            val l = lines[e.mode]
+            val busy = l?.busy == true
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).border(1.5.dp, if (l != null) e.color else tc(0xFFE2E8F0), RoundedCornerShape(14.dp)).padding(12.dp),
             ) {
@@ -272,8 +205,8 @@ private fun EditionList(vm: ChapterPdfViewModel, onDownload: (String) -> Unit) {
                 Text(e.desc, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
                 Text(
                     "⬇  Download PDF", color = tf(Color.White), fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (vm.busy) e.color.copy(alpha = 0.5f) else e.color)
-                        .clickable(enabled = !vm.busy) { onDownload(e.mode) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (busy) e.color.copy(alpha = 0.5f) else e.color)
+                        .clickable(enabled = !busy) { onDownload(e.mode) }.padding(horizontal = 16.dp, vertical = 10.dp),
                 )
                 if (l != null) Row(
                     Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp))
