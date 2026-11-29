@@ -50,6 +50,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -178,7 +179,8 @@ internal fun LibraryContent(
         } else {
             val shown = cls.subjects.filter { (it.series.isNotBlank() || "-mun-" in it.id) == (tab == 1) }
             if (shown.isEmpty()) EmptyState("📚", if (tab == 1) "No private books" else "No books", if (tab == 1) "There are no private-publisher books for ${cls.name} yet." else "Nothing here yet.")
-            else BookSelectionGrid(cls, shown, reading, isMine = myClassId == cls.id, onMakeMine = onMakeMine, fullAccess = fullAccess, freeChapters = freeChapters, onUnlock = onUnlock, words = words, onOpenSubject = onOpenSubject)
+            // a fresh grid (and scroll) per class and tab, so every class opens at its first book (Irfan, 2026-11-29)
+            else key(cls.id, tab) { BookSelectionGrid(cls, shown, reading, isMine = myClassId == cls.id, onMakeMine = onMakeMine, fullAccess = fullAccess, freeChapters = freeChapters, onUnlock = onUnlock, words = words, onOpenSubject = onOpenSubject) }
         }
     }
 }
