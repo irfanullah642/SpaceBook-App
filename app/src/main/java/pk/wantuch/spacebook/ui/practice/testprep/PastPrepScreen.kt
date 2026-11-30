@@ -354,21 +354,12 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, tracks: List<TestTra
         }
         return
     }
-    // Save paper / Save & Download (Class Wise, Subject Wise, class to class): the paper as set, kept in Downloads
-    var saveAsk by remember { mutableStateOf<Pair<SavedPaper, Boolean>?>(null) }
-    val doSave: (Boolean) -> Unit = { dl ->
-        val sp = PaperStore.snap(vm, track, rng)
-        if (sp == null) android.widget.Toast.makeText(appCtx, "Open a paper first.", android.widget.Toast.LENGTH_SHORT).show() else saveAsk = sp to dl
-    }
-    saveAsk?.let { (sp, dl) ->
-        SaveDialog(sp, dl, onCancel = { saveAsk = null }) { saved -> saveAsk = null; if (dl) PaperDl.runSaved(appCtx, scope, vm, track, saved) }
-    }
     val subtitle = curMode + if (limitSecs > 0) " · ${limitSecs / 60} min" else ""
     if (vm.tab == Tab.WORDS && !vm.restudyOpen) {
         Box(Modifier.fillMaxSize().background(PageBg)) {
             Box(Modifier.fillMaxSize().padding(top = with(density) { headPx.toDp() })) { wordBank() }
             Column(Modifier.fillMaxWidth().onSizeChanged { headPx = it.height }.background(HeadBg)) {
-                TestBar(track, vm, pp, subtitle, rng, hms(shown), paused, stage == 2, !ready && sumWhy.isEmpty(), back, { paused = !paused }, { finish("finish") }, { printing = false }, { doSave(false) }, { doSave(true) })
+                TestBar(track, vm, pp, subtitle, rng, hms(shown), paused, stage == 2, !ready && sumWhy.isEmpty(), back, { paused = !paused }, { finish("finish") }, { printing = false })
             }
             if (ready) ReadyOverlay(Modifier.padding(top = with(density) { headPx.toDp() }), curMode, limitSecs) { ready = false; snapBase() }
         }
@@ -504,8 +495,7 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, tracks: List<TestTra
                 Tab.CLASS -> "Class Wise · Class ${vm.cls} · ${track.title}"
                 else -> "Subject Wise · " + (vm.ctBook?.name ?: track.title)
             }
-            FocusPractice(label, nav, hms(shown) + if (limitSecs > 0) " left" else "", onFinish = { finish("finish") }, onClose = { focus = false },
-                onSave = if (vm.tab == Tab.CLASS || vm.tab == Tab.SUBJECT) ({ doSave(false) }) else null) { i ->
+            FocusPractice(label, nav, hms(shown) + if (limitSecs > 0) " left" else "", onFinish = { finish("finish") }, onClose = { focus = false }) { i ->
                 when (vm.tab) {
                     Tab.SUBJECT -> CtCard(vm, i + 1, nav, onOpenBook)
                     Tab.CLASS -> CwCard(vm, i + 1, nav, onOpenBook)
@@ -524,7 +514,7 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, tracks: List<TestTra
             }
         }
         Column(Modifier.fillMaxWidth().onSizeChanged { headPx = it.height }.offset { IntOffset(0, headOffset) }.background(HeadBg)) {
-            TestBar(track, vm, pp, subtitle, rng, hms(shown), paused, stage == 2, !ready && sumWhy.isEmpty(), back, { paused = !paused }, { finish("finish") }, { printing = false }, { doSave(false) }, { doSave(true) })
+            TestBar(track, vm, pp, subtitle, rng, hms(shown), paused, stage == 2, !ready && sumWhy.isEmpty(), back, { paused = !paused }, { finish("finish") }, { printing = false })
         }
         LaunchedEffect(autoFocus, canFocus, wide) { if (autoFocus) { if (wide) autoFocus = false else if (canFocus) { focus = true; autoFocus = false } } }
         PaperDl.prog?.let { Box(Modifier.align(Alignment.BottomCenter)) { DlFloat() } }
@@ -1036,7 +1026,7 @@ private fun StartPractice(label: String, nav: DeckNav, onClick: () -> Unit) {
 
 /** the practice screen: a fixed top bar (back, what is practised, Q x / y), the card(s) scrolling, Previous / Next fixed at the bottom */
 @Composable
-private fun FocusPractice(label: String, nav: DeckNav, clock: String, onFinish: () -> Unit, onClose: () -> Unit, onSave: (() -> Unit)? = null, card: @Composable (Int) -> Unit) {
+private fun FocusPractice(label: String, nav: DeckNav, clock: String, onFinish: () -> Unit, onClose: () -> Unit, card: @Composable (Int) -> Unit) {
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         val scroll = rememberScrollState()
         LaunchedEffect(nav.idx) { scroll.scrollTo(0) }
@@ -1051,12 +1041,6 @@ private fun FocusPractice(label: String, nav: DeckNav, clock: String, onFinish: 
                 Text(label, color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(horizontal = 6.dp))
                 Text(clock, color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, fontFamily = FontFamily.Monospace, maxLines = 1, modifier = Modifier.padding(end = 4.dp))
-                if (onSave != null) {
-                    Box(Modifier.size(36.dp).clip(CircleShape).background(Pill).border(1.dp, tc(0x737DD3FC), CircleShape).clickable(onClick = onSave), contentAlignment = Alignment.Center) {
-                        Text("💾", fontSize = 16.sp)
-                    }
-                    Spacer(Modifier.width(6.dp))
-                }
                 Text("Q ${nav.idx + 1} / ${nav.total}", color = tf(0xFF7DD3FC), fontWeight = FontWeight.Black, fontSize = 12.sp,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(Pill).border(1.dp, tc(0x737DD3FC), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 5.dp))
                 Spacer(Modifier.width(4.dp))
@@ -1443,27 +1427,16 @@ private fun Empty(text: String) {
 }
 
 
-/** Save paper / Save & Download / Print, in one small menu */
+/** the plain Download / Print of the test being taken (paid plans); every other paper is in the Downloads library */
 @Composable
-private fun SaveMenu(pp: Color, enabled: Boolean, onSavePaper: () -> Unit, onSaveDl: () -> Unit, onPrint: (() -> Unit)?) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        SmallButton("💾 Save ▾", pp, enabled = enabled) { open = true }
-        DropdownMenu(open, onDismissRequest = { open = false }, modifier = Modifier.widthIn(min = 220.dp).background(MenuBg)) {
-            DropdownMenuItem(text = { Text("💾 Save paper", color = Ink, fontWeight = FontWeight.SemiBold) }, onClick = { open = false; onSavePaper() })
-            DropdownMenuItem(text = { Text("💾⬇ Save & Download", color = Ink, fontWeight = FontWeight.SemiBold) }, onClick = { open = false; onSaveDl() })
-            // the plain Download / Print is for a paid plan (a free account downloads through Save & Download and its free papers)
-            if (onPrint != null) DropdownMenuItem(text = { Text("🖨 Download / Print", color = Ink, fontWeight = FontWeight.SemiBold) }, onClick = { open = false; onPrint() })
-        }
-    }
-}
+private fun PrintButton(pp: Color, onPrint: () -> Unit) { SmallButton("🖨 Download / Print", pp, onClick = onPrint) }
 
 /** 2026-11-30 one compact top bar for every test: Back, title + subtitle, the selectors, Save, time left, Pause, Finish and the theme switch.
  *  Wide: all in one row; phone: row 1 Back, title, theme; row 2 selectors and the clock buttons. */
 @Composable
 private fun TestBar(
     t: TestTrack, vm: PastPrepViewModel, pp: Color, subtitle: String, rng: RangeSel?, clock: String, paused: Boolean, clockOn: Boolean, finishOn: Boolean,
-    onBack: () -> Unit, onPause: () -> Unit, onFinish: () -> Unit, onSave: () -> Unit, onSavePaper: () -> Unit, onSaveDl: () -> Unit,
+    onBack: () -> Unit, onPause: () -> Unit, onFinish: () -> Unit, onSave: () -> Unit,
 ) {
     var paidPlan by remember { mutableStateOf(false) }
     LaunchedEffect(vm.tab, vm.cls) { paidPlan = runCatching { vm.paidPrep() }.getOrDefault(false) }
@@ -1496,8 +1469,8 @@ private fun TestBar(
     }
     val saveBtn: @Composable () -> Unit = {
         when (vm.tab) {
-            Tab.SUBJECT -> if (vm.ctBooks.isNotEmpty()) SaveMenu(pp, vm.ctBook != null, onSavePaper, onSaveDl, if (paidPlan) onSave else null)
-            Tab.CLASS -> if ((vm.cw?.n ?: 0) > 0) SaveMenu(pp, true, onSavePaper, onSaveDl, if (paidPlan) onSave else null)
+            Tab.SUBJECT -> if (vm.ctBooks.isNotEmpty() && paidPlan && vm.ctBook != null) PrintButton(pp, onSave)
+            Tab.CLASS -> if ((vm.cw?.n ?: 0) > 0 && paidPlan) PrintButton(pp, onSave)
             else -> {}
         }
     }

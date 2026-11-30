@@ -13,7 +13,7 @@ import kotlinx.serialization.json.Json
  */
 
 @Serializable
-data class CtBookRef(val s: String = "", val name: String = "", val n: Int = 0, val file: String = "")
+data class CtBookRef(val s: String = "", val name: String = "", val n: Int = 0, val file: String = "", val bank: Int = 0)
 
 @Serializable
 data class CtIndex(val v: Int = 0, val n: Int = 100, val classes: Map<String, List<CtBookRef>> = emptyMap())
