@@ -1008,21 +1008,23 @@
       mix = '<div class="sbpp-mixbar" title="The PST paper mix">' + window.SB_PST_MIX.map(function (m, k) { return '<i style="flex:' + m.w + ';background:' + cl[k % 4] + '" title="' + esc(m.name) + ' ' + m.w + '%"></i>'; }).join('') + '</div>' +
         '<span class="sbpp-sub">' + window.SB_PST_MIX.map(function (m) { return esc(m.short) + ' ' + m.w + '%'; }).join(' · ') + '</span>';
     }
-    var acc = n ? Math.round(tr.right * 100 / n) : 0, rp = n ? Math.round(tr.right * 100 / n) : 0;
-    var kpis = '<div class="sbpp-kpis">' +
-      '<section class="sbpp-kpi sbpp-kpi-plan"><h3>📅 Today\'s plan</h3>' + plan + '</section>' +
-      '<section class="sbpp-kpi"><h3>📄 Past paper</h3><b class="sbpp-big">' + pd + '<small> / ' + (pt || 100) + '</small></b>' + bar2(pd, pt || 100) + (mix || '<span class="sbpp-sub">questions of the newest paper answered</span>') +
-        (pd ? '<div class="sbpp-kb"><button type="button" class="sbpp-btn" data-act="retake">↺ Retake paper</button></div>' : '') + '</section>' +
-      '<section class="sbpp-kpi"><h3>🧠 Course MCQs</h3><b class="sbpp-big">' + tried + '<small> / ' + (S.poolN ? S.poolN.toLocaleString() : '…') + '</small></b>' + bar2(tried, S.poolN || 1) + '<span class="sbpp-sub">practice MCQs answered</span></section>' +
-      '<section class="sbpp-kpi sbpp-kpi-acc"><h3>🎯 Accuracy</h3><div class="sbpp-dwrap"><div class="sbpp-donut" style="--rp:' + rp + ';--wp:' + (n ? 100 - rp : 0) + '"><b>' + acc + '%</b></div>' +
-        '<div class="sbpp-dleg"><span class="ok">● ' + tr.right + ' right</span><span class="no">● ' + tr.wrong + ' wrong</span></div></div></section></div>';
-    var chart = '<section class="sbpp-panel sbpp-chartp"><h3>📈 Last 7 days</h3>' +
-      (ls ? '<div class="sbpp-minis"><span>🔥 <b>' + ls.streak + '</b> day streak</span><span><b>' + ls.todayQuestions + '</b> today</span><span><b>' + wk + '</b> this week</span><span><b>' + ls.todayMinutes + '</b> min today</span></div>' + weekChart(ls) : '<p class="sbpp-none">The study log is not available.</p>') + '</section>';
-    return '<div class="sbpp-dhr"><div class="sbpp-dh"><h2>' + esc(t.title) + ' dashboard</h2><p>' + esc(t.fullName || t.title) + '. A test starts only when you press Start.</p></div>' +
-        '<div class="sbpp-quick"><button type="button" class="sbpp-btn sbpp-go" data-act="sec" data-sec="real">📄 Start a real paper</button><button type="button" class="sbpp-btn" data-act="sec" data-sec="prac">🧠 Past paper practice</button>' +
-        (p && p.last ? '<button type="button" class="sbpp-btn" data-act="resume">▶ Continue</button>' : '') + '</div></div>' + kpis +
-      '<div class="sbpp-two sbpp-two-w">' + chart + '<section class="sbpp-panel"><h3>🏁 Recent tests</h3>' + sessionRows(4) + '</section></div>' +
-      '<section class="sbpp-panel"><h3>🎯 Weak areas</h3>' + weakHtml() + '</section>';
+    var acc = n ? Math.round(tr.right * 100 / n) : 0;
+    function go(sec, ic, ttl, txt) { return '<button type="button" class="sbpp-go2" data-act="sec" data-sec="' + sec + '"><span class="sbpp-go2i" aria-hidden="true">' + ic + '</span><span class="sbpp-go2t"><b>' + ttl + '</b><small>' + txt + '</small></span><span class="sbpp-go2a" aria-hidden="true">›</span></button>'; }
+    var hello = p && p.last ? '<button type="button" class="sbpp-btn sbpp-go" data-act="resume">▶ Continue where you stopped</button>' : '';
+    // 1. today: the plan and the numbers that matter
+    var today = '<div class="sbpp-hm1"><section class="sbpp-kpi sbpp-kpi-plan"><h3>📅 Today\'s plan</h3>' + plan + '</section>' +
+      '<section class="sbpp-kpi"><h3>📊 Your numbers</h3><div class="sbpp-nums">' +
+        '<div><b>' + (ls ? ls.streak : 0) + '</b><span>🔥 day streak</span></div><div><b>' + (ls ? ls.todayQuestions : 0) + '</b><span>answered today</span></div>' +
+        '<div><b>' + wk + '</b><span>this week</span></div><div><b>' + (n ? acc + '%' : '—') + '</b><span>' + (n ? 'accuracy' : 'no answers yet') + '</span></div></div>' +
+        '<div class="sbpp-kb"><button type="button" class="sbpp-btn" data-act="sec" data-sec="stats">Progress &amp; stats ›</button></div></section></div>';
+    // 2. start a test: grouped like the menu
+    var tests = '<section class="sbpp-panel"><h3>🚀 Start a test</h3><div class="sbpp-grp"><div class="sbpp-grph">Past papers</div><div class="sbpp-gogrid">' +
+      go('real', '📄', 'Real past paper test', 'The paper as it was, to check yourself') + go('prac', '🧠', 'Past paper practice', 'Similar MCQs for every question, to learn') + '</div></div>' +
+      '<div class="sbpp-grp"><div class="sbpp-grph">Class &amp; subject tests</div><div class="sbpp-gogrid">' +
+      go('class', '🎓', 'Class Wise', 'All subjects of one class mixed') + go('subject', '📚', 'Subject Wise', 'One subject of a class') + go('range', '🧩', 'Subject, class to class', 'One subject across classes') + '</div></div></section>';
+    // 3. look back: recent tests and weak areas
+    var back = '<div class="sbpp-two"><section class="sbpp-panel"><h3>🏁 Recent tests</h3>' + sessionRows(4) + '</section><section class="sbpp-panel"><h3>🎯 Weak areas</h3>' + weakHtml() + '</section></div>';
+    return '<div class="sbpp-dhr"><div class="sbpp-dh"><h2>' + esc(t.title) + '</h2><p>' + esc(t.fullName || t.title) + '</p></div>' + (hello ? '<div class="sbpp-quick">' + hello + '</div>' : '') + '</div>' + today + tests + back;
   }
   function planHtml() {
     var t = S.test, api = window.SBStudyPlan, p = api && api.plan ? api.plan(t.id) : null, body;

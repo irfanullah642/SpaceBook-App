@@ -283,11 +283,7 @@ internal fun DashboardPane(vm: PastPrepViewModel, t: TestTrack, pp: Color, onOpe
     LaunchedEffect(StudyPlans.pendingCreate, t.id) { if (StudyPlans.pendingCreate == t.id) { StudyPlans.pendingCreate = null; create = true } }
     LaunchedEffect(StudyPlans.pendingStats, t.id, plan != null) { if (StudyPlans.pendingStats == t.id && plan != null) { StudyPlans.pendingStats = null; stats = true } }
 
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilledButton("Start a real paper", Blue, Blue2, Icons.Filled.PlayArrow, trailing = false) { onOpen("REAL") }
-        FilledButton("Past paper practice", Org, Org2, Icons.Filled.PlayArrow, trailing = false) { onOpen("PRAC") }
-        if (plan?.last != null) FilledButton("Continue where you left off", Green, tc(0xFF22C55E), Icons.AutoMirrored.Filled.ArrowForward) { onPlan(plan.last) }
-    }
+    if (plan?.last != null) FilledButton("Continue where you left off", Green, tc(0xFF22C55E), Icons.AutoMirrored.Filled.ArrowForward) { onPlan(plan.last) }
 
     val sc = vm.record.tests[t.id]
     val right = sc?.right ?: 0; val wrong = sc?.wrong ?: 0; val n = right + wrong
@@ -311,84 +307,68 @@ internal fun DashboardPane(vm: PastPrepViewModel, t: TestTrack, pp: Color, onOpe
             }
         }
     }
-    val paper1: @Composable (Modifier) -> Unit = { m ->
-        MiniCard("📄 Past paper", m) {
-            Text("${vm.paperDone} / $paperN", fontWeight = FontWeight.Black, fontSize = 20.sp, color = Ink)
-            BarLine(if (paperN > 0) vm.paperDone.toFloat() / paperN else 0f, Blue)
-            if (t.id == "pst") {
-                val mix = listOf("Pedagogy" to 20, "English" to 25, "Science" to 25, "Math" to 20)
-                val cols = listOf(tc(0xFF7C3AED), tc(0xFF2563EB), tc(0xFF16A34A), tc(0xFFF59E0B))
-                Row(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50))) { mix.forEachIndexed { i, (_, w) -> Box(Modifier.weight(w.toFloat()).fillMaxHeight().background(cols[i])) } }
-                Text("Ped 20 · Eng 25 · Sci 25 · Math 20", fontSize = 10.sp, color = Muted, maxLines = 1)
-            }
-            if (vm.paperDone > 0) SmallButton("↺ Retake paper", tc(0xFF7C3AED)) { vm.retake() }
-        }
-    }
-    val course1: @Composable (Modifier) -> Unit = { m ->
-        MiniCard("🧠 Course MCQs", m) {
-            Text("${vm.courseDone} / " + java.text.NumberFormat.getIntegerInstance(Locale.US).format(vm.poolN), fontWeight = FontWeight.Black, fontSize = 20.sp, color = Ink)
-            BarLine(if (vm.poolN > 0) vm.courseDone.toFloat() / vm.poolN else 0f, Blue2)
-            Text("same-idea practice answered", fontSize = 11.sp, color = Muted)
-        }
-    }
-    val acc1: @Composable (Modifier) -> Unit = { m ->
-        MiniCard("🎯 Accuracy", m) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                    androidx.compose.foundation.Canvas(Modifier.size(64.dp)) {
-                        val w = 9.dp.toPx(); val d = androidx.compose.ui.geometry.Size(size.width - w, size.height - w); val tl = androidx.compose.ui.geometry.Offset(w / 2, w / 2)
-                        drawArc(tc(0x40E2E8F0), 0f, 360f, false, tl, d, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
-                        if (n > 0) {
-                            drawArc(Color(0xFF16A34A), -90f, 360f * right / n, false, tl, d, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
-                            drawArc(Color(0xFFDC2626), -90f + 360f * right / n, 360f * wrong / n, false, tl, d, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
-                        }
+    val snap = vm.dash
+    val tot = snap?.tests?.totals
+    val nums1: @Composable (Modifier) -> Unit = { m ->
+        MiniCard("📊 Your numbers", m) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("${tot?.streak ?: 0}" to "🔥 streak", "${tot?.todayQuestions ?: 0}" to "today", (if (n > 0) "${Math.round(right * 100f / n)}%" else "—") to "accuracy").forEach { (big, lb) ->
+                    Column(Modifier.weight(1f)) {
+                        Text(big, fontWeight = FontWeight.Black, fontSize = 20.sp, color = Ink)
+                        Text(lb, fontSize = 11.sp, color = Muted, maxLines = 1)
                     }
-                    Text("${if (n > 0) Math.round(right * 100f / n) else 0}%", fontWeight = FontWeight.Black, fontSize = 13.sp, color = Ink)
-                }
-                Column {
-                    Text("$right right", fontSize = 12.sp, color = tx(0xFF4ADE80), fontWeight = FontWeight.Bold)
-                    Text("$wrong wrong", fontSize = 12.sp, color = tx(0xFFF87171), fontWeight = FontWeight.Bold)
                 }
             }
+            SmallButton("Progress & stats ›", tc(0xFF7C3AED)) { onOpen("STATS") }
         }
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         if (maxWidth >= 640.dp) Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(plan1, paper1, course1, acc1).forEach { it(Modifier.weight(1f).fillMaxHeight()) }
-        } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) { plan1(Modifier.weight(1f).fillMaxHeight()); paper1(Modifier.weight(1f).fillMaxHeight()) }
-            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) { course1(Modifier.weight(1f).fillMaxHeight()); acc1(Modifier.weight(1f).fillMaxHeight()) }
-        }
+            plan1(Modifier.weight(1.2f).fillMaxHeight()); nums1(Modifier.weight(1f).fillMaxHeight())
+        } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { plan1(Modifier.fillMaxWidth()); nums1(Modifier.fillMaxWidth()) }
     }
     if (create) CreatePlanDialog(t, pp, plan, vm.poolN, onDone = { saved -> create = false; if (saved) stats = true })
     if (stats && plan != null) PlanStatsDialog(t, pp, plan, onEdit = { stats = false; create = true }, onContinue = { stats = false; onPlan(plan.last) }, onClose = { stats = false })
 
-    // ---- last 7 days + recent tests ----
-    val snap = vm.dash
-    val tot = snap?.tests?.totals
-    val week = (snap?.tests?.week ?: emptyList()).takeLast(7).let { w -> List(7 - w.size) { 0 } + w }
-    val chart: @Composable (Modifier) -> Unit = { m ->
-        MiniCard("🔥 Last 7 days", m) {
-            val top = maxOf(1, week.max())
-            val cal = Calendar.getInstance()
-            val letters = arrayOf("S", "M", "T", "W", "T", "F", "S")
-            val labels = (0..6).map { i -> val c = cal.clone() as Calendar; c.add(Calendar.DAY_OF_YEAR, i - 6); letters[c.get(Calendar.DAY_OF_WEEK) - 1] }
-            Row(Modifier.fillMaxWidth().height(84.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
-                week.forEachIndexed { i, mn ->
-                    Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                        Text(if (mn > 0) "$mn" else "", fontSize = 9.sp, color = Muted)
-                        Box(Modifier.fillMaxWidth().height((50f * mn / top).coerceAtLeast(3f).dp).clip(RoundedCornerShape(5.dp)).background(if (i == 6) Brush.verticalGradient(listOf(Blue2, Blue)) else Brush.verticalGradient(listOf(tc(0xFF475569), tc(0xFF334155)))))
-                        Text(labels[i], fontSize = 10.sp, color = Muted)
+    // ---- start a test: grouped like the menu ----
+    MiniCard("🚀 Start a test", Modifier.fillMaxWidth()) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val perRow = if (maxWidth >= 640.dp) 3 else 1
+            @Composable fun group(title: String, items: List<Triple<String, String, Pair<String, String>>>) {
+                Text(title.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Black, color = Muted, letterSpacing = 1.sp)
+                items.chunked(perRow).forEach { rowItems ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowItems.forEach { (key, ic, tt) ->
+                            Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(tc(0xFF14246B)).border(1.dp, tc(0x4D38BDF8), RoundedCornerShape(14.dp)).clickable { onOpen(key) }.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(ic, fontSize = 22.sp)
+                                Column(Modifier.weight(1f)) {
+                                    Text(tt.first, color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                    Text(tt.second, color = Muted, fontSize = 11.5.sp)
+                                }
+                                Text("›", color = Muted, fontSize = 20.sp)
+                            }
+                        }
+                        repeat(perRow - rowItems.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
-            Text(if (snap == null) "…" else "🔥 ${tot?.streak ?: 0} day streak · ${tot?.todayQuestions ?: 0} answered today · ${week.last()} min today · ${week.sum()} min in 7 days",
-                fontSize = 11.sp, color = Muted)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                group("Past papers", listOf(
+                    Triple("REAL", "📄", "Real past paper test" to "The paper as it was, to check yourself"),
+                    Triple("PRAC", "🧠", "Past paper practice" to "Similar MCQs for every question, to learn")))
+                Spacer(Modifier.height(4.dp))
+                group("Class & subject tests", listOf(
+                    Triple("CLASS", "🎓", "Class Wise" to "All subjects of one class mixed"),
+                    Triple("SUBJECT", "📚", "Subject Wise" to "One subject of a class"),
+                    Triple("RANGE", "🧩", "Subject, class to class" to "One subject across classes")))
+            }
         }
     }
+
     val sessions = remember(t.id) { TestSessions.all(context).filter { it.test == t.id }.take(4) }
     val recent: @Composable (Modifier) -> Unit = { m ->
-        MiniCard("🕘 Recent tests", m) {
+        MiniCard("🏁 Recent tests", m) {
             if (sessions.isEmpty()) Text("No finished test yet. Press Finish at the end of a test.", fontSize = 12.sp, color = Muted)
             val fmt = remember { SimpleDateFormat("d MMM, HH:mm", Locale.US) }
             sessions.forEach { s ->
@@ -403,11 +383,7 @@ internal fun DashboardPane(vm: PastPrepViewModel, t: TestTrack, pp: Color, onOpe
             }
         }
     }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth >= 640.dp) Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            chart(Modifier.weight(1.2f).fillMaxHeight()); recent(Modifier.weight(1f).fillMaxHeight())
-        } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { chart(Modifier.fillMaxWidth()); recent(Modifier.fillMaxWidth()) }
-    }
+    recent(Modifier.fillMaxWidth())
 
     RestudySection(vm, t, pp, "Weak areas", "Where you got questions wrong, by subject.", max = 4)
 }
