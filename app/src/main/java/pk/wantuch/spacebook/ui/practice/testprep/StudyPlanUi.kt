@@ -395,6 +395,25 @@ internal fun CreatePlanDialog(t: TestTrack, pp: Color, old: StudyPlan?, poolN: I
     var notify by remember { mutableStateOf(old?.notify ?: true) }
     var err by remember { mutableStateOf("") }
     var sure by remember { mutableStateOf(false) }
+    // what is studied each day: four rows, each ticked or not, with MCQs a day (and a class / subject)
+    val oldTr = old?.tracks.orEmpty()
+    fun trOf(type: String) = oldTr.firstOrNull { it.type == type }
+    val has = oldTr.isNotEmpty()
+    var onPast by remember { mutableStateOf(!has || trOf("past") != null) }
+    var onClass by remember { mutableStateOf(!has || trOf("class") != null) }
+    var onSubj by remember { mutableStateOf(!has || trOf("subject") != null) }
+    var onWords by remember { mutableStateOf(!has || trOf("words") != null) }
+    var nPast by remember { mutableStateOf((trOf("past")?.targetToday ?: 15).toString()) }
+    var nClass by remember { mutableStateOf((trOf("class")?.targetToday ?: 15).toString()) }
+    var nSubj by remember { mutableStateOf((trOf("subject")?.targetToday ?: 15).toString()) }
+    var nWords by remember { mutableStateOf((trOf("words")?.targetToday ?: 10).toString()) }
+    var clsClass by remember { mutableStateOf(trOf("class")?.cls?.takeIf { it > 0 } ?: 9) }
+    var clsSubj by remember { mutableStateOf(trOf("subject")?.cls?.takeIf { it > 0 } ?: 9) }
+    var bookSubj by remember { mutableStateOf(trOf("subject")?.bookKey.orEmpty()) }
+    var ctIdx by remember { mutableStateOf<pk.wantuch.spacebook.data.prep.CtIndex?>(null) }
+    LaunchedEffect(Unit) { ctIdx = runCatching { pk.wantuch.spacebook.data.prep.ClassTests.index(context) }.getOrNull() }
+    val subjBooks = ctIdx?.let { pk.wantuch.spacebook.data.prep.ClassTests.books(it, clsSubj) }.orEmpty()
+    fun nice(n: String) = n.replace(Regex("\\s*[·\\uFFFD].*$"), "")
     val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     fun pickDate(cur: String, set: (String) -> Unit) {
@@ -411,6 +430,7 @@ internal fun CreatePlanDialog(t: TestTrack, pp: Color, old: StudyPlan?, poolN: I
         StudyPlans.parse(end) < today -> "The end date has already passed."
         StudyPlans.mins(to) - StudyPlans.mins(from) < 15 -> "The study hours must end at least 15 minutes after they start (on the same day)."
         n < 1 -> "Enter how many questions to cover."
+        !(onPast || onClass || onSubj || onWords) -> "Tick at least one thing to study each day."
         else -> ""
     }
     AlertDialog(
@@ -429,6 +449,33 @@ internal fun CreatePlanDialog(t: TestTrack, pp: Color, old: StudyPlan?, poolN: I
                 OutlinedTextField(total, { total = it.filter { ch -> ch.isDigit() }.take(6); err = "" }, label = { Text("Questions to cover") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
                 Text(if (poolN > 0) "${t.title} has ${fmt(poolN)} course MCQs (🧠). Past paper questions count too." else "Every question you answer in this test counts.", fontSize = 12.sp, color = PMuted)
+                Text("What to study each day", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 4.dp))
+                @Composable fun trRow(on: Boolean, setOn: (Boolean) -> Unit, label: String, nv: String, setN: (String) -> Unit, extra: (@Composable () -> Unit)? = null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { setOn(!on); err = "" }) {
+                            Checkbox(on, { setOn(it); err = "" })
+                            Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        if (on) Row(Modifier.padding(start = 40.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            extra?.invoke()
+                            OutlinedTextField(nv, { setN(it.filter { ch -> ch.isDigit() }.take(3)) }, singleLine = true, modifier = Modifier.width(78.dp),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                            Text("a day", fontSize = 12.sp, color = PMuted)
+                        }
+                    }
+                }
+                trRow(onPast, { onPast = it }, "📄 Past paper questions (${t.title})", nPast, { nPast = it })
+                trRow(onClass, { onClass = it }, "🎓 Class Wise (all subjects mixed)", nClass, { nClass = it }) {
+                    Picker("", (1..12).map { "Class $it" }, clsClass - 1, pp, Modifier.width(112.dp)) { clsClass = it + 1 }
+                }
+                trRow(onSubj, { onSubj = it }, "📚 One subject", nSubj, { nSubj = it }) {
+                    Picker("", (1..12).map { "Class $it" }, clsSubj - 1, pp, Modifier.width(100.dp)) { clsSubj = it + 1; bookSubj = "" }
+                    if (subjBooks.isNotEmpty()) {
+                        val bi = subjBooks.indexOfFirst { it.s == bookSubj }.coerceAtLeast(0)
+                        Picker("", subjBooks.map { nice(it.name) }, bi, pp, Modifier.width(120.dp)) { bookSubj = subjBooks[it].s }
+                    }
+                }
+                trRow(onWords, { onWords = it }, "🔤 Word Bank words", nWords, { nWords = it })
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { notify = !notify }) {
                     Checkbox(notify, { notify = it })
                     Text("🔔 Remind me when study time comes", fontSize = 14.sp)
@@ -454,6 +501,25 @@ internal fun CreatePlanDialog(t: TestTrack, pp: Color, old: StudyPlan?, poolN: I
                 if (err.isNotEmpty()) return@PlanChip
                 val p = old ?: StudyPlan(t.id, t.title, start, end, from, to, n)
                 p.title = t.title; p.start = start; p.end = end; p.from = from; p.to = to; p.total = n; p.notify = notify
+                val rows = listOf(onPast, onClass, onSubj, onWords).count { it }
+                val share = maxOf(1, Math.round(n.toFloat() / rows))
+                val tid = t.id; val tUp = tid.uppercase(java.util.Locale.US)
+                fun keep(nw: PlanTrack): PlanTrack {
+                    val o = oldTr.firstOrNull { it.id == nw.id && it.cls == nw.cls && it.bookKey == nw.bookKey } ?: return nw
+                    return nw.also { it.doneToday = o.doneToday; it.rightToday = o.rightToday; it.wrongToday = o.wrongToday; it.totalDone = o.totalDone; it.secToday = o.secToday }
+                }
+                val tl = mutableListOf<PlanTrack>()
+                if (onPast) tl.add(keep(PlanTrack("past:$tid", "past", tUp, "$tUp Past Paper", 0xFF2563EBL, nPast.toIntOrNull()?.coerceIn(1, 200) ?: 15, totalPlan = share)))
+                if (onClass) tl.add(keep(PlanTrack("class:$tid", "class", "C$clsClass", "Class $clsClass (all subjects)", 0xFF059669L, nClass.toIntOrNull()?.coerceIn(1, 200) ?: 15, totalPlan = share, cls = clsClass)))
+                if (onSubj) {
+                    val bk = subjBooks.firstOrNull { it.s == bookSubj } ?: subjBooks.firstOrNull()
+                    val nm = bk?.let { nice(it.name) } ?: "Subject"
+                    val words = nm.split(Regex("\\s+")).filter { it.isNotBlank() }
+                    val code = if (words.size > 1) words.map { it.first() }.joinToString("") else nm.take(4)
+                    tl.add(keep(PlanTrack("subj:$tid", "subject", code, "$nm · Class $clsSubj", 0xFFD97706L, nSubj.toIntOrNull()?.coerceIn(1, 200) ?: 15, totalPlan = share, cls = clsSubj, bookKey = bk?.s.orEmpty())))
+                }
+                if (onWords) tl.add(keep(PlanTrack("words:$tid", "words", "Words", "Word Bank Vocabulary", 0xFF7C3AEDL, nWords.toIntOrNull()?.coerceIn(1, 200) ?: 10, totalPlan = share)))
+                p.tracks.clear(); p.tracks.addAll(tl)
                 StudyPlans.save(context, p)
                 if (notify && Build.VERSION.SDK_INT >= 33 && !ReminderScheduler.canNotify(context)) askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 onDone(true)

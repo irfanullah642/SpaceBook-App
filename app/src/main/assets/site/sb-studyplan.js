@@ -171,7 +171,8 @@
   function inject() {
     var el = doc.getElementById('sbppStats');
     if (!el || !curTest) return;
-    var p = planOf(curTest), have = el.querySelector('.sbplan-btns');
+    var p = planOf(curTest), have = doc.querySelector('.sbplan-btns');
+    var host = doc.getElementById('sbppPlanHost') || el;   // the hub has its own Study plan section; the test page keeps the buttons in its stats line
     var sig = p ? JSON.stringify([p.seen, p.start, p.end, p.from, p.to, p.total, Math.floor(Date.now() / 60000)]) : 'none:' + curTest;
     if (have && have.getAttribute('data-sig') === sig) return;
     var html = '';
@@ -192,7 +193,7 @@
     box.className = 'sbplan-btns';
     box.setAttribute('data-sig', sig);
     box.innerHTML = html;
-    el.insertBefore(box, el.firstChild);
+    host.insertBefore(box, host.firstChild);
   }
 
   // the subject circles in the page head (#sbppRings, sb-pastprep.js); without a plan the head shows the test's name
@@ -203,6 +204,17 @@
     if (p && p.tracks && p.tracks.length && window.SBTodayBar && window.SBTodayBar.renderBarHtml) {
       window.SBTodayBar.addCss();
       host.innerHTML = window.SBTodayBar.renderBarHtml(p.tracks, p.tracks[0].id);
+      // PST: the class and subject circles give way to the paper mix (Pedagogy 20% · Eng 25% · Sci 25% · Math 20%), between PST and Words
+      if (curTest === 'pst' && window.SB_PST_MIX) {
+        var list = host.querySelector('.sbtb-track-list'), mix = doc.createElement('span');
+        if (list) {
+          Array.prototype.slice.call(list.querySelectorAll('.sbtb-track-btn')).forEach(function (b) { if (/^(class|subj):/.test(b.getAttribute('data-track-id') || '')) b.remove(); });
+          mix.className = 'sbpp-mix'; mix.title = 'The practice questions follow the PST paper mix';
+          mix.innerHTML = window.SB_PST_MIX.map(function (m) { return '<b>' + m.short + '</b> ' + m.w + '%'; }).join(' · ');
+          var words = list.querySelector('[data-track-id^="words:"]');
+          list.insertBefore(mix, words || null);
+        }
+      }
     } else host.innerHTML = host.getAttribute('data-name');
   }
 
@@ -230,6 +242,65 @@
     return out;
   }
 
+  // ---------- the tracks: what is studied each day (type, class, subject, MCQs a day) ----------
+  var CTI = null, ctiLoading = false;
+  function loadCti() {
+    if (CTI || ctiLoading) return;
+    ctiLoading = true;
+    fetch('content/classtests/index.json').then(function (r) { return r.json(); }).then(function (d) { CTI = d && d.classes ? d.classes : {}; fillSubjects(); })
+      .catch(function () { CTI = {}; fillSubjects(); });
+  }
+  function booksOfClass(c) { return (CTI && CTI[String(c)]) || []; }
+  function cleanName(n) { return String(n || '').replace(/\s*[·\uFFFD].*$/, ''); }
+  function shortOf(name) {
+    var w = cleanName(name).split(/\s+/).filter(Boolean);
+    return (w.length > 1 ? w.map(function (x) { return x[0]; }).join('') : (w[0] || '').slice(0, 4)) || 'Subj';
+  }
+  function trackOf(tracks, type) { for (var i = 0; i < tracks.length; i++) if (tracks[i].type === type) return tracks[i]; return null; }
+  function clsOpts(sel) { var h = ''; for (var c = 1; c <= 12; c++) h += '<option value="' + c + '"' + (c === sel ? ' selected' : '') + '>Class ' + c + '</option>'; return h; }
+  function trRow(key, icon, label, tr, extra) {
+    return '<div class="sbplan-tr" data-tr="' + key + '"><label class="sbplan-check"><input type="checkbox" name="tr_' + key + '"' + (tr && tr.on !== false ? ' checked' : '') + '> <span>' + icon + ' ' + label + '</span></label>' +
+      '<div class="sbplan-tr-f">' + (extra || '') + '<label class="sbplan-tr-n"><input type="number" name="n_' + key + '" min="1" max="200" value="' + ((tr && (tr.targetToday | 0)) || (key === 'words' ? 10 : 15)) + '" aria-label="MCQs a day"><em>a day</em></label></div></div>';
+  }
+  function tracksPicker(p, t) {
+    var has = !!(p && p.tracks && p.tracks.length), tr = has ? p.tracks : defaultTracksFor(curTest, 1000);
+    var pa = trackOf(tr, 'past'), cl = trackOf(tr, 'class'), su = trackOf(tr, 'subject'), wo = trackOf(tr, 'words');
+    function st(x) { return has ? x : (x || {}); }
+    loadCti();
+    return trRow('past', '📄', 'Past paper questions (' + esc(t.title) + ')', has && !pa ? {on: false} : st(pa)) +
+      trRow('class', '🎓', 'Class Wise (all subjects mixed)', has && !cl ? {on: false} : st(cl), '<select name="cls_class" aria-label="Class">' + clsOpts((cl && cl.cls) || 9) + '</select>') +
+      trRow('subj', '📚', 'One subject', has && !su ? {on: false} : st(su), '<select name="cls_subj" aria-label="Class">' + clsOpts((su && su.cls) || 9) + '</select><select name="book_subj" data-want="' + esc((su && su.bookKey) || '') + '" aria-label="Subject"><option>…</option></select>') +
+      trRow('words', '🔤', 'Word Bank words', has && !wo ? {on: false} : st(wo));
+  }
+  function fillSubjects() {
+    var f = doc.querySelector('[data-plan-form]'); if (!f || !f.cls_subj || !f.book_subj) return;
+    var books = booksOfClass(f.cls_subj.value), want = f.book_subj.getAttribute('data-want') || f.book_subj.value;
+    f.book_subj.innerHTML = books.map(function (b) { return '<option value="' + esc(b.s) + '"' + (b.s === want ? ' selected' : '') + '>' + esc(cleanName(b.name)) + '</option>'; }).join('') || '<option value="">No subjects</option>';
+    f.book_subj.setAttribute('data-want', '');
+  }
+  doc.addEventListener('change', function (e) { if (e.target && e.target.name === 'cls_subj') fillSubjects(); });
+  // the plan's tracks from the form; a track that stays keeps what it has done
+  function buildTracks(v, old) {
+    var tid = String(curTest || 'pst').toLowerCase(), tUp = tid.toUpperCase(), out = [], T = v.total;
+    var f = doc.querySelector('[data-plan-form]');
+    function keep(t) {
+      var o = (old || []).filter(function (x) { return x.id === t.id && x.cls === t.cls && x.bookKey === t.bookKey; })[0];
+      if (o) ['doneToday', 'rightToday', 'wrongToday', 'totalDone', 'lastPos', 'day'].forEach(function (k) { if (o[k] != null) t[k] = o[k]; });
+      return t;
+    }
+    function base(o) { o.doneToday = 0; o.rightToday = 0; o.wrongToday = 0; o.totalDone = 0; return o; }
+    function n(k, d) { var x = parseInt(f['n_' + k].value, 10); return x > 0 ? Math.min(200, x) : d; }
+    function plan() { return Math.max(1, Math.round(T / Math.max(1, v.rows))); }
+    if (v.tr_past) out.push(keep(base({id: 'past:' + tid, type: 'past', code: tUp, title: tUp + ' Past Paper', color: '#2563eb', targetToday: n('past', 15), totalPlan: plan()})));
+    if (v.tr_class) { var c = parseInt(f.cls_class.value, 10) || 9; out.push(keep(base({id: 'class:' + tid, type: 'class', code: 'C' + c, title: 'Class ' + c + ' (all subjects)', cls: c, color: '#059669', targetToday: n('class', 15), totalPlan: plan()}))); }
+    if (v.tr_subj) {
+      var sc = parseInt(f.cls_subj.value, 10) || 9, bk = f.book_subj.value, bo = booksOfClass(sc).filter(function (b) { return b.s === bk; })[0], nm = bo ? cleanName(bo.name) : 'Subject';
+      out.push(keep(base({id: 'subj:' + tid, type: 'subject', code: shortOf(nm), title: nm + ' · Class ' + sc, cls: sc, bookKey: bk, color: '#d97706', targetToday: n('subj', 15), totalPlan: plan()})));
+    }
+    if (v.tr_words) out.push(keep(base({id: 'words:' + tid, type: 'words', code: 'Words', title: 'Word Bank Vocabulary', color: '#7c3aed', targetToday: n('words', 10), totalPlan: plan()})));
+    return out;
+  }
+
   function openCreate() {
     var t = testInfo(curTest), p = planOf(curTest), today = ymd(new Date());
     var pool = poolFromPage() || (p && p.pool) || 0;
@@ -243,13 +314,9 @@
           '<label><span>to</span><input type="time" name="to" required value="' + esc(v.to) + '"></label></div>' +
         '<label><span>Questions to cover</span><input type="number" name="total" min="1" max="200000" required value="' + esc(v.total) + '">' +
           (pool ? '<small>' + esc(t.title) + ' has ' + fmt(pool) + ' course MCQs (🧠). Past paper questions count too.</small>' : '<small>Every question you answer in this test counts.</small>') + '</label>' +
-        '<div class="sbplan-sec-ttl">Preparation Tracks (Today Bar)</div>' +
-        '<div class="sbplan-tracks-picker">' +
-          '<label class="sbplan-check"><input type="checkbox" name="tr_past" checked> <span>📄 Past Paper Based Test (' + esc(t.title) + ')</span></label>' +
-          '<label class="sbplan-check"><input type="checkbox" name="tr_class" checked> <span>🎓 Class Wise Test (Classes 1–12)</span></label>' +
-          '<label class="sbplan-check"><input type="checkbox" name="tr_subj" checked> <span>📚 Subject Wise Test (Class 9–10 Books)</span></label>' +
-          '<label class="sbplan-check"><input type="checkbox" name="tr_words" checked> <span>🔤 Word Bank Vocabulary</span></label>' +
-        '</div>' +
+        '<div class="sbplan-sec-ttl">What to study each day (Today bar)</div>' +
+        '<div class="sbplan-tracks-picker">' + tracksPicker(p, t) + '</div>' +
+        '<small class="sbplan-tnote">Each ticked row is one ring on the Today bar. Set how many MCQs of it you want every day.</small>' +
         '<label class="sbplan-check"><input type="checkbox" name="notify"' + (!p || p.notify ? ' checked' : '') + '> <span>🔔 Remind me when study time comes</span></label>' +
         '<div class="sbplan-preview" aria-live="polite"></div>' +
         '<div class="sbplan-err" role="alert"></div>' +
@@ -258,6 +325,7 @@
           '<button type="button" class="sbpp-btn" data-plan="close">Cancel</button>' +
           '<button type="submit" class="sbpp-btn sbplan-go">' + (p ? 'Save plan' : 'Create plan') + '</button></div>' +
       '</form>', 'Study plan');
+    fillSubjects();
     preview();
   }
   function formVals() {
@@ -273,7 +341,8 @@
       tr_past: f.tr_past ? f.tr_past.checked : true,
       tr_class: f.tr_class ? f.tr_class.checked : true,
       tr_subj: f.tr_subj ? f.tr_subj.checked : true,
-      tr_words: f.tr_words ? f.tr_words.checked : true
+      tr_words: f.tr_words ? f.tr_words.checked : true,
+      rows: (f.tr_past && f.tr_past.checked ? 1 : 0) + (f.tr_class && f.tr_class.checked ? 1 : 0) + (f.tr_subj && f.tr_subj.checked ? 1 : 0) + (f.tr_words && f.tr_words.checked ? 1 : 0)
     };
   }
   function check(v) {
@@ -282,6 +351,7 @@
     if (dayNo(v.end) < dayNo(ymd(new Date()))) return 'The end date has already passed.';
     if (mins(v.to) - mins(v.from) < 15) return 'The study hours must end at least 15 minutes after they start (on the same day).';
     if (v.total < 1) return 'Enter how many questions to cover.';
+    if (!v.rows) return 'Tick at least one thing to study each day.';
     return '';
   }
   function preview() {
@@ -303,14 +373,7 @@
     p.start = v.start; p.end = v.end; p.from = v.from; p.to = v.to; p.total = v.total; p.notify = v.notify; p.pool = poolFromPage() || p.pool || 0;
     p.sent = {};   // reminders are worked out again for the new hours
 
-    var tracks = [];
-    var tid = String(curTest || 'pst').toLowerCase();
-    var tUp = tid.toUpperCase();
-    if (v.tr_past) tracks.push({id: 'past:' + tid, type: 'past', code: tUp, title: tUp + ' Past Paper', color: '#2563eb', targetToday: 15, doneToday: 0, rightToday: 0, wrongToday: 0, totalPlan: Math.round(v.total * 0.35), totalDone: 0});
-    if (v.tr_class) tracks.push({id: 'class:' + tid, type: 'class', code: 'C9-Bio', title: 'Class 9 Biology', cls: 9, color: '#059669', targetToday: 15, doneToday: 0, rightToday: 0, wrongToday: 0, totalPlan: Math.round(v.total * 0.3), totalDone: 0});
-    if (v.tr_subj) tracks.push({id: 'subj:' + tid, type: 'subject', code: 'Ph', title: 'Physics MCQs', cls: 9, bookKey: 'cls9-phy', color: '#d97706', targetToday: 15, doneToday: 0, rightToday: 0, wrongToday: 0, totalPlan: Math.round(v.total * 0.25), totalDone: 0});
-    if (v.tr_words) tracks.push({id: 'words:' + tid, type: 'words', code: 'Words', title: 'Word Bank Vocabulary', color: '#7c3aed', targetToday: 10, doneToday: 0, rightToday: 0, wrongToday: 0, totalPlan: Math.round(v.total * 0.1), totalDone: 0});
-    if (!tracks.length) tracks = defaultTracksFor(curTest, v.total);
+    var tracks = buildTracks(v, old && old.tracks);
     p.tracks = tracks;
 
     putPlan(p);
@@ -343,6 +406,7 @@
 
     var todayBarHtml = '';
     if (window.SBTodayBar && window.SBTodayBar.renderBarHtml && p.tracks && p.tracks.length) {
+      try { window.SBTodayBar.addCss(); } catch (e) { /* the rings keep their plain look */ }   // the rings are drawn by this stylesheet; without it they showed as grey boxes
       todayBarHtml = '<div class="sbplan-today-bar-wrap">' + window.SBTodayBar.renderBarHtml(p.tracks, p.tracks[0].id) + '</div>';
     }
 
@@ -399,19 +463,21 @@
   function rowsReady() { return doc.querySelector('#sbppBody .sbpp-row') && !doc.querySelector('#sbppBody .sbpp-wait'); }
   // open the test (from anywhere in the site) at the question to study next
   // opens a test's page (Tests Preps) and waits for it; true once the page is up
-  function openTest(test) {
+  // hub = true: the test's hub screen (Create plan lives there); otherwise the test screen itself (sb-pastprep.js: SBPP_DIRECT skips the hub)
+  function openTest(test, hub) {
     closeWin();
-    if (doc.querySelector('.sbpp') && curTest === test) return Promise.resolve(true);
+    var onHub = !!doc.querySelector('.sbpp-hubv, .sbpp-setupv');
+    if (doc.querySelector('.sbpp') && curTest === test && (hub || !onHub)) return Promise.resolve(true);
     var nav = doc.querySelector('[data-page="tests-preps"]');
     if (nav && !doc.querySelector('.preps-universe-wrapper, .sbpp')) try { nav.click(); } catch (e) { /* the page opens below anyway */ }
     return waitFor(function () { return typeof window.openCompetitiveTestModal === 'function' && (doc.getElementById('dashboard-body') || doc.getElementById('page-content')); }, 10000)
-      .then(function (ok) { if (!ok) return null; window.openCompetitiveTestModal(test); return waitFor(function () { return doc.querySelector('.sbpp-tabs'); }); });
+      .then(function (ok) { if (!ok) return null; window.SBPP_DIRECT = !hub; window.openCompetitiveTestModal(test); return waitFor(function () { return doc.querySelector(hub ? '.sbpp-hubv' : '.sbpp-tabs'); }); });
   }
   // the Study Plan page's "Make a plan for Test Preps": the test's own page with its Create plan (or Edit plan) window open
   function createFor(test) {
-    return openTest(test).then(function (ok) {
+    return openTest(test, true).then(function (ok) {
       if (!ok) return false;
-      return waitFor(function () { return curTest === test && doc.querySelector('#sbppStats .sbplan-btns'); }, 10000).then(function (b) {
+      return waitFor(function () { return curTest === test && doc.querySelector('.sbplan-btns'); }, 10000).then(function (b) {
         if (!b) return false;
         // the test's question count (its pool) shows a moment later; the window reads it
         return waitFor(function () { return doc.querySelector('#sbppStats .sbpp-prog'); }, 2500).then(function () { openCreate(); return true; });
@@ -588,7 +654,7 @@
     new MutationObserver(function () {
       hook();
       if (!doc.querySelector('.sbpp')) return;
-      if (sync()) { var s = doc.querySelector('#sbppStats .sbplan-btns'); if (s) s.removeAttribute('data-sig'); }
+      if (sync()) { var s = doc.querySelector('.sbplan-btns'); if (s) s.removeAttribute('data-sig'); }
       inject();
     }).observe(doc.body, {childList: true, subtree: true});
   }

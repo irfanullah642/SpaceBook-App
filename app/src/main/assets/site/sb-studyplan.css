@@ -70,3 +70,16 @@
   .sbplan-toast > div { flex-basis: calc(100% - 50px); }
   .sbplan-toast .sbplan-go { flex: 1; order: 3; }
 }
+
+@media (max-width: 760px) { .sbplan-toast { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+
+/* editable tracks in the plan form */
+.sbplan-tr { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; border-bottom: 1px solid #e2e8f0; }
+.sbplan-tr:last-child { border-bottom: 0; }
+.sbplan-tr-f { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-left: 28px; }
+.sbplan-tr-f select, .sbplan-tr-f input[type=number] { min-height: 36px; border-radius: 10px; border: 1px solid #cbd5e1; padding: 0 8px; font: inherit; background: #fff; color: #0f172a; }
+.sbplan-tr-f select { min-width: 0; max-width: 100%; flex: 1 1 110px; }
+.sbplan-tr-f input[type=number] { width: 70px; }
+.sbplan-form label.sbplan-tr-n { flex-direction: row; align-items: center; gap: 6px; font-weight: 600; }
+.sbplan-tr-n em { font-style: normal; font-size: .8rem; color: #64748b; }
+.sbplan-tnote { color: #64748b; font-size: .78rem; }

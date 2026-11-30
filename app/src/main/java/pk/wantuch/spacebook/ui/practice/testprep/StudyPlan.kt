@@ -61,7 +61,9 @@ data class PlanTrack(
     var wordsSeen: Int = 0,
     var wordsKnown: Int = 0,
     var wordsLearnt: Int = 0,
-    var wordsMastered: Int = 0
+    var wordsMastered: Int = 0,
+    var cls: Int = 0,            // Class Wise / Subject track: the class chosen in the plan
+    var bookKey: String = ""    // Subject track: the book (e.g. cls9-bio)
 )
 
 data class StudyPlan(
@@ -172,8 +174,8 @@ object StudyPlans {
         val tUp = test.uppercase(Locale.US)
         return mutableListOf(
             PlanTrack("past:$test", "past", tUp, "$tUp Past Paper", 0xFF2563EBL, 15, 0, 0, 0, (total * 0.35).roundToInt(), 0),
-            PlanTrack("class:$test", "class", "C9-Bio", "Class 9 Biology", 0xFF059669L, 15, 0, 0, 0, (total * 0.30).roundToInt(), 0),
-            PlanTrack("subj:$test", "subject", "Ph", "Physics MCQs", 0xFFD97706L, 15, 0, 0, 0, (total * 0.25).roundToInt(), 0),
+            PlanTrack("class:$test", "class", "C9", "Class 9 (all subjects)", 0xFF059669L, 15, 0, 0, 0, (total * 0.30).roundToInt(), 0, cls = 9),
+            PlanTrack("subj:$test", "subject", "Ph", "Physics MCQs", 0xFFD97706L, 15, 0, 0, 0, (total * 0.25).roundToInt(), 0, cls = 9, bookKey = "cls9-phy"),
             PlanTrack("words:$test", "words", "Words", "Word Bank Vocabulary", 0xFF7C3AEDL, 10, 0, 0, 0, (total * 0.10).roundToInt(), 0)
         )
     }
@@ -211,6 +213,7 @@ object StudyPlans {
                 put("wordsKnown", tr.wordsKnown)
                 put("wordsLearnt", tr.wordsLearnt)
                 put("wordsMastered", tr.wordsMastered)
+                put("cls", tr.cls); put("bookKey", tr.bookKey)
             })
         }
         put("tracks", trArr)
@@ -251,7 +254,8 @@ object StudyPlans {
                     to.optInt("wordsSeen", 0),
                     to.optInt("wordsKnown", 0),
                     to.optInt("wordsLearnt", 0),
-                    to.optInt("wordsMastered", 0)
+                    to.optInt("wordsMastered", 0),
+                    to.optInt("cls", 0), to.optString("bookKey", "")
                 ))
             }
         }
