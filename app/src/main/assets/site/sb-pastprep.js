@@ -27,10 +27,11 @@
     'lecturer-english': ['Lecturer-English'], 'lecturer-urdu': ['Lecturer-Urdu'], 'lecturer-history': ['Lecturer-History'],
     'lecturer-economics': ['Lecturer-Economics'], 'lecturer-statistics': ['Lecturer-Statistics'], 'lecturer-islamiat': ['Lecturer-Islamiyat'],
     'lecturer-pakstudies': ['Lecturer-PakStudies'], 'lecturer-polsci': ['Lecturer-PoliticalScience'], 'lecturer-pashto': ['Lecturer-Pashto'],
-    mdcat: ['MDCAT'], ecat: ['ECAT'], 'computer-operator': ['Computer-Operator']
+    mdcat: ['MDCAT'], ecat: ['ECAT'], 'computer-operator': ['Computer-Operator'], 'lecturer-arabic': ['Lecturer-Arabic'], 'junior-clerk': ['Junior-Clerk'], 'pms-tehsildar': ['PMS-Tehsildar']
   };
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+  window.__sbppCtx = function () { return S && S.tab !== 'past' && S.cls ? {cls: 'cls' + S.cls} : {}; };   // for the MCQ allowance (sb-mcq-limit.js): a bought class opens the class-wise / subject-wise tests of that class
   var S = null;            // the open page: {test, tab, papers, paper, data, cls, page, pick:{n:[order, pos]}, done:{key:chosen}}
   var indexP = null, paperCache = {}, clsCache = {};
 
@@ -121,12 +122,17 @@
   function tickClock() {
     var el = doc.getElementById('sbppTime');
     if (!S || !el) { clearInterval(clockTimer); clockTimer = null; return; }
-    var s = clockSecs();
-    el.textContent = pad2(Math.floor(s / 3600)) + ':' + pad2(Math.floor(s / 60) % 60) + ':' + pad2(s % 60);
+    var s = clockSecs(), c = S.clock, lim = c.limit | 0;
+    var show = c.ready ? lim : (lim ? Math.max(0, lim - s) : s);
+    el.textContent = pad2(Math.floor(show / 3600)) + ':' + pad2(Math.floor(show / 60) % 60) + ':' + pad2(show % 60);
+    var tl = doc.querySelector('.sbpp-tl'); if (tl) tl.textContent = lim ? 'Time left:' : 'Time:';
+    var fc = doc.querySelector('.sbpp-fclock'); if (fc) fc.textContent = el.textContent;
+    if (lim && !c.ready && !c.paused && !c.done && s >= lim) finishTest('time');
   }
   function startClock() { clearInterval(clockTimer); clockTimer = setInterval(tickClock, 1000); tickClock(); }
   function togglePause() {
     var c = S.clock, page = doc.querySelector('.sbpp');
+    if (c.ready || c.done) return;
     if (c.paused) { c.start = Date.now(); c.paused = false; } else { c.acc += Date.now() - c.start; c.paused = true; }
     if (page) page.classList.toggle('sbpp-is-paused', c.paused);
     var box = doc.querySelector('.sbpp-paused'); if (box) box.hidden = !c.paused;
@@ -169,6 +175,7 @@
   function slide(dir, swap) {
     var body = doc.getElementById('sbppBody'), old = body && body.querySelector('.sbpp-row.on');
     var after = function () {
+      if (focusOn) { var st = doc.querySelector('.sbpp-stage'); if (st) st.scrollTop = 0; return; }
       var bar = doc.querySelector('.sbpp-bar');
       if (bar && bar.getBoundingClientRect().top < 0) { try { bar.scrollIntoView({block: 'start', behavior: 'smooth'}); } catch (e) { bar.scrollIntoView(); } }
     };
@@ -204,7 +211,7 @@
       var r = body.querySelector('.sbpp-row.sbplan-focus:not(.on)');
       if (!r || !S) return;
       var n = parseInt(r.getAttribute('data-n'), 10), tot = deckTotal();
-      for (var i = 0; i < tot; i++) if (nAt(i) === n) { S.idx = i; S.page = Math.floor(i / PER_PAGE); showOn(); break; }
+      for (var i = 0; i < tot; i++) if (nAt(i) === n) { S.idx = i; S.page = Math.floor(i / PER_PAGE); showOn(); if (narrow()) setFocus(true); break; }
     }).observe(body, {attributes: true, subtree: true, attributeFilter: ['class']});
   }
   function headHtml(kind, idx, tot) {
@@ -222,6 +229,75 @@
       (hasBook ? '<button type="button" class="sbpp-btn" data-act="book" data-n="' + n + '">' + IC.open + '<span>View in Book</span></button>' : '') +
       (math ? hsBtn(n, 'c') : '') + '</div>';
   }
+  // ↺ on an answered card (Irfan, 2026-11-24): clears the choice and its colours so the question can be answered again, and takes that
+  // answer back out of the ✔ / ✖ / % counts (and out of Restudy when it was wrong). "Change Question" is different: it loads another question.
+  function rstBtn(kind, n) {
+    return '<button type="button" class="sbpp-rst" data-act="reset" data-kind="' + kind + '" data-n="' + n + '" title="Answer again" aria-label="Clear my answer and answer again">' +
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>';
+  }
+  function unlogAnswer(key, ok) {
+    var r = record(), t = r.tests[S.test.id];
+    var w = ok ? 'right' : 'wrong';
+    if (r[w] > 0) r[w]--;
+    if (t && t[w] > 0) t[w]--;
+    r.restudy = r.restudy.filter(function (x) { return x.key !== key; });
+    saveRecord(r);
+    renderStats();
+  }
+  function resetAnswer(kind, n) {
+    var key, a, redraw;
+    if (kind === 'k') { var cp = ctPick(n); if (!cp || !cp.item) return; key = ctKey(n, cp.item.i); a = cp.item.a; redraw = function () { ctRedraw(n); }; }
+    else if (kind === 'w') { var wp = cwPick(n); if (!wp || !wp.item) return; key = cwKey(n, wp.item); a = wp.item.a; redraw = function () { cwRedraw(n); }; }
+    else {
+      var q = qByN(n);
+      if (!q) return;
+      if (kind === 'c') { var pk = currentPick(q); if (!pk || !pk.item) return; key = 'c:' + pk.item.i; a = pk.item.a; }
+      else { key = 'p:' + S.data.id + ':' + n; a = q.a; }
+      redraw = function () { redrawRow(n); };
+    }
+    if (S.done[key] == null) return;
+    var was = S.done[key];
+    delete S.done[key];
+    saveAnswers();
+    unlogAnswer(key, was === a);
+    redraw();
+    syncNav();
+  }
+
+  // Practice in its own screen on phones and tablets (Irfan, 2026-11-24): the setup (paper, class, Download) stays on the page with a
+  // "Start practice" button; the questions open full screen with a fixed top bar (close, Q x / y) and Previous / Next fixed at the bottom,
+  // so only the question and its options scroll. Wide screens keep the cards inline.
+  var focusOn = false;
+  function narrow() { return !!(window.matchMedia && window.matchMedia('(max-width: 900px)').matches); }
+  function setFocus(on) {
+    var root = doc.querySelector('.sbpp');
+    focusOn = !!on && !!root && narrow() && !!doc.querySelector('#sbppBody .sbpp-deck');
+    if (root) root.classList.toggle('sbpp-fon', focusOn);
+    doc.documentElement.classList.toggle('sbpp-lock', focusOn);
+    var st = doc.querySelector('.sbpp-stage');
+    if (focusOn && st) st.scrollTop = 0;
+    syncFocus();
+  }
+  function syncFocus() {
+    var root = doc.querySelector('.sbpp'), body = doc.getElementById('sbppBody');
+    if (!root || !body || !S) return;
+    var deck = body.querySelector('.sbpp-deck'), tot = deckTotal(), at = Math.min(S.idx || 0, Math.max(0, tot - 1)) + 1;
+    var label = (S.mode === 'prac' ? 'Past paper practice' : S.tab === 'past' ? 'Real past paper' : S.tab === 'class' ? 'Class Wise · Class ' + S.cls : 'Subject Wise') + ' · ' + esc(S.test.title);
+    var go = body.querySelector('.sbpp-fgo');
+    if (deck && tot && !go) { deck.insertAdjacentHTML('beforebegin', '<button type="button" class="sbpp-fgo" data-act="focus"></button>'); go = body.querySelector('.sbpp-fgo'); }
+    if (go) go.innerHTML = '<span class="sbpp-fgo-i" aria-hidden="true">▶</span><span><b>Start practice</b><small>' + label + '</small></span><span class="sbpp-fgo-n">Q ' + at + ' / ' + tot + '</span>';
+    var fb = doc.getElementById('sbppFbar');
+    if (!fb) {
+      root.insertAdjacentHTML('beforeend', '<div class="sbpp-fbar" id="sbppFbar"><button type="button" class="sbpp-fx" data-act="unfocus" aria-label="Close practice">' + IC.back + '</button>' +
+        '<span class="sbpp-ft"></span><span class="sbpp-fclock"></span><button type="button" class="sbpp-fsv" data-act="paper-save" aria-label="Save this paper" title="Save this paper" hidden>💾</button><span class="sbpp-fn"></span></div>');
+      fb = doc.getElementById('sbppFbar');
+    }
+    fb.querySelector('.sbpp-ft').innerHTML = label;
+    fb.querySelector('.sbpp-fn').textContent = tot ? 'Q ' + at + ' / ' + tot : '';
+    var fsv = fb.querySelector('.sbpp-fsv'); if (fsv) fsv.hidden = !(S.tab === 'class' || S.tab === 'subject');   // Class Wise / Subject Wise papers can be saved from the full-screen view too
+    if (focusOn && (!deck || !tot)) setFocus(false);
+  }
+
   // Previous / Next Question under the deck, outside the cards; syncNav() keeps them right as the deck moves
   function navRow() {
     return '<div class="sbpp-navrow" id="sbppNav"><button type="button" class="sbpp-btn sbpp-nprev" data-act="prev">' + IC.back + '<span>Previous</span></button>' +
@@ -234,6 +310,27 @@
     el.hidden = !tot;
     el.querySelector('[data-act="prev"]').disabled = !(S.idx > 0);
     el.querySelector('[data-act="next"]').disabled = !(S.idx < tot - 1);
+    syncFocus();
+    fitDeck();
+  }
+  // 2026-11-28 (mock-up): on wide screens the question pair takes exactly what is left of the first screen, so the header, tabs, selector row, both
+  // Download buttons, both cards, the pager and Previous / Next all show without scrolling (--sbpp-rowh, used by sb-pastprep.css). Long questions scroll inside their card.
+  var fitRaf = 0, fitBound = false;
+  function fitDeck() {
+    var deck = doc.querySelector('#sbppBody .sbpp-deck'), root = doc.querySelector('.sbpp');
+    if (!deck || !root) return;
+    if (narrow()) { deck.style.removeProperty('--sbpp-rowh'); return; }
+    var d = deck.getBoundingClientRect(), top = d.top + (window.pageYOffset || 0), tail = root.getBoundingClientRect().bottom - d.bottom;
+    var mn = root.closest && root.closest('main');
+    if (mn) tail += parseFloat(getComputedStyle(mn).paddingBottom) || 0;   // the site footer may sit below the first screen
+    var h = Math.round(Math.max(150, Math.min(720, window.innerHeight - top - tail - 4)));   // short screens (a big zoom, a small laptop): the card gets what is left, the test never scrolls the page (2026-11-30)
+    if (deck.getAttribute('data-h') !== String(h)) { deck.setAttribute('data-h', h); deck.style.setProperty('--sbpp-rowh', h + 'px'); }
+  }
+  function fitSoon() { if (fitRaf) return; fitRaf = requestAnimationFrame(function () { fitRaf = 0; fitDeck(); }); }
+  function watchFit() {
+    if (!fitBound) { fitBound = true; window.addEventListener('resize', fitSoon); }
+    if (!window.ResizeObserver) return;
+    ['.sbpp-head', '.sbpp-bar', '.sbpp-wsbar', '.sbpp-pager', '.sbpp-dlrow'].forEach(function (q) { var el = doc.querySelector(q); if (el) new ResizeObserver(fitSoon).observe(el); });
   }
 
   // ---------- "How to solve" (Irfan, 2026-11-22) ----------
@@ -641,47 +738,65 @@
   }
   function mount() { return doc.getElementById('dashboard-body') || doc.getElementById('page-content'); }
 
-  function open(testId) {
+  // 2026-11-30: Tests Preps is three screens: the list -> this test's hub (open() below: options, study plan, progress) -> setup (test time) -> the test.
+  // startTest() draws the test screen; o = {tab, minutes, ready (wait for the Start button), cls, paperIdx}. Without ready the clock runs at once (study plan flows).
+  function startTest(testId, o) {
+    o = o || {};
     var root = mount();
     if (!root) return;
     var t = testById(testId);
     var prevCls = S && S.cls;
-    S = {test: t, tab: 'past', papers: [], paper: null, data: null, cls: prevCls || defaultClass(), page: 0, idx: 0, pick: {}, done: {}, poolN: 0,
-      clock: {start: Date.now(), acc: 0, paused: false}};
+    var lim = Math.max(0, Math.floor(+o.minutes || 0)) * 60;
+    var mode = (!o.tab || o.tab === 'past') ? 'real' : o.tab;   // range = one subject class to class: the Subject Wise engine with a fixed subject   // real = the real past paper, prac = its practice MCQs: two separate tests (2026-11-30)
+    S = {test: t, view: 'test', mode: mode, side: mode === 'prac' ? 'prac' : (mode === 'real' ? 'real' : ''), tab: (mode === 'real' || mode === 'prac') ? 'past' : (mode === 'range' ? 'subject' : mode), papers: [], paper: null, data: null, cls: o.cls || prevCls || defaultClass(), book: o.book || null, rng: o.rng || null, cwLabel: o.label || '', page: 0, idx: 0, pick: {}, done: {}, poolN: 0,
+      clock: o.ready ? {start: 0, acc: 0, paused: true, ready: true, limit: lim} : {start: Date.now(), acc: 0, paused: false, limit: lim}};
     S.done = loadAnswers();
+    closeSum();
+    wsOn();
     try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
     // 2026-11-20 restyle to Irfan's mockup: title band, big tabs, selector row with a timer, one question pair at a time that slides, and a banner
     root.innerHTML =
-      '<div class="sbpp" style="--pp:' + esc(t.color || '#2563eb') + '">' +
+      '<div class="sbpp sbpp-tv" style="--pp:' + esc(t.color || '#2563eb') + '">' +
         // 2026-11-22 "simple and smart": no title block; back arrow + the plan's subject circles (sb-studyplan.js fills #sbppRings),
         // one line of actions and counts, the tabs; all of it slides up when the page scrolls down and back on the way up (hideHead)
         '<div class="sbpp-headbox" id="sbppHeadBox"><div class="sbpp-head" id="sbppHead">' +
           '<div class="sbpp-top">' +
             '<button type="button" class="sbpp-back" data-act="back" aria-label="Back to all tests">←<span> All tests</span></button>' +
-            '<div class="sbpp-rings" id="sbppRings"><span class="sbpp-name" title="' + esc([t.fullName, t.scale].filter(Boolean).join(' · ')) + '"><b>' + esc(t.title) + '</b> ' + esc(t.fullName || '') + '</span></div>' +
+            '<div class="sbpp-rings" id="sbppRings">' + nameHtml(t) + '</div>' +
+            '<div class="sbpp-stats" id="sbppStats"></div>' +
+            '<button type="button" class="sbpp-more" aria-label="More circles">›</button>' +   // phones: scrolls the circles line (sb-pastprep.css)
           '</div>' +
-          '<div class="sbpp-stats" id="sbppStats"></div>' +
           '<div class="sbpp-tabs" role="tablist">' +
             '<button type="button" role="tab" data-tab="class" aria-selected="false"><span class="sbpp-ti" aria-hidden="true">🎓</span> Class Wise</button>' +
             '<button type="button" role="tab" data-tab="past" aria-selected="true"><span class="sbpp-ti" aria-hidden="true">📄</span> Past Paper</button>' +
             '<button type="button" role="tab" data-tab="subject" aria-selected="false"><span class="sbpp-ti" aria-hidden="true">📚</span> Subject Wise</button>' +
             '<button type="button" role="tab" data-tab="words" aria-selected="false"><span class="sbpp-ti" aria-hidden="true">🔤</span> Word Bank</button>' +
+            '<button type="button" class="sbpp-fs-btn" data-act="fullscreen" title="Full screen" aria-label="Toggle full screen"><span class="sbpp-ti" aria-hidden="true">⛶</span><span class="sbpp-fs-lbl"> Full Screen</span></button>' +
           '</div>' +
         '</div></div>' +
-        '<div class="sbpp-bar"><div class="sbpp-barl" id="sbppBar"></div>' +
-          '<div class="sbpp-clock"><span class="sbpp-time" title="Time on this page"><span aria-hidden="true">🎯</span> <span class="sbpp-tl">Time:</span> <b id="sbppTime">00:00:00</b></span>' +
-          '<button type="button" class="sbpp-pause" data-act="pause" aria-label="Pause" aria-pressed="false">' + IC.pause + '</button></div></div>' +
+        '<div class="sbpp-bar sbpp-tbar"><button type="button" class="sbpp-tvback" data-act="hub" aria-label="Back to the ' + esc(t.title) + ' dashboard">←<span> Back</span></button>' +
+          '<div class="sbpp-tvt"><b>' + esc(t.title) + ' ' + esc(t.fullName || '') + '</b><span>' + (TAB_NAME[S.mode] || '') + (S.cwLabel ? ' · ' + esc(S.cwLabel) : '') + (lim ? ' · ' + (lim / 60) + ' min' : '') + '</span></div><div class="sbpp-barl" id="sbppBar"></div>' +
+          '<div class="sbpp-clock"><span class="sbpp-time" title="Time on this page"><span class="sbpp-tclock" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2.5h6M12 2.5V5"/></svg></span> <span class="sbpp-tl">Time:</span> <b id="sbppTime">00:00:00</b></span>' +
+          '<button type="button" class="sbpp-pause" data-act="pause" aria-label="Pause" aria-pressed="false"' + (o.ready ? ' disabled' : '') + '>' + IC.pause + '</button>' +
+          '<button type="button" class="sbpp-finish" data-act="finish"' + (o.ready ? ' disabled' : '') + '>Finish</button></div>' +
+          '<button type="button" class="sbpp-wsth" data-act="theme" title="Light / dark" aria-label="Switch light or dark theme">◐</button></div>' +
         '<div class="sbpp-stage"><div class="sbpp-body" id="sbppBody"><div class="sbpp-wait">Loading past papers…</div></div>' +
-          '<div class="sbpp-paused" hidden><button type="button" class="sbpp-btn sbpp-go" data-act="pause">' + IC.play + ' Resume</button><small>Paused</small></div></div>' +
+          '<div class="sbpp-paused"' + (o.ready ? '' : ' hidden') + '>' +
+            '<div class="sbpp-ready"' + (o.ready ? '' : ' hidden') + '><h2>Ready?</h2><p>' + esc((TAB_NAME[S.mode] || '') + (S.cwLabel ? ' · ' + S.cwLabel : '')) + (lim ? ' · ' + (lim / 60) + ' minutes' : ' · no time limit') + '</p>' +
+              '<button type="button" class="sbpp-btn sbpp-go sbpp-startbtn" data-act="begin">' + IC.play + ' Start</button><small>The timer starts when you press Start.</small></div>' +
+            '<button type="button" class="sbpp-btn sbpp-go sbpp-resume" data-act="pause"' + (o.ready ? ' hidden' : '') + '>' + IC.play + ' Resume</button><small class="sbpp-pausedt"' + (o.ready ? ' hidden' : '') + '>Paused</small></div></div>' +
         '<div class="sbpp-banner" aria-hidden="true">' +
-          '<div class="sbpp-bn"><span class="sbpp-bni">📊</span><div><b>Track Your Progress</b><i>Know Your Strengths</i></div></div>' +
-          '<div class="sbpp-bn"><span class="sbpp-bni">🏆</span><div><b>Improve Your Score</b><i>With Smart Practice</i></div></div>' +
-          '<div class="sbpp-bn sbpp-bnx"><span class="sbpp-bni">🎯</span><div><b>Practice Today…</b><i>Excel Tomorrow!</i></div><span class="sbpp-bnb">📚</span></div>' +
+          '<span class="sbpp-bn"><span class="sbpp-bni">📊</span><b>Track Your Progress</b><i>Know Your Strengths</i></span><span class="sbpp-dot">·</span>' +
+          '<span class="sbpp-bn"><span class="sbpp-bni">🏆</span><b>Improve Your Score</b><i>With Smart Practice</i></span><span class="sbpp-dot">·</span>' +
+          '<span class="sbpp-bn sbpp-bnx"><span class="sbpp-bni">🎯</span><b>Practice Today…</b><i>Excel Tomorrow!</i></span>' +
         '</div>' +
       '</div>';
+    loadPed();
+    if (o.ready) { var pg0 = doc.querySelector('.sbpp'); if (pg0) pg0.classList.add('sbpp-is-paused'); }
     startClock();
     watchFocus();
     hideHead();
+    watchFit();
     renderStats();
     if (urOn) loadUrdu().then(function () { if (S && S.data) renderRows(); });
     loadIndex().then(function (idx) {
@@ -693,78 +808,513 @@
       if (!S || S.test !== t) return;
       S.papers = papers;
       S.poolN = (FOLDERS[t.id] || []).reduce(function (n, f) { return n + ((idx.pool && idx.pool[f]) || 0); }, 0);
-      S.paper = papers[0] || null;
+      S.paper = papers[o.paperIdx || 0] || papers[0] || null;
       renderBar();
       loadCurrent();
+      renderStats();
     });
   }
 
-  // the head (circles, actions, tabs) and the site's fixed top bar hide after ~10px of scrolling down and come back after ~10px up.
-  // The head stays in the page; once it has scrolled under the site bar it is pinned (fixed) there, its box keeping its height.
+  var TAB_NAME = {real: 'Real past paper test', prac: 'Past paper practice', past: 'Past Paper test', 'class': 'Class Wise test', subject: 'Subject Wise test', range: 'Subject, class to class', words: 'Word Bank'};
+  var TAB_ICON = {real: '📄', prac: '🧠', past: '📄', 'class': '🎓', subject: '📚', range: '🧩', words: '🔤'};
+  var TAB_DEF_MIN = {real: 90, prac: 30, past: 90, 'class': 30, subject: 30, range: 30, words: 0};
+
+  // ---------- the test workspace (Irfan, 2026-11-30): the hub, the setup and the test are their own screens, outside the site's layout ----------
+  // html.sbpp-ws hides the site's top bar, bottom tabs, footer and floating buttons (sb-pastprep.css); this slim bar is the only header there.
+  var wsWatch = null;
+  function wsOn() {
+    doc.documentElement.classList.add('sbpp-ws');
+    if (wsWatch) return;
+    wsWatch = setInterval(function () { if (!doc.querySelector('.sbpp')) wsOff(); }, 600);   // the student left by another route (menu, link): give the site layout back
+  }
+  function wsOff() { doc.documentElement.classList.remove('sbpp-ws'); if (wsWatch) { clearInterval(wsWatch); wsWatch = null; } }
+  function wsBar(backAct, t, sub, slim) {
+    // the dashboard has no Back button and no title (Irfan, 2026-11-30): the browser's Back and the test dropdown in the sidebar do that job; only the theme switch stays
+    if (slim) return '<div class="sbpp-wsbar sbpp-wsbar-min"><button type="button" class="sbpp-wsth" data-act="theme" title="Light / dark" aria-label="Switch light or dark theme">◐</button></div>';
+    return '<div class="sbpp-wsbar"><button type="button" class="sbpp-tvback" data-act="' + backAct + '" aria-label="' + (backAct === 'back' ? 'Back to all tests' : 'Back') + '">←<span> ' + (backAct === 'back' ? 'All tests' : 'Back') + '</span></button>' +
+      '<div class="sbpp-tvt"><b>' + esc(t.title) + ' ' + esc(t.fullName || '') + '</b><span>' + sub + '</span></div>' +
+      '<button type="button" class="sbpp-wsth" data-act="theme" title="Light / dark" aria-label="Switch light or dark theme">◐</button></div>';
+  }
+
+  // ---------- the hub of one test (Irfan, 2026-11-30): the ways to practise, the study plan and the progress, before any test starts ----------
+  function open(testId, o) {
+    var direct = (o && o.direct) || window.SBPP_DIRECT;   // the study plan flows (reminders, Resume) go straight to the test
+    window.SBPP_DIRECT = false;
+    if (direct) return startTest(testId, {tab: (o && o.tab) || 'past'});
+    var sec = window.SBPP_SEC; window.SBPP_SEC = null;
+    hubOpen(testId, sec || 'dash');
+  }
+  function leaveTest() {
+    setFocus(false); closeSolve(); closeBook(); closeSum();
+    var h = doc.querySelectorAll('header');
+    for (var i = 0; i < h.length; i++) h[i].style.transform = '';
+    try { if (doc.fullscreenElement && doc.exitFullscreen) doc.exitFullscreen(); } catch (e) { /* ignore */ }
+  }
+  var lastSec = 'dash';
+  // a refresh brings the student back to the workspace he was in (test + section), not to the list of tests (Irfan, 2026-11-30)
+  var WS_KEY = 'sbPastPrep:ws:v1';
+  function wsSave(id, sec) { try { if (id) localStorage.setItem(WS_KEY, JSON.stringify({test: id, sec: sec})); else localStorage.removeItem(WS_KEY); } catch (e) { /* storage off */ } }
+  (function wsRestore() {
+    var saved = null, tries = 0;
+    try { saved = JSON.parse(localStorage.getItem(WS_KEY) || 'null'); } catch (e) { saved = null; }
+    if (!saved || !saved.test || !/\/tests\/?$/.test(location.pathname)) return;
+    var iv = setInterval(function () {
+      if (doc.querySelector('.sbpp') || ++tries > 60) { clearInterval(iv); return; }
+      if (doc.querySelector('[onclick*="openCompetitiveTestModal"]') && typeof window.openCompetitiveTestModal === 'function') {
+        clearInterval(iv);
+        window.SBPP_SEC = SEC_TESTS[saved.sec] ? 'dash' : (saved.sec || 'dash');
+        window.openCompetitiveTestModal(saved.test);
+      }
+    }, 250);
+  })();
+  var SEC_TESTS = {real: 1, prac: 1, 'class': 1, subject: 1, range: 1, words: 1};
+  var SEC_LIST = [['dash', '🏠', 'Home'], ['real', '📄', 'Real past paper test'], ['prac', '🧠', 'Past paper practice'], ['class', '🎓', 'Class Wise test'], ['subject', '📚', 'Subject Wise test'], ['range', '🧩', 'Subject, class to class'],
+    ['words', '🔤', 'Word Bank'], ['dl', '⬇️', 'Downloads'], ['plan', '📅', 'Study plan'], ['stats', '📈', 'Progress & stats'], ['rs', '🔁', 'Restudy & saved']];
+  var SEC_INFO = {
+    real: 'The real past paper, question by question, in its own order (or with this test\'s own subject first). Pick the paper and the time, then Start.',
+    prac: 'Learn from a past paper: every question of it comes with similar new practice MCQs, Change Question for more, and View in Book. Use it to understand the topics; use the Real past paper test to check yourself.',
+    'class': 'Pick a class: the paper is made from all the subjects of that class together, with Change question for each question.',
+    subject: 'Pick a class and a subject: a 100-MCQ paper of that subject, and Change question gives more variants of each question.',
+    range: 'Pick one subject and a range of classes (from, to): one 100-MCQ paper for every class in the range, each question with its variants.',
+    words: 'Vocabulary words, one by one.'
+  };
+  function allTests() {
+    var list = [];
+    try { list = COMPETITIVE_TESTS_DATA; } catch (e) { list = window.COMPETITIVE_TESTS_DATA || []; }
+    return list || [];
+  }
+  function hubOpen(testId, sec) {
+    var root = mount();
+    if (!root) return;
+    leaveTest();
+    dlCfg();   // the free download limit (admin setting) is fetched before the first download
+    var t = testById(testId), prevCls = S && S.cls;
+    S = {test: t, view: 'hub', tab: 'past', papers: [], paper: null, data: null, cls: prevCls || defaultClass(), page: 0, idx: 0, pick: {}, done: {}, poolN: 0,
+      clock: {start: 0, acc: 0, paused: true}};
+    S.done = loadAnswers();
+    wsOn();
+    shellDraw(sec || lastSec || 'dash');
+    loadIndex().then(function (idx) {
+      if (!S || S.test !== t || S.view === 'test') return;
+      var papers = [];
+      (FOLDERS[t.id] || []).forEach(function (f) { (idx.folders && idx.folders[f] || []).forEach(function (p) { papers.push(p); }); });
+      papers.sort(function (a, b) { return ((a.board === 'Model') - (b.board === 'Model')) || String(b.date || b.year).localeCompare(String(a.date || a.year)); });
+      S.papers = papers;
+      S.poolN = (FOLDERS[t.id] || []).reduce(function (n, f) { return n + ((idx.pool && idx.pool[f]) || 0); }, 0);
+      S.paper = papers[0] || null;
+      if (S.view === 'setup' && (S.opt === 'real' || S.opt === 'prac')) setupOpen(S.opt, true); else if (S.sec === 'dash') shellDraw('dash'); else renderStats();
+      if (S.paper) loadPaper(S.paper).then(function (d) { if (S && S.test === t && S.view !== 'test') { S.data = d; if (S.sec === 'dash') shellDraw('dash'); else renderStats(); } }).catch(function () { /* the counts stay as they are */ });
+    });
+  }
+
+  // the workspace: a sidebar (the test, switchable, and its sections) and the section on the right
+  function sideHtml(t, sec) {
+    var items = SEC_LIST.map(function (x, i) {
+      return (i === 1 ? '<div class="sbpp-sidegrp">Past papers</div>' : i === 3 ? '<div class="sbpp-sidegrp">Class &amp; subject tests</div>' : i === 6 ? '<div class="sbpp-sidegrp">My study</div>' : '') +
+        '<button type="button" class="sbpp-sideb' + (x[0] === sec ? ' on' : '') + '" data-act="sec" data-sec="' + x[0] + '"' + (x[0] === sec ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + x[1] + '</span><b>' + x[2] + '</b></button>';
+    }).join('');
+    var list = allTests().map(function (x) {
+      return '<button type="button" class="sbpp-tswi' + (x.id === t.id ? ' on' : '') + '" data-act="tsw-pick" data-id="' + esc(x.id) + '"><i style="background:' + esc(x.color || '#2563eb') + '"></i><b>' + esc(x.title) + '</b><span>' + esc(x.fullName || '') + '</span>' +
+        (x.scale ? '<em>' + esc(x.scale) + '</em>' : '') + '</button>';
+    }).join('');
+    return '<aside class="sbpp-side"><div class="sbpp-sidetop"><div class="sbpp-tsw"><button type="button" class="sbpp-tswb" data-act="tsw" aria-haspopup="listbox" aria-expanded="false" title="Switch to another test"><i style="background:' + esc(t.color || '#2563eb') + '"></i>' +
+      '<span><b>' + esc(t.title) + '</b><small>' + esc(t.fullName || '') + '</small></span><em aria-hidden="true">▾</em></button><div class="sbpp-tswl" hidden role="listbox">' + list + '</div></div><button type="button" class="sbpp-wsth" data-act="theme" title="Light / dark" aria-label="Switch light or dark theme">◐</button></div>' +
+      '<nav class="sbpp-sidenav" aria-label="' + esc(t.title) + ' sections">' + items + '<button type="button" class="sbpp-sideb sbpp-sidelist" data-act="list"><span aria-hidden="true">←</span><b>All tests</b></button></nav></aside>';
+  }
+  function shellDraw(sec) {
+    var root = mount();
+    if (!root || !S) return;
+    var t = S.test;
+    lastSec = sec; S.sec = sec;
+    wsSave(t.id, sec);
+    S.view = SEC_TESTS[sec] ? 'setup' : 'hub';
+    if (SEC_TESTS[sec]) S.opt = sec;
+    var name = (SEC_LIST.filter(function (x) { return x[0] === sec; })[0] || [0, 0, ''])[2];
+    var main = SEC_TESTS[sec] ? setupHtml(sec) : sec === 'dl' ? dlSecHtml() : sec === 'plan' ? planHtml() : sec === 'stats' ? statsHtml() : sec === 'rs' ? rsHtml() : dashHtml();
+    root.innerHTML = '<div class="sbpp sbpp-hubv sbpp-shell" style="--pp:' + esc(t.color || '#2563eb') + '">' +
+      '<div class="sbpp-shellg">' + sideHtml(t, sec) + '<main class="sbpp-shellm">' + main + '</main></div></div>';
+    if (sec === 'dash') renderStats();
+    if (SEC_TESTS[sec]) setNote();
+    if (sec === 'subject' || sec === 'range') fillSetBooks();
+    if (sec === 'dl') dlInit();
+    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+  }
+  function switchTest(id) {
+    var sec = lastSec;
+    if (S && S.test && S.test.id === id) { shellDraw('dash'); return; }
+    if (typeof window.openCompetitiveTestModal === 'function') { window.SBPP_SEC = sec; window.openCompetitiveTestModal(id); }   // the study plan learns the test from this call
+    else hubOpen(id, sec);
+  }
+
+  // ---------- the numbers: only what the app really recorded ----------
+  var SES_KEY = 'sbPastPrep:sessions:v1';
+  function sessions() { try { var a = JSON.parse(localStorage.getItem(SES_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function addSession(x) {
+    var a = sessions(); a.unshift(x); if (a.length > 60) a.length = 60;
+    try { localStorage.setItem(SES_KEY, JSON.stringify(a)); } catch (e) { /* storage full */ }
+  }
+  function logStats() { try { return window.SBStudyLog && window.SBStudyLog.stats ? window.SBStudyLog.stats() : null; } catch (e) { return null; } }
+  function tile(big, label, sub, cls) { return '<div class="sbpp-tile' + (cls ? ' ' + cls : '') + '"><b>' + big + '</b><span>' + label + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; }
+  function weekChart(ls) {
+    if (!ls || !ls.weeklyActivity) return '';
+    var w = ls.weeklyActivity, mx = Math.max(1, Math.max.apply(null, w.map(function (d) { return d.questions; })));
+    return '<div class="sbpp-chart" role="img" aria-label="Questions answered in the last 7 days">' + w.map(function (d) {
+      return '<div title="' + esc(d.date) + ': ' + d.questions + ' questions"><em>' + (d.questions || '') + '</em><i style="height:' + Math.round(d.questions * 100 / mx) + '%"></i><span>' + esc(d.day) + '</span></div>';
+    }).join('') + '</div>';
+  }
+  function sessionRows(n) {
+    var a = sessions().filter(function (x) { return x.test === S.test.id; }).slice(0, n);
+    if (!a.length) return '<p class="sbpp-none">No finished test yet. Finish a test (press Finish, or let the time run out) and its score appears here.</p>';
+    return '<ul class="sbpp-ses">' + a.map(function (x) {
+      var tot = x.right + x.wrong;
+      return '<li><b>' + esc(TAB_NAME[x.mode] || x.mode) + '</b><span>' + new Date(x.ts).toLocaleDateString(undefined, {day: 'numeric', month: 'short'}) + ' · ' + fmtT(x.secs || 0) + '</span><em class="' + (tot && x.right * 2 >= tot ? 'ok' : 'no') + '">' + x.right + ' / ' + tot + (tot ? ' · ' + Math.round(x.right * 100 / tot) + '%' : '') + '</em></li>';
+    }).join('') + '</ul>';
+  }
+  function weakAreas() {
+    var by = {};
+    record().restudy.filter(function (x) { return x.test === S.test.id; }).forEach(function (x) {
+      var k = String(x.t || '').split('·')[0].trim() || (x.src === 'past' ? 'Past paper questions' : 'Other');
+      by[k] = (by[k] || 0) + 1;
+    });
+    return Object.keys(by).map(function (k) { return [k, by[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 4);
+  }
+  function weakHtml() {
+    var w = weakAreas(), saved = bmList().filter(function (x) { return x.test === S.test.id; }).length, tot = w.reduce(function (n, x) { return n + x[1]; }, 0);
+    return '<div class="sbpp-weak2">' + (w.length ? w.map(function (x) { return '<div><span>' + esc(x[0]) + '</span><i style="width:' + Math.round(x[1] * 100 / w[0][1]) + '%"></i><b>' + x[1] + '</b></div>'; }).join('') : '<p class="sbpp-none">Nothing to restudy. Wrong answers appear here, grouped by subject.</p>') + '</div>' +
+      '<div class="sbpp-rsb"><button type="button" class="sbpp-btn" data-act="restudy"' + (tot ? '' : ' disabled') + '>🔁 Restudy (' + tot + ')</button><button type="button" class="sbpp-btn" data-act="saved"' + (saved ? '' : ' disabled') + '>🔖 Saved (' + saved + ')</button></div>';
+  }
+  function bar2(a, b, cls) { return '<div class="sbpp-bar2' + (cls ? ' ' + cls : '') + '" role="progressbar" aria-valuenow="' + a + '" aria-valuemax="' + b + '"><i style="width:' + (b ? Math.min(100, Math.round(a * 100 / b)) : 0) + '%"></i></div>'; }
+  function dashHtml() {
+    var t = S.test, api = window.SBStudyPlan, p = api && api.plan ? api.plan(t.id) : null, ls = logStats(), wk = 0;
+    if (ls) ls.weeklyActivity.forEach(function (d) { wk += d.questions; });
+    var r = record(), tr = r.tests[t.id] || {right: 0, wrong: 0}, n = tr.right + tr.wrong;
+    var pd = 0, tried = 0;
+    Object.keys(S.done).forEach(function (k) { if (k.indexOf('c:') === 0) tried++; else if (S.data && k.indexOf('p:' + S.data.id + ':') === 0) pd++; });
+    var pt = S.data ? S.data.qs.length : 0;
+    // today's plan card
+    var plan;
+    if (p && api.calc) {
+      var c = api.calc(p);
+      plan = '<b class="sbpp-big">' + (c.todayN || 0) + '<small> / ' + (c.todayTarget || 0) + '</small></b>' + bar2(c.todayN || 0, c.todayTarget || 0, 'plan') +
+        '<span class="sbpp-sub">' + (c.pending ? c.pending + ' pending from earlier days' : 'questions today') + '</span>' +
+        '<div class="sbpp-kb"><button type="button" class="sbpp-btn sbpp-go" data-plan="start-study">▶ Start Study</button><button type="button" class="sbpp-btn" data-plan="create">Edit plan</button></div>';
+    } else {
+      plan = '<b class="sbpp-big">—</b><span class="sbpp-sub">No study plan yet. Choose your days and daily hours, and SpaceBook sets your daily target.</span>' +
+        '<div class="sbpp-kb"><button type="button" class="sbpp-btn sbpp-go" data-plan="create">🗓️ Create plan</button></div>';
+    }
+    var mix = '';
+    if (t.id === 'pst' && window.SB_PST_MIX) {
+      var cl = ['#f472b6', '#38bdf8', '#34d399', '#fbbf24'];
+      mix = '<div class="sbpp-mixbar" title="The PST paper mix">' + window.SB_PST_MIX.map(function (m, k) { return '<i style="flex:' + m.w + ';background:' + cl[k % 4] + '" title="' + esc(m.name) + ' ' + m.w + '%"></i>'; }).join('') + '</div>' +
+        '<span class="sbpp-sub">' + window.SB_PST_MIX.map(function (m) { return esc(m.short) + ' ' + m.w + '%'; }).join(' · ') + '</span>';
+    }
+    var acc = n ? Math.round(tr.right * 100 / n) : 0, rp = n ? Math.round(tr.right * 100 / n) : 0;
+    var kpis = '<div class="sbpp-kpis">' +
+      '<section class="sbpp-kpi sbpp-kpi-plan"><h3>📅 Today\'s plan</h3>' + plan + '</section>' +
+      '<section class="sbpp-kpi"><h3>📄 Past paper</h3><b class="sbpp-big">' + pd + '<small> / ' + (pt || 100) + '</small></b>' + bar2(pd, pt || 100) + (mix || '<span class="sbpp-sub">questions of the newest paper answered</span>') +
+        (pd ? '<div class="sbpp-kb"><button type="button" class="sbpp-btn" data-act="retake">↺ Retake paper</button></div>' : '') + '</section>' +
+      '<section class="sbpp-kpi"><h3>🧠 Course MCQs</h3><b class="sbpp-big">' + tried + '<small> / ' + (S.poolN ? S.poolN.toLocaleString() : '…') + '</small></b>' + bar2(tried, S.poolN || 1) + '<span class="sbpp-sub">practice MCQs answered</span></section>' +
+      '<section class="sbpp-kpi sbpp-kpi-acc"><h3>🎯 Accuracy</h3><div class="sbpp-dwrap"><div class="sbpp-donut" style="--rp:' + rp + ';--wp:' + (n ? 100 - rp : 0) + '"><b>' + acc + '%</b></div>' +
+        '<div class="sbpp-dleg"><span class="ok">● ' + tr.right + ' right</span><span class="no">● ' + tr.wrong + ' wrong</span></div></div></section></div>';
+    var chart = '<section class="sbpp-panel sbpp-chartp"><h3>📈 Last 7 days</h3>' +
+      (ls ? '<div class="sbpp-minis"><span>🔥 <b>' + ls.streak + '</b> day streak</span><span><b>' + ls.todayQuestions + '</b> today</span><span><b>' + wk + '</b> this week</span><span><b>' + ls.todayMinutes + '</b> min today</span></div>' + weekChart(ls) : '<p class="sbpp-none">The study log is not available.</p>') + '</section>';
+    return '<div class="sbpp-dhr"><div class="sbpp-dh"><h2>' + esc(t.title) + ' dashboard</h2><p>' + esc(t.fullName || t.title) + '. A test starts only when you press Start.</p></div>' +
+        '<div class="sbpp-quick"><button type="button" class="sbpp-btn sbpp-go" data-act="sec" data-sec="real">📄 Start a real paper</button><button type="button" class="sbpp-btn" data-act="sec" data-sec="prac">🧠 Past paper practice</button>' +
+        (p && p.last ? '<button type="button" class="sbpp-btn" data-act="resume">▶ Continue</button>' : '') + '</div></div>' + kpis +
+      '<div class="sbpp-two sbpp-two-w">' + chart + '<section class="sbpp-panel"><h3>🏁 Recent tests</h3>' + sessionRows(4) + '</section></div>' +
+      '<section class="sbpp-panel"><h3>🎯 Weak areas</h3>' + weakHtml() + '</section>';
+  }
+  function planHtml() {
+    var t = S.test, api = window.SBStudyPlan, p = api && api.plan ? api.plan(t.id) : null, body;
+    if (p && api.calc) {
+      var c = api.calc(p);
+      body = '<div class="sbpp-tiles">' + tile((c.todayN || 0) + ' / ' + (c.todayTarget || 0), 'today', 'questions') + tile(c.pending || 0, 'pending', 'behind today\'s target') + tile(c.done || 0, 'done', 'of ' + (c.total || 0)) +
+        (c.finish ? tile(esc(String(c.finish)), 'expected finish', '') : '') + '</div>' +
+        '<div class="sbpp-quick"><button type="button" class="sbpp-btn sbpp-go" data-plan="start-study">▶ Start Study</button><button type="button" class="sbpp-btn" data-plan="stats">📊 Plan details</button><button type="button" class="sbpp-btn" data-plan="create">🗓️ Edit plan</button></div>';
+    } else {
+      body = '<p class="sbpp-none">You have no study plan for ' + esc(t.title) + ' yet.</p><div class="sbpp-quick"><button type="button" class="sbpp-btn sbpp-go" data-plan="create">🗓️ Create plan</button></div>';
+    }
+    return '<div class="sbpp-dh"><h2>Study plan</h2><p>Choose your days, daily hours and how many questions to cover. SpaceBook sets your daily target, counts every answer you give and reminds you. Start Study runs today\'s target.</p></div><section class="sbpp-panel">' + body + '</section>';
+  }
+  function statsHtml() {
+    var t = S.test, r = record(), tr = r.tests[t.id] || {right: 0, wrong: 0}, n = tr.right + tr.wrong, ls = logStats();
+    return '<div class="sbpp-dh"><h2>Progress & stats</h2><p>Your numbers for ' + esc(t.title) + ', worked out from your own answers.</p></div>' +
+      '<section class="sbpp-panel"><div class="sbpp-tiles">' + tile(n, 'answered', esc(t.title) + ' tests') + tile(tr.right, 'right', '') + tile(tr.wrong, 'wrong', '') + tile(n ? Math.round(tr.right * 100 / n) + '%' : '0%', 'accuracy', '') +
+        (ls ? tile(ls.streak, 'day streak', 'all practice') + tile(ls.todayMinutes + ' min', 'studied today', 'all practice') : '') + '</div>' + (ls ? '<h4>Questions answered, last 7 days (all practice)</h4>' + weekChart(ls) : '') + '</section>' +
+      '<section class="sbpp-panel"><h3>🏁 Finished tests</h3>' + sessionRows(15) + '</section>';
+  }
+  function rsHtml() {
+    return '<div class="sbpp-dh"><h2>Restudy & saved</h2><p>The questions you got wrong, and the ones you bookmarked.</p></div><section class="sbpp-panel">' + weakHtml() + '</section>';
+  }
+  function goBack() {
+    if (!S) return backToTests();
+    if (S.view === 'hub' || S.view === 'setup') backToTests();
+    else hubOpen(S.test.id);
+  }
+
+  // ---------- setup: how long the test is ----------
+  function setupHtml(opt) {
+    var presets = [15, 30, 60, 90, 120], chips = '<button type="button" class="sbpp-mc' + (S.min === 0 ? ' on' : '') + '" data-act="setup-min" data-min="0">No limit</button>';
+    presets.forEach(function (m) { chips += '<button type="button" class="sbpp-mc' + (S.min === m ? ' on' : '') + '" data-act="setup-min" data-min="' + m + '">' + m + ' min</button>'; });
+    var pick = '';
+    if ((opt === 'real' || opt === 'prac') && S.papers.length) {
+      pick = '<label class="sbpp-sf"><span>Past paper</span><select id="sbppSetPaper">' + S.papers.map(function (p, i) { return '<option value="' + i + '"' + (i === (S.setPaper || 0) ? ' selected' : '') + '>' + esc(p.board + ' · ' + fmtDate(p) + ' · ' + p.n + ' MCQs') + '</option>'; }).join('') + '</select></label>';
+    } else if (opt === 'class') {
+      // Class Wise: only the class; the paper mixes all of its subjects (no subject list here)
+      pick = '<label class="sbpp-sf"><span>Questions from</span><select id="sbppSetCls">' + classOpts(S.cls) + '</select></label>';
+    } else if (opt === 'subject') {
+      // Subject Wise: a class and one of its subjects (no "all subjects" entry)
+      pick = '<label class="sbpp-sf"><span>Class</span><select id="sbppSetCls">' + classOpts(S.cls) + '</select></label>' +
+        '<label class="sbpp-sf"><span>Subject</span><select id="sbppSetBook"><option value="">Loading the subjects…</option></select><small class="sbpp-sfh" id="sbppSetBookHint"></small></label>';
+    } else if (opt === 'range') {
+      // one subject, from a class to a class: a 100-MCQ paper for every class of the range
+      pick = '<label class="sbpp-sf"><span>Subject</span><select id="sbppSetSubj"><option value="">Loading the subjects…</option></select></label>' +
+        '<div class="sbpp-sf sbpp-sfrow"><label><span>From class</span><select id="sbppSetFrom">' + classOpts(S.rFrom || 1) + '</select></label>' +
+        '<label><span>To class</span><select id="sbppSetTo">' + classOpts(S.rTo || 12) + '</select></label></div><small class="sbpp-sfh" id="sbppSetRangeHint"></small>';
+    }
+    return '<div class="sbpp-dh"><h2>' + esc(TAB_NAME[opt]) + '</h2><p>' + (SEC_INFO[opt] || '') + '</p></div><div class="sbpp-setcard">' + pick +
+      '<div class="sbpp-sf"><span>How long is the test?</span><div class="sbpp-mcs">' + chips + '</div>' +
+        '<label class="sbpp-cust"><span>or your own time</span><input type="number" id="sbppCustMin" min="1" max="300" inputmode="numeric" placeholder="minutes"></label></div>' +
+      '<p class="sbpp-setnote" id="sbppSetNote"></p>' +
+      '<button type="button" class="sbpp-btn sbpp-go sbpp-contbtn" data-act="setup-go">Continue ' + IC.arrow + '</button></div>';
+  }
+  function classOpts(sel) { var o = ''; for (var c = 1; c <= 12; c++) o += '<option value="' + c + '"' + (c === sel ? ' selected' : '') + '>Class ' + c + '</option>'; return o; }
+  // the books of a class (the Subject Wise index: content/classtests/index.json) and the subject each one is: "cls8-eng" -> "eng"
+  // the same subject is sometimes filed under another short name in a higher class (Computer Science, Pakistan Studies, Islamic History): one entry in the lists
+  var SUBJ_ALIAS = {cs: 'comp', pak: 'pakstudy', islhist: 'ishist'};
+  function subjKey(b) { var k = String(b.s).replace(/^cls\d+-/, ''); return SUBJ_ALIAS[k] || k; }
+  function ctBooksFor(cls) {
+    var all = (S && S.ctIdx && S.ctIdx.classes && S.ctIdx.classes[String(cls)]) || [], m = S && S.test && TEST_SUBJ[S.test.id];
+    if (!m) return all;
+    var re = new RegExp('^cls[0-9]+-(' + m + ')'), f = all.filter(function (b) { return re.test(b.s); });
+    return f.length ? f : all;
+  }
+  // every subject of the book list, with the classes it has a paper in (for the "class to class" test)
+  function subjectsAll() {
+    var by = {}, order = [];
+    for (var c = 1; c <= 12; c++) ctBooksFor(c).forEach(function (b) {
+      var k = subjKey(b);
+      if (!by[k]) { by[k] = {key: k, name: k === 'ped' ? 'Pedagogy' : String(b.name).replace(/\s*[·\uFFFD].*$/, ''), classes: []}; order.push(k); }
+      by[k].classes.push(c);
+    });
+    return order.map(function (k) { return by[k]; });
+  }
+  function fillSetBooks() {
+    ctIndex().then(function (idx) {
+      if (!S) return;
+      S.ctIdx = idx;
+      var sel = doc.getElementById('sbppSetBook'), ci = doc.getElementById('sbppSetCls');
+      if (sel) {   // Subject Wise: the subjects of the chosen class
+        var cls = ci ? parseInt(ci.value, 10) : S.cls, books = ctBooksFor(cls), prev = sel.value;
+        sel.innerHTML = books.length ? books.map(function (b) { return '<option value="' + esc(b.s) + '">' + esc(b.name) + ' · ' + b.n + ' MCQs</option>'; }).join('') : '<option value="">No papers for this class yet</option>';
+        if (books.some(function (b) { return b.s === prev; })) sel.value = prev;
+        var h = doc.getElementById('sbppSetBookHint');
+        if (h) h.textContent = books.length ? 'A paper of up to 100 MCQs of this subject. Change question gives up to 10 more variants of each question.' : 'Class ' + cls + ' subject papers are being added. Try another class.';
+      }
+      var ss = doc.getElementById('sbppSetSubj');
+      if (ss) {    // class to class: the subjects, then what the range gives
+        var list = subjectsAll(), pv = ss.value;
+        ss.innerHTML = list.map(function (x) { return '<option value="' + esc(x.key) + '">' + esc(x.name) + '</option>'; }).join('');   // only the subject name: the classes are chosen in From / To below
+        if (list.some(function (x) { return x.key === pv; })) ss.value = pv; else if (list.some(function (x) { return x.key === 'eng'; })) ss.value = 'eng';
+        rangeHint();
+      }
+    });
+  }
+  // the classes of the range that really have a paper of the chosen subject
+  function rangeClasses() {
+    var ss = doc.getElementById('sbppSetSubj'), f = doc.getElementById('sbppSetFrom'), t = doc.getElementById('sbppSetTo');
+    if (!ss || !f || !t) return [];
+    var a = parseInt(f.value, 10), b = parseInt(t.value, 10), out = [];
+    for (var c = Math.min(a, b); c <= Math.max(a, b); c++) if (ctBooksFor(c).some(function (x) { return subjKey(x) === ss.value; })) out.push(c);
+    return out;
+  }
+  function rangeHint() {
+    var h = doc.getElementById('sbppSetRangeHint'), cl = rangeClasses();
+    if (!h) return;
+    h.textContent = cl.length ? cl.length + ' paper' + (cl.length === 1 ? '' : 's') + ' of up to 100 MCQs: Class ' + cl.join(', ') + '. Change question gives up to 10 more variants of each question.' : 'No paper of this subject in these classes. Pick other classes.';
+  }
+  doc.addEventListener('change', function (e) {
+    var id = e.target && e.target.id;
+    if (id === 'sbppSetCls' && doc.getElementById('sbppSetBook')) fillSetBooks();
+    else if (id === 'sbppSetSubj' || id === 'sbppSetFrom' || id === 'sbppSetTo') rangeHint();
+  });
+  function setupOpen(opt, keep) {
+    if (!S) return;
+    var pi = doc.getElementById('sbppSetPaper'); if (pi) S.setPaper = parseInt(pi.value, 10) || 0;
+    if (!keep || S.opt !== opt || S.min == null) S.min = TAB_DEF_MIN[opt] || 0;
+    shellDraw(opt);
+  }
+  function setMins() {
+    var c = doc.getElementById('sbppCustMin'), v = c ? parseInt(c.value, 10) : NaN;
+    return v > 0 ? Math.min(300, v) : (S.min || 0);
+  }
+  function setNote() {
+    var n = doc.getElementById('sbppSetNote'), m = setMins();
+    if (n) n.textContent = m ? 'The test lasts ' + m + ' minutes. The clock starts when you press Start on the next screen, and the test ends when time is up.' : 'No time limit: the clock counts up from when you press Start on the next screen.';
+  }
+  doc.addEventListener('input', function (e) { if (e.target && e.target.id === 'sbppCustMin') { doc.querySelectorAll('.sbpp-mc').forEach(function (b) { b.classList.remove('on'); }); setNote(); } });
+  function setupGo() {
+    var pi = doc.getElementById('sbppSetPaper'), ci = doc.getElementById('sbppSetCls'), bi = doc.getElementById('sbppSetBook');
+    if (S.opt === 'subject') {   // Subject Wise: the class and the subject chosen here
+      if (!bi || !bi.value) return;
+      var bo = bi.options[bi.selectedIndex], nm = bo ? String(bo.textContent).split(' · ')[0] : '';
+      startTest(S.test.id, {tab: 'subject', minutes: setMins(), ready: true, cls: ci ? parseInt(ci.value, 10) : 0, book: bi.value, label: 'Class ' + (ci ? ci.value : '') + ' · ' + nm});
+      return;
+    }
+    if (S.opt === 'range') {     // one subject, class to class
+      var cl = rangeClasses(), ss = doc.getElementById('sbppSetSubj');
+      if (!cl.length) return;
+      var so = ss.options[ss.selectedIndex], sn = so ? String(so.textContent).split(' · ')[0] : '';
+      S.rFrom = parseInt(doc.getElementById('sbppSetFrom').value, 10); S.rTo = parseInt(doc.getElementById('sbppSetTo').value, 10);
+      startTest(S.test.id, {tab: 'range', minutes: setMins(), ready: true, cls: cl[0], rng: {key: ss.value, name: sn, classes: cl}, label: sn + ' · Class ' + cl[0] + (cl.length > 1 ? '–' + cl[cl.length - 1] : '')});
+      return;
+    }
+    startTest(S.test.id, {tab: S.opt, minutes: setMins(), ready: true, paperIdx: pi ? parseInt(pi.value, 10) || 0 : 0, cls: ci ? parseInt(ci.value, 10) : 0});
+  }
+
+  // ---------- Start, time up, Finish and the result ----------
+  function begin() {
+    var c = S && S.clock;
+    if (!c || !c.ready) return;
+    c.ready = false; c.paused = false; c.start = Date.now();
+    var r = record(), t = r.tests[S.test.id] || {right: 0, wrong: 0};
+    S.base = {right: t.right, wrong: t.wrong};
+    var pg = doc.querySelector('.sbpp');
+    if (pg) pg.classList.remove('sbpp-is-paused');
+    var box = doc.querySelector('.sbpp-paused'); if (box) box.hidden = true;
+    var rd = doc.querySelector('.sbpp-ready'); if (rd) rd.hidden = true;
+    ['.sbpp-resume', '.sbpp-pausedt'].forEach(function (q) { var el = doc.querySelector(q); if (el) el.hidden = false; });
+    doc.querySelectorAll('.sbpp-pause, .sbpp-finish').forEach(function (b) { b.disabled = false; });
+    tickClock();
+    if (narrow()) { var tries = 0, iv = setInterval(function () { if (doc.querySelector('#sbppBody .sbpp-deck') || ++tries > 30) { clearInterval(iv); if (S && S.view === 'test' && !focusOn) setFocus(true); } }, 200); }
+  }
+  function closeSum() { var w = doc.getElementById('sbppSum'); if (w) w.remove(); }
+  function fmtT(s) { return pad2(Math.floor(s / 3600)) + ':' + pad2(Math.floor(s / 60) % 60) + ':' + pad2(s % 60); }
+  function finishTest(why) {
+    var c = S && S.clock;
+    if (!c || c.done || c.ready) return;
+    if (!c.paused) c.acc += Date.now() - c.start;
+    c.paused = true; c.done = true;
+    setFocus(false);
+    var r = record(), t = r.tests[S.test.id] || {right: 0, wrong: 0}, b = S.base || {right: t.right, wrong: t.wrong};
+    var right = Math.max(0, t.right - b.right), wrong = Math.max(0, t.wrong - b.wrong), n = right + wrong;
+    if (n) addSession({test: S.test.id, mode: S.mode, ts: Date.now(), right: right, wrong: wrong, secs: Math.floor(c.acc / 1000), limit: c.limit | 0});
+    var w = doc.createElement('div');
+    w.id = 'sbppSum'; w.className = 'sbpp-modal sbpp-sumwin';
+    w.innerHTML = '<div class="sbpp-sumbox" role="dialog" aria-modal="true" aria-label="Test result"><h2>' + (why === 'time' ? '⏰ Time is up' : '✅ Test finished') + '</h2>' +
+      '<p class="sbpp-sumsub">' + esc(S.test.title) + ' · ' + esc(TAB_NAME[S.mode] || '') + ' · time used ' + fmtT(Math.floor(c.acc / 1000)) + '</p>' +
+      '<div class="sbpp-sumg"><div><b>' + n + '</b><span>Answered</span></div><div class="ok"><b>' + right + '</b><span>Right</span></div><div class="no"><b>' + wrong + '</b><span>Wrong</span></div><div><b>' + (n ? Math.round(right * 100 / n) : 0) + '%</b><span>Accuracy</span></div></div>' +
+      '<p class="sbpp-sumnote">Your answers are saved in My Stats' + (wrong ? '; the wrong ones are in Restudy.' : '.') + '</p>' +
+      '<div class="sbpp-sumacts"><button type="button" class="sbpp-btn" data-act="sum-keep">Keep practising</button><button type="button" class="sbpp-btn sbpp-go" data-act="hub">Back to ' + esc(S.test.title) + ' options</button></div></div>';
+    doc.body.appendChild(w);
+    var pb = doc.querySelector('.sbpp-pause'); if (pb) pb.disabled = true;
+    tickClock();
+  }
+  function keepPractising() {
+    var c = S && S.clock;
+    closeSum();
+    if (!c) return;
+    c.done = false; c.limit = 0; c.paused = false; c.start = Date.now();
+    doc.querySelectorAll('.sbpp-pause').forEach(function (b) { b.disabled = false; });
+    tickClock();
+  }
+
+  // fullscreen handling
+  function toggleFullscreen() {
+    var docEl = doc.documentElement;
+    var fsEl = doc.fullscreenElement || doc.webkitFullscreenElement || doc.mozFullScreenElement || doc.msFullscreenElement;
+    try {
+      if (!fsEl) {
+        if (docEl.requestFullscreen) docEl.requestFullscreen();
+        else if (docEl.webkitRequestFullscreen) docEl.webkitRequestFullscreen();
+        else if (docEl.mozRequestFullScreen) docEl.mozRequestFullScreen();
+        else if (docEl.msRequestFullscreen) docEl.msRequestFullscreen();
+      } else {
+        if (doc.exitFullscreen) doc.exitFullscreen();
+        else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
+        else if (doc.mozCancelFullScreen) doc.mozCancelFullScreen();
+        else if (doc.msExitFullscreen) doc.msExitFullscreen();
+      }
+    } catch (e) {
+      console.warn('Fullscreen toggle failed:', e);
+    }
+  }
+  function updateFsBtn() {
+    var isFs = !!(doc.fullscreenElement || doc.webkitFullscreenElement || doc.mozFullScreenElement || doc.msFullscreenElement);
+    var btns = doc.querySelectorAll('.sbpp-fs-btn');
+    for (var i = 0; i < btns.length; i++) {
+      var btn = btns[i];
+      btn.setAttribute('aria-pressed', String(isFs));
+      btn.title = isFs ? 'Exit full screen' : 'Full screen';
+      var lbl = btn.querySelector('.sbpp-fs-lbl');
+      if (lbl) lbl.textContent = isFs ? ' Exit Full Screen' : ' Full Screen';
+      var icon = btn.querySelector('.sbpp-ti');
+      if (icon) icon.textContent = isFs ? '🗗' : '⛶';
+    }
+  }
+  ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach(function (ev) {
+    doc.addEventListener(ev, updateFsBtn);
+  });
+
+  // the head: when scrolled away from top (y >= 40), the main site header slides up out of view
+  // and the tab bar pins at top: 0 (taking the place of the page header). At y < 40, normal view returns.
   var headWatch = null;
   function hideHead() {
     if (headWatch) return;
-    var last = window.pageYOffset || 0, acc = 0, hidden = false, pinned = false, siteBar = null, topPx = 0;
+    var pinned = false, siteBar = null;
     function bar() {
       if (!(siteBar && doc.contains(siteBar))) {
         siteBar = null;
         var h = doc.querySelectorAll('header');
         for (var i = 0; i < h.length; i++) if (getComputedStyle(h[i]).position === 'fixed' && h[i].offsetHeight && h[i].getBoundingClientRect().top <= 1) { siteBar = h[i]; break; }
       }
-      topPx = siteBar ? siteBar.offsetHeight : 0;
       return siteBar;
     }
-    function place() {
+    function update() {
       var box = doc.getElementById('sbppHeadBox'), head = doc.getElementById('sbppHead');
       if (!box || !head) return;
-      var r = box.getBoundingClientRect(), want = r.top < topPx;
-      if (want && !pinned) {
-        box.style.height = head.offsetHeight + 'px';
-        head.style.transition = 'none';
-        head.classList.add('sbpp-pin');
-        void head.offsetHeight;
-        head.style.transition = '';
-        pinned = true;
-      } else if (!want && pinned) {
-        head.classList.remove('sbpp-pin');
-        box.style.height = '';
-        head.style.left = head.style.width = '';
-        pinned = false;
+      var y = window.pageYOffset || 0, sb = bar();
+      if (y >= 40) {
+        if (!pinned) {
+          box.style.height = head.offsetHeight + 'px';
+          head.classList.add('sbpp-pin');
+          pinned = true;
+        }
+        if (sb) {
+          sb.style.transition = 'transform .25s ease';
+          sb.style.transform = 'translateY(-110%)';
+        }
+        var r = box.getBoundingClientRect();
+        head.style.left = r.left + 'px';
+        head.style.width = r.width + 'px';
+      } else {
+        if (pinned) {
+          head.classList.remove('sbpp-pin');
+          box.style.height = '';
+          head.style.left = head.style.width = '';
+          pinned = false;
+        }
+        if (sb) {
+          sb.style.transition = 'transform .25s ease';
+          sb.style.transform = '';
+        }
       }
-      head.style.setProperty('--sbpp-top', topPx + 'px');
-      if (pinned) { head.style.left = r.left + 'px'; head.style.width = r.width + 'px'; }
-    }
-    function set(hide) {
-      var head = doc.getElementById('sbppHead'), sb = bar();
-      hidden = hide;
-      if (head) head.classList.toggle('sbpp-hid', hide);
-      if (sb) { sb.style.transition = 'transform .25s ease'; sb.style.transform = hide ? 'translateY(-110%)' : ''; }
     }
     headWatch = function () {
-      if (!doc.getElementById('sbppHead')) {   // left the page: give the site bar back and stop
-        if (hidden) set(false);
+      if (!doc.getElementById('sbppHead')) {
+        var sb = bar();
+        if (sb) sb.style.transform = '';
         window.removeEventListener('scroll', headWatch);
-        window.removeEventListener('resize', place);
+        window.removeEventListener('resize', headWatch);
         headWatch = null;
         return;
       }
-      if (S && S.tab === 'words') {
-        if (hidden) set(false);
-        return;
-      }
-      var y = window.pageYOffset || 0, d = y - last;
-      last = y;
-      if (y < 40) { acc = 0; if (hidden) set(false); place(); return; }
-      if ((d > 0) !== (acc > 0)) acc = 0;
-      acc += d;
-      if (acc > 10 && !hidden) set(true);
-      else if (acc < -10 && hidden) set(false);
-      place();
+      update();
     };
     window.addEventListener('scroll', headWatch, {passive: true});
-    window.addEventListener('resize', place);
-    bar();
-    var chk = setInterval(function () {   // another page replaced this one without a scroll
+    window.addEventListener('resize', headWatch);
+    update();
+    var chk = setInterval(function () {
       if (doc.getElementById('sbppHead')) return;
       clearInterval(chk);
       if (headWatch) headWatch();
@@ -832,8 +1382,7 @@
       cls = '<label class="sbpp-field"><span>Questions from</span><select data-act="cls">' + o + '</select></label>';
     }
     bar.innerHTML = '<label class="sbpp-field"><span><i aria-hidden="true">📄</i> Past paper</span><select data-act="paper">' + opts + '</select></label>' + cls +
-      '<span class="sbpp-hint"><i aria-hidden="true">💡</i> ' + (S.tab === 'class' ? 'Left: similar MCQs from the Class ' + S.cls + ' course' : 'Left: similar MCQs from the course (Classes 1–12)') +
-      ' · Right: the real past paper</span>';
+      '<span class="sbpp-hint" title="Left: ' + '10 practice MCQs on the same idea as the past question (change between them)' + ' · Right: the real past paper"><i aria-hidden="true">ℹ</i> ' + (S.side === 'real' ? 'The real past paper, in its own order or with your test first' : 'Same-idea practice MCQs, 10 for each question of the paper') + '</span>';
   }
 
   function loadCurrent() {
@@ -854,6 +1403,7 @@
     Promise.all(jobs).then(function (res) {
       if (!S || S.paper !== want || S.tab !== tab || S.cls !== cls) return;
       S.data = res[0];
+      if (S.tab === 'past') applyOrder();
       S.clsData = res[1] || null;
       S.pick = {};
       renderRows();
@@ -867,6 +1417,71 @@
   // the course MCQs offered for one past question (ids), in this tab
   // Pool items (q.x, written per past question by the cadre pools: same topic, in the paper's language) come first; course
   // matches fill up to 10. In Class wise only that class's course MCQs (and pool items taken from that class's book).
+  // ---- PST paper mix (Irfan, 2026-11-28): Pedagogy 20% · English 25% · Science 25% · Math 20%; the other 10% is general knowledge / Urdu / Islamiyat / social studies ----
+  var PST_MIX = [{k: 'ped', name: 'Pedagogy', short: 'Pedagogy', w: 20}, {k: 'eng', name: 'English', short: 'Eng', w: 25}, {k: 'sci', name: 'Science', short: 'Sci', w: 25},
+    {k: 'math', name: 'Mathematics', short: 'Math', w: 20}, {k: 'gk', name: 'General knowledge', short: 'GK', w: 10}];
+  window.SB_PST_MIX = PST_MIX.slice(0, 4);
+  function nameHtml(t) {
+    if (t.id === 'pst') return '<span class="sbpp-mix" title="The practice questions follow the PST paper mix">' + PST_MIX.slice(0, 4).map(function (m) { return '<b>' + m.short + '</b> ' + m.w + '%'; }).join(' · ') + '</span>';
+    return '<span class="sbpp-name" title="' + esc([t.fullName, t.scale].filter(Boolean).join(' · ')) + '"><b>' + esc(t.title) + '</b> ' + esc(t.fullName || '') + '</span>';
+  }
+  var PED = null, PED_LOADING = false;   // the pedagogy MCQ bank (content/pedagogy/pst.json)
+  function loadPed() {
+    if (PED || PED_LOADING) return;
+    PED_LOADING = true;
+    fetch('content/pedagogy/pst.json?v=20261128').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      PED = {}; ((j && j.items) || []).forEach(function (it) { PED[it.i] = it; });
+      PED_LOADING = false;
+      if (S && S.tab === 'past' && S.data) renderRows();
+    }).catch(function () { PED = {}; PED_LOADING = false; });
+  }
+  // the 100 places of the practice paper, one subject each, spread evenly through the paper (20 / 25 / 25 / 20 / 10)
+  var MIX_SLOTS = (function () {
+    var out = [], given = {}, i, j;
+    PST_MIX.forEach(function (m) { given[m.k] = 0; });
+    for (i = 0; i < 100; i++) {
+      var best = null, bestGap = -1e9;
+      for (j = 0; j < PST_MIX.length; j++) {
+        var m = PST_MIX[j], gap = m.w * (i + 1) / 100 - given[m.k];
+        if (gap > bestGap) { bestGap = gap; best = m; }
+      }
+      given[best.k]++; out.push(best.k);
+    }
+    return out;
+  })();
+  function subjOf(it) {
+    if (it.ped) return 'ped';
+    var seg = String(it.t || '').split('·')[0].trim().toLowerCase();
+    if (/^(pedagog|education|educational|teaching|psycholog|curriculum|assessment)/.test(seg)) return 'ped';
+    if (/^english/.test(seg)) return 'eng';
+    if (/^math/.test(seg)) return 'math';
+    if (/^(physics|chemistry|biology|general science|science|environmental)/.test(seg)) return 'sci';
+    return 'gk';
+  }
+  function mixOn() { return !!S && S.tab === 'past' && S.test && S.test.id === 'pst' && !!S.data; }
+  function mixIndex() {
+    var d = S.data;
+    if (d._mix) return d._mix;
+    var idx = {ped: [], eng: [], sci: [], math: [], gk: []};
+    Object.keys(d.pool || {}).forEach(function (id) { var k = subjOf(d.pool[id]); (idx[k] || idx.gk).push('x:' + id); });
+    Object.keys(d.bank || {}).forEach(function (id) { var k = subjOf(d.bank[id]); (idx[k] || idx.gk).push(id); });
+    return (d._mix = idx);
+  }
+  function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function mixChoices(q) {
+    var k = MIX_SLOTS[(q.n - 1) % 100], ids;
+    if (k === 'ped') {
+      if (!PED) { loadPed(); return []; }
+      ids = Object.keys(PED).sort(function (a, b) { return hash(S.data.id + ':' + q.n + ':' + a) - hash(S.data.id + ':' + q.n + ':' + b); }).map(function (id) { return 'p:' + id; });
+    } else {
+      var pool = S.data.pool || {}, first = [];
+      (q.x || []).forEach(function (id) { if (pool[id] && subjOf(pool[id]) === k) first.push('x:' + id); });
+      (q.m || []).forEach(function (id) { if (S.data.bank[id] && subjOf(S.data.bank[id]) === k) first.push(id); });
+      var rest = mixIndex()[k].filter(function (id) { return first.indexOf(id) < 0; }).sort(function (a, b) { return hash(S.data.id + ':' + q.n + ':' + a) - hash(S.data.id + ':' + q.n + ':' + b); });
+      ids = first.concat(rest);
+    }
+    return ids.slice(0, MAX_ALT);
+  }
   var MAX_ALT = 10;
   function paperLang(q) { return isUrdu(q.q) ? 'ur' : 'en'; }
   function poolIds(q) {
@@ -874,6 +1489,111 @@
     var ids = (q.x || []).filter(function (id) { return pool[id]; });
     ids.sort(function (a, b) { return (pool[a].lang === lang ? 0 : 1) - (pool[b].lang === lang ? 0 : 1); });
     return ids;
+  }
+  // ---- the left side always offers 10 questions on the SAME idea as the past question (Irfan, 2026-11-28) ----
+  // First the questions written for it (q.x) and the course matches (q.m); then the rest are filled from everything this paper knows (its pool, its course bank,
+  // and the pedagogy bank) by how many words/ideas they share with the past question (rare words count more), so there are always 10 to change between.
+  var STOP = {}; ('the a an of in on at to is are was were be been and or for with by from as that this these those it its which what who whom whose how many much when where why do does did not no yes if then than into about after before between over under also all any each can could would should may might will shall has have had having one two three four there their they them you your we our best correct following choose select true false none above below following given statement sentence word words').split(' ').forEach(function (w) { STOP[w] = 1; });
+  function toks(t) {
+    var m = String(t || '').toLowerCase().replace(/<[^>]+>/g, ' ').match(/[a-z؀-ۿ0-9]{3,}/g) || [], seen = {}, out = [];
+    m.forEach(function (w) { if (!STOP[w] && !seen[w]) { seen[w] = 1; out.push(w); } });
+    return out;
+  }
+  function simIndex() {
+    var d = S.data;
+    if (d._sx) return d._sx;
+    var items = [], df = {};
+    function add(id, it) {
+      var tk = toks([it.q, (it.o || []).join(' '), it.ur, it.t].join(' '));
+      items.push({id: id, tk: tk, t: String(it.t || '')});
+      tk.forEach(function (w) { df[w] = (df[w] || 0) + 1; });
+    }
+    Object.keys(d.pool || {}).forEach(function (id) { add('x:' + id, d.pool[id]); });
+    Object.keys(d.bank || {}).forEach(function (id) { add(id, d.bank[id]); });
+    if (PED) Object.keys(PED).forEach(function (id) { add('p:' + id, PED[id]); });
+    var n = items.length || 1;
+    var idf = function (w) { return Math.log(1 + n / (df[w] || 1)); };
+    return (d._sx = {items: items, idf: idf, ped: !!PED});
+  }
+  function similarIds(q, skip, need) {
+    var ix = simIndex();
+    if (!!PED !== ix.ped) { delete S.data._sx; ix = simIndex(); }   // the pedagogy bank arrived after the index was made
+    var qt = toks([q.q, (q.o || []).join(' '), q.ur].join(' ')), qset = {}, scored = [];
+    qt.forEach(function (w) { qset[w] = 1; });
+    ix.items.forEach(function (c) {
+      if (skip.indexOf(c.id) >= 0) return;
+      var sc = 0;
+      c.tk.forEach(function (w) { if (qset[w]) sc += ix.idf(w); });
+      var bonus = 0;
+      if (q.t && c.t) { if (c.t === q.t) bonus = 2.5; else if (c.t.split('·')[0].trim() === String(q.t).split('·')[0].trim()) bonus = 0.7; }   // a model-paper question carries its topic label
+      if (sc > 0 || bonus) scored.push([sc / Math.sqrt(c.tk.length + 6) + bonus, c.id]);
+    });
+    scored.sort(function (a, b) { return b[0] - a[0]; });
+    return scored.slice(0, need).map(function (x) { return x[1]; });
+  }
+  // ---- two orders for the paper (Irfan, 2026-11-28): "Real order" = as the questions were in the test; "<Test> first" = the questions of this test's own subject first, the rest last.
+  // Both sides move together (the pair of one number always matches), the downloads follow the order on screen. ----
+  var TEST_CORE = {
+    pst: 'english|math|science|physic|chemi|biolog|pedagog|urdu|islam', ct: 'science|physic|chemi|biolog|math|english|pakistan|islam|pedagog|social|geograph|histor',
+    dm: 'drawing|art|math|english|science|pedagog', pet: 'physical|health|hpe|biolog|anatom|sport|pedagog|english', tt: 'quran|nazira|islam|hadith|fiqh|arabic|urdu|pedagog',
+    at: 'arabic|quran|nazira|islam|tajweed|nahw|sarf|pedagog', 'sst-bio': 'biolog|chemi|pedagog|english|science', 'sst-math': 'math|physic|pedagog|english|science',
+    'sst-gen': 'english|pakistan|histor|geograph|islam|pedagog|urdu|civic|econom', 'lecturer-maths': 'math', 'lecturer-physics': 'physic', 'lecturer-chemistry': 'chemi',
+    'lecturer-zoology': 'zoolog|biolog', 'lecturer-botany': 'botan|biolog', 'lecturer-cs': 'comput|programming|database|operating|network|software|data struct|algorithm',
+    'lecturer-english': 'english|literature|linguist', 'lecturer-urdu': 'urdu', 'lecturer-history': 'histor|pakistan', 'lecturer-economics': 'econom',
+    'lecturer-statistics': 'statistic|probab|math', 'lecturer-islamiat': 'islam|quran|hadith|fiqh|seerah', 'lecturer-pakstudies': 'pakistan|histor|geograph|constitution',
+    'lecturer-polsci': 'political|constitution|international|public admin|comparative', 'lecturer-pashto': 'pashto', 'lecturer-arabic': 'arabic|nahw|sarf|balagha|translation',
+    mdcat: 'biolog|chemi|physic|english', ecat: 'math|physic|chemi|comput|english', 'computer-operator': 'comput|ms office|network|database|excel|word|windows',
+    'junior-clerk': 'ms office|comput|english|arithmetic|science|general knowledge|pak', 'pms-tehsildar': 'pakistan|current|science|ability|english|history'
+  };
+  function topicSeg(q) {
+    if (q._seg != null) return q._seg;
+    var seg = '';
+    if (q.t) seg = String(q.t).split('·')[0].trim().toLowerCase();
+    else {
+      var ix = simIndex(), qset = {}, scored = [];
+      toks([q.q, (q.o || []).join(' '), q.ur].join(' ')).forEach(function (w) { qset[w] = 1; });
+      ix.items.forEach(function (c) {
+        var sc = 0;
+        c.tk.forEach(function (w) { if (qset[w]) sc += ix.idf(w); });
+        if (sc > 0) scored.push([sc / Math.sqrt(c.tk.length + 6), c.t]);
+      });
+      scored.sort(function (a, b) { return b[0] - a[0]; });
+      var vote = {}, best = '', bv = 0;
+      scored.slice(0, 7).forEach(function (x) { var k = String(x[1]).split('·')[0].trim().toLowerCase(); if (!k) return; vote[k] = (vote[k] || 0) + x[0]; if (vote[k] > bv) { bv = vote[k]; best = k; } });
+      seg = best;
+    }
+    return (q._seg = seg);
+  }
+  function isCoreQ(q) {
+    var m = S.test && TEST_CORE[S.test.id];
+    if (!m) return true;
+    return new RegExp(m).test(topicSeg(q));
+  }
+  function prepOrder() {
+    if (!S.data || S.data._ordReady) return;
+    S.data.qs.forEach(function (q, i) { q._i = i; });
+    S.data._ordReady = true;
+  }
+  function applyOrder() {
+    if (!S || !S.data) return;
+    prepOrder();
+    var mode = S.order === 'subj' ? 'subj' : 'real';
+    S.data.qs.sort(function (a, b) {
+      var ca = mode === 'subj' && !isCoreQ(a) ? 1 : 0, cb = mode === 'subj' && !isCoreQ(b) ? 1 : 0;
+      return (ca - cb) || (a._i - b._i);
+    });
+  }
+  function orderFirstLabel() {
+    var t = S && S.test ? String(S.test.title || '') : '';
+    return t.replace(/^Lecturer\s+/i, '') + ' first';
+  }
+  function setOrder(mode) {
+    if (!S || !S.data || S.order === mode) return;
+    S.order = mode;
+    applyOrder();
+    S.page = 0; S.idx = 0;
+    renderRows();
+    renderStats();
   }
   function choices(q) {
     var pool = S.data.pool || {}, xs = poolIds(q), out;
@@ -885,10 +1605,16 @@
     }
     out = xs.map(function (id) { return 'x:' + id; });
     var course = (q.m || []).filter(function (id) { return S.data.bank[id]; });
-    if (out.length < 5 && (q.w == null || q.w >= 0.14)) out = out.concat(course);   // never a question from another topic
-    return out.slice(0, MAX_ALT);
+    if (out.length < 5 && (q.w == null || q.w >= 0.14)) out = out.concat(course);   // the questions written for this one first
+    out = out.slice(0, MAX_ALT);
+    if (out.length < MAX_ALT && S.tab === 'past') out = out.concat(similarIds(q, out, MAX_ALT - out.length));   // always 10 to change between
+    return out;
   }
   function itemFor(id) {
+    if (id.indexOf('p:') === 0) {
+      var pe = PED && PED[id.slice(2)];
+      return pe ? {i: id, ped: true, q: pe.q, o: pe.o, a: pe.a, e: pe.e, t: pe.t || 'Pedagogy', pool: true} : null;
+    }
     if (id.indexOf('x:') === 0) {
       var x = S.data.pool && S.data.pool[id.slice(2)];
       return x ? {i: id, s: x.s, c: x.c, u: x.u, q: x.q, o: x.o, a: x.a, e: x.e, ur: x.ur, t: x.t, pool: true} : null;
@@ -950,6 +1676,17 @@
     }).join('') + '</div>';
   }
 
+  // which subject of the PST mix the practice question belongs to (shown on every question of the PST practice paper)
+  function subjChip(it) {
+    if (!S || !S.test) return '';
+    var k = subjOf(it);
+    if (S.test.id === 'pst') {
+      var m = PST_MIX.filter(function (x) { return x.k === k; })[0];
+      return m ? '<span class="sbpp-chip sbpp-subj sbpp-subj-' + k + '">' + esc(m.name) + ' ' + m.w + '%</span>' : '';
+    }
+    var seg = it.ped ? 'Pedagogy' : String(it.t || '').split('·')[0].trim();
+    return seg ? '<span class="sbpp-chip sbpp-subj sbpp-subj-' + k + '">' + esc(seg.slice(0, 28)) + '</span>' : '';
+  }
   function courseCard(q, idx) {
     var pk = currentPick(q), tot = S.data.qs.length;
     if (!pk || !pk.item) {
@@ -960,7 +1697,7 @@
     var it = pk.item, key = 'c:' + it.i, chosen = S.done[key];
     var fb = '';
     if (chosen != null) {
-      fb = '<div class="sbpp-fb ' + (chosen === it.a ? 'ok' : 'no') + '">' + (chosen === it.a ? '✔ Right!' : '✖ Not quite. The answer is <b>' + richText(it.o[it.a]) + '</b>.') +
+      fb = '<div class="sbpp-fb ' + (chosen === it.a ? 'ok' : 'no') + '">' + rstBtn('c', q.n) + (chosen === it.a ? '✔ Right!' : '✖ Not quite. The answer is <b>' + richText(it.o[it.a]) + '</b>.') +
         (it.e ? '<div class="sbpp-ex">' + richText(it.e) + '</div>' : '') + '</div>';
     }
     var strength = S.tab === 'class' ? (q.cw || {})[String(S.cls)] : q.w;
@@ -972,7 +1709,7 @@
       if (u) { alt = main; main = u; }
     }
     return '<div class="sbpp-card sbpp-course">' + headHtml('course', idx, tot) + '<div class="sbpp-cb">' +
-      '<div class="sbpp-meta"><span class="sbpp-chip">' + (it.c ? 'Class ' + esc(it.c) : 'Practice') + '</span><span class="sbpp-topic">' + esc(it.t || '') + '</span>' +
+      '<div class="sbpp-meta">' + subjChip(it) + '<span class="sbpp-chip">' + (it.c ? 'Class ' + esc(it.c) : 'Practice') + '</span><span class="sbpp-topic">' + esc(it.t || '') + '</span>' +
         '<span class="sbpp-count" title="Similar question ' + (pk.pos + 1) + ' of ' + pk.ids.length + '">' + (pk.pos + 1) + ' / ' + pk.ids.length + '</span></div>' +
       (weak ? '<div class="sbpp-weak">No close match' + (S.tab === 'class' ? ' in Class ' + S.cls : '') + ': this is the nearest course question</div>' : '') +
       '<div class="sbpp-q"' + dirAttr(main) + '>' + richText(main) + '</div>' + (alt ? englishHtml(alt) : urduHtml(main, it.ur)) + optsHtml(it.o, it.a, chosen, 'c', q.n) + fb +
@@ -983,7 +1720,7 @@
     var key = 'p:' + S.data.id + ':' + q.n, chosen = S.done[key], tot = S.data.qs.length;
     var fb = '';
     if (chosen != null && q.a >= 0) {
-      fb = '<div class="sbpp-fb ' + (chosen === q.a ? 'ok' : 'no') + '">' + (chosen === q.a ? '✔ Right!' : '✖ The answer is <b>' + richText(q.o[q.a]) + '</b>.') +
+      fb = '<div class="sbpp-fb ' + (chosen === q.a ? 'ok' : 'no') + '">' + rstBtn('p', q.n) + (chosen === q.a ? '✔ Right!' : '✖ The answer is <b>' + richText(q.o[q.a]) + '</b>.') +
         (q.ex ? '<div class="sbpp-ex">' + richText(q.ex) + '</div>' : '') + '</div>';
     }
     return '<div class="sbpp-card sbpp-past">' + headHtml('past', idx, tot) + '<div class="sbpp-cb">' +
@@ -998,7 +1735,9 @@
 
   function rowHtml(q) {
     var idx = S.data.qs.indexOf(q);
-    return '<section class="sbpp-row' + onCls(idx) + '" data-n="' + q.n + '" aria-label="Question ' + q.n + '">' + courseCard(q, idx) + pastCard(q, idx) + '</section>';
+    var one = S.tab === 'past' && S.side;   // real past paper test or practice test: one pane (2026-11-30)
+    return '<section class="sbpp-row' + (one ? ' sbpp-single' : '') + onCls(idx) + '" data-n="' + q.n + '" aria-label="Question ' + q.n + '">' +
+      (one ? (S.side === 'prac' ? courseCard(q, idx) : pastCard(q, idx)) : courseCard(q, idx) + pastCard(q, idx)) + '</section>';
   }
   // past card "Change Question": jump to a question of this paper not answered yet (any other one when all are done)
   function pastChange() {
@@ -1040,15 +1779,38 @@
     if (!ctCache[b.file]) ctCache[b.file] = getJSON(CT_BASE + b.file).catch(function (e) { delete ctCache[b.file]; throw e; });
     return ctCache[b.file].then(function (d) { return d.books ? d.books[b.s] : d; });   // one file per class holds all its books
   }
-  function ctBooks() { return (S.ctIdx && S.ctIdx.classes && S.ctIdx.classes[String(S.cls)]) || []; }
+  // Subject Wise shows only the books that belong to this test (Irfan, 2026-11-28): a Zoology lecturer sees Biology, a PST sees English / Maths / Science / Urdu / Islamiyat / Pedagogy ...
+  var TEST_SUBJ = {
+    pst: 'eng|math|sci|urdu|isl|ped|quran|nazira', ct: 'sci|phy|chem|bio|math|eng|pak|isl|ped|geo|hist|urdu', dm: 'drawing|math|eng|sci|ped', pet: 'hpe|bio|eng|ped|sci',
+    tt: 'quran|nazira|isl|urdu|arabic|ped', at: 'arabic|quran|nazira|isl|ped', 'sst-bio': 'bio|chem|ped|eng|sci', 'sst-math': 'math|phy|ped|eng|sci',
+    'sst-gen': 'eng|pak|hist|geo|isl|ped|urdu|civ|econ', 'lecturer-maths': 'math|ped', 'lecturer-physics': 'phy|ped', 'lecturer-chemistry': 'chem|ped',
+    'lecturer-zoology': 'bio|sci|ped', 'lecturer-botany': 'bio|sci|ped', 'lecturer-cs': 'comp|ped', 'lecturer-english': 'eng|ped', 'lecturer-urdu': 'urdu|ped',
+    'lecturer-history': 'hist|pak|isl|geo|ped', 'lecturer-economics': 'econ|math|ped', 'lecturer-statistics': 'stat|math|ped', 'lecturer-islamiat': 'isl|quran|nazira|ped',
+    'lecturer-pakstudies': 'pak|geo|hist|ped', 'lecturer-polsci': 'pak|civ|econ|hist|ped', 'lecturer-pashto': 'pashto|ped', 'lecturer-arabic': 'arabic|ped',
+    mdcat: 'bio|chem|phy|eng', ecat: 'math|phy|chem|comp|eng', 'computer-operator': 'comp|eng|math|pak', 'junior-clerk': 'comp|eng|pak|sci|math',
+    'pms-tehsildar': 'pak|sci|eng|hist|geo|isl'
+  };
+  function ctBooks() {
+    var all = (S.ctIdx && S.ctIdx.classes && S.ctIdx.classes[String(S.cls)]) || [], m = S.test && TEST_SUBJ[S.test.id];
+    if (!m) return all;
+    var re = new RegExp('^cls[0-9]+-(' + m + ')'), f = all.filter(function (b) { return re.test(b.s); });
+    return f.length ? f : all;
+  }
   function ctBar(bar) {
     var o = '';
-    for (var c = 1; c <= 12; c++) o += '<option value="' + c + '"' + (c === S.cls ? ' selected' : '') + '>Class ' + c + '</option>';
+    for (var c = 1; c <= 12; c++) if (!S.rng || S.rng.classes.indexOf(c) >= 0) o += '<option value="' + c + '"' + (c === S.cls ? ' selected' : '') + '>Class ' + c + '</option>';
     var books = ctBooks();
+    if (S.rng) {   // one subject, class to class: only the classes of the range, the subject is fixed
+      bar.innerHTML = '<label class="sbpp-field"><span>Class</span><select data-act="cls">' + o + '</select></label>' +
+        '<span class="sbpp-field"><span>Subject</span><b class="sbpp-fixsub">' + esc(S.rng.name) + '</b></span>' +
+        (books.length ? saveBtns() + (paidPrep() && true ? '<button type="button" class="sbpp-btn sbpp-dl" data-act="download">⬇️ Download / Print</button>' : '') : '') +
+        '<span class="sbpp-hint"><i aria-hidden="true">💡</i> One paper per class · 🔄 Change question gives up to 10 more from the same chapter</span>';
+      return;
+    }
     var bo = books.map(function (b) { return '<option value="' + esc(b.s) + '"' + (b.s === S.book ? ' selected' : '') + '>' + esc(b.name) + ' · ' + b.n + ' MCQs</option>'; }).join('');
     bar.innerHTML = '<label class="sbpp-field"><span>Class</span><select data-act="cls">' + o + '</select></label>' +
       (books.length ? '<label class="sbpp-field"><span>Book</span><select data-act="book-pick">' + bo + '</select></label>' : '') +
-      (books.length ? '<button type="button" class="sbpp-btn sbpp-dl" data-act="download">⬇️ Download / Print</button>' : '') +
+      (books.length ? saveBtns() + (paidPrep() && true ? '<button type="button" class="sbpp-btn sbpp-dl" data-act="download">⬇️ Download / Print</button>' : '') : '') +
       '<span class="sbpp-hint"><i aria-hidden="true">💡</i> One paper per book · 🔄 Change question gives up to 10 more from the same chapter</span>';
   }
   function ctLoad(body) {
@@ -1058,11 +1820,12 @@
       if (!S || S.tab !== 'subject' || S.cls !== cls) return;
       S.ctIdx = idx;
       var books = ctBooks();
-      if (!books.some(function (b) { return b.s === S.book; })) {   // start on the fullest book of the class
+      if (S.rng) { var kb = books.filter(function (b) { return subjKey(b) === S.rng.key; })[0]; S.book = kb ? kb.s : null; }   // class to class: this class's book of the subject
+      else if (!books.some(function (b) { return b.s === S.book; })) {   // start on the fullest book of the class
         var best = null; books.forEach(function (b) { if (!best || b.n > best.n) best = b; }); S.book = best ? best.s : null;
       }
       renderBar();
-      if (!S.book) { body.innerHTML = '<div class="sbpp-empty"><b>Class ' + cls + ' papers are being added.</b><br>Try another class above.</div>'; return; }
+      if (!S.book) { body.innerHTML = '<div class="sbpp-empty"><b>' + (S.rng ? 'No ' + esc(S.rng.name) + ' paper in Class ' + cls + ' yet.' : 'Class ' + cls + ' papers are being added.') + '</b><br>Try another class above.</div>'; return; }
       var want = S.book, b = books.filter(function (x) { return x.s === want; })[0];
       ctBook(b).then(function (d) {
         if (!S || S.tab !== 'subject' || S.book !== want || S.cls !== cls) return;
@@ -1088,7 +1851,7 @@
     if (!pk || !pk.item) return '';
     var it = pk.item, chosen = S.done[ctKey(n, it.i)], fb = '';
     if (chosen != null) {
-      fb = '<div class="sbpp-fb ' + (chosen === it.a ? 'ok' : 'no') + '">' + (chosen === it.a ? '✔ Right!' : '✖ Not quite. The answer is <b>' + richText(it.o[it.a]) + '</b>.') +
+      fb = '<div class="sbpp-fb ' + (chosen === it.a ? 'ok' : 'no') + '">' + rstBtn('k', n) + (chosen === it.a ? '✔ Right!' : '✖ Not quite. The answer is <b>' + richText(it.o[it.a]) + '</b>.') +
         (it.e ? '<div class="sbpp-ex">' + richText(it.e) + '</div>' : '') + '</div>';
     }
     var main = stem(it.q), tot = S.ct.qs.length;
@@ -1208,12 +1971,16 @@
   var ppdlMem = {};
   function dlRow() {
     if (!S || S.tab !== 'past' || !S.data || !S.data.qs.length) return '';
-    var dl = svg('<path d="M12 3.5v11M7 10l5 5 5-5"/><path d="M4.5 16.5v2.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-2.5"/>', 19);
-    var b = function (kind, sub) {
-      return '<button type="button" class="sbpp-ppdl sbpp-ppdl-' + kind + '" data-act="ppdl" data-kind="' + kind + '"><span class="sbpp-ppdli">' + dl + '</span>' +
-        '<span class="sbpp-ppdlt"><b>Download Paper</b><small>' + sub + '</small></span></button>';
+    var dl = svg('<path d="M12 3.5v11M7 10l5 5 5-5"/><path d="M4.5 16.5v2.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-2.5"/>', 17);
+    var first = S.order === 'subj';
+    var side = function (kind, label) {
+      return '<div class="sbpp-dlside sbpp-dlside-' + kind + '"><button type="button" class="sbpp-ppdl sbpp-ppdl-' + kind + '" data-act="ppdl" data-kind="' + kind + '" title="Download ' + label + '"><span class="sbpp-ppdli">' + dl + '</span>' +
+        '<span class="sbpp-ppdlt"><b>' + label + '</b></span></button>' +
+        '<span class="sbpp-ord" role="group" aria-label="Order of the MCQs">' +
+        '<button type="button" class="sbpp-ordb' + (first ? '' : ' on') + '" data-act="order" data-mode="real" aria-pressed="' + (!first) + '" title="The MCQs in the order of the real paper">📄 Real order</button>' +
+        '<button type="button" class="sbpp-ordb' + (first ? ' on' : '') + '" data-act="order" data-mode="subj" aria-pressed="' + first + '" title="The MCQs of this test’s own subject first, the others last">🎯 ' + esc(orderFirstLabel()) + '</button></span></div>';
     };
-    return '<div class="sbpp-dlrow">' + b('practice', 'Practice Questions') + b('past', esc(S.data.board) + ' Past Paper') + '</div>';
+    return '<div class="sbpp-dlrow' + (S.side ? ' sbpp-dlone' : '') + '">' + (S.side !== 'real' ? side('practice', 'Practice') : '') + (S.side !== 'prac' ? side('past', esc(S.data.board) + ' paper') : '') + '</div>';
   }
   function ppdlItems(kind) {
     var out = [], seen = {};
@@ -1238,8 +2005,8 @@
     wrap.style.setProperty('--pp', (S && S.test && S.test.color) || '#2563eb');
     wrap.innerHTML = '<div class="sbpp-dlbox sbpp-dlfree" role="dialog" aria-label="Free plan"><h3>🎁 Your free ' + (kind === 'past' ? 'Past Paper' : 'Practice Paper') + ' is used</h3>' +
       '<p>The free plan downloads <b>one Past Paper and one Practice Paper</b> (up to ' + PPDL_FREE + ' MCQs each). You downloaded <b>' + esc(had) + '</b>.</p>' +
-      '<p>Get the <b>Teacher plan</b> to download every paper of every test, in full.</p>' +
-      '<button type="button" class="sbpp-btn sbpp-dl" data-act="ppdl-plans">⭐ See Student &amp; Teacher plans</button>' +
+      '<p>Get the <b>Test Prep Plan</b> to download every paper of every test, in full.</p>' +
+      '<button type="button" class="sbpp-btn sbpp-dl" data-act="ppdl-plans">⭐ See the plans</button>' +
       '<button type="button" class="sbpp-btn" data-act="closebook">Close</button></div>';
     doc.body.appendChild(wrap);
   }
@@ -1252,15 +2019,24 @@
     wrap.style.setProperty('--pp', (S && S.test && S.test.color) || '#2563eb');
     wrap.innerHTML = '<div class="sbpp-dlbox sbpp-dlfree" role="dialog" aria-label="Free plan"><h3>🎁 Free plan: 1 ' + side + '</h3>' +
       '<p>On the free plan you can download <b>1 Past Paper and 1 Practice Paper</b> (up to ' + PPDL_FREE + ' MCQs each). Download this one now and see how it looks.</p>' +
-      '<p>With a paid plan you get much more: the <b>Teacher plan</b> downloads every paper of every test in full, with all Tests Preps; the <b>Student plan</b> opens all chapters of one class.</p>' +
+      '<p>With a paid plan you get much more: the <b>Test Prep Plan</b> downloads every paper of every test in full, with all Tests Preps; a <b>class level pack</b> (Primary, Middle, High or Secondary) opens everything of its class.</p>' +
       '<button type="button" class="sbpp-btn sbpp-dl" data-act="ppdl-go" data-kind="' + kind + '">⬇️ Download my free ' + side + '</button>' +
-      '<button type="button" class="sbpp-btn" data-act="ppdl-plans">⭐ See Student &amp; Teacher plans</button></div>';
+      '<button type="button" class="sbpp-btn" data-act="ppdl-plans">⭐ See the plans</button></div>';
     doc.body.appendChild(wrap);
   }
   function ppdl(kind, go) {
     if (!S || !S.data) return;
     var paid = paidPrep(), name = S.test.title + ' · ' + S.data.board + ' ' + fmtDate(S.data), id = S.test.id + ':' + S.data.id;
-    if (!paid) {
+    if (!paid) {   // free: the papers counted in total (Downloads), not one per side
+      var fitems = ppdlItems(kind);
+      if (!fitems.length) { alertBox('There are no questions to download yet.'); return; }
+      dlRun({id: kind === 'past' && S.paper ? 'rp:' + S.test.id + ':' + S.paper.file : 'pp:' + id + ':' + kind, label: S.test.title + ' · ' + (kind === 'past' ? S.data.board + ' Past Paper ' : 'Practice Paper ') + fmtDate(S.data), load: function () { return fitems; },
+        doc: {kind: kind, title: kind === 'past' ? S.data.board + ' Past Paper' : 'Practice Paper',
+          sub: kind === 'past' ? (S.data.folder || S.test.title) + ' · ' + fmtDate(S.data) : 'Similar MCQs from the course (Classes 1–12) for the ' + S.data.board + ' ' + fmtDate(S.data) + ' paper',
+          file: 'SpaceBook ' + S.test.title + ' ' + (kind === 'past' ? S.data.board + ' Past Paper ' : 'Practice Paper ') + fmtDate(S.data)}});
+      return;
+    }
+    if (false) {
       var r = ppdlRec(), had = r[kind] || ppdlMem[kind];
       if (had && had.id !== id) { ppdlBlocked(kind, had.name); return; }
       if (!go) { ppdlNotice(kind); return; }
@@ -1283,16 +2059,292 @@
     w.document.open(); w.document.write(html); w.document.close();
   }
   // the paper itself: o = {kind: past|practice, items: [{q, o, a, t}], title, sub, test, full, file, free}
+
+  // ---------- Papers: saved papers, the Downloads section, the free limit, one download at a time (Irfan, 2026-11-30) ----------
+  // A paper made in Class Wise / Subject Wise / Subject, class to class can be saved (the questions exactly as the person set them, every Change question
+  // included) and is listed in Downloads; the built-in papers (real past papers, Class Wise and Subject Wise papers) are listed there too.
+  // Free: a limited number of papers in total, any class or test (set by the administrator at /manage/papers, default 2; api/v2/paper-downloads.php);
+  // a paper downloaded before can be downloaded again. A paid plan has no limit. Kept on this device (localStorage), like the answers.
+  var SAVED_KEY = 'sbPastPrep:saved:v1', DLUSE_KEY = 'sbPastPrep:dluse:v1', DL_FREE = 2, dlCfgP = null, DL = null, SAVED_MAX = 40;
+  function dlCfg() {
+    if (!dlCfgP) dlCfgP = getJSON('api/v2/paper-downloads.php').then(function (d) { if (d && typeof d.free === 'number') DL_FREE = Math.max(0, d.free); }).catch(function () { /* the default stays */ });
+    return dlCfgP;
+  }
+  function savedAll() { try { var a = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function savedPut(a) { try { localStorage.setItem(SAVED_KEY, JSON.stringify(a)); return true; } catch (e) { return false; } }
+  function useRec() { try { var r = JSON.parse(localStorage.getItem(DLUSE_KEY) || '{}'); return r && typeof r === 'object' ? r : {}; } catch (e) { return {}; } }
+  function usedCount() { return Object.keys(useRec()).length; }
+  function markUsed(id, label) { var r = useRec(); if (!r[id]) r[id] = {t: Date.now(), n: label}; try { localStorage.setItem(DLUSE_KEY, JSON.stringify(r)); } catch (e) { /* private window */ } }
+  function dlAllowed(id) { return paidPrep() || !!useRec()[id] || usedCount() < DL_FREE; }
+  function hashStr(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function toast(msg) {
+    var t = doc.getElementById('sbppToast');
+    if (!t) { t = doc.createElement('div'); t.id = 'sbppToast'; t.className = 'sbpp-toast'; t.setAttribute('role', 'status'); doc.body.appendChild(t); }
+    t.textContent = msg; t.classList.add('on');
+    clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('on'); }, 3600);
+  }
+  // the paper on screen, exactly as set: the current variant of every question
+  function paperSnap() {
+    if (!S || !S.test) return null;
+    var items = [], kind, title, sub, cls, subj = '', n, pk;
+    if (S.tab === 'class' && S.cw) {
+      kind = 'class'; cls = S.cw.cls;
+      for (n = 1; n <= S.cw.n; n++) { pk = cwPick(n); if (pk && pk.item) items.push(pk.item); }
+      title = 'Class ' + cls + ' · all subjects'; sub = 'Class Wise test · ' + S.test.title;
+    } else if (S.tab === 'subject' && S.ct) {
+      kind = S.rng ? 'range' : 'subject'; cls = S.ct.cls; subj = S.ct.name;
+      for (n = 1; n <= S.ct.qs.length; n++) { pk = ctPick(n); if (pk && pk.item) items.push(pk.item); }
+      title = 'Class ' + cls + ' · ' + S.ct.name; sub = (S.rng ? 'Subject, class to class · ' : 'Subject Wise test · ') + S.test.title;
+    } else return null;
+    if (!items.length) return null;
+    var mini = items.map(function (x) { return {q: x.q, o: x.o, a: x.a, t: String(x.t || '').slice(0, 90)}; });
+    return {id: 'sp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), hash: S.test.id + ':' + kind + ':' + cls + ':' + hashStr(items.map(function (x) { return x.i; }).join('|')),
+      test: S.test.id, testTitle: S.test.title, kind: kind, cls: cls, subj: subj, name: title, title: title, sub: sub, n: items.length, items: mini, at: Date.now()};
+  }
+  // The save window (a centred dialog on a computer, a bottom sheet on a phone): a new paper with a name of your own, or replace one you saved before
+  function saveDialog(andDl) {
+    var p = paperSnap();
+    if (!p) { toast('Open a paper first.'); return; }
+    closeBook();
+    var all = savedAll(), same = all.filter(function (x) { return x.test === p.test && x.kind === p.kind; }), base = p.title, name = base, k = 2;
+    while (all.some(function (x) { return (x.name || x.title) === name; })) name = base + ' (' + (k++) + ')';
+    S.svPending = {p: p, dl: !!andDl};
+    var wrap = doc.createElement('div');
+    wrap.className = 'sbpp-modal sbpp-svwrap'; wrap.id = 'sbppBook';
+    wrap.style.setProperty('--pp', (S.test && S.test.color) || '#2563eb');
+    wrap.innerHTML = '<div class="sbpp-svbox" role="dialog" aria-modal="true" aria-labelledby="sbppSvT"><span class="sbpp-svgrip" aria-hidden="true"></span>' +
+      '<h3 id="sbppSvT">💾 ' + (andDl ? 'Save &amp; download this paper' : 'Save this paper') + '</h3>' +
+      '<p class="sbpp-svsub">' + esc(p.title) + ' · ' + p.n + ' MCQs · the questions exactly as you set them</p>' +
+      '<label class="sbpp-svopt on" id="sbppSvNew"><input type="radio" name="sbppSvMode" value="new" checked><span class="sbpp-svo"><b>Save as a new paper</b><input id="sbppSvName" class="sbpp-svin" maxlength="60" value="' + esc(name) + '" placeholder="Name of the paper" aria-label="Name of the paper"></span></label>' +
+      (same.length ? '<label class="sbpp-svopt" id="sbppSvUpd"><input type="radio" name="sbppSvMode" value="upd"><span class="sbpp-svo"><b>Replace a paper I saved before</b><small>It keeps its name and gets these questions.</small>' +
+        '<select id="sbppSvPick" class="sbpp-svin" disabled aria-label="Saved paper to replace">' + same.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name || x.title) + ' · ' + x.n + ' MCQs</option>'; }).join('') + '</select></span></label>'
+        : '<p class="sbpp-svnone">You have no saved paper of this kind to replace yet.</p>') +
+      '<div class="sbpp-svact"><button type="button" class="sbpp-btn" data-act="closebook">Cancel</button><button type="button" class="sbpp-btn sbpp-go" data-act="sv-ok">' + (andDl ? '💾⬇ Save &amp; Download' : '💾 Save') + '</button></div></div>';
+    doc.body.appendChild(wrap);
+    // exactly this paper is saved already: the window opens on "replace" with that paper chosen, so the list does not fill with copies
+    var dup = same.filter(function (x) { return x.hash && x.hash === p.hash; })[0];
+    if (dup) {
+      var sub = doc.querySelector('.sbpp-svsub'); if (sub) sub.insertAdjacentHTML('afterend', '<p class="sbpp-svnote">You already saved exactly this paper as <b>' + esc(dup.name || dup.title) + '</b>.</p>');
+      var ur = doc.querySelector('input[name="sbppSvMode"][value="upd"]'), pk0 = doc.getElementById('sbppSvPick');
+      if (ur && pk0) { pk0.value = dup.id; ur.checked = true; ur.dispatchEvent(new Event('change', {bubbles: true})); }
+    }
+    var nm = doc.getElementById('sbppSvName'); if (nm && !narrow() && !dup) { nm.focus(); nm.select(); }   // on a phone the keyboard waits for a tap
+  }
+  doc.addEventListener('change', function (e) {
+    if (!e.target || e.target.name !== 'sbppSvMode') return;
+    var upd = e.target.value === 'upd', nm = doc.getElementById('sbppSvName'), pk = doc.getElementById('sbppSvPick');
+    if (nm) nm.disabled = upd; if (pk) pk.disabled = !upd;
+    ['sbppSvNew', 'sbppSvUpd'].forEach(function (id) { var el = doc.getElementById(id); if (el) el.classList.toggle('on', (id === 'sbppSvUpd') === upd); });
+  });
+  doc.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.id === 'sbppSvName') { e.preventDefault(); saveConfirm(); } });
+  function saveConfirm() {
+    var pend = S && S.svPending, p = pend && pend.p;
+    if (!p) { closeBook(); return; }
+    var upd = (doc.querySelector('input[name="sbppSvMode"]:checked') || {}).value === 'upd', all = savedAll(), rec = p;
+    if (upd) {
+      var id = (doc.getElementById('sbppSvPick') || {}).value, k = -1;
+      all.forEach(function (x, i) { if (x.id === id) k = i; });
+      if (k < 0) { toast('That saved paper is not there any more.'); return; }
+      rec = all[k]; all.splice(k, 1);
+      rec.items = p.items; rec.n = p.n; rec.hash = p.hash; rec.title = p.title; rec.sub = p.sub; rec.at = Date.now();
+    } else {
+      var nm = String((doc.getElementById('sbppSvName') || {}).value || '').replace(/\s+/g, ' ').trim();
+      if (!nm) { toast('Give the paper a name.'); var f = doc.getElementById('sbppSvName'); if (f) f.focus(); return; }
+      rec.name = nm.slice(0, 60);
+    }
+    all.unshift(rec);
+    if (all.length > SAVED_MAX) all.length = SAVED_MAX;
+    if (!savedPut(all)) { toast('This device has no room left. Delete a saved paper in Downloads and try again.'); return; }
+    var dl = pend.dl;
+    S.svPending = null; closeBook();
+    toast((upd ? 'Updated: ' : 'Saved in Downloads: ') + (rec.name || rec.title) + ' · ' + rec.n + ' MCQs');
+    if (dl) dlRun(savedJob(rec));
+  }
+  function saveBtns() {
+    return '<button type="button" class="sbpp-btn sbpp-sv" data-act="paper-save" title="Keep this paper with your questions as set, in Downloads">💾 Save paper</button>' +
+      '<button type="button" class="sbpp-btn sbpp-dl" data-act="paper-savedl" title="Save it and download it now">💾⬇ Save &amp; Download</button>';
+  }
+  function dlLine() {
+    if (paidPrep()) return '✅ Your plan has no limit on paper downloads.';
+    var used = usedCount();
+    return '🎁 Free plan: <b>' + Math.min(used, DL_FREE) + ' of ' + DL_FREE + '</b> papers downloaded. A paper you have downloaded can be downloaded again.' + (used >= DL_FREE ? ' Get a plan to download more.' : '');
+  }
+  function dlBlocked() {
+    closeBook();
+    var wrap = doc.createElement('div');
+    wrap.className = 'sbpp-modal'; wrap.id = 'sbppBook';
+    wrap.style.setProperty('--pp', (S && S.test && S.test.color) || '#2563eb');
+    wrap.innerHTML = '<div class="sbpp-dlbox sbpp-dlfree" role="dialog" aria-label="Free plan"><h3>🎁 Your free papers are used</h3>' +
+      '<p>The free plan downloads <b>' + DL_FREE + ' papers</b> in total (any class or test). You have downloaded <b>' + usedCount() + '</b>.</p>' +
+      '<p>Papers you saved stay in Downloads. Get a plan to download every paper, in full.</p>' +
+      '<button type="button" class="sbpp-btn sbpp-dl" data-act="ppdl-plans">⭐ See the plans</button>' +
+      '<button type="button" class="sbpp-btn" data-act="closebook">Close</button></div>';
+    doc.body.appendChild(wrap);
+  }
+  // progress: the bar of the Downloads section and a small floating one; only one download runs at a time
+  function dlPaint() {
+    var host = doc.getElementById('sbppDlProg');
+    var html = DL ? '<div class="sbpp-dlp-t"><b>' + esc(DL.label) + '</b><span>' + esc(DL.msg) + ' · ' + DL.pct + '%</span></div><div class="sbpp-dlp-b" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + DL.pct + '"><i style="width:' + DL.pct + '%"></i></div>' : '';
+    if (host) { host.hidden = !DL; host.innerHTML = html; }
+    var f = doc.getElementById('sbppDlFloat');
+    if (DL && !host) {
+      if (!f) { f = doc.createElement('div'); f.id = 'sbppDlFloat'; f.className = 'sbpp-dlfloat'; doc.body.appendChild(f); }
+      f.innerHTML = html; f.hidden = false;
+    } else if (f) f.hidden = true;
+    doc.querySelectorAll('[data-act="dl-go"], [data-act="paper-savedl"]').forEach(function (b) { b.disabled = !!DL; });
+  }
+  function dlDone() { DL = null; dlPaint(); var st = doc.getElementById('sbppDlStat'); if (st) st.innerHTML = dlLine(); }
+  // job = {id, label, load: function () -> Promise of [{q, o, a, t}], doc: {kind, title, sub, file}}
+  function dlRun(job) {
+    if (DL) { toast('Please wait: ' + DL.label + ' is still downloading.'); return; }
+    if (!dlAllowed(job.id)) { dlBlocked(); return; }
+    var w = window.open('', '_blank');   // opened now (a click), filled when the paper is ready
+    if (!w) { toast('Allow pop-ups for this site to download the paper.'); return; }
+    try { w.document.write('<!doctype html><meta charset="utf-8"><title>SpaceBook paper</title><body style="font:18px system-ui;padding:32px;color:#0f172a">⏳ Preparing your paper…</body>'); } catch (e) { /* ignore */ }
+    DL = {id: job.id, label: job.label, pct: 4, msg: 'Loading the questions'}; dlPaint();
+    Promise.resolve().then(job.load).then(function (items) {
+      if (!items || !items.length) throw new Error('empty');
+      DL.pct = 25; DL.msg = 'Building the paper'; dlPaint();
+      var qh = [], i = 0;
+      return new Promise(function (ok) {
+        (function step() {
+          var end = Math.min(items.length, i + 20);
+          for (; i < end; i++) qh.push(qItemHtml(items[i], i));
+          DL.pct = 25 + Math.round(60 * i / items.length); dlPaint();
+          if (i < items.length) setTimeout(step, 0); else ok({items: items, qh: qh.join('')});
+        })();
+      });
+    }).then(function (r) {
+      DL.pct = 90; DL.msg = 'Opening the paper'; dlPaint();
+      var d = job.doc || {};
+      var html = paperDoc({kind: d.kind || 'practice', items: r.items, qh: r.qh, free: !paidPrep(), test: (S && S.test && S.test.title) || d.test || '', full: (S && S.test && S.test.fullName) || '',
+        title: d.title || job.label, sub: d.sub || '', file: d.file || ('SpaceBook ' + job.label)});
+      w.document.open(); w.document.write(html); w.document.close();
+      markUsed(job.id, job.label);
+      DL.pct = 100; DL.msg = 'Done: use Print / Save as PDF in the new tab'; dlPaint();
+      toast('Your paper is ready in the new tab.');
+      setTimeout(dlDone, 1800);
+    }).catch(function (e) {
+      try { w.close(); } catch (x) { /* ignore */ }
+      toast(e && e.message === 'empty' ? 'There are no questions in this paper yet.' : 'The paper could not be made. Check the connection and try again.');
+      dlDone();
+    });
+  }
+  function savedJob(p) {
+    var nm = p.name || p.title;
+    return {id: p.hash || p.id, label: nm, load: function () { return p.items; },
+      doc: {kind: 'practice', title: nm, sub: p.sub + ' · ' + (nm !== p.title ? p.title + ' · ' : '') + 'saved paper', file: 'SpaceBook ' + p.testTitle + ' ' + nm}};
+  }
+  // the built-in papers
+  function pastItems(d) { return d.qs.map(function (q) { return {q: q.q, o: q.o, a: q.a, t: ''}; }); }
+  function realJob(p) {
+    var t = S.test;
+    return {id: 'rp:' + t.id + ':' + p.file, label: t.title + ' · ' + p.board + ' ' + fmtDate(p), load: function () { return loadPaper(p).then(pastItems); },
+      doc: {kind: 'past', title: p.board + ' Past Paper', sub: (p.folder || t.title) + ' · ' + fmtDate(p), file: 'SpaceBook ' + t.title + ' ' + p.board + ' Past Paper ' + fmtDate(p)}};
+  }
+  function cwBuiltJob(cls) {
+    var t = S.test;
+    return {id: 'cw:' + t.id + ':' + cls, label: t.title + ' · Class ' + cls + ' · all subjects', load: function () {
+      return Promise.all([cwTest(t.id), cwClassFile(cls)]).then(function (res) {
+        var c = res[0].classes && res[0].classes[String(cls)];
+        if (!c || !c.n) return [];
+        var sl = c.sl.map(function (x) { return x.split('|'); }), books = res[1].books || {}, out = [], step = Math.max(1, sl.length / 100);   // 100 MCQs spread over all the subjects
+        for (var i = 0; i < Math.min(100, sl.length); i++) {
+          var ref = sl[Math.floor(i * step)][0], k = ref.indexOf(':'), sb = c.b[+ref.slice(0, k)], id = ref.slice(k + 1), x = books[sb] && books[sb].items[id];
+          if (x) out.push({q: x.q, o: x.o, a: x.a, t: String(x.t || '').slice(0, 90)});
+        }
+        return out;
+      });
+    }, doc: {kind: 'practice', title: 'Class ' + cls + ' · all subjects', sub: 'Class Wise test · ' + t.title, file: 'SpaceBook ' + t.title + ' Class ' + cls + ' Class Wise paper'}};
+  }
+  function subBuiltJob(cls, b) {
+    var t = S.test;
+    return {id: 'sw:' + t.id + ':' + b.s, label: t.title + ' · Class ' + cls + ' · ' + b.name, load: function () {
+      return ctBook(b).then(function (d) { return d.qs.map(function (id) { var x = d.items[id]; return x ? {q: x.q, o: x.o, a: x.a, t: String(x.t || '').slice(0, 90)} : null; }).filter(Boolean); });
+    }, doc: {kind: 'practice', title: 'Class ' + cls + ' · ' + b.name, sub: 'Subject Wise test · ' + t.title, file: 'SpaceBook ' + t.title + ' Class ' + cls + ' ' + b.name}};
+  }
+  var KIND_NAME = {'class': '🎓 Class Wise papers', subject: '📚 Subject Wise papers', range: '🧩 Subject, class to class papers'};
+  function dlRowHtml(id, title, sub, extra) {
+    return '<div class="sbpp-dlr"><div class="sbpp-dli"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></div>' + (extra || '') +
+      '<button type="button" class="sbpp-btn sbpp-dlgo" data-act="dl-go" data-dl="' + esc(id) + '">⬇ Download</button></div>';
+  }
+  function dlSecHtml() {
+    var t = S.test, mine = savedAll().filter(function (x) { return x.test === t.id; }), groups = {}, out = '';
+    mine.forEach(function (x) { (groups[x.kind] = groups[x.kind] || []).push(x); });
+    var myHtml = mine.length ? ['class', 'subject', 'range'].filter(function (k) { return groups[k]; }).map(function (k) {
+      return '<h4>' + KIND_NAME[k] + ' · ' + groups[k].length + '</h4>' + groups[k].map(function (x) {
+        return dlRowHtml('saved:' + x.id, x.name || x.title, ((x.name && x.name !== x.title) ? x.title + ' · ' : '') + x.n + ' MCQs · saved ' + new Date(x.at).toLocaleDateString(undefined, {day: 'numeric', month: 'short'}),
+          '<button type="button" class="sbpp-btn sbpp-dldel" data-act="dl-del" data-dl="' + esc(x.id) + '" aria-label="Delete this saved paper" title="Delete">🗑</button>');
+      }).join('');
+    }).join('') : '<p class="sbpp-none">Nothing saved yet. In Class Wise, Subject Wise or Subject, class to class, set your questions and press <b>Save</b> or <b>Save &amp; Download</b>: the paper appears here.</p>';
+    var cl = ''; for (var c = 1; c <= 12; c++) cl += dlRowHtml('cwb:' + c, 'Class ' + c + ' · all subjects', '100 MCQs from all its subjects');
+    out = '<div class="sbpp-dh"><h2>Downloads</h2><p>Your saved papers and the built-in papers of ' + esc(t.title) + '. One download at a time.</p></div>' +
+      '<div class="sbpp-dlstat" id="sbppDlStat">' + dlLine() + '</div><div class="sbpp-dlprog" id="sbppDlProg" hidden></div>' +
+      '<section class="sbpp-dlsec"><h3>📁 My papers · ' + mine.length + '</h3>' + myHtml + '</section>' +
+      '<section class="sbpp-dlsec"><h3>📚 Built-in papers</h3>' +
+        '<details class="sbpp-dld" open><summary>📄 Real past papers <em id="sbppDlRealN"></em></summary><div id="sbppDlReal"><p class="sbpp-none">Loading…</p></div></details>' +
+        '<details class="sbpp-dld"><summary>🎓 Class Wise papers <em>Class 1–12</em></summary>' + cl + '</details>' +
+        '<details class="sbpp-dld"><summary>📚 Subject Wise papers <em>by class</em></summary><div id="sbppDlSub"><p class="sbpp-none">Loading…</p></div></details>' +
+      '</section>';
+    return out;
+  }
+  function dlInit() {
+    dlCfg().then(function () { var st = doc.getElementById('sbppDlStat'); if (st) st.innerHTML = dlLine(); });
+    dlPaint();
+    var t = S && S.test;
+    loadIndex().then(function (idx) {
+      var host = doc.getElementById('sbppDlReal');
+      if (!host || !S || S.test !== t) return;
+      var papers = [];
+      (FOLDERS[t.id] || []).forEach(function (f) { (idx.folders && idx.folders[f] || []).forEach(function (p) { papers.push(p); }); });
+      papers.sort(function (a, b) { return ((a.board === 'Model') - (b.board === 'Model')) || String(b.date || b.year).localeCompare(String(a.date || a.year)); });
+      S.dlPapers = papers;
+      var n = doc.getElementById('sbppDlRealN'); if (n) n.textContent = papers.length + ' papers';
+      host.innerHTML = papers.length ? papers.map(function (p, i) { return dlRowHtml('real:' + i, p.board + ' · ' + fmtDate(p), p.n + ' MCQs' + (p.board === 'Model' ? ' · model paper' : '')); }).join('') : '<p class="sbpp-none">No past papers for this test yet.</p>';
+      dlPaint();
+    });
+    ctIndex().then(function (idx) {
+      var host = doc.getElementById('sbppDlSub');
+      if (!host || !S || S.test !== t) return;
+      S.ctIdx = idx;
+      var h = '';
+      for (var c = 1; c <= 12; c++) {
+        var bs = ctBooksFor(c);
+        if (!bs.length) continue;
+        h += '<details class="sbpp-dld sbpp-dld2"><summary>Class ' + c + ' <em>' + bs.length + ' subjects</em></summary>' + bs.map(function (b) { return dlRowHtml('sub:' + c + ':' + b.s, b.name, b.n + ' MCQs'); }).join('') + '</details>';
+      }
+      host.innerHTML = h || '<p class="sbpp-none">No subject papers yet.</p>';
+      dlPaint();
+    });
+  }
+  function dlGo(ref) {
+    var kind = ref.split(':')[0], rest = ref.slice(kind.length + 1), job = null;
+    if (kind === 'saved') { var p = savedAll().filter(function (x) { return x.id === rest; })[0]; job = p && savedJob(p); }
+    else if (kind === 'real') { var rp = (S.dlPapers || [])[+rest]; job = rp && realJob(rp); }
+    else if (kind === 'cwb') job = cwBuiltJob(+rest);
+    else if (kind === 'sub') {
+      var q = rest.split(':'), cls = +q[0], bs = ctBooksFor(cls).filter(function (b) { return b.s === q.slice(1).join(':'); })[0];
+      job = bs && subBuiltJob(cls, bs);
+    }
+    if (job) dlRun(job);
+  }
+  function dlDel(id) {
+    var a = savedAll().filter(function (x) { return x.id !== id; });
+    savedPut(a);
+    shellDraw('dl');
+  }
+
+  function qItemHtml(x, i) {
+    var rtl = isUrdu(x.q);
+    return '<li class="qq"' + (rtl ? ' dir="rtl" lang="ur"' : '') + '><div class="qh"><span class="qn">' + (i + 1) + '</span><div class="qt">' + richText(x.q) +
+      (x.t ? '<div class="tp">' + esc(x.t) + '</div>' : '') + '</div></div><ol class="op">' +
+      (x.o || []).map(function (t, k) { return '<li' + dirAttr(t) + '><span class="ol l' + k % 4 + '">' + String.fromCharCode(65 + k) + '</span><span>' + richText(t) + '</span></li>'; }).join('') +
+      '</ol></li>';
+  }
   function paperDoc(o) {
     var past = o.kind === 'past', n = o.items.length;
     var c1 = past ? '#f97316' : '#2563eb', c2 = past ? '#dc2626' : '#7c3aed', tint = past ? '#fff7ed' : '#eff6ff', edge = past ? '#fdba74' : '#93c5fd';
-    var qh = o.items.map(function (x, i) {
-      var rtl = isUrdu(x.q);
-      return '<li class="qq"' + (rtl ? ' dir="rtl" lang="ur"' : '') + '><div class="qh"><span class="qn">' + (i + 1) + '</span><div class="qt">' + richText(x.q) +
-        (x.t ? '<div class="tp">' + esc(x.t) + '</div>' : '') + '</div></div><ol class="op">' +
-        (x.o || []).map(function (t, k) { return '<li' + dirAttr(t) + '><span class="ol l' + k % 4 + '">' + String.fromCharCode(65 + k) + '</span><span>' + richText(t) + '</span></li>'; }).join('') +
-        '</ol></li>';
-    }).join('');
+    var qh = o.qh || o.items.map(qItemHtml).join('');
     var key = o.items.map(function (x, i) {
       var k = x.a >= 0 && x.a < (x.o || []).length ? x.a : -1;
       return '<span class="kk"><b>' + (i + 1) + '</b><i class="l' + (k < 0 ? 'x' : k % 4) + '">' + (k < 0 ? '–' : String.fromCharCode(65 + k)) + '</i></span>';
@@ -1341,7 +2393,7 @@
       '<div class="in">💡 <span>Choose the one best answer for each question. Each question carries one mark. The answer key is on the last page.</span></div>' +
       '<ol class="qs">' + qh + '</ol>' +
       '<section class="ak"><h2>🔑 Answer key · ' + esc(o.test) + ' ' + esc(o.title) + '</h2><div class="key">' + key + '</div>' +
-      (o.free ? '<div class="fr">Free plan: one Past Paper and one Practice Paper, up to ' + PPDL_FREE + ' MCQs each. The Teacher plan downloads every paper in full.</div>' : '') +
+      (o.free ? '<div class="fr">Free plan: one Past Paper and one Practice Paper, up to ' + PPDL_FREE + ' MCQs each. The Test Prep Plan downloads every paper in full.</div>' : '') +
       '<div class="ft">Made with <b>SpaceBook</b> · spacebook.pk · Prepare Smart • Practice More • Score Higher</div></section></div>' + auto + '</body></html>';
   }
 
@@ -1385,7 +2437,7 @@
     for (var c = 1; c <= 12; c++) o += '<option value="' + c + '"' + (c === S.cls ? ' selected' : '') + '>Class ' + c + ' · ' + (c * 100) + ' MCQs</option>';
     var ch = S.cls - 1;
     bar.innerHTML = '<label class="sbpp-field"><span>Class</span><select data-act="cls">' + o + '</select></label>' +
-      (S.cw && S.cw.n ? '<button type="button" class="sbpp-btn sbpp-dl" data-act="download">⬇️ Download / Print</button>' : '') +
+      (S.cw && S.cw.n ? saveBtns() + (paidPrep() && true ? '<button type="button" class="sbpp-btn sbpp-dl" data-act="download">⬇️ Download / Print</button>' : '') : '') +
       '<span class="sbpp-hint"><i aria-hidden="true">💡</i> All the books of Class ' + S.cls + ', only MCQs that fit ' + esc(S.test.title) + ' · ' +
         (ch ? '🔄 each question can be changed ' + ch + ' time' + (ch === 1 ? '' : 's') : 'Class 1 questions cannot be changed') + '</span>';
   }
@@ -1425,7 +2477,7 @@
     if (!pk || !pk.item) return '';
     var it = pk.item, chosen = S.done[cwKey(n, it)], fb = '', left = pk.ids.length - 1;
     if (chosen != null) {
-      fb = '<div class="sbpp-fb ' + (chosen === it.a ? 'ok' : 'no') + '">' + (chosen === it.a ? '✔ Right!' : '✖ Not quite. The answer is <b>' + richText(it.o[it.a]) + '</b>.') +
+      fb = '<div class="sbpp-fb ' + (chosen === it.a ? 'ok' : 'no') + '">' + rstBtn('w', n) + (chosen === it.a ? '✔ Right!' : '✖ Not quite. The answer is <b>' + richText(it.o[it.a]) + '</b>.') +
         (it.e ? '<div class="sbpp-ex">' + richText(it.e) + '</div>' : '') + '</div>';
     }
     var main = stem(it.q), why = S.cw.ch === 0 ? 'Class 1 questions cannot be changed' : 'No other matching question for this one yet', tot = S.cw.n;
@@ -1668,9 +2720,14 @@
   }
 
   function backToTests() {
+    wsSave(null);
+    wsOff();
+    setFocus(false);
     closeSolve();
     closeBook();
     S = null;
+    var h = doc.querySelectorAll('header');
+    for (var i = 0; i < h.length; i++) h[i].style.transform = '';
     if (typeof window.renderTestsPreps === 'function') {
       try { window.renderTestsPreps(); } catch (e) { console.error('backToTests renderTestsPreps:', e); }
     } else if (typeof renderTestsPreps === 'function') {
@@ -1698,7 +2755,27 @@
       return;
     }
     var n = parseInt(b.getAttribute('data-n'), 10);
-    if (act === 'back') backToTests();
+    if (S && (S.view === 'hub' || S.view === 'setup') && (act === 'restudy' || act === 'saved')) {   // the lists live on the test screen: open it, then the list
+      var lm = act;
+      startTest(S.test.id, {tab: 'past'});
+      var tries = 0, iv = setInterval(function () { if (doc.querySelector('#sbppBody .sbpp-row') || ++tries > 40) { clearInterval(iv); if (S && S.view === 'test') showRestudy(lm); } }, 200);
+      return;
+    }
+    if (act === 'back') goBack();
+    else if (act === 'hub') hubOpen(S.test.id);
+    else if (act === 'list') backToTests();
+    else if (act === 'sec') { var sc = b.getAttribute('data-sec'); if (SEC_TESTS[sc]) setupOpen(sc); else shellDraw(sc); }
+    else if (act === 'tsw') { var tl = doc.querySelector('.sbpp-tswl'); if (tl) { tl.hidden = !tl.hidden; b.setAttribute('aria-expanded', String(!tl.hidden)); } }
+    else if (act === 'tsw-pick') switchTest(b.getAttribute('data-id'));
+    else if (act === 'resume') { if (window.SBStudyPlan && window.SBStudyPlan.resume) window.SBStudyPlan.resume(S.test.id); }
+    else if (act === 'theme') { var tb = doc.getElementById('sbThemeBtn'); if (tb) tb.click(); }
+    else if (act === 'hub-go') setupOpen(b.getAttribute('data-opt'));
+    else if (act === 'setup-min') { S.min = parseInt(b.getAttribute('data-min'), 10) || 0; var cm = doc.getElementById('sbppCustMin'); if (cm) cm.value = ''; doc.querySelectorAll('.sbpp-mc').forEach(function (x) { x.classList.toggle('on', x === b); }); setNote(); }
+    else if (act === 'setup-go') setupGo();
+    else if (act === 'begin') begin();
+    else if (act === 'finish') finishTest('finish');
+    else if (act === 'sum-keep') keepPractising();
+    else if (act === 'fullscreen') toggleFullscreen();
     else if (act === 'ans') answer(b.getAttribute('data-kind'), n, parseInt(b.getAttribute('data-k'), 10));
     else if (act === 'change') { if (S.tab === 'subject') ctChange(n); else if (S.tab === 'class') cwChange(n); else change(n); }
     else if (act === 'book') {
@@ -1711,9 +2788,15 @@
     else if (act === 'dl-all') { closeBook(); if (S.tab === 'class') cwDownload(true); else ctDownload(true); }
     else if (act === 'cw-prev' || act === 'cw-next') { S.page += act === 'cw-next' ? 1 : -1; renderRows(); var tb = doc.getElementById('sbppBar'); if (tb) tb.scrollIntoView({block: 'start'}); }
     else if (act === 'closebook') closeBook();
+    else if (act === 'order') setOrder(b.getAttribute('data-mode') === 'subj' ? 'subj' : 'real');
+    else if (act === 'paper-save') saveDialog(false);
+    else if (act === 'paper-savedl') saveDialog(true);
+    else if (act === 'sv-ok') saveConfirm();
+    else if (act === 'dl-go') dlGo(b.getAttribute('data-dl'));
+    else if (act === 'dl-del') dlDel(b.getAttribute('data-dl'));
     else if (act === 'ppdl') ppdl(b.getAttribute('data-kind'));
     else if (act === 'ppdl-go') { closeBook(); ppdl(b.getAttribute('data-kind'), true); }
-    else if (act === 'ppdl-plans') { closeBook(); try { if (window.SBBilling && window.SBBilling.open) window.SBBilling.open({plan: 'teacher'}); else if (window.SBAccess) window.SBAccess.paywall('prep_q', {}); } catch (e2) { /* no billing window */ } }
+    else if (act === 'ppdl-plans') { closeBook(); try { if (window.SBBilling && window.SBBilling.open) window.SBBilling.open({plan: 'ultimate'}); else if (window.SBAccess) window.SBAccess.paywall('prep_q', {}); } catch (e2) { /* no billing window */ } }
     else if (act === 'solve') openSolve(solveItem(b.getAttribute('data-kind'), n));
     else if (act === 'closesolve') closeSolve();
     else if (act === 'solve-retry') { if (S && S.solving) hsAi(S.solving); }
@@ -1725,9 +2808,12 @@
     else if (act === 'unbm') { var ux = S.restudy[parseInt(b.getAttribute('data-i'), 10)]; if (ux) { bmToggle(ux); showRestudy(); } }
     else if (act === 'prev' || act === 'next') { if (!b.disabled) goTo(S.idx + (act === 'next' ? 1 : -1)); }
     else if (act === 'pchange') pastChange();
+    else if (act === 'reset') resetAnswer(b.getAttribute('data-kind'), n);
+    else if (act === 'focus') setFocus(true);
+    else if (act === 'unfocus') setFocus(false);
     else if (act === 'pause') togglePause();
     else if (act === 'bm') { bmToggle(bmItemFor(n)); var row = b.closest('.sbpp-row'); if (row) { if (S.tab === 'subject') ctRedraw(n); else if (S.tab === 'class') cwRedraw(n); else redrawRow(n); } }
-    else if (act === 'retake') { if (S.tab === 'subject') ctRetake(); else if (S.tab === 'class') cwRetake(); else retake(); }
+    else if (act === 'retake') { if (S.tab === 'subject') ctRetake(); else if (S.tab === 'class') cwRetake(); else retake(); if (S.view === 'hub' && S.sec === 'dash') shellDraw('dash'); }
     else if (act === 'leave-restudy') renderRows();
     else if (act === 'reans') reanswer(parseInt(b.getAttribute('data-i'), 10), parseInt(b.getAttribute('data-k'), 10));
     else if (act === 'rebook') { var x = S.restudy[parseInt(b.getAttribute('data-i'), 10)]; if (x) viewBook(x); }
@@ -1743,7 +2829,8 @@
   });
   doc.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && doc.getElementById('sbppSolve')) { closeSolve(); return; }
-    if (e.key === 'Escape' && doc.getElementById('sbppBook')) closeBook();
+    if (e.key === 'Escape' && doc.getElementById('sbppBook')) { closeBook(); return; }
+    if (e.key === 'Escape' && focusOn) { setFocus(false); return; }
     // ← / → move between questions (not while typing or with a window open)
     if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && S && !e.altKey && !e.ctrlKey && !e.metaKey && !doc.getElementById('sbppBook') && !doc.getElementById('sbppSolve') &&
         !(S.clock && S.clock.paused) && !/^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || '') && !(e.target && e.target.isContentEditable) && deckTotal()) {
@@ -1819,4 +2906,277 @@
     stem: stem,
     openHowToSolve: function (it) { solveModal(it); }
   };
+})();
+
+/* ===== SBQFocus (Irfan, 2026-11-24): the book's MCQs practised one at a time, full screen, on phones and tablets =====
+ * The same practice screen as the Tests Preps test player (sb-pastprep.js): a "Practice MCQs one by one" button sits before the first
+ * MCQ widget (.sbq, js/sb_mcq.js) on the page; it opens a full-screen view with a fixed top bar (back, title, ↺, Q x / y) and
+ * Previous / Next fixed at the bottom, so only the question scrolls. The real widgets are moved into the view and put back on close,
+ * so answering, explanations and scoring stay sb_mcq.js's own. ↺ (and the widget's own "Try again") clears the answer and takes it back
+ * out of today's study counts (SBStudyLog). Wide screens keep the MCQs inline. Styles: sb-pastprep.css (web) and reader_mobile.css (app). */
+(function () {
+  'use strict';
+  if (window.SBQFocus || !window.document) return;
+  var doc = document;
+  var LEFT = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+  var RIGHT = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  var RST = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+  var F = null;   // the open view: {ws: [widgets], ph: [placeholders], i}
+
+  function narrow() { return !!(window.matchMedia && window.matchMedia('(max-width: 900px)').matches); }
+  function shown(el) { return !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length)); }
+  function widgets() {
+    return Array.prototype.filter.call(doc.querySelectorAll('.sbq'), function (w) {
+      return !w.closest('.sbqf, .sbpp') && w.querySelector('.sbq-opt') && shown(w);
+    });
+  }
+
+  // ---- the launcher, kept just before the first MCQ on screen ----
+  var queued = false;
+  function place() {
+    queued = false;
+    if (F) return;
+    var go = doc.querySelector('.sbqf-go');
+    if (!narrow()) { if (go) go.remove(); return; }
+    var ws = widgets();
+    if (ws.length < 1) { if (go) go.remove(); return; }
+    if (!go) {
+      go = doc.createElement('button');
+      go.type = 'button';
+      go.className = 'sbqf-go';
+    }
+    // at the top of the MCQ list: just before the child of the widgets' common container that holds the first one
+    var box = ws[0].parentNode, last = ws[ws.length - 1];
+    while (box && box.parentNode && !box.contains(last)) box = box.parentNode;
+    var at = ws[0];
+    while (at.parentNode && at.parentNode !== box) at = at.parentNode;
+    if (go.nextElementSibling !== at || !go.isConnected) at.parentNode.insertBefore(go, at);
+    var html = '<span class="sbqf-go-i" aria-hidden="true">▶</span><span><b>Practice MCQs one by one</b><small>Full screen · Previous / Next stay in place</small></span>' +
+      '<span class="sbqf-go-n">' + ws.length + ' MCQ' + (ws.length === 1 ? '' : 's') + '</span>';
+    if (go._html !== html) { go._html = html; go.innerHTML = html; }   // unchanged: no write, so the observer is not woken again
+  }
+  function queue() { if (!queued) { queued = true; setTimeout(place, 400); } }
+
+  // ---- the practice view ----
+  function open() {
+    var ws = widgets();
+    if (!ws.length) return;
+    var title = '';
+    var sel = Array.prototype.filter.call(doc.querySelectorAll('[role="tab"][aria-selected="true"]'), shown), tab = sel[sel.length - 1];   // the innermost open tab ("MCQs (6)")
+    if (tab && shown(tab)) title = (tab.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    // each question goes in whole: its stem is often printed next to the widget, so move the list item that holds it
+    // (the child of the widgets' common container), unless that item holds more than one question
+    var box = ws[0].parentNode, last = ws[ws.length - 1];
+    while (box && box.parentNode && !box.contains(last)) box = box.parentNode;
+    var units = ws.map(function (w) {
+      var u = w;
+      while (u.parentNode && u.parentNode !== box) u = u.parentNode;
+      return ws.length > 1 && u.querySelectorAll('.sbq').length === 1 ? u : w;
+    });
+    F = {ws: units, q: ws, ph: units.map(function () { return doc.createComment('sbqf'); }), i: 0};
+    var box = doc.createElement('div');
+    box.className = 'sbqf';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.innerHTML = '<div class="sbqf-bar"><button type="button" class="sbqf-x" data-sbqf="close" aria-label="Close practice">' + LEFT + '</button>' +
+      '<span class="sbqf-t">MCQ practice' + (title ? ' · ' + title.replace(/[<&]/g, '') : '') + '</span>' +
+      '<button type="button" class="sbqf-rst" data-sbqf="reset" title="Answer again" aria-label="Clear my answer and answer again">' + RST + '</button>' +
+      '<span class="sbqf-n"></span></div><div class="sbqf-body"></div>' +
+      '<div class="sbqf-nav"><button type="button" class="sbqf-prev" data-sbqf="prev">' + LEFT + '<span>Previous</span></button>' +
+      '<button type="button" class="sbqf-next" data-sbqf="next"><span>Next Question</span>' + RIGHT + '</button></div>';
+    doc.body.appendChild(box);
+    doc.documentElement.classList.add('sbqf-lock');
+    F.box = box;
+    var go = doc.querySelector('.sbqf-go'); if (go) go.remove();
+    show(0);
+  }
+  function putBack() {
+    if (!F) return;
+    F.ws.forEach(function (w, k) { var ph = F.ph[k]; if (ph.parentNode) ph.parentNode.replaceChild(w, ph); });
+  }
+  function show(i) {
+    if (!F) return;
+    i = Math.max(0, Math.min(F.ws.length - 1, i));
+    var body = F.box.querySelector('.sbqf-body');
+    var cur = F.ws[F.i], ph = F.ph[F.i];
+    if (cur && ph.parentNode) ph.parentNode.replaceChild(cur, ph);   // the shown one goes home first
+    F.i = i;
+    var w = F.ws[i];
+    w.parentNode.insertBefore(F.ph[i], w);
+    body.appendChild(w);
+    body.scrollTop = 0;
+    F.box.querySelector('.sbqf-n').textContent = 'Q ' + (i + 1) + ' / ' + F.ws.length;
+    F.box.querySelector('[data-sbqf="prev"]').disabled = i === 0;
+    F.box.querySelector('[data-sbqf="next"]').disabled = i === F.ws.length - 1;
+    sync();
+  }
+  function sync() {
+    if (!F) return;
+    var w = F.q[F.i];
+    F.box.querySelector('.sbqf-rst').disabled = !(w && w.classList.contains('is-answered'));
+  }
+  function close() {
+    if (!F) return;
+    var body = F.box.querySelector('.sbqf-body'), w = F.ws[F.i];
+    if (w && body.contains(w)) { var ph = F.ph[F.i]; if (ph.parentNode) ph.parentNode.replaceChild(w, ph); }
+    putBack();
+    F.box.remove();
+    doc.documentElement.classList.remove('sbqf-lock');
+    var back = w;
+    F = null;
+    queue();
+    if (back && back.scrollIntoView) { try { back.scrollIntoView({block: 'center'}); } catch (e) { back.scrollIntoView(); } }
+  }
+
+  // ---- ↺: the widget's "Try again" also takes that answer back out of today's study counts ----
+  function unlog(w) {
+    if (!w || !w.classList.contains('is-answered')) return;
+    var ok = !!w.querySelector(':scope > .sbq-alert.is-right');
+    var L = window.SBStudyLog;
+    try {
+      if (L && L._data) {
+        var d = L._data(), keys = Object.keys(d.days || {}).sort(), t = keys.length && d.days[keys[keys.length - 1]];
+        // sb_mcq.js logs a first answer twice (SBStudyLog.answer and recordQuestionAnswer) and a later one once: take back the same number
+        var times = (!w._sbqfUn && !w._sbqPass && !w.dataset.notrack && typeof window.recordQuestionAnswer === 'function') ? 2 : 1;
+        w._sbqfUn = true;
+        for (var k = 0; k < times && t && t.q > 0; k++) { t.q--; if (ok) { if (t.c > 0) t.c--; } else if (t.w > 0) t.w--; }
+        if (t) L.addTime(1);   // addTime saves and tells the listeners
+      }
+      if (typeof window.updateHeaderStats === 'function') window.updateHeaderStats();
+    } catch (e) { /* the counts are optional */ }
+  }
+  doc.addEventListener('click', function (e) {
+    var r = e.target.closest && e.target.closest('.sbq-retry');
+    if (r) { unlog(r.closest('.sbq')); setTimeout(sync, 0); }
+  }, true);
+  doc.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-sbqf], .sbqf-go');
+    if (!b) { if (F && e.target.closest && e.target.closest('.sbqf .sbq')) setTimeout(sync, 0); return; }
+    if (b.classList.contains('sbqf-go')) { e.preventDefault(); open(); return; }
+    var a = b.getAttribute('data-sbqf');
+    if (!F) return;
+    if (a === 'close') close();
+    else if (a === 'prev') show(F.i - 1);
+    else if (a === 'next') show(F.i + 1);
+    else if (a === 'reset') { var w = F.q[F.i], rb = w && w.querySelector('.sbq-retry'); if (rb) rb.click(); }
+  });
+  doc.addEventListener('change', function (e) { if (F && e.target.closest && e.target.closest('.sbqf')) setTimeout(sync, 50); }, true);
+  doc.addEventListener('keydown', function (e) {
+    if (!F) return;
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowRight' && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) show(F.i + 1);
+    else if (e.key === 'ArrowLeft' && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) show(F.i - 1);
+  });
+  window.addEventListener('resize', function () { if (F && !narrow()) close(); else queue(); });
+  if (window.MutationObserver) new MutationObserver(function (m) {
+    for (var k = 0; k < m.length; k++) {
+      var t = m[k].target, own = t.closest && t.closest('.sbqf, .sbqf-go');
+      var onlyGo = m[k].type === 'childList' && [].concat([].slice.call(m[k].addedNodes), [].slice.call(m[k].removedNodes)).every(function (n) { return n.classList && n.classList.contains('sbqf-go'); });
+      if (!own && !onlyGo) { queue(); return; }
+    }
+  }).observe(doc.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style']});
+  queue();
+  window.SBQFocus = {open: open, close: close, place: place};
+})();
+
+/* ---------------------------------------------------------------------------------------------------------------------------------------------
+ * Circular stats (Irfan, 2026-11-28): every figure in the test page's top row (the paper mix, Start Study, Today, Edit plan, 📜 / 🧠 / 📝 counts,
+ * ✔ ✖ %, Restudy, Saved, Retake, and the Word Bank counts) is shown as a ring with its value inside and its label outside. Neighbouring labels
+ * alternate below / above so two labels never run into each other. The page's own code keeps writing the plain chips (they stay buttons with
+ * their data-act / data-plan); this only restyles what it wrote, so every click and update still works.
+ * ------------------------------------------------------------------------------------------------------------------------------------------- */
+(function () {
+  'use strict';
+  var doc = document;
+  if (window.__sbRingStats) return;
+  window.__sbRingStats = true;
+  var NS = {ok: '#16a34a', no: '#dc2626', acc: '#2563eb', prog: '#2563eb', plan: '#f59e0b', run: '#16a34a', act: '#7c3aed', mix: '#0ea5e9'};
+  function num(s) { return parseInt(String(s).replace(/,/g, ''), 10) || 0; }
+  function pct(a, b) { return b > 0 ? Math.max(0, Math.min(100, Math.round(a * 100 / b))) : 0; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  function ring(value, label, p, col, up, icon) {
+    return '<span class="sbrg-c' + (icon ? ' ic' : '') + '" style="--p:' + p + ';--c:' + col + '"><i>' + value + '</i></span><em class="sbrg-l' + (up ? ' up' : '') + '">' + esc(label) + '</em>';
+  }
+  // what a plain chip says -> {value, label, p, col}
+  function read(chip) {
+    var t = (chip.textContent || '').replace(/\s+/g, ' ').trim(), m;
+    var cls = chip.className || '';
+    if (/sbplan-run/.test(cls)) return {value: '▶', label: 'Start Study', p: 100, col: NS.run, icon: 1};
+    if (/sbplan-new/.test(cls)) return {value: '🗓️', label: /Create/i.test(t) ? 'Create plan' : 'Edit plan', p: 100, col: NS.act, icon: 1};
+    if (/sbplan-stat/.test(cls)) {
+      if ((m = /Today\s+([\d,]+)\/([\d,]+)(.*)/.exec(t))) {
+        var pend = /([\d,]+)\s*pending/.exec(m[3]);
+        return {value: m[1] + '/' + m[2], label: 'Today' + (pend ? ' · ' + pend[1] + ' pending' : ''), p: pct(num(m[1]), num(m[2])), col: pend ? NS.plan : NS.run};
+      }
+      return {value: '📊', label: t.replace(/^📊\s*/, ''), p: 100, col: NS.plan, icon: 1};
+    }
+    if ((m = /^📜\s*([\d,]+)\/([\d,]+)/.exec(t))) return {value: m[1] + '/' + m[2], label: 'Paper', p: pct(num(m[1]), num(m[2])), col: NS.prog};
+    if ((m = /^🧠\s*([\d,]+)(?:\/([\d,]+))?/.exec(t))) return {value: m[1] + (m[2] ? '/' + m[2] : ''), label: 'Course MCQs', p: pct(num(m[1]), num(m[2] || 0)), col: NS.prog};
+    if ((m = /^📝\s*([\d,]+)\/([\d,]+)/.exec(t))) return {value: m[1] + '/' + m[2], label: 'Answered', p: pct(num(m[1]), num(m[2])), col: NS.prog};
+    if ((m = /^✔\s*([\d,]+)/.exec(t))) return {value: m[1], label: 'Right', p: 100, col: NS.ok};
+    if ((m = /^✖\s*([\d,]+)/.exec(t))) return {value: m[1], label: 'Wrong', p: 100, col: NS.no};
+    if ((m = /^(\d+)%$/.exec(t))) return {value: m[1] + '%', label: 'Accuracy', p: num(m[1]), col: NS.acc};
+    if ((m = /Restudy\s*\(([\d,]+)\)/.exec(t))) return {value: m[1], label: 'Restudy', p: 100, col: NS.no};
+    if ((m = /Saved\s*\(([\d,]+)\)/.exec(t))) return {value: m[1], label: 'Saved', p: 100, col: NS.plan};
+    if (/Retake/.test(t)) return {value: '↺', label: 'Retake', p: 100, col: NS.act, icon: 1};
+    if ((m = /^✓\s*([\d,]+)\s*known/.exec(t))) return {value: m[1], label: 'Known', p: 100, col: NS.ok};
+    if ((m = /^⭐\s*([\d,]+)\s*learnt/.exec(t))) return {value: m[1], label: 'Learnt', p: 100, col: NS.plan};
+    if ((m = /^🏆\s*([\d,]+)\s*mastered/.exec(t))) return {value: m[1], label: 'Mastered', p: 100, col: NS.acc};
+    return null;
+  }
+  function stats(host) {
+    var chips = [].slice.call(host.querySelectorAll('.sbpp-stat')).filter(function (c) { return !c.hasAttribute('data-rg'); });
+    if (!chips.length) return;
+    // keep the alternation going across the whole row: count the circles already done before these ones
+    var done = host.querySelectorAll('[data-rg]').length;
+    chips.forEach(function (c) {
+      var r = read(c);
+      if (!r) { c.setAttribute('data-rg', '0'); return; }
+      var up = (done + (host.getAttribute('data-rg-off') | 0)) % 2 === 1;
+      c.setAttribute('data-rg', '1'); c.classList.add('sbrg'); c.classList.toggle('up', up);
+      if (!c.getAttribute('title')) c.setAttribute('title', r.label);
+      c.innerHTML = ring(esc(r.value), r.label, r.p, r.col, up, r.icon);
+      done++;
+    });
+  }
+  // the PST paper mix: "Pedagogy 20% · Eng 25% · Sci 25% · Math 20%" -> four circles, in the same alternating rhythm
+  function mix(host) {
+    [].slice.call(host.querySelectorAll('.sbpp-mix')).forEach(function (m) {
+      if (m.hasAttribute('data-rg')) return;
+      var bs = [].slice.call(m.querySelectorAll('b')), out = '';
+      bs.forEach(function (b, i) {
+        var w = /(\d+)\s*%/.exec((b.nextSibling && b.nextSibling.textContent) || '');
+        var p = w ? num(w[1]) : 0, up = i % 2 === 1;
+        out += '<span class="sbrg ro' + (up ? ' up' : '') + '" title="' + esc(b.textContent) + ' ' + p + '% of the practice questions">' + ring(p + '%', b.textContent, p, NS.mix, up) + '</span>';
+      });
+      if (!out) return;
+      m.setAttribute('data-rg', '1'); m.classList.add('sbrg-mix'); m.innerHTML = out;
+    });
+  }
+  var busy = false;
+  function run() {
+    busy = false;
+    var s = doc.getElementById('sbppStats'), r = doc.getElementById('sbppRings');
+    if (r) mix(r);
+    if (s) stats(s);
+    var ph = doc.getElementById('sbppPlanHost'); if (ph) stats(ph);   // the study plan's buttons live in their own section on the hub
+  }
+  function queue() { if (busy) return; busy = true; (window.requestAnimationFrame || setTimeout)(run); }
+  if (window.MutationObserver) new MutationObserver(function (m) {
+    for (var i = 0; i < m.length; i++) {
+      var t = m[i].target;
+      if (t.closest && t.closest('#sbppStats, #sbppRings, #sbppPlanHost')) { queue(); return; }
+      var added = m[i].addedNodes;
+      for (var k = 0; k < added.length; k++) if (added[k].querySelector && (added[k].id === 'sbppStats' || added[k].id === 'sbppPlanHost' || added[k].querySelector('#sbppStats, #sbppPlanHost'))) { queue(); return; }
+    }
+  }).observe(doc.documentElement, {childList: true, subtree: true});
+  queue();
+  // phones (2026-11-29, Irfan's image 2): the › at the end of the circles line scrolls it on; it hides at the end of the line
+  function moreState(top) { var b = top && top.querySelector('.sbpp-more'); if (b) b.classList.toggle('end', top.scrollLeft + top.clientWidth >= top.scrollWidth - 4); }
+  doc.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.sbpp-more'); if (!b) return;
+    var top = b.closest('.sbpp-top'); if (top) top.scrollBy({left: Math.max(120, top.clientWidth * 0.7), behavior: 'smooth'});
+  });
+  doc.addEventListener('scroll', function (e) { if (e.target && e.target.classList && e.target.classList.contains('sbpp-top')) moreState(e.target); }, true);
+  window.addEventListener('resize', function () { moreState(doc.querySelector('.sbpp-head .sbpp-top')); });
 })();

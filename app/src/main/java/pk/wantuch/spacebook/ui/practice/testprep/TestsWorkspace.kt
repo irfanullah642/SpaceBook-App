@@ -94,12 +94,13 @@ object TestSessions {
     }
 }
 
-private val TestKeys = setOf("REAL", "PRAC", "CLASS", "SUBJECT", "RANGE", "WORDS")
-private val StudyKeys = setOf("PLAN", "STATS", "RESTUDY", "DOWNLOADS")
+private val TestKeys = setOf("REAL", "PRAC")
+private val ClassKeys = setOf("CLASS", "SUBJECT", "RANGE")
+private val StudyKeys = setOf("WORDS", "DOWNLOADS", "PLAN", "STATS", "RESTUDY")
 private val Sections = listOf(
-    Triple("DASH", "🏠", "Home"), Triple("REAL", "📄", "Real past paper test"), Triple("PRAC", "🧠", "Practice test"),
-    Triple("CLASS", "🎓", "Class Wise test"), Triple("SUBJECT", "📚", "Subject Wise test"), Triple("RANGE", "🧩", "Subject, class to class"), Triple("WORDS", "🔤", "Word Bank"),
-    Triple("PLAN", "📅", "Study plan"), Triple("STATS", "📊", "Progress & stats"), Triple("RESTUDY", "🔁", "Restudy & saved"), Triple("DOWNLOADS", "⬇️", "Downloads"),
+    Triple("DASH", "🏠", "Home"), Triple("REAL", "📄", "Real past paper test"), Triple("PRAC", "🧠", "Past paper practice"),
+    Triple("CLASS", "🎓", "Class Wise test"), Triple("SUBJECT", "📚", "Subject Wise test"), Triple("RANGE", "🧩", "Subject, class to class"),
+    Triple("WORDS", "🔤", "Word Bank"), Triple("DOWNLOADS", "⬇️", "Downloads"), Triple("PLAN", "📅", "Study plan"), Triple("STATS", "📊", "Progress & stats"), Triple("RESTUDY", "🔁", "Restudy & saved"),
 )
 
 /** the open test as a dropdown: switch to any test without going back (the section stays) */
@@ -166,8 +167,10 @@ internal fun WorkspaceShell(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { TestSwitcher(tracks, track, onSwitch, { onSection("DASH") }, Modifier.weight(1f)); ThemeBtn() }
                 Spacer(Modifier.height(4.dp))
                 SideItem("🏠", "Home", section == "DASH", Modifier.fillMaxWidth()) { onSection("DASH") }
-                SideLabel("TESTS")
+                SideLabel("PAST PAPERS")
                 Sections.filter { it.first in TestKeys }.forEach { (k, ic, lb) -> SideItem(ic, lb, k == section, Modifier.fillMaxWidth()) { onSection(k) } }
+                SideLabel("CLASS & SUBJECT TESTS")
+                Sections.filter { it.first in ClassKeys }.forEach { (k, ic, lb) -> SideItem(ic, lb, k == section, Modifier.fillMaxWidth()) { onSection(k) } }
                 SideLabel("MY STUDY")
                 Sections.filter { it.first in StudyKeys }.forEach { (k, ic, lb) -> SideItem(ic, lb, k == section, Modifier.fillMaxWidth()) { onSection(k) } }
                 Spacer(Modifier.height(16.dp))
@@ -282,7 +285,7 @@ internal fun DashboardPane(vm: PastPrepViewModel, t: TestTrack, pp: Color, onOpe
 
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FilledButton("Start a real paper", Blue, Blue2, Icons.Filled.PlayArrow, trailing = false) { onOpen("REAL") }
-        FilledButton("Start practice", Org, Org2, Icons.Filled.PlayArrow, trailing = false) { onOpen("PRAC") }
+        FilledButton("Past paper practice", Org, Org2, Icons.Filled.PlayArrow, trailing = false) { onOpen("PRAC") }
         if (plan?.last != null) FilledButton("Continue where you left off", Green, tc(0xFF22C55E), Icons.AutoMirrored.Filled.ArrowForward) { onPlan(plan.last) }
     }
 
@@ -461,6 +464,7 @@ internal fun SetupPane(vm: PastPrepViewModel, t: TestTrack, pp: Color, opt: Stri
             "CLASS" -> "Pick a class: the paper is made from all the subjects of that class together, with Change question for each question."
             "SUBJECT" -> "Pick a class and a subject: a 100-MCQ paper of that subject, and Change question gives more variants of each question."
             "RANGE" -> "Pick one subject and a range of classes (from, to): one 100-MCQ paper for every class in the range, each question with its variants."
+            "PRAC" -> "Learn from a past paper: every question comes with similar new practice MCQs, Change question for more, and View in Book. Use the Real past paper test to check yourself."
             else -> "Set your test time. The clock starts only when you press Start on the next screen."
         }, fontSize = 12.sp, color = Muted)
         if ((opt == "REAL" || opt == "PRAC") && vm.papers.isNotEmpty()) {

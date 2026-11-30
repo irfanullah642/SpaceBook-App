@@ -782,8 +782,8 @@ private fun printHtml(context: android.content.Context, job: String, html: Strin
 
 private fun hms(s: Int) = "%02d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60)
 private fun optTab(o: String) = when (o) { "CLASS" -> Tab.CLASS; "SUBJECT", "RANGE" -> Tab.SUBJECT; "WORDS" -> Tab.WORDS; else -> Tab.PAST }
-private fun modeName(t: Tab, side: String) = if (t == Tab.PAST) (if (side == "prac") "Practice test" else "Real past paper test") else tabName(t)
-internal fun optName(o: String) = when (o) { "REAL" -> "Real past paper test"; "PRAC" -> "Practice test"; "RANGE" -> "Subject, class to class"; else -> tabName(optTab(o)) }
+private fun modeName(t: Tab, side: String) = if (t == Tab.PAST) (if (side == "prac") "Past paper practice" else "Real past paper test") else tabName(t)
+internal fun optName(o: String) = when (o) { "REAL" -> "Real past paper test"; "PRAC" -> "Past paper practice"; "RANGE" -> "Subject, class to class"; else -> tabName(optTab(o)) }
 private fun tabName(t: Tab) = when (t) { Tab.PAST -> "Past Paper test"; Tab.CLASS -> "Class Wise test"; Tab.SUBJECT -> "Subject Wise test"; Tab.WORDS -> "Word Bank" }
 internal fun optIcon(o: String) = when (o) { "REAL" -> "📄"; "PRAC" -> "🧠"; "RANGE" -> "🧩"; else -> tabIcon(optTab(o)) }
 private fun tabIcon(t: Tab) = when (t) { Tab.PAST -> "📄"; Tab.CLASS -> "🎓"; Tab.SUBJECT -> "📚"; Tab.WORDS -> "🔤" }
