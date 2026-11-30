@@ -499,6 +499,8 @@ private fun ReaderTopBar(
     onBack: () -> Unit, onTab: (WebPart) -> Unit, onBoard: () -> Unit,
 ) {
     val tabs = parts.filter { it.s < 0 && !it.tool }
+    // the open tab: its own entry is on, or (a tab with sub-parts such as Exercise) one of its sub-parts is
+    val openT = parts.firstOrNull { it.on }?.t
     Column(
         Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF0A1F5C), Color(0xFF0F3A9A), Color(0xFF1554E0)))).statusBarsPadding(),
     ) {
@@ -514,7 +516,7 @@ private fun ReaderTopBar(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
-            items(tabs, key = { it.t }) { p -> TopTab(p.label, p.on && !boardOn, gold = false) { onTab(p) } }
+            items(tabs, key = { it.t }) { p -> TopTab(p.label, p.t == openT && !boardOn, gold = false) { onTab(p) } }
             if (showBoard) item(key = "board") { TopTab("Board centre", boardOn, gold = true, onClick = onBoard) }
         }
     }
