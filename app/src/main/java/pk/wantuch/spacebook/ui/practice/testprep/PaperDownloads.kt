@@ -286,73 +286,94 @@ internal fun DownloadsSection(vm: PastPrepViewModel, t: TestTrack, pp: Color) {
                 }
             }
             pool == null -> Text("Loading the papers…", fontSize = 12.sp, color = Muted)
-            tab == "class" -> {
-                val pl = pool!!
-                val names = idx?.classes?.values?.flatten()?.associate { it.s to it.name }.orEmpty()
+            tab == "subject" && idx == null -> Text("Loading the papers…", fontSize = 12.sp, color = Muted)
+            else -> {
+                val groups = libGroups(tab, t, pool!!, idx, vm)
                 var any = false
-                for (c in 1..12) {
-                    val g = pl.cls[c.toString()] ?: continue
-                    val cnt = g.mapValues { it.value.size }
-                    val p = PaperLib.strataCount(cnt, PaperLib.CAP_CLASS)
-                    if (p == 0) continue
-                    val tot = cnt.values.sum()
-                    val cards = (1..p).map { k -> Card("cw:${t.id}:$c:$k", k, minOf(tot, PaperLib.SIZE), "", "class $c all subjects paper $k") }.filter { keep(it) }
-                    if (cards.isEmpty()) continue
+                groups.forEach { g ->
+                    val lists = g.subs.map { s -> s to matches(s, words, filt, used) }.filter { it.second.isNotEmpty() }
+                    if (lists.isEmpty()) return@forEach
                     any = true
-                    val qt = PaperLib.quotas(cnt)
-                    val mix = qt.keys.sortedByDescending { qt[it] }.joinToString(" · ") { (names[it] ?: it.replace(Regex("^cls\\d+-"), "")) + ": " + qt[it] }
-                    val gotN = used.count { it.startsWith("cw:${t.id}:$c:") }
-                    Fold("🏫 Class $c · all subjects", "$p paper${if (p == 1) "" else "s"}" + if (gotN > 0) " · $gotN downloaded" else "", active) {
-                        Text("$tot MCQs fit ${t.title} in Class $c" + (if (tot / PaperLib.SIZE > p) " · the first $p of ${tot / PaperLib.SIZE} possible papers" else "") + ". Each paper: $mix", fontSize = 11.sp, color = tf(0xFF93C5FD))
-                        CardGrid(cards, used, busy, tap)
-                    }
-                }
-                if (!any) Text(if (active) "No paper matches." else "No class wise papers for this test yet.", fontSize = 12.sp, color = Muted)
-            }
-            tab == "subject" -> {
-                var any = false
-                if (idx == null) Text("Loading the papers…", fontSize = 12.sp, color = Muted)
-                for (c in 1..12) {
-                    val books = idx?.let { ClassTests.books(it, c) }.orEmpty()
-                    var tp = 0
-                    val blocks = books.mapNotNull { b ->
-                        val bank = if (b.bank > 0) b.bank else b.n
-                        val p = PaperLib.subjectCount(bank)
-                        if (p == 0) return@mapNotNull null
-                        tp += p
-                        val cards = (1..p).map { j ->
-                            val rp = PaperLib.subjectRepeat(bank, j)
-                            Card("sw:${b.s}:$j", j, minOf(PaperLib.SIZE, bank), if (rp > 0) "$rp repeat" else "", "class $c ${b.name} paper $j".lowercase())
-                        }.filter { keep(it) }
-                        if (cards.isEmpty()) null else Triple(b, bank to p, cards)
-                    }
-                    if (blocks.isEmpty()) continue
-                    any = true
-                    val gotN = used.count { it.startsWith("sw:cls$c-") }
-                    Fold("🏫 Class $c", "$tp paper${if (tp == 1) "" else "s"}" + if (gotN > 0) " · $gotN downloaded" else "", active) {
-                        blocks.forEach { (b, bp, cards) ->
-                            Text("${b.name} · ${bp.first} MCQs · ${bp.second} paper${if (bp.second == 1) "" else "s"}", color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
-                            CardGrid(cards, used, busy, tap)
+                    val total = g.subs.sumOf { it.count }
+                    val gotN = g.subs.sumOf { s -> (1..s.count).count { k -> s.card(k).id in used } }
+                    val body: @Composable () -> Unit = {
+                        if (g.intro.isNotEmpty()) Text(g.intro, fontSize = 11.sp, color = tf(0xFF93C5FD))
+                        lists.forEach { (s, hits) ->
+                            if (s.title.isNotEmpty()) Text(s.title + " · " + plural(if (active) hits.size else s.count) + if (active) " match" else "", color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
+                            if (active) {
+                                CardGrid(hits.take(LIB_SHOW).map { s.card(it) }, used, busy, tap)
+                                if (hits.size > LIB_SHOW) Text("Showing the first $LIB_SHOW of ${hits.size}. Type a paper number or more words to narrow it.", fontSize = 11.sp, color = Muted)
+                            } else if (s.count <= LIB_RANGE) CardGrid((1..s.count).map { s.card(it) }, used, busy, tap)
+                            else for (from in 1..s.count step LIB_RANGE) {
+                                val to = minOf(s.count, from + LIB_RANGE - 1)
+                                val n = (from..to).count { k -> s.card(k).id in used }
+                                Fold("Papers $from–$to", if (n > 0) "$n downloaded" else "") { CardGrid((from..to).map { s.card(it) }, used, busy, tap) }
+                            }
                         }
                     }
+                    if (g.label.isEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { body() }
+                    else Fold(g.label, plural(total) + if (gotN > 0) " · $gotN downloaded" else "", active) { body() }
                 }
-                if (idx != null && !any) Text(if (active) "No paper matches." else "No subject wise papers yet.", fontSize = 12.sp, color = Muted)
-            }
-            else -> {
-                val mc = pool!!.mix.mapValues { it.value.size }
-                val mt = mc.values.sum()
-                val mp = PaperLib.strataCount(mc, PaperLib.CAP_MIXED)
-                val cards = (1..mp).map { k -> Card("mx:${t.id}:$k", k, minOf(mt, PaperLib.SIZE), "", "mixed all classes paper $k") }.filter { keep(it) }
-                if (mp == 0) Text("No mixed papers for this test yet.", fontSize = 12.sp, color = Muted)
-                else {
-                    val mq = PaperLib.quotas(mc)
-                    Text("$mt MCQs of Classes 1–12 fit ${t.title}" + (if (mt / PaperLib.SIZE > mp) " · the first $mp of ${mt / PaperLib.SIZE} possible papers" else "") +
-                        ". Each paper has every class in proportion: " + mq.keys.sortedBy { it.toInt() }.joinToString(" · ") { "Class $it: ${mq[it]}" }, fontSize = 11.sp, color = tf(0xFF93C5FD))
-                    if (cards.isEmpty()) Text("No paper matches.", fontSize = 12.sp, color = Muted) else CardGrid(cards, used, busy, tap)
-                }
+                if (!any) Text(if (active) "No paper matches. Try another word, such as \"class 5\" or \"paper 7\"." else "No papers for this test yet.", fontSize = 12.sp, color = Muted)
             }
         }
     }
+}
+
+private const val LIB_RANGE = 50
+private const val LIB_SHOW = 60
+private fun plural(n: Int) = "$n paper" + if (n == 1) "" else "s"
+
+/** one list of numbered papers: only a count and a card maker, so a thousand papers cost nothing until a range is opened */
+private class PaperList(val title: String, val count: Int, val card: (Int) -> Card)
+private class PaperGroup(val label: String, val intro: String, val subs: List<PaperList>)
+
+private fun matches(s: PaperList, words: List<String>, filt: Int, used: Set<String>): List<Int> {
+    if (words.isEmpty() && filt == 0) return if (s.count > 0) listOf(1) else emptyList()
+    return (1..s.count).filter { k ->
+        val c = s.card(k)
+        words.all { it in c.label } && (filt == 0 || (filt == 1 && c.id !in used) || (filt == 2 && c.id in used))
+    }
+}
+
+private fun libGroups(tab: String, t: TestTrack, pool: PaperLib.Pool, idx: pk.wantuch.spacebook.data.prep.CtIndex?, vm: PastPrepViewModel): List<PaperGroup> {
+    val out = ArrayList<PaperGroup>()
+    val size = PaperLib.SIZE
+    when (tab) {
+        "class" -> {
+            val names = idx?.classes?.values?.flatten()?.associate { it.s to it.name }.orEmpty()
+            for (c in 1..12) {
+                val g = pool.cls[c.toString()] ?: continue
+                val cnt = g.mapValues { it.value.size }
+                val p = PaperLib.strataCount(cnt, PaperLib.CAP_CLASS)
+                if (p == 0) continue
+                val tot = cnt.values.sum()
+                val qt = PaperLib.quotas(cnt)
+                val mix = qt.keys.sortedByDescending { qt[it] }.joinToString(" · ") { (names[it] ?: it.replace(Regex("^cls\\d+-"), "")) + ": " + qt[it] }
+                val intro = "$tot MCQs fit ${t.title} in Class $c. " + (if (tot < size) "This is a small pool: one paper with all of them. " else "Different papers share some MCQs (the same MCQ is in about ${maxOf(1, Math.round(p.toDouble() * size / tot).toInt())} of them). ") + "Each paper: $mix"
+                out.add(PaperGroup("🏫 Class $c · all subjects", intro, listOf(PaperList("", p) { k -> Card("cw:${t.id}:$c:$k", k, minOf(tot, size), "", "class $c all subjects paper $k") })))
+            }
+        }
+        "subject" -> for (c in 1..12) {
+            val subs = idx?.let { ClassTests.books(it, c) }.orEmpty().mapNotNull { b ->
+                val bank = if (b.bank > 0) b.bank else b.n
+                val p = PaperLib.subjectCount(bank)
+                if (p == 0) null else PaperList("${b.name} · $bank MCQs" + if (bank < size) " (small pool: one paper)" else "", p) { k -> Card("sw:${b.s}:$k", k, minOf(size, bank), "", "class $c ${b.name} paper $k".lowercase()) }
+            }
+            if (subs.isNotEmpty()) out.add(PaperGroup("🏫 Class $c", "", subs))
+        }
+        "mixed" -> {
+            val mc = pool.mix.mapValues { it.value.size }
+            val mt = mc.values.sum()
+            val mp = PaperLib.strataCount(mc, PaperLib.CAP_MIXED)
+            if (mp > 0) {
+                val mq = PaperLib.quotas(mc)
+                out.add(PaperGroup("", "$mt MCQs of Classes 1–12 fit ${t.title}. Different papers share some MCQs. Each paper has every class in proportion: " + mq.keys.sortedBy { it.toInt() }.joinToString(" · ") { "Class $it: ${mq[it]}" },
+                    listOf(PaperList("", mp) { k -> Card("mx:${t.id}:$k", k, minOf(mt, size), "", "mixed all classes paper $k") })))
+            }
+        }
+    }
+    return out
 }
 
 /** one library paper: its PDF is made from the seed and the bank (nothing is stored) */
@@ -367,10 +388,9 @@ private fun startPaper(
             val b = idx?.classes?.entries?.firstNotNullOfOrNull { (c, l) -> l.firstOrNull { it.s == bid }?.also { cls = c.toInt() } } ?: return
             val bank = if (b.bank > 0) b.bank else b.n
             val cnt = PaperLib.subjectCount(bank)
-            val rp = PaperLib.subjectRepeat(bank, k)
             val ttl = "Class $cls · ${b.name} · Paper $k"
             PaperDl.run(ctx, scope, vm, t, id, ttl, "lib", "practice", ttl,
-                "Subject Wise · paper $k of $cnt" + if (rp > 0) " · $rp MCQs repeat from the first paper" else " · no MCQ is in two papers", "SpaceBook Class $cls ${b.name} Paper $k") {
+                "Subject Wise · paper $k of $cnt · a different set and order of MCQs for every paper number", "SpaceBook Class $cls ${b.name} Paper $k") {
                 val bk = ClassTests.book(ctx, b)
                 if (bk == null) emptyList() else PaperLib.subjectPaper(bk.items.keys.toList(), "sw:${b.s}", k).mapNotNull { bk.items[it] }.map { toItem(it) }
             }

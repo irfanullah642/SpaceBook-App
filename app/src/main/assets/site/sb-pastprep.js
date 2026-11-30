@@ -2202,47 +2202,97 @@
     return '<details class="sbpp-dld" data-s="' + esc(searchText.toLowerCase()) + '"><summary>' + label + ' <em>' + count + ' paper' + (count === 1 ? '' : 's') + (got ? ' · ' + got + ' downloaded' : '') + '</em></summary>' + inner + '</details>';
   }
   var LIB_TABS = [['class', '🏫', 'Class wise'], ['subject', '📚', 'Subject wise'], ['mixed', '🧩', 'Mixed'], ['real', '📄', 'Real past papers']];
-  function libBody() {
-    var L = window.SBPaperLib, D = S.lib, t = S.test, tab = D.tab, h = '', names = bookNames(), c, k;
-    if (tab === 'real') {
-      return D.papers.length ? '<div class="sbpp-dlsec2">' + D.papers.map(function (p, i) {
-        var id = 'rp:' + t.id + ':' + p.file, got = !!useRec()[id], lab = p.board + ' ' + fmtDate(p) + ' past paper';
-        return '<div class="sbpp-dlr" data-s="' + esc(lab.toLowerCase()) + '" data-got="' + (got ? 1 : 0) + '"><div class="sbpp-dli"><b>' + esc(p.board + ' · ' + fmtDate(p)) + (got ? ' <span class="sbpp-gotb">✔ Downloaded</span>' : '') + '</b><small>' + p.n + ' MCQs' + (p.board === 'Model' ? ' · model paper' : ' · real past paper') + '</small></div>' +
-          '<button type="button" class="sbpp-btn sbpp-dlgo" data-act="dl-go" data-dl="real:' + i + '">⬇ PDF</button></div>';
-      }).join('') + '</div>' : '<p class="sbpp-none">No real past papers for this test yet.</p>';
-    }
+  var LIB_RANGE = 50, LIB_SHOW = 60;
+  // the lists of the open tab: [{key, label, intro, subs: [{key, title, count, card: function (k) -> {id, n, note, label}}]}]; a list is only a count and a card maker,
+  // so even 1,000 papers cost nothing until a range of 50 is opened (or a search shows its matches)
+  function libGroups() {
+    var L = window.SBPaperLib, D = S.lib, t = S.test, tab = D.tab, out = [], names = bookNames(), c;
     if (tab === 'class') {
       for (c = 1; c <= 12; c++) {
         var g = D.cw.cls[c]; if (!g) continue;
         var cnt = {}, tot = 0; Object.keys(g).forEach(function (s) { cnt[s] = g[s].length; tot += g[s].length; });
-        var p = L.strataCount(cnt, L.CAP_CLASS), q = L.quotas(cnt), mix = Object.keys(q).sort(function (a, b) { return q[b] - q[a]; }).map(function (s) { return (names[s] || s.replace(/^cls\d+-/, '')) + ': ' + q[s]; }).join(' · ');
-        if (!p) continue;
-        var inner = '<p class="sbpp-lmix">' + tot + ' MCQs fit ' + esc(t.title) + ' in Class ' + c + (Math.floor(tot / L.SIZE) > p ? ' · the first ' + p + ' of ' + Math.floor(tot / L.SIZE) + ' possible papers' : '') + '. Each paper: ' + esc(mix) + '</p><div class="sbpp-pgrid">';
-        for (k = 1; k <= p; k++) inner += cardHtml('cw:' + t.id + ':' + c + ':' + k, k, tot < L.SIZE ? tot : L.SIZE, '', 'class ' + c + ' all subjects paper ' + k);
-        h += foldHtml('🏫 Class ' + c + ' · all subjects', 'class ' + c, p, gotIn('cw:' + t.id + ':' + c + ':'), inner + '</div>');
+        var p = L.strataCount(cnt, L.CAP_CLASS); if (!p) continue;
+        var q = L.quotas(cnt), mix = Object.keys(q).sort(function (a, b) { return q[b] - q[a]; }).map(function (s) { return (names[s] || s.replace(/^cls\d+-/, '')) + ': ' + q[s]; }).join(' · ');
+        out.push({key: 'cw' + c, label: '🏫 Class ' + c + ' · all subjects', prefix: 'cw:' + t.id + ':' + c + ':',
+          intro: tot + ' MCQs fit ' + t.title + ' in Class ' + c + '. ' + (tot < L.SIZE ? 'This is a small pool: one paper with all of them. ' : 'Different papers share some MCQs (the same MCQ is in about ' + Math.max(1, Math.round(p * L.SIZE / tot)) + ' of them). ') + 'Each paper: ' + mix,
+          subs: [{key: 'cw' + c, title: '', count: p, card: (function (c2, tot2) { return function (k) { return {id: 'cw:' + t.id + ':' + c2 + ':' + k, n: Math.min(tot2, L.SIZE), note: '', label: 'class ' + c2 + ' all subjects paper ' + k}; }; })(c, tot)}]});
       }
-      return h || '<p class="sbpp-none">No class wise papers for this test yet.</p>';
-    }
-    if (tab === 'subject') {
+    } else if (tab === 'subject') {
       for (c = 1; c <= 12; c++) {
-        var books = ctBooksFor(c), inner2 = '', tp = 0;
-        books.forEach(function (b) {
+        var subs = [], tp = 0;
+        ctBooksFor(c).forEach(function (b) {
           var bank = b.bank || b.n, p2 = L.subjectCount(bank); if (!p2) return; tp += p2;
-          inner2 += '<h4>' + esc(b.name) + ' <em>' + bank + ' MCQs · ' + p2 + ' paper' + (p2 === 1 ? '' : 's') + '</em></h4><div class="sbpp-pgrid">';
-          for (var j = 1; j <= p2; j++) { var rp = L.subjectRepeat(bank, j); inner2 += cardHtml('sw:' + b.s + ':' + j, j, Math.min(L.SIZE, bank), rp ? rp + ' repeat' : '', 'class ' + c + ' ' + b.name + ' paper ' + j); }
-          inner2 += '</div>';
+          subs.push({key: 'sw' + b.s, title: b.name + ' · ' + bank + ' MCQs' + (bank < L.SIZE ? ' (small pool: one paper)' : ''), count: p2, card: (function (b2, bank2, c2) { return function (k) { return {id: 'sw:' + b2.s + ':' + k, n: Math.min(L.SIZE, bank2), note: '', label: 'class ' + c2 + ' ' + b2.name.toLowerCase() + ' paper ' + k}; }; })(b, bank, c)});
         });
-        if (tp) h += foldHtml('🏫 Class ' + c, 'class ' + c, tp, gotIn('sw:cls' + c + '-'), inner2);
+        if (tp) out.push({key: 'sw' + c, label: '🏫 Class ' + c, prefix: 'sw:cls' + c + '-', intro: '', subs: subs});
       }
-      return h || '<p class="sbpp-none">No subject wise papers for this test yet.</p>';
+    } else if (tab === 'mixed') {
+      var mc = {}, mt = 0; Object.keys(D.cw.mix).forEach(function (x) { mc[x] = D.cw.mix[x].length; mt += mc[x]; });
+      var mp = L.strataCount(mc, L.CAP_MIXED);
+      if (mp) {
+        var mq = L.quotas(mc), mixs = Object.keys(mq).sort(function (a, b) { return +a - +b; }).map(function (x) { return 'Class ' + x + ': ' + mq[x]; }).join(' · ');
+        out.push({key: 'mx', label: '', prefix: 'mx:' + t.id + ':', intro: mt + ' MCQs of Classes 1–12 fit ' + t.title + '. Different papers share some MCQs. Each paper has every class in proportion: ' + mixs,
+          subs: [{key: 'mx', title: '', count: mp, card: function (k) { return {id: 'mx:' + t.id + ':' + k, n: Math.min(mt, L.SIZE), note: '', label: 'mixed all classes paper ' + k}; }}]});
+      }
     }
-    var mc = {}, mt = 0; Object.keys(D.cw.mix).forEach(function (x) { mc[x] = D.cw.mix[x].length; mt += mc[x]; });
-    var mp = L.strataCount(mc, L.CAP_MIXED);
-    if (!mp) return '<p class="sbpp-none">No mixed papers for this test yet.</p>';
-    var mq = L.quotas(mc), mixs = Object.keys(mq).sort(function (a, b) { return +a - +b; }).map(function (x) { return 'Class ' + x + ': ' + mq[x]; }).join(' · ');
-    h = '<p class="sbpp-lmix">' + mt + ' MCQs of Classes 1–12 fit ' + esc(t.title) + (Math.floor(mt / L.SIZE) > mp ? ' · the first ' + mp + ' of ' + Math.floor(mt / L.SIZE) + ' possible papers' : '') + '. Each paper has every class in proportion: ' + esc(mixs) + '</p><div class="sbpp-pgrid">';
-    for (k = 1; k <= mp; k++) h += cardHtml('mx:' + t.id + ':' + k, k, mt < L.SIZE ? mt : L.SIZE, '', 'mixed all classes paper ' + k);
+    return out;
+  }
+  function gotInList(sub) { var r = useRec(), k = 0, i; for (i = 1; i <= sub.count; i++) if (r[sub.card(i).id]) k++; return k; }
+  function plural(n) { return n + ' paper' + (n === 1 ? '' : 's'); }
+  function cardsHtml(sub, from, to) {
+    var h = '<div class="sbpp-pgrid">';
+    for (var k = from; k <= to; k++) { var c = sub.card(k); h += cardHtml(c.id, k, c.n, c.note, c.label); }
     return h + '</div>';
+  }
+  // one list: ranges of 50 (filled when opened), or, while searching, its matching papers
+  function listHtml(sub, words, f) {
+    var reg = S.lib.reg, h = '', k, c, got = useRec(), shown = 0, hits = 0;
+    if (words.length || f !== 'all') {
+      var body = '';
+      for (k = 1; k <= sub.count; k++) {
+        c = sub.card(k);
+        if (!words.every(function (w) { return c.label.indexOf(w) >= 0; })) continue;
+        var g = !!got[c.id];
+        if (f !== 'all' && (f === 'got') !== g) continue;
+        hits++;
+        if (shown < LIB_SHOW) { body += cardHtml(c.id, k, c.n, c.note, c.label); shown++; }
+      }
+      if (!hits) return {html: '', hits: 0};
+      return {html: (sub.title ? '<h4>' + esc(sub.title) + ' <em>' + plural(hits) + ' match</em></h4>' : '') + '<div class="sbpp-pgrid">' + body + '</div>' + (hits > shown ? '<p class="sbpp-lmix">Showing the first ' + shown + ' of ' + hits + '. Type a paper number or more words to narrow it.</p>' : ''), hits: hits};
+    }
+    h = sub.title ? '<h4>' + esc(sub.title) + ' <em>' + plural(sub.count) + '</em></h4>' : '';
+    if (sub.count <= LIB_RANGE) return {html: h + cardsHtml(sub, 1, sub.count), hits: sub.count};
+    reg[sub.key] = sub;
+    for (var from = 1; from <= sub.count; from += LIB_RANGE) {
+      var to = Math.min(sub.count, from + LIB_RANGE - 1), n = 0, i;
+      for (i = from; i <= to; i++) if (got[sub.card(i).id]) n++;
+      h += '<details class="sbpp-dld sbpp-rng" data-lz="1" data-s="' + esc(sub.key + '#' + from) + '" data-k="' + esc(sub.key) + '" data-from="' + from + '" data-to="' + to + '"><summary>Papers ' + from + '–' + to + (n ? ' <em>' + n + ' downloaded</em>' : '') + '</summary></details>';
+    }
+    return {html: h, hits: sub.count};
+  }
+  function libBody() {
+    var D = S.lib, t = S.test, tab = D.tab, h = '';
+    var words = ((doc.getElementById('sbppLibQ') || {}).value || '').toLowerCase().trim().split(/\s+/).filter(Boolean), f = (doc.getElementById('sbppLibF') || {}).value || 'all', active = words.length || f !== 'all';
+    D.reg = {};
+    if (tab === 'real') {
+      var rows = D.papers.map(function (p, i) {
+        var id = 'rp:' + t.id + ':' + p.file, got = !!useRec()[id], lab = (p.board + ' ' + fmtDate(p) + ' past paper').toLowerCase();
+        if (!words.every(function (w) { return lab.indexOf(w) >= 0; }) || (f !== 'all' && (f === 'got') !== got)) return '';
+        return '<div class="sbpp-dlr"><div class="sbpp-dli"><b>' + esc(p.board + ' · ' + fmtDate(p)) + (got ? ' <span class="sbpp-gotb">✔ Downloaded</span>' : '') + '</b><small>' + p.n + ' MCQs' + (p.board === 'Model' ? ' · model paper' : ' · real past paper') + '</small></div>' +
+          '<button type="button" class="sbpp-btn sbpp-dlgo" data-act="dl-go" data-dl="real:' + i + '">⬇ PDF</button></div>';
+      }).join('');
+      return rows ? '<div class="sbpp-dlsec2">' + rows + '</div>' : '<p class="sbpp-none">' + (active ? 'No paper matches.' : 'No real past papers for this test yet.') + '</p>';
+    }
+    libGroups().forEach(function (g) {
+      var inner = '', hits = 0, total = 0;
+      g.subs.forEach(function (s) { var r = listHtml(s, words, f); inner += r.html; hits += r.hits; total += s.count; });
+      if (!hits) return;
+      if (!g.label) { h += (g.intro ? '<p class="sbpp-lmix">' + esc(g.intro) + '</p>' : '') + inner; return; }
+      var got = 0; g.subs.forEach(function (s) { got += gotInList(s); });
+      if (active) { h += '<section class="sbpp-dld sbpp-flat"><h3 class="sbpp-flath">' + g.label + ' <em>' + plural(total) + (got ? ' · ' + got + ' downloaded' : '') + '</em></h3>' + (g.intro ? '<p class="sbpp-lmix">' + esc(g.intro) + '</p>' : '') + inner + '</section>'; return; }
+      h += '<details class="sbpp-dld" data-s="' + esc(g.key) + '"' + (active ? ' open' : '') + '><summary>' + g.label + ' <em>' + plural(total) + (got ? ' · ' + got + ' downloaded' : '') + '</em></summary>' + (g.intro ? '<p class="sbpp-lmix">' + esc(g.intro) + '</p>' : '') + inner + '</details>';
+    });
+    return h || '<p class="sbpp-none">' + (active ? 'No paper matches. Try another word, such as "class 5", "english" or "paper 7".' : 'No papers for this test yet.') + '</p>';
   }
   function libTabsHtml() {
     return LIB_TABS.map(function (x) { return '<button type="button" class="sbpp-lt' + (S.lib.tab === x[0] ? ' on' : '') + '" data-act="lib-tab" data-t="' + x[0] + '">' + x[1] + ' ' + x[2] + '</button>'; }).join('');
@@ -2251,42 +2301,27 @@
     if (!S.lib || !S.lib.ready) return;
     S.lib.tab = tab; libDraw();
   }
-  function libDraw() {
+  function libDraw(keepOpen) {
     var host = doc.getElementById('sbppLib'); if (!host || !S.lib || !S.lib.ready) return;
+    var open = {}, y = window.pageYOffset;
+    if (keepOpen) host.querySelectorAll('details[open]').forEach(function (d) { open[d.getAttribute('data-s')] = 1; });
     var tabs = doc.getElementById('sbppLibTabs'); if (tabs) tabs.innerHTML = libTabsHtml();
     host.innerHTML = libBody();
-    libFilter();
+    if (keepOpen) { host.querySelectorAll('details').forEach(function (d) { if (open[d.getAttribute('data-s')]) d.open = true; }); window.scrollTo(0, y); }
   }
-  // a paper was downloaded: its card turns green and the counts in the headings follow (the open classes stay open)
+  // a paper was downloaded: its card turns green and the counts in the headings follow (the open lists stay open)
   function libRefresh() {
-    var host = doc.getElementById('sbppLib'); if (!host || !S || !S.lib || !S.lib.ready) return;
-    var open = {}; host.querySelectorAll('details.sbpp-dld[open]').forEach(function (d) { open[d.getAttribute('data-s')] = 1; });
-    var y = window.pageYOffset;
-    host.innerHTML = libBody();
-    host.querySelectorAll('details.sbpp-dld').forEach(function (d) { if (open[d.getAttribute('data-s')]) d.open = true; });
-    libFilter(); window.scrollTo(0, y);
+    libDraw(true);
     var st = doc.getElementById('sbppDlStat'); if (st) st.innerHTML = dlLine();
   }
-  function libFilter() {
-    var host = doc.getElementById('sbppLib'); if (!host) return;
-    var q = ((doc.getElementById('sbppLibQ') || {}).value || '').toLowerCase().trim().split(/\s+/).filter(Boolean), f = (doc.getElementById('sbppLibF') || {}).value || 'all', active = q.length || f !== 'all';
-    function show(el) {
-      var s = el.getAttribute('data-s') || '', ok = q.every(function (w) { return s.indexOf(w) >= 0; }), g = el.getAttribute('data-got') === '1';
-      return ok && (f === 'all' || (f === 'got' ? g : !g));
-    }
-    host.querySelectorAll('.sbpp-pc, .sbpp-dlr').forEach(function (el) { el.hidden = !show(el); });
-    host.querySelectorAll('.sbpp-pgrid').forEach(function (g) {
-      var any = !!g.querySelector('.sbpp-pc:not([hidden])'), h4 = g.previousElementSibling;
-      g.hidden = !any; if (h4 && h4.tagName === 'H4') h4.hidden = !any;
-    });
-    host.querySelectorAll('details.sbpp-dld').forEach(function (d) {
-      var any = !!d.querySelector('.sbpp-pc:not([hidden])'); d.hidden = !any;
-      if (active && any) d.open = true;
-    });
-    var n = host.querySelectorAll('.sbpp-pc:not([hidden]), .sbpp-dlr:not([hidden])').length, e = doc.getElementById('sbppLibNone');
-    if (!e) { e = doc.createElement('p'); e.id = 'sbppLibNone'; e.className = 'sbpp-none'; host.appendChild(e); }
-    e.hidden = n > 0 || !active; e.textContent = 'No paper matches. Try another word, such as "class 5", "english" or "paper 7".';
-  }
+  function libFilter() { libDraw(false); }
+  // a range of 50 papers is built when it is opened
+  doc.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (!d || !d.getAttribute || !d.open || d.getAttribute('data-lz') !== '1' || d.querySelector('.sbpp-pgrid') || !S || !S.lib || !S.lib.reg) return;
+    var sub = S.lib.reg[d.getAttribute('data-k')];
+    if (sub) d.insertAdjacentHTML('beforeend', cardsHtml(sub, +d.getAttribute('data-from'), +d.getAttribute('data-to')));
+  }, true);
   doc.addEventListener('input', function (e) { if (e.target && e.target.id === 'sbppLibQ') libFilter(); });
   doc.addEventListener('change', function (e) { if (e.target && e.target.id === 'sbppLibF') libFilter(); });
   // the job of one library paper: ref = sw:<book>:<n> | cw:<test>:<class>:<n> | mx:<test>:<n> | real:<i>
@@ -2300,7 +2335,7 @@
       var bank = b.bank || b.n, cnt = L.subjectCount(bank), ttl = 'Class ' + cls + ' · ' + b.name + ' · Paper ' + k, rp2 = L.subjectRepeat(bank, k);
       return {id: ref, label: ttl, load: function () {
         return ctBook(b).then(function (d) { return L.subjectPaper(Object.keys(d.items), 'sw:' + b.s, k).map(function (id) { return toItem(d.items[id]); }); });
-      }, doc: {kind: 'practice', title: ttl, sub: 'Subject Wise · paper ' + k + ' of ' + cnt + (rp2 ? ' · ' + rp2 + ' MCQs repeat from the first paper' : ' · no MCQ is in two papers'), file: 'SpaceBook Class ' + cls + ' ' + b.name + ' Paper ' + k}};
+      }, doc: {kind: 'practice', title: ttl, sub: 'Subject Wise · paper ' + k + ' of ' + cnt + ' · a different set and order of MCQs for every paper number', file: 'SpaceBook Class ' + cls + ' ' + b.name + ' Paper ' + k}};
     }
     if (kind === 'cw') {
       var cc = p[2], k2 = +p[3], ttl2 = t.title + ' · Class ' + cc + ' · Paper ' + k2;

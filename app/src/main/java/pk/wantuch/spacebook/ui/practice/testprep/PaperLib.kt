@@ -6,17 +6,15 @@ import pk.wantuch.spacebook.data.prep.CwFile
  * The Papers library of Tests Preps (Irfan, 2026-11-30): which unique papers every test can honestly give from the MCQs SpaceBook really has, and which MCQs
  * are in "Paper N". The website's public/sb-paperlib.js has the same rules, the same random generator and the same seeds, so Paper N holds the same MCQs on
  * both. A paper is 100 MCQs in a fixed order (fewer only when the whole bank is smaller); nothing is stored: a paper is its kind + test/book + number.
- *   Subject wise (one book): the book's MCQs shuffled once and cut into papers of 100 that share no MCQ; a last paper when 50+ are left over (filled up
- *                            from the start, at most 50 MCQs repeat).
- *   Class wise (test + class): the class's MCQs that fit the test, in the class's subject mix, no MCQ in two papers, at most CAP_CLASS papers.
- *   Mixed (test): the same over all classes together (each paper has each class's share), at most CAP_MIXED papers.
+ *   Subject wise (one book), Class wise (test + class, in the class subject mix), Mixed (test, all classes in proportion): see the rounds rule below.
  */
 object PaperLib {
     const val SIZE = 100
-    const val CAP_CLASS = 20
-    const val CAP_MIXED = 30
-    private const val MIN_TAIL = 50
+    const val CAP_SUBJECT = 500
+    const val CAP_CLASS = 500
+    const val CAP_MIXED = 1000
     private const val MIN_PAPER = 20
+    private const val ROUNDS = 10
 
     /** FNV-1a over UTF-16 units */
     fun seedOf(text: String): Int {
@@ -46,39 +44,26 @@ object PaperLib {
         return a
     }
 
-    /** papers one book of [n] MCQs gives: whole papers of 100, plus a last one when 50+ are left; 20-99 MCQs give one short paper */
-    fun subjectCount(n: Int): Int {
-        if (n < MIN_PAPER) return 0
-        val p = n / SIZE
-        val rem = n - p * SIZE
-        if (p == 0) return 1
-        return p + if (rem >= MIN_TAIL) 1 else 0
-    }
+    // A pool of n MCQs is shuffled again and again ("rounds"); every round is cut into papers of 100 that share no MCQ, so papers of one round never overlap and
+    // papers of different rounds overlap only by chance. Rounds = n/50 up to 10; a pool under 100 gives one paper, under 20 none.
+    private fun perRound(n: Int) = maxOf(1, n / SIZE)
+    private fun rounds(n: Int) = if (n < SIZE) 1 else maxOf(1, minOf(ROUNDS, n / 50))
+    private fun total(n: Int, cap: Int) = if (n < MIN_PAPER) 0 else minOf(cap, perRound(n) * rounds(n))
+
+    fun subjectCount(n: Int): Int = total(n, CAP_SUBJECT)
 
     fun subjectPaper(ids: List<String>, seedText: String, k: Int): List<String> {
         val n = ids.size
-        val cnt = subjectCount(n)
-        if (k < 1 || k > cnt) return emptyList()
-        val o = shuffled(ids, seedText)
+        if (k < 1 || k > subjectCount(n)) return emptyList()
+        val per = perRound(n)
+        val r = (k - 1) / per
+        val j = (k - 1) % per
+        val o = shuffled(ids, "$seedText:r$r")
         if (n < SIZE) return o
-        val from = (k - 1) * SIZE
-        val out = o.subList(from, minOf(o.size, from + SIZE)).toMutableList()
-        var i = 0
-        while (out.size < SIZE) { out.add(o[i]); i++ }
-        return shuffled(out, "$seedText:o:$k")
+        return shuffled(o.subList(j * SIZE, j * SIZE + SIZE), "$seedText:o:$k")
     }
 
-    /** MCQs of the last paper that repeat from the first ones */
-    fun subjectRepeat(n: Int, k: Int): Int {
-        val cnt = subjectCount(n)
-        return if (n >= SIZE && k == cnt && n - (cnt - 1) * SIZE < SIZE) SIZE - (n - (cnt - 1) * SIZE) else 0
-    }
-
-    fun strataCount(groups: Map<String, Int>, cap: Int): Int {
-        val total = groups.values.sum()
-        if (total < MIN_PAPER) return 0
-        return minOf(cap, maxOf(1, total / SIZE))
-    }
+    fun strataCount(groups: Map<String, Int>, cap: Int): Int = total(groups.values.sum(), cap)
 
     fun quotas(groups: Map<String, Int>): Map<String, Int> {
         val keys = groups.filter { it.value > 0 }.keys.sorted()
@@ -102,14 +87,17 @@ object PaperLib {
     /** paper [k] of a strata pool: pairs of (group, id) in the paper's order */
     fun strataPaper(groups: Map<String, List<String>>, seedText: String, k: Int, cap: Int): List<Pair<String, String>> {
         val counts = groups.mapValues { it.value.size }
-        val cnt = strataCount(counts, cap)
-        if (k < 1 || k > cnt) return emptyList()
+        val n = counts.values.sum()
+        if (k < 1 || k > strataCount(counts, cap)) return emptyList()
+        val per = perRound(n)
+        val r = (k - 1) / per
+        val j = (k - 1) % per
         val q = quotas(counts)
         val picks = ArrayList<String>()
         for (g in q.keys.sorted()) {
-            val o = shuffled(groups[g]!!, "$seedText:g:$g")
+            val o = shuffled(groups[g]!!, "$seedText:g:$g:r$r")
             val len = o.size
-            for (j in 0 until q[g]!!) picks.add(g + "\u0001" + o[((k - 1) * q[g]!! + j) % len])
+            for (m in 0 until q[g]!!) picks.add(g + "\u0001" + o[(j * q[g]!! + m) % len])
         }
         return shuffled(picks, "$seedText:o:$k").map { p -> val i = p.indexOf('\u0001'); p.substring(0, i) to p.substring(i + 1) }
     }

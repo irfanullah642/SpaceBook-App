@@ -1537,3 +1537,5 @@ html:not(.sb-light) body .sbpp-pc.got { background: rgba(16, 185, 129, .18); bor
 html:not(.sb-light) body .sbpp-pc i { color: #6ee7b7; }
 html:not(.sb-light) body .sbpp-gotb { background: rgba(16, 185, 129, .25); color: #6ee7b7; }
 @media (max-width: 600px) { .sbpp-pgrid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } .sbpp-lib-f { max-width: 40%; } .sbpp-lt { flex: 1 1 auto; justify-content: center; } }
+.sbpp-flat { padding: 8px 12px 10px; } .sbpp-flath { margin: 4px 0; font-size: 1rem; font-weight: 900; } .sbpp-flath em { font-style: normal; font-weight: 600; font-size: .82rem; color: #64748b; margin-left: 6px; }
+html:not(.sb-light) body .sbpp-flath em { color: #93c5fd; }
