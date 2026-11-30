@@ -2081,7 +2081,7 @@
   function plLoad() {
     if (window.SBPaperLib) return Promise.resolve(window.SBPaperLib);
     if (!PLP) PLP = new Promise(function (ok, no) {
-      var s = doc.createElement('script'); s.src = 'sb-paperlib.js?v=pl1130';
+      var s = doc.createElement('script'); s.src = 'sb-paperlib.js?v=pl1130b';
       s.onload = function () { ok(window.SBPaperLib); }; s.onerror = function () { PLP = null; no(new Error('paperlib')); };
       doc.head.appendChild(s);
     });
