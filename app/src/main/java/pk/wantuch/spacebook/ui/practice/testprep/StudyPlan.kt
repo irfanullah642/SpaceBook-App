@@ -63,6 +63,7 @@ data class PlanTrack(
     var wordsLearnt: Int = 0,
     var wordsMastered: Int = 0,
     var cls: Int = 0,            // Class Wise / Subject track: the class chosen in the plan
+    var day: String = "",        // the day doneToday / rightToday / wrongToday belong to
     var bookKey: String = ""    // Subject track: the book (e.g. cls9-bio)
 )
 
@@ -184,6 +185,9 @@ object StudyPlans {
         if (p.tracks.isEmpty()) {
             p.tracks.addAll(defaultTracksFor(p.test, p.total))
         }
+        // a new day starts every ring at 0 (the totals stay); shown from here, saved with the next answer
+        val today = day(PlanNow.now().day)
+        p.tracks.forEach { tr -> if (tr.day.isNotEmpty() && tr.day != today) { tr.doneToday = 0; tr.rightToday = 0; tr.wrongToday = 0; tr.secToday = 0; tr.day = today } }
     }
 
     private fun toJson(p: StudyPlan) = JSONObject().apply {
@@ -213,7 +217,7 @@ object StudyPlans {
                 put("wordsKnown", tr.wordsKnown)
                 put("wordsLearnt", tr.wordsLearnt)
                 put("wordsMastered", tr.wordsMastered)
-                put("cls", tr.cls); put("bookKey", tr.bookKey)
+                put("cls", tr.cls); put("bookKey", tr.bookKey); put("day", tr.day)
             })
         }
         put("tracks", trArr)
@@ -255,7 +259,7 @@ object StudyPlans {
                     to.optInt("wordsKnown", 0),
                     to.optInt("wordsLearnt", 0),
                     to.optInt("wordsMastered", 0),
-                    to.optInt("cls", 0), to.optString("bookKey", "")
+                    to.optInt("cls", 0), to.optString("day", ""), to.optString("bookKey", "")
                 ))
             }
         }
@@ -267,7 +271,8 @@ object StudyPlans {
 
     // ---------- counting ----------
     /** one answer on the practice page: today's log, this hour, study time (gaps under 5 minutes) and where the student is */
-    fun onAnswer(c: Context, test: String, ok: Boolean, spot: PlanSpot) {
+    /** [type]: past | class | subject | words, the track the answer belongs to */
+    fun onAnswer(c: Context, test: String, ok: Boolean, spot: PlanSpot, type: String = "") {
         val m = readAll(c); val p = m[test] ?: return
         val now = PlanNow.now(); val today = day(now.day)
         val d = p.log.getOrPut(today) { DayLog() }
@@ -278,6 +283,12 @@ object StudyPlans {
         p.sec += if (p.lastTs > 0 && t - p.lastTs < 300_000) (t - p.lastTs) / 1000.0 else 30.0
         p.lastTs = t
         p.last = spot
+        ensureTracks(p)
+        p.tracks.firstOrNull { it.type == type }?.let { tr ->
+            if (tr.day != today) { tr.doneToday = 0; tr.rightToday = 0; tr.wrongToday = 0; tr.secToday = 0; tr.day = today }
+            tr.doneToday++; tr.totalDone++; tr.secToday += 30
+            if (ok) tr.rightToday++ else tr.wrongToday++
+        }
         writeAll(c, m)
     }
 

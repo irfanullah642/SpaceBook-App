@@ -271,7 +271,7 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, tracks: List<TestTra
     }
     DlBlockedDialog()
     if (stage == 2 && sumWhy.isNotEmpty()) ResultDialog(track, curMode, sumWhy, secs, (vm.record.tests[track.id]?.right ?: 0) - baseRight, (vm.record.tests[track.id]?.wrong ?: 0) - baseWrong,
-        onKeep = { limitSecs = 0; sumWhy = "" }, onHub = goHub)
+        onKeep = { limitSecs = 0; sumWhy = ""; snapBase(); secs = 0 }, onHub = goHub)
     LaunchedEffect(printing) {
         val all = printing ?: return@LaunchedEffect
         printing = null
@@ -1049,17 +1049,17 @@ private fun FocusPractice(label: String, nav: DeckNav, clock: String, onFinish: 
                     Icon(SbIcons.Back, "Close practice", tint = Ink, modifier = Modifier.size(18.dp))
                 }
                 Text(label, color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
-                Text(clock, color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, fontFamily = FontFamily.Monospace, maxLines = 1, modifier = Modifier.padding(end = 6.dp))
+                    modifier = Modifier.weight(1f).padding(horizontal = 6.dp))
+                Text(clock, color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, fontFamily = FontFamily.Monospace, maxLines = 1, modifier = Modifier.padding(end = 4.dp))
                 if (onSave != null) {
                     Box(Modifier.size(36.dp).clip(CircleShape).background(Pill).border(1.dp, tc(0x737DD3FC), CircleShape).clickable(onClick = onSave), contentAlignment = Alignment.Center) {
                         Text("💾", fontSize = 16.sp)
                     }
                     Spacer(Modifier.width(6.dp))
                 }
-                Text("Q ${nav.idx + 1} / ${nav.total}", color = tf(0xFF7DD3FC), fontWeight = FontWeight.Black, fontSize = 13.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Pill).border(1.dp, tc(0x737DD3FC), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 5.dp))
-                Spacer(Modifier.width(6.dp))
+                Text("Q ${nav.idx + 1} / ${nav.total}", color = tf(0xFF7DD3FC), fontWeight = FontWeight.Black, fontSize = 12.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Pill).border(1.dp, tc(0x737DD3FC), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 5.dp))
+                Spacer(Modifier.width(4.dp))
                 SmallButton("Finish", Green, onClick = onFinish)
             }
             Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(horizontal = 10.dp, vertical = 10.dp)) {

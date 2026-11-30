@@ -80,6 +80,15 @@
       p.tracks = defaultTracksFor(p.test, p.total);
       putPlan(p);
     }
+    // a new day starts every ring at 0 (the totals stay)
+    var today = ymd(new Date()), rolled = false;
+    p.tracks.forEach(function (t) {
+      if (t.day !== today) {
+        if (t.day && (t.doneToday || t.rightToday || t.wrongToday)) { t.doneToday = 0; t.rightToday = 0; t.wrongToday = 0; t.secToday = 0; }
+        t.day = today; rolled = true;
+      }
+    });
+    if (rolled) putPlan(p);
     return p.tracks;
   }
 
@@ -100,9 +109,10 @@
     var o = allPlans(), changed = false, now = new Date(), today = ymd(now), hr = pad(now.getHours()), t = now.getTime();
     Object.keys(o.plans).forEach(function (id) {
       var p = o.plans[id], sc = scoreOf(id);
-      if (sc.n < p.seen) { p.seen = sc.n; p.seenRight = sc.right; changed = true; return; }   // record cleared on this device
+      if (sc.n < p.seen) { if (p.seen - sc.n <= 5) p.undo = (p.undo || 0) + (p.seen - sc.n); else p.undo = 0; p.seen = sc.n; p.seenRight = sc.right; changed = true; return; }   // ↺ on a card (a few answers) or a record cleared on this device
       var d = sc.n - p.seen;
       if (d <= 0) return;
+      if (p.undo > 0) { var u = Math.min(d, p.undo); p.undo -= u; p.seen += u; p.seenRight = Math.min(sc.right, p.seenRight + u); d -= u; changed = true; if (d <= 0) return; }   // answering again what was reset is not counted twice
       var r = Math.max(0, Math.min(d, sc.right - p.seenRight));
       var day = p.log[today] || (p.log[today] = {n: 0, r: 0, h: {}});
       if (day.t == null) day.t = calc(p, now).todayTarget;   // the day's target as it stood before its first answer (for the streak)
@@ -235,6 +245,7 @@
   // the 🧠 count's total ("🧠 12/7,313") is this test's course MCQs: the default number of questions to cover
   function poolFromPage() {
     var out = 0;
+    try { var pn = window.SBPastPrep && window.SBPastPrep.poolN && window.SBPastPrep.poolN(); if (pn > 0) return pn; } catch (e) { /* the page text below */ }
     doc.querySelectorAll('#sbppStats .sbpp-prog').forEach(function (s) {
       var m = /🧠\s*[\d,]+\s*\/\s*([\d,]+)/.exec(s.textContent || '');
       if (m) out = parseInt(m[1].replace(/,/g, ''), 10) || out;
@@ -248,7 +259,7 @@
     if (CTI || ctiLoading) return;
     ctiLoading = true;
     fetch('content/classtests/index.json').then(function (r) { return r.json(); }).then(function (d) { CTI = d && d.classes ? d.classes : {}; fillSubjects(); })
-      .catch(function () { CTI = {}; fillSubjects(); });
+      .catch(function () { ctiLoading = false; });   // tried again the next time the window opens
   }
   function booksOfClass(c) { return (CTI && CTI[String(c)]) || []; }
   function cleanName(n) { return String(n || '').replace(/\s*[·\uFFFD].*$/, ''); }
@@ -274,6 +285,7 @@
   }
   function fillSubjects() {
     var f = doc.querySelector('[data-plan-form]'); if (!f || !f.cls_subj || !f.book_subj) return;
+    if (!CTI) return;   // the subject list is not loaded yet: keep the book the plan has until it is
     var books = booksOfClass(f.cls_subj.value), want = f.book_subj.getAttribute('data-want') || f.book_subj.value;
     f.book_subj.innerHTML = books.map(function (b) { return '<option value="' + esc(b.s) + '"' + (b.s === want ? ' selected' : '') + '>' + esc(cleanName(b.name)) + '</option>'; }).join('') || '<option value="">No subjects</option>';
     f.book_subj.setAttribute('data-want', '');
@@ -295,6 +307,8 @@
     if (v.tr_class) { var c = parseInt(f.cls_class.value, 10) || 9; out.push(keep(base({id: 'class:' + tid, type: 'class', code: 'C' + c, title: 'Class ' + c + ' (all subjects)', cls: c, color: '#059669', targetToday: n('class', 15), totalPlan: plan()}))); }
     if (v.tr_subj) {
       var sc = parseInt(f.cls_subj.value, 10) || 9, bk = f.book_subj.value, bo = booksOfClass(sc).filter(function (b) { return b.s === bk; })[0], nm = bo ? cleanName(bo.name) : 'Subject';
+      var os = (old || []).filter(function (x) { return x.type === 'subject'; })[0];
+      if (!bo && os && (!bk || bk === os.bookKey)) { bk = os.bookKey; nm = String(os.title || '').replace(/ · Class \d+$/, '') || nm; sc = os.cls || sc; }   // the list did not load: the plan keeps its book
       out.push(keep(base({id: 'subj:' + tid, type: 'subject', code: shortOf(nm), title: nm + ' · Class ' + sc, cls: sc, bookKey: bk, color: '#d97706', targetToday: n('subj', 15), totalPlan: plan()})));
     }
     if (v.tr_words) out.push(keep(base({id: 'words:' + tid, type: 'words', code: 'Words', title: 'Word Bank Vocabulary', color: '#7c3aed', targetToday: n('words', 10), totalPlan: plan()})));
@@ -589,6 +603,10 @@
 
   function launchStudy(test) {
     closeWin();
+    try {   // no free question left and no Test Module: say so before the run opens
+      var A = window.SBAccess;
+      if (A && A.unlimited && A.free && !A.unlimited('prep_q', {}) && A.free('prep_q').used >= A.free('prep_q').limit && window.SBMcqLimit && window.SBMcqLimit.blocked) { window.SBMcqLimit.blocked(); return; }
+    } catch (e) { /* the run opens */ }
     if (window.SBPrepRun && window.SBPrepRun.open) {
       window.SBPrepRun.open(test);
     } else {
@@ -678,6 +696,7 @@
     testPlans: testPlans,
     dropTestPlan: function (test) { dropPlan(test); },
     calc: calc,
+    save: putPlan,
     sync: sync,
     _tick: tick,
     startStudy: function (t) {

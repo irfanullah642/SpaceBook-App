@@ -752,6 +752,8 @@
     S = {test: t, view: 'test', mode: mode, side: mode === 'prac' ? 'prac' : (mode === 'real' ? 'real' : ''), tab: (mode === 'real' || mode === 'prac') ? 'past' : (mode === 'range' ? 'subject' : mode), papers: [], paper: null, data: null, cls: o.cls || prevCls || defaultClass(), book: o.book || null, rng: o.rng || null, cwLabel: o.label || '', page: 0, idx: 0, pick: {}, done: {}, poolN: 0,
       clock: o.ready ? {start: 0, acc: 0, paused: true, ready: true, limit: lim} : {start: Date.now(), acc: 0, paused: false, limit: lim}};
     S.done = loadAnswers();
+    var rec0 = record(), tt0 = rec0.tests[t.id] || {right: 0, wrong: 0};
+    S.base = {right: tt0.right, wrong: tt0.wrong};   // the result window counts what is answered from here (begin() sets it again at Start)
     closeSum();
     wsOn();
     try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
@@ -1206,6 +1208,7 @@
     w.id = 'sbppSum'; w.className = 'sbpp-modal sbpp-sumwin';
     w.innerHTML = '<div class="sbpp-sumbox" role="dialog" aria-modal="true" aria-label="Test result"><h2>' + (why === 'time' ? '⏰ Time is up' : '✅ Test finished') + '</h2>' +
       '<p class="sbpp-sumsub">' + esc(S.test.title) + ' · ' + esc(TAB_NAME[S.mode] || '') + ' · time used ' + fmtT(Math.floor(c.acc / 1000)) + '</p>' +
+      (deckTotal() ? '<p class="sbpp-sumsub"><b>' + right + ' right out of ' + deckTotal() + ' questions</b> (' + Math.round(right * 100 / deckTotal()) + '% of the paper)' + (deckTotal() > n ? ' · ' + (deckTotal() - n) + ' not answered' : '') + '</p>' : '') +
       '<div class="sbpp-sumg"><div><b>' + n + '</b><span>Answered</span></div><div class="ok"><b>' + right + '</b><span>Right</span></div><div class="no"><b>' + wrong + '</b><span>Wrong</span></div><div><b>' + (n ? Math.round(right * 100 / n) : 0) + '%</b><span>Accuracy</span></div></div>' +
       '<p class="sbpp-sumnote">Your answers are saved in My Stats' + (wrong ? '; the wrong ones are in Restudy.' : '.') + '</p>' +
       '<div class="sbpp-sumacts"><button type="button" class="sbpp-btn" data-act="sum-keep">Keep practising</button><button type="button" class="sbpp-btn sbpp-go" data-act="hub">Back to ' + esc(S.test.title) + ' options</button></div></div>';
@@ -1218,6 +1221,9 @@
     closeSum();
     if (!c) return;
     c.done = false; c.limit = 0; c.paused = false; c.start = Date.now();
+    var rc = record(), tc = rc.tests[S.test.id] || {right: 0, wrong: 0};
+    S.base = {right: tc.right, wrong: tc.wrong};   // the next result counts only what is answered from now on
+    c.acc = 0;
     doc.querySelectorAll('.sbpp-pause').forEach(function (b) { b.disabled = false; });
     tickClock();
   }
@@ -1363,7 +1369,7 @@
       '<span class="sbpp-stat no" title="Wrong answers in this test">✖ ' + t.wrong + '</span>' +
       '<span class="sbpp-stat" title="Accuracy in this test">' + (n ? Math.round(t.right * 100 / n) : 0) + '%</span>' +
       '<button type="button" class="sbpp-stat sbpp-re" data-act="restudy"' + (mine ? '' : ' disabled') + '>🔁 Restudy (' + mine + ')</button>' + savedPill() +
-      (paperDone ? '<button type="button" class="sbpp-stat sbpp-re" data-act="retake" title="Clear your answers to this paper and start again">↺ Retake</button>' : '');
+      ((paperDone || (S.side === 'prac' && tried)) ? '<button type="button" class="sbpp-stat sbpp-re" data-act="retake" title="Clear your answers to this paper and start again">↺ Retake</button>' : '');
   }
 
   function renderBar() {
@@ -2207,6 +2213,7 @@
     DL = {id: job.id, label: job.label, pct: 4, msg: 'Loading the questions'}; dlPaint();
     Promise.resolve().then(job.load).then(function (items) {
       if (!items || !items.length) throw new Error('empty');
+      if (!paidPrep() && items.length > 100) { items = items.slice(0, 100); toast('A free paper has the first 100 MCQs. The Test Module downloads every question.'); }
       DL.pct = 25; DL.msg = 'Building the paper'; dlPaint();
       var qh = [], i = 0;
       return new Promise(function (ok) {
@@ -2632,6 +2639,7 @@
     var mine = {};
     Object.keys(S.data.bank || {}).forEach(function (id) { mine['c:' + id] = 1; });
     Object.keys(S.data.pool || {}).forEach(function (id) { mine['c:x:' + id] = 1; });
+    Object.keys(S.done).forEach(function (k) { if (k.indexOf('c:p:') === 0) mine[k] = 1; });   // the pedagogy items shown beside a PST paper
     Object.keys(S.done).forEach(function (k) { if (mine[k] || k.indexOf('p:' + S.data.id + ':') === 0) delete S.done[k]; });
     saveAnswers();
     S.page = 0; S.idx = 0;
@@ -2959,6 +2967,8 @@
     open: open,
     close: backToTests,
     record: record,
+    poolN: function () { return (S && S.poolN) || 0; },
+    refresh: function () { if (!S) return; if (S.view === 'test') renderStats(); else shellDraw(S.sec || lastSec || 'dash'); },   // after Start Study: the numbers again, without a reload   // the study plan's Create window reads the test's course MCQ count here
     loadIndex: loadIndex,
     loadPaper: loadPaper,
     loadClass: loadClass,

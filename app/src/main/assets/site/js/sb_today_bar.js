@@ -365,10 +365,10 @@
           const paper = papers[0];
           const data = P && P.loadPaper ? await P.loadPaper(paper) : {qs: []};
           const target = track.targetToday || 15;
-          const startIdx = (track.lastPos || 0) % (data.qs.length || 1);
+          const startIdx = (track.totalDone || track.lastPos || 0) % (data.qs.length || 1);   // yesterday's questions are not asked again
           for (let i = 0; i < target; i++) {
             const q = data.qs[(startIdx + i) % data.qs.length];
-            if (q) {
+            if (q && q.a >= 0) {
               list.push({
                 type: 'mcq',
                 trackId: track.id,
@@ -378,7 +378,7 @@
                 q: q.q,
                 o: q.o,
                 a: q.a,
-                e: q.e || '',
+                e: q.ex || q.e || '',
                 t: q.t || '',
                 ur: q.ur || '',
                 source: paper.title || 'Past Paper',
@@ -400,8 +400,9 @@
           const c = testData.classes[String(cls)];
           const bList = c.b || [];
           const slList = c.sl || [];
+          const off = (track.totalDone || 0) % (slList.length || 1);
           for (let i = 0; i < target && i < slList.length; i++) {
-            const refs = String(slList[i]).split('|');
+            const refs = String(slList[(off + i) % slList.length]).split('|');
             const ref = refs[0];
             const sep = ref.indexOf(':');
             const bookKey = bList[+ref.slice(0, sep)];
@@ -421,6 +422,7 @@
                 e: it.e || '',
                 t: it.t || '',
                 ur: it.ur || '',
+                s: bookKey, u: it.u,
                 source: `Class ${cls} ${bk.name || ''}`,
                 meta: `${track.code} · Class ${cls} · Question ${i + 1}/${target}`
               });
@@ -457,12 +459,14 @@
         const target = track.targetToday || 15;
         const bks = res.books || {};
         const bk = bks[track.bookKey] || Object.values(bks)[0] || {items: {}};
-        const items = Object.values(bk.items || {}).slice(0, target);
+        const all = Object.values(bk.items || {});
+        const off = (track.totalDone || 0) % (all.length || 1);
+        const items = all.length ? Array.from({length: Math.min(target, all.length)}, (_, k) => all[(off + k) % all.length]) : [];
         items.forEach((it, i) => {
           list.push({
             type: 'mcq',
             trackId: track.id,
-            qId: 's:' + cls + ':' + i,
+            qId: 's:' + cls + ':' + ((off + i) % (all.length || 1)),
             n: i + 1,
             total: target,
             q: it.q,
@@ -471,6 +475,7 @@
             e: it.e || '',
             t: it.t || '',
             ur: it.ur || '',
+            s: track.bookKey, u: it.u,
             source: bk.name || track.title,
             meta: `${track.code} · ${bk.name || 'Subject'} · Question ${i + 1}/${target}`
           });
@@ -481,8 +486,9 @@
         if (WB && WB.list) {
           const lst = await WB.list('en');
           const max = Math.min(target, 40);
+          const woff = (track.totalDone || 0) % Math.max(1, (lst.w || []).length);
           for (let i = 0; i < max; i++) {
-            const wIdx = i;
+            const wIdx = (woff + i) % Math.max(1, (lst.w || []).length);
             let d = {};
             try {
               const chunkArr = await fetch(`content/words/en/0.json`).then(r => r.json()).catch(() => []);
@@ -654,6 +660,8 @@
       <button type="button" class="sbtb-btn-next" data-nav="next">${idx === qList.length - 1 ? 'Finish Track ✓' : isAnswered ? 'Next ▶' : 'Skip ▶'}</button>`;
   }
 
+  const localDay = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
   // Record an answer into the plan and localStorage
   function recordProgress(track, it, isRight, chosenVal) {
     track.doneToday = (track.doneToday || 0) + 1;
@@ -690,13 +698,10 @@
       if (window.SBStudyPlan && window.SBStudyPlan.plan) {
         const p = window.SBStudyPlan.plan(PR.testId);
         if (p) {
+          // the answer itself is counted into the plan's day log by SBStudyPlan.sync() from the record written above (counting it here too would double it)
           p.tracks = PR.tracks;
-          const today = (new Date()).toISOString().slice(0, 10);
-          const dayLog = p.log[today] || (p.log[today] = {n: 0, r: 0, h: {}});
-          dayLog.n++;
-          if (isRight) dayLog.r++;
-          p.sec = (p.sec || 0) + 15;
-          p.last = {tab: track.type, n: it.n || 1, trackId: track.id, date: today};
+          p.last = {tab: track.type, n: it.n || 1, trackId: track.id, date: localDay()};
+          if (window.SBStudyPlan.save) window.SBStudyPlan.save(p);
           if (window.SBStudyPlan.sync) window.SBStudyPlan.sync();
         }
       }
@@ -705,6 +710,11 @@
 
   // ---------------------------------------------------------------- Open Study Run
   async function openPrepRun(testId, options) {
+    if (PR.el || PR.opening) return;   // a second tap on Start Study while the first is still loading
+    PR.opening = true;
+    try { await openPrepRunInner(testId, options); } finally { PR.opening = false; }
+  }
+  async function openPrepRunInner(testId, options) {
     addCss();
     options = options || {};
     const P = window.SBStudyPlan;
@@ -831,7 +841,7 @@
         const idx = PR.trackIndexes[curTrack.id] || 0;
         const it = (PR.trackQueues[curTrack.id] || [])[idx];
         if (it && window.openBookChapter) {
-          window.openBookChapter(it.s || 'cls9-bio', 0);
+          window.openBookChapter(it.s || 'cls9-bio', Math.max(0, it.u | 0));
         } else {
           alert(`Reference: ${it.source || 'Curriculum Textbook'}`);
         }
@@ -846,6 +856,13 @@
         const idx = PR.trackIndexes[curTrack.id] || 0;
         const it = (PR.trackQueues[curTrack.id] || [])[idx];
         if (it) {
+          // the free questions: a person without the Test Module spends one per new question here as in the tests (js/sb_access.js)
+          const A = window.SBAccess;
+          if (A && A.useQuestion && A.free && !(A.unlimited && A.unlimited('prep_q', {})) && !PR.answers[it.qId]) {
+            let f = null; try { f = A.free('prep_q'); } catch (err) { f = null; }
+            if (f && f.used >= f.limit) { if (window.SBMcqLimit && window.SBMcqLimit.blocked) window.SBMcqLimit.blocked(); else if (A.paywall) A.paywall('prep_q', {}); return; }
+            try { A.useQuestion('prep_q', 'sr:' + it.qId, {}).catch(() => {}); } catch (err) { /* counted later */ }
+          }
           const isRight = chosen === it.a;
           PR.answers[it.qId] = {chosen, isRight};
           recordProgress(curTrack, it, isRight, chosen);
@@ -959,9 +976,8 @@
     try { if (window.SBHost && SBHost.onAction) SBHost.onAction('bars', 'show'); } catch (e) { /* not in the app */ }
     document.body.classList.remove('sbtb-lock');
     // Refresh parent stats counters if on page
-    if (window.SBPastPrep && window.SBPastPrep.record) {
-      try { window.location.reload(); } catch (e) { /* ignore */ }
-    }
+    if (window.SBPastPrep && window.SBPastPrep.refresh) { try { window.SBPastPrep.refresh(); } catch (e) { /* the page stays as it is */ } }
+    else if (window.SBPastPrep && window.SBPastPrep.record) { try { window.location.reload(); } catch (e) { /* ignore */ } }
   }
 
   // ---------------------------------------------------------------- Styles

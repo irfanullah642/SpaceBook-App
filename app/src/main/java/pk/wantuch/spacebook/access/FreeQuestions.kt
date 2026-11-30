@@ -2,6 +2,7 @@ package pk.wantuch.spacebook.access
 
 import android.content.Context
 import dagger.hilt.EntryPoint
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
@@ -29,6 +30,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class FreeQuestions @Inject constructor(
+    @ApplicationContext context: Context,
     private val api: ApiService,
     private val json: Json,
     entitlements: EntitlementsRepository,
@@ -36,8 +38,12 @@ class FreeQuestions @Inject constructor(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val ent = entitlements.current.stateIn(scope, SharingStarted.Eagerly, EntitlementsDto())
-    private val counted = HashSet<String>()      // questions counted since the app started
-    private var extra = 0                         // counted here but not yet in the server's last answer
+    private val prefs = context.getSharedPreferences("sb_free_q", Context.MODE_PRIVATE)
+    private val pending = HashSet<String>(prefs.getStringSet("pending", emptySet()).orEmpty())   // counted here, the server has not heard of them yet (offline): kept over a restart
+    private val inFlight = HashSet<String>()
+    private fun savePending() { prefs.edit().putStringSet("pending", HashSet(pending)).apply() }
+    private val counted = HashSet<String>(pending)      // questions counted since the app started
+    private var extra = pending.size                    // counted here but not yet in the server's last answer
     private var refused = false                   // the server said the allowance is used up
     private var lastSignedIn: Boolean? = null
     private var lastUsed = -1
@@ -49,22 +55,38 @@ class FreeQuestions @Inject constructor(
     fun allow(key: String): Boolean {
         val e = ent.value
         if (e.signedIn != lastSignedIn) { lastSignedIn = e.signedIn; counted.clear(); extra = 0; refused = false }   // signed in or out: new numbers
-        if (e.free.prepQ.used != lastUsed) { lastUsed = e.free.prepQ.used; extra = 0 }   // a fresh server answer already includes what was counted
+        if (e.free.prepQ.used != lastUsed) { lastUsed = e.free.prepQ.used; extra = pending.size }   // a fresh server answer already includes what was counted
         if (owner.on.value || AccessRules.unlimited(AccessRules.fromSubscriptions(e, System.currentTimeMillis()), "prep_q")) return true
+        sendPending()   // what was answered offline goes to the server now that there may be a connection
         if (key in counted) return true
         val used = e.free.prepQ.used + extra
         if (refused || used >= e.free.prepQ.limit) return false
-        counted += key; extra++
-        scope.launch {
-            val r = apiCall(json) { api.consume(ConsumeBody("prep_q", key.take(80))) }
-            if (r is ApiResult.Success && r.value.ok) synchronized(this@FreeQuestions) { if (!r.value.allowed && r.value.reason == "limit") refused = true }
-        }
+        counted += key; extra++; pending += key; savePending()
+        sendPending()
         return true
+    }
+
+    /** tell the server about every counted question it has not acknowledged; a failed call stays in the list for the next time */
+    @Synchronized
+    private fun sendPending() {
+        for (key in pending.toList()) {
+            if (!inFlight.add(key)) continue
+            scope.launch {
+                val r = apiCall(json) { api.consume(ConsumeBody("prep_q", key.take(80))) }
+                synchronized(this@FreeQuestions) {
+                    inFlight.remove(key)
+                    if (r is ApiResult.Success && r.value.ok) {
+                        pending.remove(key); savePending()
+                        if (!r.value.allowed && r.value.reason == "limit") refused = true
+                    }
+                }
+            }
+        }
     }
 
     /** a new sign-in or a fresh server answer: start counting from the server's numbers again */
     @Synchronized
-    fun reset() { counted.clear(); extra = 0; refused = false }
+    fun reset() { counted.clear(); pending.clear(); savePending(); extra = 0; refused = false }
 
     @EntryPoint
     @InstallIn(SingletonComponent::class)

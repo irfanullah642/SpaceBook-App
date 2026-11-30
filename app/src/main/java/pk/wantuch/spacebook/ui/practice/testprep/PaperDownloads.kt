@@ -165,7 +165,7 @@ object PaperDl {
                     if (ok) {
                         PaperStore.markUsed(ctx, id, label)
                         prog = Prog(label, tag, 100, "Done: saved as a PDF")
-                        scope.launch { delay(1800); prog = null }
+                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ prog = null }, 1800)   // not the screen's scope: leaving the screen must not leave this stuck
                     } else prog = null
                 }
             } catch (e: kotlinx.coroutines.CancellationException) { prog = null; throw e

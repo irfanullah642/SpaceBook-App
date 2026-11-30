@@ -268,9 +268,13 @@ class PastPrepViewModel @Inject constructor(
     fun ctReset(n: Int) { val b = ctBook ?: return; val pk = ctPick(n) ?: return; unanswer(ClassTests.key(b.s, n, pk.id), pk.item.a) }
     fun cwReset(n: Int) { val pk = cwPick(n) ?: return; unanswer(ClassTests.cwKey(cls, n, pk.ref), pk.ref.item.a) }
 
+    private val loggedKeys = HashSet<String>()   // questions already counted into the plan and the study log in this run of the app
     private fun log(ok: Boolean, item: RestudyItem) {
         record = store.answer(ok, item)
-        StudyPlans.onAnswer(context, item.test, ok, PlanSpot(tab.name, cls, paperIdx, ctBookId, page))   // the study plan's counts (StudyPlan.kt)
+        // ↺ on a card and answering again does not count as new work for the plan and the study log
+        if (!loggedKeys.add(item.test + "|" + item.key)) return
+        val type = when (tab) { Tab.PAST -> "past"; Tab.CLASS -> "class"; Tab.SUBJECT -> "subject"; else -> "" }
+        StudyPlans.onAnswer(context, item.test, ok, PlanSpot(tab.name, cls, paperIdx, ctBookId, page), type)   // the study plan's counts (StudyPlan.kt)
         reader.logAnswer(hints, item.test, ok)
     }
 
