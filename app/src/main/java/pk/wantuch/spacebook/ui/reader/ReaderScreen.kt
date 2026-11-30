@@ -6,6 +6,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.border
+import androidx.compose.ui.semantics.Role
+import pk.wantuch.spacebook.ui.web.WebPart
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -127,6 +132,7 @@ fun ReaderScreen(
     DisposableEffect(controller) {
         onDispose {
             vm.recycleController(controller)
+            pk.wantuch.spacebook.ui.assistant.Assistant.reading = null   // the book is closed: Ask AI elsewhere is not about it
         }
     }
     var chapter by remember { mutableIntStateOf(startChapter) }
@@ -290,7 +296,23 @@ fun ReaderScreen(
 
     // The page comes first: no title bar. Back, bookmark, read aloud and "go to page" live in the footer's menu, so the page starts
     // right under the status bar and uses the whole width.
+    // The reader is a screen of its own (Irfan, 2026-11-30, as the website's reader bar): its own top bar with Back, the book and chapter and
+    // the chapter's tabs. The page's own tab strip is hidden while it is open (the same tabs are pressed from here).
+    val hideStripJs = "(function(){var s=document.getElementById('sbrdt-hide');if(!s){s=document.createElement('style');s.id='sbrdt-hide';document.head.appendChild(s);}" +
+        "s.textContent='html.sbapp{--sbapp-nav:0px!important}html.sbapp .math-nav-tabs{display:none!important}';})()"
+    LaunchedEffect(controller.ready, chapter, web.ready, web.tab, controller.loading) { if (controller.ready) controller.run(hideStripJs) }
+    DisposableEffect(controller) { onDispose { controller.run("(function(){var s=document.getElementById('sbrdt-hide');if(s)s.remove();})()") } }
     Scaffold(
+        topBar = {
+            ReaderTopBar(
+                book = subject?.name.orEmpty(),
+                line = listOfNotNull(classDto?.name, title.primary.takeIf { it.isNotBlank() }).joinToString(" · "),
+                parts = web.parts, showBoard = boardClass, boardOn = web.board,
+                onBack = onBack,
+                onTab = { p -> tab = ReaderTab.Read; lessonsOpen = false; controller.openPart(p.t, -1) },
+                onBoard = { tab = ReaderTab.Read; lessonsOpen = false; if (!web.board) controller.openBoard() },
+            )
+        },
         bottomBar = {
             Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                 Row(Modifier.fillMaxWidth().navigationBarsPadding().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -309,7 +331,10 @@ fun ReaderScreen(
                         if (Features.GAMES) TabButton(tab == ReaderTab.Games, "Games", Icons.Rounded.SportsEsports) { tab = ReaderTab.Games } // switched off for now (ui/Features.kt)
                         TabButton(tab == ReaderTab.Notes, if (notes.isNotEmpty()) "Notes ${notes.size}" else "Notes", Icons.Rounded.Edit) { tab = ReaderTab.Notes }
                         // Ask SpaceBook and Report live in the bars, as on every screen with a bottom bar (no floating buttons over the page)
-                        TabButton(pk.wantuch.spacebook.ui.assistant.Assistant.open, "Ask AI", Icons.Rounded.AutoAwesome) { pk.wantuch.spacebook.ui.assistant.Assistant.open = true }
+                        TabButton(pk.wantuch.spacebook.ui.assistant.Assistant.open, "Ask AI", Icons.Rounded.AutoAwesome) {
+                            // the chat gets the book and the page on screen, so "make 3 MCQs from this page" needs no class or subject
+                            controller.readingContext { pk.wantuch.spacebook.ui.assistant.Assistant.reading = it; pk.wantuch.spacebook.ui.assistant.Assistant.open = true }
+                        }
                         TabButton(false, "Report", Icons.Rounded.Flag) { pk.wantuch.spacebook.ui.report.ReportRequests.ask() }
                     }
                     Box {
@@ -373,7 +398,7 @@ fun ReaderScreen(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
     ) { pad ->
-        Box(Modifier.fillMaxSize().padding(pad).statusBarsPadding()) {
+        Box(Modifier.fillMaxSize().padding(pad)) {
             // the page stays alive under the Games / Notes tabs so nothing reloads when the student comes back
             SbWebView(controller, textZoom = state.fontScale, modifier = Modifier.fillMaxSize(), destroyOnDispose = false)
             // the same chapter again (Back, then the same chapter): the recycled page still has it drawn, so it shows at once with no
@@ -464,6 +489,47 @@ fun ReaderScreen(
     }
     if (showJump) JumpDialog(web.page, web.pages, web.parts, onDismiss = { showJump = false }, onGo = { controller.go(it); showJump = false },
         onPart = { controller.openPart(it.t, it.s); showJump = false })
+}
+
+/** The reader's top bar: Back, the book and chapter, and the chapter's tabs (Lesson, Exercise ... Board centre) as pills. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun ReaderTopBar(
+    book: String, line: String, parts: List<WebPart>, showBoard: Boolean, boardOn: Boolean,
+    onBack: () -> Unit, onTab: (WebPart) -> Unit, onBoard: () -> Unit,
+) {
+    val tabs = parts.filter { it.s < 0 && !it.tool }
+    Column(
+        Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xFF0A1F5C), Color(0xFF0F3A9A), Color(0xFF1554E0)))).statusBarsPadding(),
+    ) {
+        Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back to the chapters", tint = Color.White) }
+            Column(Modifier.weight(1f).padding(start = 2.dp, end = 8.dp)) {
+                Text(book.ifBlank { "Chapter" }, color = Color.White, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (line.isNotBlank()) Text(line, color = Color(0xFFBCD0F7), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (tabs.isNotEmpty() || showBoard) androidx.compose.foundation.lazy.LazyRow(
+            Modifier.fillMaxWidth().height(46.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items(tabs, key = { it.t }) { p -> TopTab(p.label, p.on && !boardOn, gold = false) { onTab(p) } }
+            if (showBoard) item(key = "board") { TopTab("Board centre", boardOn, gold = true, onClick = onBoard) }
+        }
+    }
+}
+
+@Composable
+private fun TopTab(label: String, on: Boolean, gold: Boolean, onClick: () -> Unit) {
+    val bg = when { on -> Color(0xFF16A34A); else -> Color.White.copy(alpha = 0.14f) }
+    Text(
+        label, color = if (gold && !on) Color(0xFFFDE68A) else Color.White, fontSize = 13.sp,
+        fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.ExtraBold else androidx.compose.ui.text.font.FontWeight.Bold, maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(bg)
+            .border(1.dp, if (on) Color(0xFF86EFAC) else Color.White.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
+            .clickable(role = Role.Tab, onClick = onClick).padding(horizontal = 13.dp, vertical = 8.dp),
+    )
 }
 
 /** A page-turn button in a corner of the footer. */
