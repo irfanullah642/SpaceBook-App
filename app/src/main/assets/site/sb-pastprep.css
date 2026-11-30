@@ -1528,3 +1528,20 @@ html:not(.sb-light) body .sbpp-go2:hover { background: rgba(20,40,110,.9); }
 html:not(.sb-light) body .sbpp-go2t b { color: #f1f5f9; }
 @media (max-width: 900px) { .sbpp-hm1 { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) { .sbpp-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sbpp-gogrid { grid-template-columns: minmax(0, 1fr); } }
+
+/* access: the free-questions strip, the lock on View in Book */
+.sbpp-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; background: #fff7ed; border: 1px solid #fed7aa; color: #7c2d12; }
+.sbpp-acc.out { background: #fef2f2; border-color: #fecaca; color: #7f1d1d; }
+.sbpp-acci { font-size: 1.3rem; }
+.sbpp-acct { flex: 1 1 240px; min-width: 0; font-size: .9rem; line-height: 1.35; }
+.sbpp-accb { display: flex; flex-wrap: wrap; gap: 8px; }
+.sbpp-accb .sbpp-btn { min-height: 38px; padding: 0 14px; font-size: .85rem; }
+.sbpp-btn.sbpp-locked { opacity: .85; border-style: dashed; }
+.sbpp-lockpanel { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 28px 20px; }
+.sbpp-lockic { font-size: 2.4rem; }
+.sbpp-lockpanel h3 { margin: 0; font-size: 1.15rem; }
+.sbpp-lockpanel p { margin: 0; max-width: 420px; color: #475569; font-size: .92rem; }
+.sbpp-lockact { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+html:not(.sb-light) body .sbpp-acc { background: rgba(120,53,15,.35); border-color: rgba(251,146,60,.45); color: #fed7aa; }
+html:not(.sb-light) body .sbpp-acc.out { background: rgba(127,29,29,.4); border-color: rgba(248,113,113,.5); color: #fecaca; }
+html:not(.sb-light) body .sbpp-lockpanel p { color: #cbd5e1; }

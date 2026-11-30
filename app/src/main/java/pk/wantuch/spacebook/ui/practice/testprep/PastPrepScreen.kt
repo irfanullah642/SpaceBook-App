@@ -332,6 +332,7 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, tracks: List<TestTra
     if (stage == 0 && !vm.restudyOpen) {
         WorkspaceShell(tracks, track, section, { section = it }, onSwitch, back) {
             if (section != "DOWNLOADS") DlFloat()
+            if (section != "DOWNLOADS") AccessStrip(vm)
             when (section) {
                 "DASH" -> DashboardPane(vm, track, pp, onOpen = { section = it }, onPlan = startDirect)
                 "PLAN" -> PlanSection(vm, track, pp, startDirect)
@@ -339,6 +340,7 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, tracks: List<TestTra
                 "RESTUDY" -> RestudySection(vm, track, pp)
                 "DOWNLOADS" -> DownloadsSection(vm, track, pp)
                 else -> SetupPane(vm, track, pp, section) { mins, paperIdx, cl, bookId, title, rngR ->
+                    if (vm.prepBlocked()) return@SetupPane   // no free question left and no Test Module: say so now, not at the first answer
                     modeTitle = title; rngRaw = rngR
                     val tb = if (bookId != null) Tab.SUBJECT else optTab(section)
                     if (tb == Tab.PAST) side = if (section == "PRAC") "prac" else "real"
@@ -676,7 +678,7 @@ private fun CtCard(vm: PastPrepViewModel, n: Int, nav: DeckNav, onOpenBook: (Str
         Options(it.o, it.a, chosen, false) { k -> vm.ctAnswer(n, k) }
         if (chosen != null) Feedback(chosen == it.a, it.o.getOrNull(it.a).orEmpty(), "Not quite. The answer is ", it.e) { vm.ctReset(n) }
         PracticeActs(vm, vm.bmCt(n), pk.total > 1, { vm.ctChange(n) }, { onOpenBook(b.s, maxOf(0, it.u)) }, nav, n - 1,
-            if (HowToSolve.isMath(it.q, it.o, b.s)) SolveItem(it.q, it.o, it.a, it.e.orEmpty()) else null)
+            if (HowToSolve.isMath(it.q, it.o, b.s)) SolveItem(it.q, it.o, it.a, it.e.orEmpty()) else null, bookLocked = vm.bookLocked(b.s, it.u))
     }
 }
 
@@ -762,7 +764,7 @@ private fun CwCard(vm: PastPrepViewModel, n: Int, nav: DeckNav, onOpenBook: (Str
         if (chosen != null) Feedback(chosen == it.a, it.o.getOrNull(it.a).orEmpty(), "Not quite. The answer is ", it.e) { vm.cwReset(n) }
         if (pk.total < 2 && vm.cls == 1) Text("Class 1 questions cannot be changed.", fontSize = 11.5.sp, color = Muted)
         PracticeActs(vm, vm.bmCw(n), pk.total > 1, { vm.cwChange(n) }, { onOpenBook(pk.ref.s, maxOf(0, it.u)) }, nav, n - 1,
-            if (HowToSolve.isMath(it.q, it.o, pk.ref.s)) SolveItem(it.q, it.o, it.a, it.e.orEmpty()) else null)
+            if (HowToSolve.isMath(it.q, it.o, pk.ref.s)) SolveItem(it.q, it.o, it.a, it.e.orEmpty()) else null, bookLocked = vm.bookLocked(pk.ref.s, it.u))
     }
 }
 
@@ -1316,11 +1318,11 @@ internal fun FilledButton(text: String, c1: Color, c2: Color, icon: ImageVector,
 /** Bookmark · Change Question · View in Book · Next Question under a practice question */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PracticeActs(vm: PastPrepViewModel, bm: RestudyItem?, canChange: Boolean, onChange: () -> Unit, onBook: (() -> Unit)?, nav: DeckNav, i: Int, solve: SolveItem? = null) {
+private fun PracticeActs(vm: PastPrepViewModel, bm: RestudyItem?, canChange: Boolean, onChange: () -> Unit, onBook: (() -> Unit)?, nav: DeckNav, i: Int, solve: SolveItem? = null, bookLocked: Boolean = false) {
     FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // no Bookmark button, and Previous / Next Question are under the cards (NavRow), not in them (Irfan, 2026-11-22)
         OutlineBtn("Change Question", Icons.Filled.Refresh, tc(0xFFBFDBFE), Edge, enabled = canChange, onClick = onChange)
-        if (onBook != null) OutlineBtn("View in Book", SbIcons.Subjects, tc(0xFFBFDBFE), Edge, onClick = onBook)
+        if (onBook != null) OutlineBtn(if (bookLocked) "🔒 View in Book" else "View in Book", SbIcons.Subjects, tc(0xFFBFDBFE), Edge, onClick = onBook)
         if (solve != null) SolveBtn { vm.openSolve(solve) }   // maths questions only
     }
 }
@@ -1353,7 +1355,7 @@ private fun CourseCard(vm: PastPrepViewModel, q: PastQuestion, pp: Color, nav: D
         Options(it.o, it.a, chosen, false) { k -> vm.answerCourse(q, k) }
         if (chosen != null) Feedback(chosen == it.a, it.o.getOrNull(it.a).orEmpty(), "Not quite. The answer is ", it.e) { vm.resetCourse(q) }
         PracticeActs(vm, vm.bmCourse(q), pk.total > 1, { vm.change(q) }, if (it.s.isNotBlank()) ({ onOpenBook(it.s, maxOf(0, it.u)) }) else null, nav, i,
-            if (HowToSolve.isMath(it.q, it.o, it.s)) SolveItem(it.q, it.o, it.a, it.e) else null)
+            if (HowToSolve.isMath(it.q, it.o, it.s)) SolveItem(it.q, it.o, it.a, it.e) else null, bookLocked = it.s.isNotBlank() && vm.bookLocked(it.s, it.u))
     }
 }
 
@@ -1386,7 +1388,7 @@ private fun RestudyCard(vm: PastPrepViewModel, x: RestudyItem, chosen: Int?, pp:
         else Feedback(chosen == x.a, x.o.getOrNull(x.a).orEmpty(), "The answer is ",
             (if (vm.savedMode) (if (chosen == x.a) "" else "Added to Restudy. ") else if (chosen == x.a) "Removed from Restudy. " else "It stays in Restudy. ") + x.e)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!x.s.isNullOrBlank()) SmallButton("📖 View in book", Blue, onClick = onBook)
+            if (!x.s.isNullOrBlank()) SmallButton(if (vm.bookLocked(x.s, x.u ?: 0)) "🔒 View in book" else "📖 View in book", Blue, onClick = onBook)
             if (HowToSolve.isMath(x.q, x.o, x.s)) SmallButton("🧮 How to solve", tc(0xFF047857)) { vm.openSolve(SolveItem(x.q, x.o, x.a, x.e)) }
             if (vm.savedMode) SmallButton(if (vm.isBm(x.key)) "🔖 Remove bookmark" else "🔖 Bookmark again", tc(0xFF6D28D9)) { vm.toggleBm(x) }
         }
@@ -1541,6 +1543,27 @@ private fun TestBar(
                 Spacer(Modifier.weight(1f))
                 clockBtns()
             }
+        }
+    }
+}
+
+
+/** The free Tests Preps questions, shown first (the website's #sbppAcc): how many are left and the way to the Test Module. Nothing for a person who has it. */
+@Composable
+internal fun AccessStrip(vm: PastPrepViewModel) {
+    val a = vm.acc
+    if (a.unlimited) return
+    val out = a.left <= 0
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val shape = RoundedCornerShape(14.dp)
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(shape).background(if (out) tc(0xFF3B1218) else tc(0xFF3A2410)).border(1.dp, if (out) tc(0x80F87171) else tc(0x80FB923C), shape).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text((if (out) "🔒 " else "🎁 ") + if (out) "Your ${a.limit} free questions are used. " else "${a.left} of ${a.limit} free questions left. ",
+            fontWeight = FontWeight.Black, fontSize = 13.5.sp, color = tx(0xFFFED7AA))
+        Text(if (a.demo) "Create a free account for more, or get the Test Module for every test and past paper without a limit." else "The Test Module opens every test and past paper without a limit.",
+            fontSize = 12.sp, color = tx(0xFFFED7AA))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SmallButton("Get Test Module", tc(0xFFEA580C)) { pk.wantuch.spacebook.billing.PlansRequest.open("{\"plan\":\"tests\"}") }
         }
     }
 }

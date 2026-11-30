@@ -226,7 +226,7 @@
   function practiceActs(n, bmKey, changeOff, hasBook, idx, tot, math) {
     return '<div class="sbpp-acts">' +
       '<button type="button" class="sbpp-btn" data-act="change" data-n="' + n + '"' + (changeOff ? ' disabled' + (changeOff === true ? '' : ' title="' + esc(changeOff) + '"') : '') + '>' + IC.refresh + '<span>Change Question</span></button>' +
-      (hasBook ? '<button type="button" class="sbpp-btn" data-act="book" data-n="' + n + '">' + IC.open + '<span>View in Book</span></button>' : '') +
+      (hasBook ? '<button type="button" class="sbpp-btn' + (bookLocked(hasBook) ? ' sbpp-locked' : '') + '" data-act="book" data-n="' + n + '"' + (bookLocked(hasBook) ? ' title="This chapter needs a plan"' : '') + '>' + IC.open + '<span>' + (bookLocked(hasBook) ? '🔒 ' : '') + 'View in Book</span></button>' : '') +
       (math ? hsBtn(n, 'c') : '') + '</div>';
   }
   // ↺ on an answered card (Irfan, 2026-11-24): clears the choice and its colours so the question can be answered again, and takes that
@@ -744,6 +744,7 @@
     o = o || {};
     var root = mount();
     if (!root) return;
+    if (prepBlocked()) return;   // no free question left and no Test Module: say so now
     var t = testById(testId);
     var prevCls = S && S.cls;
     var lim = Math.max(0, Math.floor(+o.minutes || 0)) * 60;
@@ -932,7 +933,7 @@
     var name = (SEC_LIST.filter(function (x) { return x[0] === sec; })[0] || [0, 0, ''])[2];
     var main = SEC_TESTS[sec] ? setupHtml(sec) : sec === 'dl' ? dlSecHtml() : sec === 'plan' ? planHtml() : sec === 'stats' ? statsHtml() : sec === 'rs' ? rsHtml() : dashHtml();
     root.innerHTML = '<div class="sbpp sbpp-hubv sbpp-shell" style="--pp:' + esc(t.color || '#2563eb') + '">' +
-      '<div class="sbpp-shellg">' + sideHtml(t, sec) + '<main class="sbpp-shellm">' + main + '</main></div></div>';
+      '<div class="sbpp-shellg">' + sideHtml(t, sec) + '<main class="sbpp-shellm">' + (sec === 'dl' ? '' : accessStrip()) + main + '</main></div></div>';
     if (sec === 'dash') renderStats();
     if (SEC_TESTS[sec]) setNote();
     if (sec === 'subject' || sec === 'range') fillSetBooks();
@@ -1715,7 +1716,7 @@
         '<span class="sbpp-count" title="Similar question ' + (pk.pos + 1) + ' of ' + pk.ids.length + '">' + (pk.pos + 1) + ' / ' + pk.ids.length + '</span></div>' +
       (weak ? '<div class="sbpp-weak">No close match' + (S.tab === 'class' ? ' in Class ' + S.cls : '') + ': this is the nearest course question</div>' : '') +
       '<div class="sbpp-q"' + dirAttr(main) + '>' + richText(main) + '</div>' + (alt ? englishHtml(alt) : urduHtml(main, it.ur)) + optsHtml(it.o, it.a, chosen, 'c', q.n) + fb +
-      practiceActs(q.n, key, pk.ids.length < 2, !!it.s, idx, tot, isMathQ(it.q, it.o, it.s)) + '</div></div>';
+      practiceActs(q.n, key, pk.ids.length < 2, it.s ? it : false, idx, tot, isMathQ(it.q, it.o, it.s)) + '</div></div>';
   }
 
   function pastCard(q, idx) {
@@ -1862,7 +1863,7 @@
       '<div class="sbpp-meta"><span class="sbpp-chip">Class ' + esc(S.ct.cls) + '</span><span class="sbpp-topic">' + esc(it.t || '') + '</span>' +
         '<span class="sbpp-count">' + (pk.ids.length > 1 ? (pk.pos + 1) + ' / ' + pk.ids.length : '') + '</span></div>' +
       '<div class="sbpp-q"' + dirAttr(main) + '>' + richText(main) + '</div>' + urduHtml(main, it.ur) + optsHtml(it.o, it.a, chosen, 'k', n) + fb +
-      practiceActs(n, ctKey(n, it.i), pk.ids.length < 2 ? 'No other question on this chapter yet' : false, true, n - 1, tot, isMathQ(it.q, it.o, it.s)) +
+      practiceActs(n, ctKey(n, it.i), pk.ids.length < 2 ? 'No other question on this chapter yet' : false, it, n - 1, tot, isMathQ(it.q, it.o, it.s)) +
       '</div></div></section>';
   }
   function ctRows(body) {
@@ -2488,7 +2489,7 @@
       '<div class="sbpp-meta"><span class="sbpp-chip">Class ' + esc(S.cw.cls) + '</span><span class="sbpp-topic">' + esc(it.t || '') + '</span>' +
         '<span class="sbpp-count">' + (left ? (pk.pos + 1) + ' / ' + pk.ids.length : '') + '</span></div>' +
       '<div class="sbpp-q"' + dirAttr(main) + '>' + richText(main) + '</div>' + urduHtml(main, it.ur) + optsHtml(it.o, it.a, chosen, 'w', n) + fb +
-      practiceActs(n, cwKey(n, it), left ? false : why, true, n - 1, tot, isMathQ(it.q, it.o, it.s)) +
+      practiceActs(n, cwKey(n, it), left ? false : why, it, n - 1, tot, isMathQ(it.q, it.o, it.s)) +
       '</div></div></section>';
   }
   function cwPager(pages) {
@@ -2654,16 +2655,72 @@
     return 'book/' + encodeURIComponent(s) + '/' + Math.max(0, u | 0) + '?sbembed=1' + (topic ? '&sbtopic=' + encodeURIComponent(topic.slice(0, 80)) : '');
   }
 
+  // ---------- what this person may open: checked first, so a lock is shown before the tap, never after ----------
+  // A chapter of a book: Chapter 1 (and 2 with an account) is free; the rest needs the pack of its class (SBAccess.canRead, js/sb_access.js).
+  function bookAccess(item) {
+    var A = window.SBAccess;
+    if (!A || !A.canRead || !item || !item.s) return {ok: true};
+    var cls = String(item.s).split('-')[0], idx = Math.max(0, item.u | 0);
+    try { return {ok: !!A.canRead(cls, item.s, idx), idx: idx, cls: cls, subj: item.s, demo: !!(A.isDemo && A.isDemo())}; } catch (e) { return {ok: true}; }
+  }
+  function bookLocked(item) { return item && typeof item === 'object' ? !bookAccess(item).ok : false; }
+  function lockSheet(info) {
+    var A = window.SBAccess, free = info.demo && info.idx < 2;
+    return '<div class="sbpp-lockpanel"><div class="sbpp-lockic" aria-hidden="true">🔒</div>' +
+      '<h3>' + (free ? 'Chapter ' + (info.idx + 1) + ' needs a free account' : 'Chapter ' + (info.idx + 1) + ' is not in your plan') + '</h3>' +
+      '<p>' + (free ? 'Without an account you can read Chapter 1 of every subject. Create a free account for Chapter 2, or choose a plan to read every chapter.'
+        : 'Chapters 1 and 2 of every subject are free. To read this chapter and the rest of the book, choose the plan for this class.') + '</p>' +
+      '<div class="sbpp-lockact">' + (free ? '<button type="button" class="sbpp-btn sbpp-go" data-act="lock-signup">Create free account</button>' : '') +
+      '<button type="button" class="sbpp-btn' + (free ? '' : ' sbpp-go') + '" data-act="lock-plans" data-cls="' + esc(info.cls) + '" data-subj="' + esc(info.subj) + '">See plans · from PKR 500</button>' +
+      '<button type="button" class="sbpp-btn" data-act="closebook">Close</button></div></div>';
+  }
+  // The free Tests Preps questions: a strip on top of every section for a person without the Test Module; nothing for one who has it.
+  function prepAccess() {
+    var A = window.SBAccess;
+    if (!A || !A.unlimited || !A.free) return null;
+    try {
+      if (A.unlimited('prep_q', {})) return null;
+      var f = A.free('prep_q'), demo = !!(A.isDemo && A.isDemo());
+      return {limit: f.limit | 0, used: f.used | 0, left: Math.max(0, (f.limit | 0) - (f.used | 0)), demo: demo};
+    } catch (e) { return null; }
+  }
+  function accessStrip() {
+    var a = prepAccess();
+    if (!a) return '<div id="sbppAcc"></div>';
+    var out = a.left <= 0;
+    return '<div id="sbppAcc" class="sbpp-acc' + (out ? ' out' : '') + '"><span class="sbpp-acci" aria-hidden="true">' + (out ? '🔒' : '🎁') + '</span><span class="sbpp-acct">' +
+      (out ? '<b>Your ' + a.limit + ' free questions are used.</b> ' + (a.demo ? 'Create a free account for more, or get the Test Module for every test without a limit.' : 'Get the Test Module to go on with every test and past paper without a limit.')
+        : '<b>' + a.left + ' of ' + a.limit + ' free questions left.</b> ' + (a.demo ? 'Create a free account for ' + 50 + ', or get the Test Module for no limit.' : 'The Test Module opens every test and past paper without a limit.')) + '</span>' +
+      '<span class="sbpp-accb">' + (a.demo ? '<button type="button" class="sbpp-btn" data-act="lock-signup">Create free account</button>' : '') +
+      '<button type="button" class="sbpp-btn sbpp-go" data-act="acc-plans">Get Test Module</button></span></div>';
+  }
+  function refreshStrip() {
+    var el = doc.getElementById('sbppAcc'); if (!el) return;
+    var t = doc.createElement('div'); t.innerHTML = accessStrip();
+    el.replaceWith(t.firstChild);
+  }
+  // before a test starts: no free question left = say so now, not at the first answer
+  function prepBlocked() {
+    var a = prepAccess();
+    if (!a || a.left > 0) return false;
+    try { if (window.SBMcqLimit && window.SBMcqLimit.blocked) { window.SBMcqLimit.blocked(); return true; } } catch (e) { /* below */ }
+    try { window.SBAccess.paywall('prep_q', {}); } catch (e) { /* no window */ }
+    return true;
+  }
+  try { if (window.SBAccess && window.SBAccess.on) window.SBAccess.on(function () { refreshStrip(); }); } catch (e) { /* no listener */ }
+  doc.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('.sbpp [data-act="ans"]')) setTimeout(refreshStrip, 900); }, true);
+
   function viewBook(item) {
     if (!item || !item.s) return;
     closeBook();
+    var acc = bookAccess(item);
     var wrap = doc.createElement('div');
     wrap.className = 'sbpp-modal';
     wrap.id = 'sbppBook';
     wrap.innerHTML = '<div class="sbpp-sheet" role="dialog" aria-modal="true" aria-label="Book chapter">' +
-      '<div class="sbpp-sheet-h"><div><b>📖 ' + esc(item.t || 'Book') + '</b><small>Study the topic, then close this to answer the question.</small></div>' +
+      '<div class="sbpp-sheet-h"><div><b>' + (acc.ok ? '📖 ' : '🔒 ') + esc(item.t || 'Book') + '</b><small>' + (acc.ok ? 'Study the topic, then close this to answer the question.' : 'This chapter is not open on your plan.') + '</small></div>' +
       '<button type="button" class="sbpp-x" data-act="closebook" aria-label="Close">✕</button></div>' +
-      '<iframe class="sbpp-frame" title="Book chapter" src="' + esc(bookUrl(item.s, item.u, item.t)) + '"></iframe></div>';
+      (acc.ok ? '<iframe class="sbpp-frame" title="Book chapter" src="' + esc(bookUrl(item.s, item.u, item.t)) + '"></iframe>' : lockSheet(acc)) + '</div>';
     doc.body.appendChild(wrap);
     doc.documentElement.classList.add('sbpp-lock');
     var x = wrap.querySelector('.sbpp-x');
@@ -2790,6 +2847,9 @@
     else if (act === 'dl-all') { closeBook(); if (S.tab === 'class') cwDownload(true); else ctDownload(true); }
     else if (act === 'cw-prev' || act === 'cw-next') { S.page += act === 'cw-next' ? 1 : -1; renderRows(); var tb = doc.getElementById('sbppBar'); if (tb) tb.scrollIntoView({block: 'start'}); }
     else if (act === 'closebook') closeBook();
+    else if (act === 'lock-plans') { var lc = b.getAttribute('data-cls'), ls = b.getAttribute('data-subj'); closeBook(); try { window.SBAccess.paywall('chapter', {cls: lc, subject: ls}); } catch (er) { /* no window */ } }
+    else if (act === 'lock-signup') { closeBook(); try { if (window.SBSignIn && window.SBSignIn.open) window.SBSignIn.open('register', {}); else if (window.SpaceBookAuth && window.SpaceBookAuth.open) window.SpaceBookAuth.open('register'); } catch (er) { /* no window */ } }
+    else if (act === 'acc-plans') { try { window.SBAccess.paywall('prep_q', {}); } catch (er) { /* no window */ } }
     else if (act === 'order') setOrder(b.getAttribute('data-mode') === 'subj' ? 'subj' : 'real');
     else if (act === 'paper-save') saveDialog(false);
     else if (act === 'paper-savedl') saveDialog(true);

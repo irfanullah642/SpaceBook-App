@@ -408,6 +408,38 @@ class PastPrepViewModel @Inject constructor(
         return false
     }
 
+    /** What this person may open in Tests Preps, kept current from the plans the server sent (the website's SBAccess): the free-questions strip,
+     *  the lock on View in Book and the check before a test starts read it. */
+    class PrepAcc(
+        val unlimited: Boolean = false, val limit: Int = 10, val used: Int = 0, val demo: Boolean = true,
+        val freeChapters: Int = 1, val readAll: Boolean = false, val readClasses: List<String> = emptyList(), val owner: Boolean = false,
+    ) { val left: Int get() = maxOf(0, limit - used) }
+    var acc by mutableStateOf(PrepAcc()); private set
+    init {
+        viewModelScope.launch {
+            kotlinx.coroutines.flow.combine(entitlements.current, owner.on) { dto, own -> dto to own }.collect { (dto, own) ->
+                val a = AccessRules.fromSubscriptions(dto, System.currentTimeMillis())
+                acc = PrepAcc(own || a.prep, dto.free.prepQ.limit.takeIf { it > 0 } ?: if (dto.signedIn) 50 else 10, dto.free.prepQ.used, !dto.signedIn,
+                    dto.free.chapters.takeIf { it > 0 } ?: if (dto.signedIn) AccessRules.FREE_CHAPTERS else AccessRules.DEMO_CHAPTERS, a.readAll, a.readClasses, own)
+            }
+        }
+    }
+    /** a book chapter that is not open on this person's plan (Chapter 1, and 2 with an account, are free; the rest needs the class's pack) */
+    fun bookLocked(subject: String, chapter: Int): Boolean {
+        val a = acc
+        return !(a.owner || maxOf(0, chapter) < a.freeChapters || a.readAll || subject.substringBefore('-') in a.readClasses)
+    }
+    /** true (and says why) when no free question is left and there is no Test Module: a test must not start */
+    fun prepBlocked(): Boolean {
+        val a = acc
+        if (a.unlimited || a.left > 0) return false
+        android.widget.Toast.makeText(context,
+            if (a.demo) "You have used your ${a.limit} free demo MCQs. Create a free account (Me › Sign in) for more, or get the Test Module for no limit."
+            else "You have used your ${a.limit} free test MCQs. Get the Test Module for every test and past paper without a limit.", android.widget.Toast.LENGTH_LONG).show()
+        pk.wantuch.spacebook.billing.PlansRequest.open("{\"plan\":\"tests\"}")
+        return true
+    }
+
     /** the paid Test Preparation plan (the website's SBAccess.unlimited('prep_q')) or the owner's pass */
     suspend fun paidPrep(): Boolean {
         val dto = entitlements.current.first()
