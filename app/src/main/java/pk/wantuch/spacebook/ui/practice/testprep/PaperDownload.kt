@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.AlertDialog
@@ -140,7 +141,7 @@ object PaperDownload {
             "<div class=\"in\">💡 <span>Choose the one best answer for each question. Each question carries one mark. The answer key is on the last page.</span></div>" +
             "<ol class=\"qs\">" + qh + "</ol>" +
             "<section class=\"ak\"><h2>🔑 Answer key · " + esc(test) + " " + esc(title) + "</h2><div class=\"key\">" + key + "</div>" +
-            (if (free) "<div class=\"fr\">Free plan: one Past Paper and one Practice Paper, up to $FREE_MCQS MCQs each. The Teacher plan downloads every paper in full.</div>" else "") +
+            (if (free) "<div class=\"fr\">Free plan: a limited number of papers. A SpaceBook plan downloads every paper in full.</div>" else "") +
             "<div class=\"ft\">Made with <b>SpaceBook</b> · spacebook.pk · Prepare Smart • Practice More • Score Higher</div></section></body></html>"
     }
 
@@ -180,92 +181,46 @@ object PaperDownload {
 
 /** the two "Download Paper" buttons over the Practice (left) and Past Paper (right) sides; on a phone the past side is on top, so its button comes first */
 @Composable
-fun PaperDownloadRow(vm: PastPrepViewModel, track: TestTrack, paper: PastPaper, wide: Boolean) {
+fun PaperDownloadRow(vm: PastPrepViewModel, track: TestTrack, paper: PastPaper, wide: Boolean, side: String = "") {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf<String?>(null) }
-    var blocked by remember { mutableStateOf<Pair<String, String>?>(null) }   // kind to the paper already downloaded free
-    var notice by remember { mutableStateOf<String?>(null) }                   // the free plan's notice before its one paper (the kind)
     val date = PastPapers.dateText(paper.date, paper.year)
-    // go = pressed in the free plan's notice (Irfan, 2026-11-22: the notice always comes first, with the Download button right there)
-    val start: (String, Boolean) -> Unit = start@{ kind, go ->
-        if (busy != null) return@start
-        scope.launch {
-            val paid = vm.paidPrep()
-            val id = track.id + ":" + paper.id
-            val name = "${track.title} · ${paper.board} $date"
-            if (!paid) {
-                val had = PaperDownload.freeUsed(context, kind)
-                if (had != null && had.first != id) { blocked = kind to had.second; return@launch }
-                if (!go) { notice = kind; return@launch }
-                PaperDownload.markFree(context, kind, id, name)
-            }
-            var items = PaperDownload.items(vm, paper, kind)
-            if (!paid) items = items.take(PaperDownload.FREE_MCQS)
-            if (items.isEmpty()) { android.widget.Toast.makeText(context, "There are no questions to download yet.", android.widget.Toast.LENGTH_LONG).show(); return@launch }
-            val past = kind == "past"
-            val html = PaperDownload.html(
-                kind, items, track.title, track.fullName,
-                if (past) "${paper.board} Past Paper" else "Practice Paper",
-                if (past) (paper.folder.ifBlank { track.title }) + " · " + date + (if (paper.board == "Model") " · model paper from real past questions" else "")
-                else "Similar MCQs from the course (Classes 1–12) for the ${paper.board} $date paper",
-                !paid,
-            )
-            busy = kind
-            PaperDownload.save(context, "SpaceBook ${track.title} " + (if (past) "${paper.board} Past Paper " else "Practice Paper ") + date, html) { busy = null }
-        }
+    // one rule for every paper: a free account downloads a limited number in total (PaperDownloads.kt); a paper downloaded before is free again
+    val start: (String) -> Unit = { kind ->
+        val past = kind == "past"
+        PaperDl.run(
+            context, scope, vm, track, (if (past) "rp:" else "pp:") + track.id + ":" + paper.id, "${track.title} · ${paper.board} $date" + if (past) "" else " · practice", kind, kind,
+            if (past) "${paper.board} Past Paper" else "Practice Paper",
+            if (past) (paper.folder.ifBlank { track.title }) + " · " + date + (if (paper.board == "Model") " · model paper from real past questions" else "")
+            else "Similar MCQs from the course (Classes 1–12) for the ${paper.board} $date paper",
+            "SpaceBook ${track.title} " + (if (past) "${paper.board} Past Paper " else "Practice Paper ") + date,
+        ) { PaperDownload.items(vm, paper, kind) }
     }
-    blocked?.let { (kind, had) ->
-        AlertDialog(
-            onDismissRequest = { blocked = null },
-            title = { Text("🎁 Your free " + (if (kind == "past") "Past Paper" else "Practice Paper") + " is used") },
-            text = {
-                Text("The free plan downloads one Past Paper and one Practice Paper (up to ${PaperDownload.FREE_MCQS} MCQs each). You downloaded $had.\n\n" +
-                    "Get the Teacher plan (Menu › Plans) to download every paper of every test, in full.")
-            },
-            confirmButton = { TextButton(onClick = { blocked = null; pk.wantuch.spacebook.billing.PlansRequest.open("{\"plan\":\"teacher\"}") }) { Text("⭐ See Student & Teacher plans") } },
-            dismissButton = { TextButton(onClick = { blocked = null }) { Text("Close") } },
-        )
-    }
-    notice?.let { kind ->
-        val side = if (kind == "past") "Past Paper" else "Practice Paper"
-        AlertDialog(
-            onDismissRequest = { notice = null },
-            title = { Text("🎁 Free plan: 1 $side") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("On the free plan you can download 1 Past Paper and 1 Practice Paper (up to ${PaperDownload.FREE_MCQS} MCQs each). Download this one now and see how it looks.\n\n" +
-                        "With a paid plan you get much more: the Teacher plan downloads every paper of every test in full, with all Tests Preps; the Student plan opens all chapters of one class.")
-                    DlButton(side, if (kind == "past") listOf(Color(0xFFF97316), Color(0xFFDC2626)) else listOf(Color(0xFF2563EB), Color(0xFF7C3AED)), false, true,
-                        Modifier.fillMaxWidth(), "Download my free paper") { notice = null; start(kind, true) }
-                    TextButton(onClick = { notice = null; pk.wantuch.spacebook.billing.PlansRequest.open("{\"plan\":\"teacher\"}") }, modifier = Modifier.fillMaxWidth()) {
-                        Text("⭐ See Student & Teacher plans", fontWeight = FontWeight.Bold)
-                    }
-                }
-            },
-            confirmButton = {},
-        )
-    }
+    val busy = PaperDl.prog?.tag
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(if (wide) 16.dp else 8.dp)) {
         val practice: @Composable () -> Unit = {
-            DlButton("Practice Questions", listOf(Color(0xFF2563EB), Color(0xFF7C3AED)), busy == "practice", wide, Modifier.weight(1f)) { start("practice", false) }
+            DlButton("Practice Questions", listOf(Color(0xFF1D4ED8), Color(0xFF2563EB), Color(0xFF0EA5E9)), busy == "practice", wide, Modifier.weight(1f)) { start("practice") }
         }
         val pastBtn: @Composable () -> Unit = {
-            DlButton("${paper.board} Past Paper", listOf(Color(0xFFF97316), Color(0xFFDC2626)), busy == "past", wide, Modifier.weight(1f)) { start("past", false) }
+            DlButton("${paper.board} Past Paper", listOf(Color(0xFF6D28D9), Color(0xFF9333EA), Color(0xFFC026D3)), busy == "past", wide, Modifier.weight(1f)) { start("past") }
         }
-        if (wide) { practice(); pastBtn() } else { pastBtn(); practice() }
+        when (side) {   // the real past paper test and the practice test are separate tests: one button each
+            "real" -> pastBtn()
+            "prac" -> practice()
+            else -> if (wide) { practice(); pastBtn() } else { pastBtn(); practice() }
+        }
     }
 }
 
 @Composable
 private fun DlButton(sub: String, colors: List<Color>, busy: Boolean, wide: Boolean, modifier: Modifier, label: String = "Download Paper", onClick: () -> Unit) {
     Row(
-        modifier.heightIn(min = if (wide) 52.dp else 48.dp).shadow(6.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp))
+        modifier.heightIn(min = if (wide) 52.dp else 48.dp).shadow(10.dp, RoundedCornerShape(16.dp), ambientColor = colors[colors.size / 2], spotColor = colors[colors.size / 2]).clip(RoundedCornerShape(16.dp)).border(1.dp, Color.White.copy(alpha = .35f), RoundedCornerShape(16.dp))
             .background(Brush.horizontalGradient(colors)).clickable(enabled = !busy, onClick = onClick).padding(horizontal = if (wide) 16.dp else 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        Box(Modifier.size(if (wide) 34.dp else 28.dp).clip(CircleShape).background(Color.White.copy(alpha = .22f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(if (wide) 34.dp else 28.dp).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = .18f)).border(1.dp, Color.White.copy(alpha = .4f), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
             if (busy) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
             else Icon(Icons.Filled.Download, null, tint = Color.White, modifier = Modifier.size(if (wide) 19.dp else 16.dp))
         }

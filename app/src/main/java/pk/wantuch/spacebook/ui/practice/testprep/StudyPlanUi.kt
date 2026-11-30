@@ -1,4 +1,4 @@
-package pk.wantuch.spacebook.ui.practice.testprep
+﻿package pk.wantuch.spacebook.ui.practice.testprep
 
 import pk.wantuch.spacebook.ui.theme.tc
 import pk.wantuch.spacebook.ui.theme.tf
@@ -46,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -80,7 +81,7 @@ fun applySpot(vm: PastPrepViewModel, s: PlanSpot?) {
 
 /** 📊 plan stats (once there is a plan) and 🗓️ Create plan / Edit plan, at the start of the counters row */
 @Composable
-fun StudyPlanChips(t: TestTrack, pp: Color, poolN: Int, onContinue: (PlanSpot?) -> Unit) {
+fun StudyPlanChips(t: TestTrack, pp: Color, poolN: Int, onContinue: (PlanSpot?) -> Unit) {   // circular stats: Start Study, Today, Edit plan (RingStat, labels alternate below / above)
     val context = LocalContext.current
     @Suppress("UNUSED_VARIABLE") val v = StudyPlans.version   // redraw on every change
     val plan = StudyPlans.plan(context, t.id)
@@ -99,19 +100,51 @@ fun StudyPlanChips(t: TestTrack, pp: Color, poolN: Int, onContinue: (PlanSpot?) 
             "over" -> "Plan ended · ${fmt(c.done)}/${fmt(c.total)}"
             else -> "Today ${fmt(c.todayN)}/${fmt(c.todayTarget)}" + when (c.state) { "fast" -> " ⚡"; "behind" -> " · ${fmt(c.pending)} pending"; else -> "" }
         }
-        val (bg, fg) = when (c.state) {
-            "fast", "done" -> tx(0xFFECFDF5) to tc(0xFF047857)
-            "behind" -> tx(0xFFFFFBEB) to tc(0xFFB45309)
-            else -> lerp(Color.White, pp, .1f) to pp
-        }
-        PlanChip("▶ Start Study", tc(0xFF16A34A), Color.White) { stats = true }
-        PlanChip("📊 $label", bg, fg) { stats = true }
+        val pendingN = if (c.state == "behind") c.pending else 0
+        val ringCol = if (c.state == "fast" || c.state == "done") tc(0xFF16A34A) else if (c.state == "behind") tc(0xFFF59E0B) else tc(0xFF2563EB)
+        val todayPct = if (c.todayTarget > 0) minOf(100, (c.todayN * 100) / c.todayTarget) else 0
+        RingStat("▶", "Start Study", 100, tc(0xFF16A34A), up = false, icon = true) { stats = true }
+        RingStat(if (c.state == "soon" || c.state == "done" || c.state == "over") "📊" else "${fmt(c.todayN)}/${fmt(c.todayTarget)}",
+            if (c.state == "soon" || c.state == "done" || c.state == "over") label.removePrefix("📊 ") else "Today" + if (pendingN > 0) " · ${fmt(pendingN)} pending" else "",
+            todayPct, ringCol, up = true, icon = c.state == "soon" || c.state == "done" || c.state == "over") { stats = true }
     }
-    PlanChip(if (plan == null) "🗓️ Create plan" else "🗓️ Edit plan", lerp(Color.White, pp, .1f), pp) { create = true }
+    RingStat("🗓️", if (plan == null) "Create plan" else "Edit plan", 100, tc(0xFF7C3AED), up = false, icon = true) { create = true }
     if (create) CreatePlanDialog(t, pp, plan, poolN, onDone = { saved -> create = false; if (saved) stats = true })
     if (stats && plan != null) PlanStatsDialog(t, pp, plan, onEdit = { stats = false; create = true }, onContinue = { stats = false; onContinue(plan.last) }, onClose = { stats = false })
     selectedTrack?.let { trk ->
         if (plan != null) TrackStatsDialog(trk, plan, onStudyNow = { onContinue(plan.last) }, onClose = { selectedTrack = null })
+    }
+}
+
+/** the hub's cards draw bigger circles with every label under them */
+val LocalRingBelow = androidx.compose.runtime.compositionLocalOf { false }
+
+/** A round stat for the test page's top row: the value inside the ring, the label outside (below, or above when [up]) so neighbouring labels never collide. */
+@Composable
+fun RingStat(value: String, label: String, pct: Int, color: Color, up: Boolean, icon: Boolean = false, enabled: Boolean = true, onClick: (() -> Unit)? = null) {
+    val big = LocalRingBelow.current
+    val up = up && !big
+    val sz = if (big) 58 else 46
+    Column(
+        Modifier.widthIn(min = if (big) 66.dp else 54.dp, max = if (big) 96.dp else 104.dp).alpha(if (enabled) 1f else .5f)
+            .then(if (onClick != null && enabled) Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick) else Modifier),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.height(15.dp), contentAlignment = Alignment.BottomCenter) {
+            if (up) Text(label, fontSize = 10.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold, color = tf(0xFF93C5FD), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Box(Modifier.size(sz.dp).clip(CircleShape).background(tc(0xFF0B1A4A)), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.size(sz.dp)) {
+                val w = 3.5.dp.toPx()
+                drawCircle(tc(0x40E2E8F0), radius = (size.minDimension - w) / 2, style = Stroke(w))
+                drawArc(color, -90f, pct.coerceIn(0, 100) * 3.6f, false, topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2),
+                    size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w), style = Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            }
+            Text(value, fontSize = if (icon) (if (big) 21.sp else 17.sp) else (if (big) 13.sp else 11.sp), fontWeight = FontWeight.ExtraBold, color = tf(0xFFF1F5F9), maxLines = 1, softWrap = false, textAlign = TextAlign.Center)
+        }
+        Box(Modifier.height(15.dp), contentAlignment = Alignment.TopCenter) {
+            if (!up) Text(label, fontSize = 10.sp, lineHeight = 11.sp, fontWeight = FontWeight.Bold, color = tf(0xFF93C5FD), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -156,17 +189,17 @@ fun PlanCircles(plan: StudyPlan, activeTrackId: String?, onTrackClick: (PlanTrac
             val pct = minOf(100, (track.doneToday * 100) / maxOf(1, track.targetToday))
             val ring = if (pct >= 100) tx(0xFF16A34A) else Color(track.color)
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onTrackClick(track) }) {
-                Box(Modifier.size(46.dp).clip(CircleShape).background(if (on) tc(0xFFEFF6FF) else Color.White), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(46.dp).clip(CircleShape).background(if (on) tc(0xFF102A6B) else tc(0xFF0B1A4A)), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.size(46.dp)) {
                         val w = 3.5.dp.toPx()
                         val r = (size.minDimension - w) / 2
-                        drawCircle(tc(0xFFE2E8F0), radius = r, style = Stroke(w))
+                        drawCircle(tc(0x40E2E8F0), radius = r, style = Stroke(w))
                         drawArc(ring, -90f, pct.coerceIn(0, 100) * 3.6f, false, topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2),
                             size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w), style = Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(track.code, fontSize = 9.5.sp, lineHeight = 10.sp, fontWeight = FontWeight.Black, color = if (on) tx(0xFF1D4ED8) else PInk, maxLines = 1, overflow = TextOverflow.Clip, modifier = Modifier.widthIn(max = 36.dp))
-                        Text("$pct%", fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.ExtraBold, color = PMuted)
+                        Text(track.code, fontSize = 9.5.sp, lineHeight = 10.sp, fontWeight = FontWeight.Black, color = tf(0xFFF1F5F9), maxLines = 1, overflow = TextOverflow.Clip, modifier = Modifier.widthIn(max = 36.dp))
+                        Text("$pct%", fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.ExtraBold, color = tf(0xFF93C5FD))
                     }
                 }
                 Box(Modifier.padding(top = 1.dp).size(5.dp).clip(CircleShape).background(if (on) tc(0xFF16A34A) else Color.Transparent))
@@ -351,7 +384,7 @@ private fun Field(label: String, value: String, modifier: Modifier = Modifier, o
 }
 
 @Composable
-private fun CreatePlanDialog(t: TestTrack, pp: Color, old: StudyPlan?, poolN: Int, onDone: (Boolean) -> Unit) {
+internal fun CreatePlanDialog(t: TestTrack, pp: Color, old: StudyPlan?, poolN: Int, onDone: (Boolean) -> Unit) {
     val context = LocalContext.current
     val today = PlanNow.now().day
     var start by remember { mutableStateOf(old?.start ?: StudyPlans.day(today)) }
@@ -432,7 +465,7 @@ private fun CreatePlanDialog(t: TestTrack, pp: Color, old: StudyPlan?, poolN: In
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PlanStatsDialog(t: TestTrack, pp: Color, p: StudyPlan, onEdit: () -> Unit, onContinue: () -> Unit, onClose: () -> Unit) {
+internal fun PlanStatsDialog(t: TestTrack, pp: Color, p: StudyPlan, onEdit: () -> Unit, onContinue: () -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val c = StudyPlans.calc(p)
     val msg = when (c.state) {

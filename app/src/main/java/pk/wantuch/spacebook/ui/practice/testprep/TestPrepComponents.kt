@@ -45,7 +45,7 @@ import java.io.InputStream
 // 1. Preparation GridView: All test names visible immediately
 @Composable
 fun PreparationGridView(tracks: List<TestTrack>, onSelect: (TestTrack) -> Unit) {
-    // the website's new Tests Preps look (sb-tests-preps.js): banner, tinted cards, footer
+    // the website's Tests Preps look (sb-tests-preps.js): navy banner, glowing cards, footer
     TestsPrepsLook(tracks, onSelect)
 }
 

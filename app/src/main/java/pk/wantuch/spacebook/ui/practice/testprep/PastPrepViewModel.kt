@@ -147,6 +147,18 @@ class PastPrepViewModel @Inject constructor(
 
     fun close() { testId = null; restudyOpen = false }
 
+    /** the free plan's paper limit (the administrator's number); the saved one stays when the call fails */
+    fun loadFreeLimit() {
+        PaperStore.initFree(context)
+        viewModelScope.launch {
+            runCatching { org.json.JSONObject(api.paperDownloads().string()).optInt("free", -1) }.getOrNull()?.takeIf { it >= 0 }?.let { PaperStore.setFree(context, it) }
+        }
+    }
+
+    /** the dashboard's study log numbers (streak, today, the last days), read from the study log like the Home page does */
+    var dash by mutableStateOf<pk.wantuch.spacebook.data.prep.PrepSnapshot?>(null); private set
+    fun loadDash() { viewModelScope.launch { reader.read(hints)?.let { dash = it } } }
+
     /** the page is on screen / left: the time in between counts as study time */
     fun resumed() { since = System.currentTimeMillis() }
     fun paused() {
@@ -243,6 +255,18 @@ class PastPrepViewModel @Inject constructor(
             "${pp.board} ${pp.folder} · ${PastPapers.dateText(pp.date, pp.year)} · Q${q.n}", ts = System.currentTimeMillis(), ur = urduOf(q.q, q.ur).ifBlank { null }))
         saveAnswers()
     }
+
+    /** ↺ (Irfan, 2026-11-24): clear one answer so the question can be answered again; it leaves the ✔ / ✖ / % counts and Restudy */
+    private fun unanswer(key: String, a: Int) {
+        val was = done.remove(key) ?: return
+        record = store.unanswer(was == a, testId ?: "", key)
+        restudyList = record.restudy.filter { it.test == testId }
+        saveAnswers()
+    }
+    fun resetCourse(q: PastQuestion) { val pk = pick(q) ?: return; unanswer("c:" + pk.item.i, pk.item.a) }
+    fun resetPast(q: PastQuestion) { val pp = paper ?: return; unanswer("p:${pp.id}:${q.n}", q.a) }
+    fun ctReset(n: Int) { val b = ctBook ?: return; val pk = ctPick(n) ?: return; unanswer(ClassTests.key(b.s, n, pk.id), pk.item.a) }
+    fun cwReset(n: Int) { val pk = cwPick(n) ?: return; unanswer(ClassTests.cwKey(cls, n, pk.ref), pk.ref.item.a) }
 
     private fun log(ok: Boolean, item: RestudyItem) {
         record = store.answer(ok, item)

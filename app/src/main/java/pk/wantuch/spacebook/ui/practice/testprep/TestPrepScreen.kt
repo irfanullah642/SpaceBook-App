@@ -77,9 +77,12 @@ fun TestPrepMainScreen(
         val want = StudyPlans.pendingOpen ?: return@LaunchedEffect
         if (tracks.any { it.id == want }) { StudyPlans.pendingOpen = null; StudyPlans.pendingResume = want; openTest = want }
     }
+    // the workspace the student was in comes back after the app was closed (All tests clears it)
+    LaunchedEffect(tracks) { if (openTest == null) WsState.test(context)?.let { id -> if (tracks.any { it.id == id }) openTest = id } }
+    LaunchedEffect(openTest) { openTest?.let { WsState.saveTest(context, it) } }
     val pastTrack = openTest?.let { id -> tracks.firstOrNull { it.id == id } }
     if (pastTrack != null) {
-        PastPrepScreen(pastVm, pastTrack, onBack = { pastVm.close(); openTest = null }, onOpenBook = onOpenBook, wordBank = wordBank)
+        PastPrepScreen(pastVm, pastTrack, tracks = tracks, onSwitch = { openTest = it }, onBack = { WsState.clear(context); pastVm.close(); openTest = null }, onOpenBook = onOpenBook, wordBank = wordBank)
         return
     }
 
@@ -95,8 +98,11 @@ fun TestPrepMainScreen(
         }
     }
 
+    // the list of tests is drawn on navy (TestsPrepsLook.kt): its top bar goes navy with it
+    val gridView = readingBookTitle == null && !isExamActive
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        containerColor = if (gridView) tc(0xFF071640) else MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -108,7 +114,7 @@ fun TestPrepMainScreen(
                         },
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 17.sp,
-                        color = tc(0xFF0B2056)
+                        color = if (gridView) Color.White else tx(0xFF0B2056)
                     )
                 },
                 navigationIcon = {
@@ -130,13 +136,14 @@ fun TestPrepMainScreen(
                         modifier = Modifier
                             .padding(end = 12.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(tc(0xFFECFDF5))
+                            .background(if (gridView) tc(0x2934D399) else tc(0xFFECFDF5))
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
-                        Text("100% Offline", color = tf(0xFF065F46), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("100% Offline", color = if (gridView) tx(0xFF86EFAC) else tx(0xFF065F46), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = if (gridView) TopAppBarDefaults.topAppBarColors(containerColor = tc(0xFF071640), navigationIconContentColor = tf(Color.White), titleContentColor = tf(Color.White))
+                    else TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
             )
         }
     ) { padding ->
@@ -144,7 +151,7 @@ fun TestPrepMainScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(tc(0xFFF8FAFC))
+                .background(if (gridView) tc(0xFF071640) else tc(0xFFF8FAFC))
         ) {
             when {
                 // BOOK READER (Exact Page View)
