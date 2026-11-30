@@ -10,11 +10,11 @@ import pk.wantuch.spacebook.data.prep.CwFile
  */
 object PaperLib {
     const val SIZE = 100
-    const val CAP_SUBJECT = 500
-    const val CAP_CLASS = 500
-    const val CAP_MIXED = 1000
+    const val CAP_SUBJECT = 100
+    const val CAP_CLASS = 300
+    const val CAP_MIXED = 500
     private const val MIN_PAPER = 20
-    private const val ROUNDS = 10
+    private const val ROUNDS = 20
 
     /** FNV-1a over UTF-16 units */
     fun seedOf(text: String): Int {
@@ -45,7 +45,7 @@ object PaperLib {
     }
 
     // A pool of n MCQs is shuffled again and again ("rounds"); every round is cut into papers of 100 that share no MCQ, so papers of one round never overlap and
-    // papers of different rounds overlap only by chance. Rounds = n/50 up to 10; a pool under 100 gives one paper, under 20 none.
+    // papers of different rounds overlap only by chance. Rounds = n/50 up to 20; a pool under 100 gives one paper, under 20 none.
     private fun perRound(n: Int) = maxOf(1, n / SIZE)
     private fun rounds(n: Int) = if (n < SIZE) 1 else maxOf(1, minOf(ROUNDS, n / 50))
     private fun total(n: Int, cap: Int) = if (n < MIN_PAPER) 0 else minOf(cap, perRound(n) * rounds(n))

@@ -350,7 +350,7 @@ private fun libGroups(tab: String, t: TestTrack, pool: PaperLib.Pool, idx: pk.wa
                 val tot = cnt.values.sum()
                 val qt = PaperLib.quotas(cnt)
                 val mix = qt.keys.sortedByDescending { qt[it] }.joinToString(" · ") { (names[it] ?: it.replace(Regex("^cls\\d+-"), "")) + ": " + qt[it] }
-                val intro = "$tot MCQs fit ${t.title} in Class $c. " + (if (tot < size) "This is a small pool: one paper with all of them. " else "Different papers share some MCQs (the same MCQ is in about ${maxOf(1, Math.round(p.toDouble() * size / tot).toInt())} of them). ") + "Each paper: $mix"
+                val intro = "$tot MCQs fit ${t.title} in Class $c. " + (if (tot < size) "This is a small pool: one paper with all of them. " else "Different papers share some MCQs (the same MCQ is in about ${maxOf(1, Math.round(p.toDouble() * size / tot).toInt())} of them). ") + (PaperLib.strataCount(cnt, Int.MAX_VALUE).let { all -> if (all > p) "Showing the first $p of $all possible papers. " else if (tot >= size) "All $p possible papers are listed. " else "" }) + "Each paper: $mix"
                 out.add(PaperGroup("🏫 Class $c · all subjects", intro, listOf(PaperList("", p) { k -> Card("cw:${t.id}:$c:$k", k, minOf(tot, size), "", "class $c all subjects paper $k") })))
             }
         }
@@ -368,7 +368,7 @@ private fun libGroups(tab: String, t: TestTrack, pool: PaperLib.Pool, idx: pk.wa
             val mp = PaperLib.strataCount(mc, PaperLib.CAP_MIXED)
             if (mp > 0) {
                 val mq = PaperLib.quotas(mc)
-                out.add(PaperGroup("", "$mt MCQs of Classes 1–12 fit ${t.title}. Different papers share some MCQs. Each paper has every class in proportion: " + mq.keys.sortedBy { it.toInt() }.joinToString(" · ") { "Class $it: ${mq[it]}" },
+                out.add(PaperGroup("", "$mt MCQs of Classes 1–12 fit ${t.title}. Different papers share some MCQs. " + PaperLib.strataCount(mc, Int.MAX_VALUE).let { all -> if (all > mp) "Showing the first $mp of $all possible papers. " else "" } + "Each paper has every class in proportion: " + mq.keys.sortedBy { it.toInt() }.joinToString(" · ") { "Class $it: ${mq[it]}" },
                     listOf(PaperList("", mp) { k -> Card("mx:${t.id}:$k", k, minOf(mt, size), "", "mixed all classes paper $k") })))
             }
         }

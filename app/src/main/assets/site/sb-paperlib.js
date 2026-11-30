@@ -10,7 +10,7 @@
   if (typeof module === 'object' && module.exports) module.exports = factory(); else root.SBPaperLib = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var SIZE = 100, CAP_SUBJECT = 500, CAP_CLASS = 500, CAP_MIXED = 1000, MIN_PAPER = 20, ROUNDS = 10;
+  var SIZE = 100, CAP_SUBJECT = 100, CAP_CLASS = 300, CAP_MIXED = 500, MIN_PAPER = 20, ROUNDS = 20;
 
   // FNV-1a over UTF-16 units, then mulberry32: small, fast, identical on the website and in the app
   function seedOf(text) { var h = 0x811c9dc5 | 0; for (var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); } return h | 0; }
@@ -30,7 +30,7 @@
   }
 
   // A pool of n MCQs is shuffled again and again ("rounds"); every round is cut into papers of 100 that share no MCQ, so papers of one round never overlap
-  // and papers of different rounds overlap only by chance (about 100/n of their MCQs). Rounds = n/50 up to 10 (a pool of 100-149 gives 2 rounds of 1 paper), so
+  // and papers of different rounds overlap only by chance (about 100/n of their MCQs). Rounds = n/50 up to 20 (a pool of 100-149 gives 2 rounds of 1 paper), so
   // a small pool gives few papers and a big one many; the caps keep a list usable. A pool under 100 MCQs gives one paper, under 20 none.
   function perRound(n) { return Math.max(1, Math.floor(n / SIZE)); }
   function rounds(n) { return n < SIZE ? 1 : Math.max(1, Math.min(ROUNDS, Math.floor(n / 50))); }

@@ -2081,7 +2081,7 @@
   function plLoad() {
     if (window.SBPaperLib) return Promise.resolve(window.SBPaperLib);
     if (!PLP) PLP = new Promise(function (ok, no) {
-      var s = doc.createElement('script'); s.src = 'sb-paperlib.js?v=pl1130b';
+      var s = doc.createElement('script'); s.src = 'sb-paperlib.js?v=pl1130c';
       s.onload = function () { ok(window.SBPaperLib); }; s.onerror = function () { PLP = null; no(new Error('paperlib')); };
       doc.head.appendChild(s);
     });
@@ -2214,7 +2214,7 @@
         var p = L.strataCount(cnt, L.CAP_CLASS); if (!p) continue;
         var q = L.quotas(cnt), mix = Object.keys(q).sort(function (a, b) { return q[b] - q[a]; }).map(function (s) { return (names[s] || s.replace(/^cls\d+-/, '')) + ': ' + q[s]; }).join(' · ');
         out.push({key: 'cw' + c, label: '🏫 Class ' + c + ' · all subjects', prefix: 'cw:' + t.id + ':' + c + ':',
-          intro: tot + ' MCQs fit ' + t.title + ' in Class ' + c + '. ' + (tot < L.SIZE ? 'This is a small pool: one paper with all of them. ' : 'Different papers share some MCQs (the same MCQ is in about ' + Math.max(1, Math.round(p * L.SIZE / tot)) + ' of them). ') + 'Each paper: ' + mix,
+          intro: tot + ' MCQs fit ' + t.title + ' in Class ' + c + '. ' + (tot < L.SIZE ? 'This is a small pool: one paper with all of them. ' : 'Different papers share some MCQs (the same MCQ is in about ' + Math.max(1, Math.round(p * L.SIZE / tot)) + ' of them). ') + (L.strataCount(cnt, 1e9) > p ? 'Showing the first ' + p + ' of ' + L.strataCount(cnt, 1e9) + ' possible papers. ' : (tot >= L.SIZE ? 'All ' + p + ' possible papers are listed. ' : '')) + 'Each paper: ' + mix,
           subs: [{key: 'cw' + c, title: '', count: p, card: (function (c2, tot2) { return function (k) { return {id: 'cw:' + t.id + ':' + c2 + ':' + k, n: Math.min(tot2, L.SIZE), note: '', label: 'class ' + c2 + ' all subjects paper ' + k}; }; })(c, tot)}]});
       }
     } else if (tab === 'subject') {
@@ -2231,7 +2231,7 @@
       var mp = L.strataCount(mc, L.CAP_MIXED);
       if (mp) {
         var mq = L.quotas(mc), mixs = Object.keys(mq).sort(function (a, b) { return +a - +b; }).map(function (x) { return 'Class ' + x + ': ' + mq[x]; }).join(' · ');
-        out.push({key: 'mx', label: '', prefix: 'mx:' + t.id + ':', intro: mt + ' MCQs of Classes 1–12 fit ' + t.title + '. Different papers share some MCQs. Each paper has every class in proportion: ' + mixs,
+        out.push({key: 'mx', label: '', prefix: 'mx:' + t.id + ':', intro: mt + ' MCQs of Classes 1–12 fit ' + t.title + '. Different papers share some MCQs. ' + (L.strataCount(mc, 1e9) > mp ? 'Showing the first ' + mp + ' of ' + L.strataCount(mc, 1e9) + ' possible papers. ' : '') + 'Each paper has every class in proportion: ' + mixs,
           subs: [{key: 'mx', title: '', count: mp, card: function (k) { return {id: 'mx:' + t.id + ':' + k, n: Math.min(mt, L.SIZE), note: '', label: 'mixed all classes paper ' + k}; }}]});
       }
     }
