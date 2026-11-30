@@ -197,7 +197,7 @@ private fun SubjectTile(s: SubjectDto, position: ReadingPosition?, onClick: () -
 
 /** The chapters of one book, as a list of big tappable rows. */
 @Composable
-fun SubjectScreen(app: AppViewModel, subjectId: String, onBack: () -> Unit, onOpenChapter: (Int, String) -> Unit, vm: LibraryViewModel = hiltViewModel()) {
+fun SubjectScreen(app: AppViewModel, subjectId: String, onBack: () -> Unit, onOpenChapter: (Int, String) -> Unit, onPlans: () -> Unit = {}, vm: LibraryViewModel = hiltViewModel()) {
     val catalog by app.catalog.collectAsStateWithLifecycle()
     val reading by vm.reading.collectAsStateWithLifecycle()
     val entitlements by app.entitlements.collectAsStateWithLifecycle()      // the lock marks follow the plans: bought, ended or suspended
@@ -208,7 +208,7 @@ fun SubjectScreen(app: AppViewModel, subjectId: String, onBack: () -> Unit, onOp
     val focus = (reading[subjectId]?.chapterIndex ?: 0).coerceIn(0, ((subject?.chapters?.size ?: 1) - 1).coerceAtLeast(0))
     // Irfan (2026-11-22): no Board line and no tab row on the title card any more; the tabs are inside the chapter (reader), Board centre last
     // the Chapter Reader's dark navy chapter screen (ChapterHome.kt, Irfan 2026-11-24); SubjectContent below is the older list
-    ChapterHome(subject, catalog?.classOf(subjectId), reading[subjectId], onBack, onOpenChapter, locked = { i -> entitlements.let { owner.not() && !app.canRead(subjectId, i) } }, focus = focus)
+    ChapterHome(subject, catalog?.classOf(subjectId), reading[subjectId], onBack, onOpenChapter, locked = { i -> entitlements.let { owner.not() && !app.canRead(subjectId, i) } }, focus = focus, onPlans = onPlans)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -246,7 +246,7 @@ internal fun SubjectContent(
                             Text(listOfNotNull(cls?.name, "${subject.chapters.size} chapters").joinToString(" · "), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
                             // the two download buttons sit centred on each other (Irfan, 2026-11-22)
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                DownloadAllChapters(subject.id, subject.name)
+                                DownloadAllChapters(subject.id, subject.name, allowed = !locked(9999))
                                 DownloadChaptersPdf(subject, cls?.id.orEmpty(), locked)
                             }
                         }

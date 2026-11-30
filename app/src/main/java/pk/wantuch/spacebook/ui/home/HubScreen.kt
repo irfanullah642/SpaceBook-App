@@ -13,6 +13,10 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.offset
+import kotlinx.coroutines.launch
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -85,6 +89,10 @@ class HubActions(
     val openTestPrep: () -> Unit,
     val openSection: (String) -> Unit,
     val openMyStats: () -> Unit,
+    /** the "Earn with SpaceBook" card (a signed-in person only): the affiliate program */
+    val openAffiliate: (() -> Unit)? = null,
+    /** a book saved for offline reading (the "My Offline Books" grid): opens that book by its subject id */
+    val openSubject: (String) -> Unit = {},
 )
 
 private val HubNavy = Color(0xFF0B2056)
@@ -103,7 +111,21 @@ fun HubScreen(app: AppViewModel, actions: HubActions, vm: HomeViewModel = hiltVi
     var papers by remember { mutableStateOf<List<Pair<String, PastPaperRef>>?>(null) }
     LaunchedEffect(Unit) { papers = PastPapers.all(context) }
     val numbers = remember(prep) { prep?.let { MyNumbers.of(it) } }
-    HubContent(numbers, papers, actions)
+    // a student who has bought classes sees them first ("Continue studying"), not only Test Preparation
+    val state by app.state.collectAsStateWithLifecycle()
+    val entitlements by app.entitlements.collectAsStateWithLifecycle()
+    val catalog by app.catalog.collectAsStateWithLifecycle()
+    val mine = remember(state.user, entitlements, catalog) {
+        if (state.user == null) emptyList() else {
+            val names = catalog?.classes.orEmpty().associate { it.id to it.name }
+            entitlements.subscriptions.filter { it.status == "active" }.flatMap { it.ent?.classes.orEmpty() }.distinct().mapNotNull { names[it] }
+        }
+    }
+    var showOffline by remember { mutableStateOf(false) }
+    if (showOffline) pk.wantuch.spacebook.ui.offline.OfflineBooksDialog(onOpen = { actions.openSubject(it.id) }, onClose = { showOffline = false })
+    HubContent(numbers, papers, actions, mine, showEarn = state.user != null, offlineSection = {
+        pk.wantuch.spacebook.ui.offline.HomeOfflineBooks(onOpen = { actions.openSubject(it.id) }, onSeeAll = { showOffline = true })
+    })
 }
 
 /**
@@ -112,7 +134,7 @@ fun HubScreen(app: AppViewModel, actions: HubActions, vm: HomeViewModel = hiltVi
  * own artwork; on a phone the same photos with live text, so the words stay readable.
  */
 @Composable
-internal fun HubContent(numbers: MyNumbers?, papers: List<Pair<String, PastPaperRef>>?, actions: HubActions) {
+internal fun HubContent(numbers: MyNumbers?, papers: List<Pair<String, PastPaperRef>>?, actions: HubActions, myClasses: List<String> = emptyList(), showEarn: Boolean = false, offlineSection: @Composable () -> Unit = {}) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFEEF4FD), Color(0xFFF6F9FF))))) {
         val wide = maxWidth >= 700.dp
         val twoCards = maxWidth >= 1000.dp
@@ -125,7 +147,8 @@ internal fun HubContent(numbers: MyNumbers?, papers: List<Pair<String, PastPaper
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 1460.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Banner(wide)
+                if (myClasses.isNotEmpty()) ContinueCard(myClasses, actions.openStudents)
+                if (wide) Banner(wide)   // on a phone the banner only used up room (the owner, 2026-11-29)
                 val stu: @Composable (Modifier) -> Unit = { m ->
                     BigCard(
                         m, wide, full = R.drawable.hub_card_students, fullRatio = 684f / 316f, photo = R.drawable.hub_photo_students,
@@ -148,12 +171,10 @@ internal fun HubContent(numbers: MyNumbers?, papers: List<Pair<String, PastPaper
                 if (twoCards) Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     test(Modifier.weight(720f)); stu(Modifier.weight(684f))
                 } else { test(Modifier.fillMaxWidth()); stu(Modifier.fillMaxWidth()) }
-                if (wide) Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.weight(1f).fillMaxHeight()) { Progress(numbers) }
-                    Box(Modifier.weight(1.2f).fillMaxHeight()) { QuickAccess(wide) }
-                }
-                else { Progress(numbers); QuickAccess(wide) }
-                Latest()
+                if (showEarn) actions.openAffiliate?.let { EarnCard(it) }
+                Progress(numbers, wide)
+                offlineSection()
+                Stories(wide)
                 Footer(wide)
             }
             Spacer(Modifier.height(60.dp))
@@ -251,37 +272,33 @@ private fun BigCard(
             modifier = modifier.aspectRatio(fullRatio).clip(shape).clickable(role = Role.Button, onClick = onClick))
         return
     }
-    Column(modifier.clip(shape).background(Brush.linearGradient(bg)).clickable(role = Role.Button, onClick = onClick)) {
-        Box(Modifier.fillMaxWidth().height(200.dp)) {
+    // a phone (2026-11-29, the owner): the photo beside the text, so Test Preparation, Students and Earn fit one screen without scrolling
+    Row(modifier.clip(shape).background(Brush.linearGradient(bg)).clickable(role = Role.Button, onClick = onClick).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+        Box(Modifier.weight(0.37f).fillMaxHeight().heightIn(min = 144.dp)) {
             Image(painterResource(photo), null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(60.dp).background(Brush.verticalGradient(listOf(Color.Transparent, bg[1]))))
+            Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(46.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, bg[1]))))
         }
         Column(
-            Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp),
+            Modifier.weight(0.63f).padding(start = 2.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+            horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(icon, fontSize = 26.sp)
-                Spacer(Modifier.width(8.dp))
-                Text(title, color = Color.White, fontSize = if (title.length > 10) 23.sp else 27.sp, fontWeight = FontWeight.ExtraBold)
+                Text(icon, fontSize = 19.sp)
+                Spacer(Modifier.width(6.dp))
+                Text(title, color = Color.White, fontSize = if (title.length > 10) 18.sp else 19.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
             }
-            Text(sub, color = HubGold, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, textAlign = TextAlign.Center)
+            Text(sub, color = HubGold, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                buildAnnotatedString {
-                    text.forEachIndexed { i, w ->
-                        if (i > 0) append(" • ")
-                        append(w)
-                    }
-                },
-                color = boxInk, fontSize = 13.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().background(box.copy(alpha = 0.95f), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 9.dp),
+                text.joinToString(" • "),
+                color = boxInk, fontSize = 12.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().background(box.copy(alpha = 0.95f), RoundedCornerShape(10.dp)).padding(horizontal = 9.dp, vertical = 6.dp),
             )
             Surface(shape = RoundedCornerShape(40.dp), color = btn, border = BorderStroke(2.dp, Color.White.copy(alpha = 0.35f)), shadowElevation = 3.dp,
                 modifier = Modifier.clip(RoundedCornerShape(40.dp)).clickable(onClick = onClick)) {
-                Row(Modifier.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(button, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Spacer(Modifier.width(8.dp))
-                    Icon(SbIcons.Forward, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(button, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+                    Spacer(Modifier.width(6.dp))
+                    Icon(SbIcons.Forward, null, tint = Color.White, modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -311,34 +328,81 @@ private fun Section(icon: Int, title: String, more: String? = null, onMore: () -
 }
 
 @Composable
-private fun Progress(n: MyNumbers?) {
-    Section(R.drawable.hub_h_progress, "Your Progress", modifier = Modifier.fillMaxHeight()) {
+private fun Progress(n: MyNumbers?, wide: Boolean) {
+    Section(R.drawable.hub_h_progress, "Your Progress") {
         if (n == null) { Text("Loading your progress…", color = HubMute, fontSize = 13.5.sp); return@Section }
         val goalPct = n.goalPct
         val acc = n.accuracy.coerceIn(0, 100)
         val streakPct = minOf(100, n.streak * 100 / 7)
         val studiedPct = minOf(100, n.studied)
-        // the ring: the average of the four lines beside it (each the student's own number), like the website
+        // the ring: the average of the four measures (each the student's own number), like the website
         val overall = (goalPct + acc + streakPct + studiedPct) / 4
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(108.dp), contentAlignment = Alignment.Center) {
+        val note = when {
+            goalPct >= 100 -> "Today's goal is done. Well done, keep it going."
+            n.todayQuestions > 0 -> "${fmt(maxOf(0, n.goal - n.todayQuestions))} more questions to reach today's goal."
+            else -> "Answer ${fmt(n.goal)} questions today to reach your daily goal."
+        }
+        val tiles: @Composable () -> Unit = {
+            val a = listOf(
+                Metric(Color(0xFF10B981), "🎯", "TODAY'S GOAL", "$goalPct%", "${fmt(n.todayQuestions)} of ${fmt(n.goal)} questions", goalPct),
+                Metric(Color(0xFF3B82F6), "✔", "PRACTICE MCQS", "$acc%", "answered right", acc),
+                Metric(Color(0xFFF59E0B), "🔥", "STUDY STREAK", "${fmt(n.streak)} ${if (n.streak == 1) "day" else "days"}", "goal: 7 days", streakPct),
+                Metric(Color(0xFF8B5CF6), "📚", "STUDIED", "${fmt(n.studied)} questions", "goal: 100", studiedPct),
+            )
+            if (wide) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { a.forEach { MetricTile(it, Modifier.weight(1f)) } }
+            else Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                a.chunked(2).forEach { r -> Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) { r.forEach { MetricTile(it, Modifier.weight(1f)) } } }
+            }
+        }
+        val ring: @Composable () -> Unit = {
+            Box(Modifier.size(if (wide) 124.dp else 108.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize().padding(5.dp)) {
                     val stroke = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round)
-                    drawArc(Color(0xFFDFF5EC), 0f, 360f, false, style = stroke)
+                    drawArc(Color(0xFFE3EBF8), 0f, 360f, false, style = stroke)
                     if (overall > 0) drawArc(Color(0xFF14B88A), -90f, 360f * overall / 100f, false, style = stroke)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("$overall%", color = HubNavy, fontSize = 23.sp, fontWeight = FontWeight.Black)
-                    Text("Overall\nProgress", color = HubInk, fontSize = 11.sp, lineHeight = 12.sp, textAlign = TextAlign.Center)
+                    Text("$overall%", color = HubNavy, fontSize = if (wide) 28.sp else 25.sp, fontWeight = FontWeight.Black)
+                    Text("OVERALL", color = HubMute, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
                 }
             }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ProgRow(Color(0xFF22C55E), "Today's Goal", "$goalPct%", goalPct)
-                ProgRow(Color(0xFF22C55E), "Practice MCQs", "$acc%", acc)
-                ProgRow(Color(0xFFEAB308), "Study Streak", "${fmt(n.streak)} ${if (n.streak == 1) "day" else "days"}", streakPct)
-                ProgRow(Color(0xFF8B5CF6), "Questions Studied", fmt(n.studied), studiedPct)
+        }
+        if (wide) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            ring()
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(note, color = HubInk, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
+                tiles()
             }
+        } else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            ring()
+            Text(note, color = HubInk, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            tiles()
+        }
+    }
+}
+
+private class Metric(val color: Color, val icon: String, val label: String, val value: String, val caption: String, val pct: Int)
+
+/** One measure of Your Progress: icon, label, number, what it means, a bar (the website's .sbhub-m tile). */
+@Composable
+private fun MetricTile(m: Metric, modifier: Modifier) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier.clip(shape).background(m.color.copy(alpha = 0.08f)).border(1.dp, m.color.copy(alpha = 0.24f), shape).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(m.color), contentAlignment = Alignment.Center) {
+                Text(m.icon, fontSize = 16.sp, color = Color.White)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(m.label, color = HubMute, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(m.value, color = HubNavy, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                Text(m.caption, color = HubMute, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(m.color.copy(alpha = 0.16f))) {
+            if (m.pct > 0) Box(Modifier.fillMaxWidth(m.pct.coerceIn(0, 100) / 100f).height(6.dp).background(m.color))
         }
     }
 }
@@ -362,37 +426,6 @@ private fun ProgRow(dot: Color, label: String, value: String, bar: Int) {
 }
 
 private class Quick(val key: String, val label: String, val icon: Int?, val bg: Color)
-
-private val QUICK = listOf(
-    Quick("subjects", "Study Material", R.drawable.hub_q_study, Color(0xFFE2F6F6)),
-    Quick("tests-preps", "MCQs", R.drawable.hub_q_mcq, Color(0xFFF2EAFF)),
-    Quick("assistant", "Ask SpaceBook", null, Color(0xFFE4F2FD)),
-    Quick("study-plan", "Study Plan", R.drawable.hub_q_plan, Color(0xFFFEF0D5)),
-    Quick("results", "Results", R.drawable.hub_q_results, Color(0xFFE9FAD9)),
-).filter { Features.on(it.key) }
-
-@Composable
-private fun QuickAccess(wide: Boolean) {
-    Section(R.drawable.hub_h_quick, "Quick Access", modifier = Modifier.fillMaxHeight()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            QUICK.forEach { q ->
-                Column(
-                    Modifier.weight(1f).height(if (wide) 118.dp else 92.dp).clip(RoundedCornerShape(14.dp)).background(q.bg).padding(horizontal = 1.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-                ) {
-                    val s = if (wide) 46.dp else 36.dp
-                    if (q.icon != null) Image(painterResource(q.icon), null, modifier = Modifier.size(s))
-                    else Box(Modifier.size(s * 0.85f).clip(CircleShape).background(Color(0xFF2F80FF)), contentAlignment = Alignment.Center) {
-                        Icon(SbIcons.Assistant, null, tint = Color.White, modifier = Modifier.size(s * 0.5f))
-                    }
-                    Spacer(Modifier.height(5.dp))
-                    Text(q.label, color = HubNavy, fontSize = if (wide) 14.sp else 11.sp, lineHeight = if (wide) 16.sp else 12.sp, fontWeight = FontWeight.Medium,
-                        maxLines = 2, textAlign = TextAlign.Center)
-                }
-            }
-        }
-    }
-}
 
 /** What SpaceBook holds, as plain lines: no counts that could go wrong, nothing to click (the website's sb-hub.js RESOURCES). */
 private val RESOURCES = listOf(
@@ -441,4 +474,156 @@ private fun Footer(wide: Boolean) {
 /** For AppNav: "View Details" / Results open the News Feed tab on My Stats (HomeSession is internal to this package). */
 object HubLinks {
     fun openMyStats() { HomeSession.tab = TAB_STATS }
+}
+
+/** "Continue studying": the classes the student's plan opens, one tap to the library where they are listed first. */
+@Composable
+private fun ContinueCard(classes: List<String>, onOpen: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brush.linearGradient(listOf(HubNavy, HubBlue)))
+            .clickable(role = Role.Button, onClickLabel = "Continue studying", onClick = onOpen).padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Text("📚 Continue studying", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+        Text(classes.joinToString("  ·  "), color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+        Row(Modifier.padding(top = 10.dp).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF22C55E)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Open my classes  →", color = Color(0xFF04210F), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        }
+    }
+}
+
+/** "Earn with SpaceBook" (the affiliate program): the same card as the website's Home (public/sb-nudges.js earnCard). */
+@Composable
+private fun EarnCard(onClick: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        Modifier.fillMaxWidth().clip(shape)
+            .background(Brush.linearGradient(listOf(Color(0xFF062E5F), Color(0xFF0B5A63), Color(0xFF0F8F5F))))
+            .border(1.dp, Color.White.copy(alpha = 0.22f), shape)
+            .clickable(role = Role.Button, onClickLabel = "Earn with SpaceBook, the affiliate program", onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.size(46.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFFFDE68A), Color(0xFFF59E0B)))), contentAlignment = Alignment.Center) {
+            Text("💰", fontSize = 23.sp)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("Earn with SpaceBook", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Text("Get paid for every sale you bring", color = Color.White.copy(alpha = 0.92f), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                listOf("Easypaisa · JazzCash", "Free to join").forEach { chip ->
+                    Text(chip, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                        modifier = Modifier.background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(20.dp)).border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(20.dp)).padding(horizontal = 8.dp, vertical = 3.dp))
+                }
+            }
+        }
+        Surface(shape = RoundedCornerShape(40.dp), color = Color(0xFFFBBF24), shadowElevation = 3.dp) {
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Join", color = Color(0xFF4A3200), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                Spacer(Modifier.width(2.dp))
+                Icon(SbIcons.Forward, null, tint = Color(0xFF4A3200), modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+}
+
+// ── Success stories (the owner, 2026-11-29) ─────────────────────────────────
+// SAMPLE STORIES: SpaceBook has no real ones yet, so these are written examples and each slide says "Sample story" while demo = true. To use real ones, replace the entries
+// (name, place, words the person agreed to) and set demo = false. The same list is on the website (public/sb-hub.js STORIES): change both. Nothing here is a real person.
+private class Story(val kind: Int, val demo: Boolean, val name: String, val role: String, val place: String, val badge: String, val quote: String)
+
+private val STORIES = listOf(
+    Story(0, true, "Hira Gul", "Class 10 student", "Peshawar", "Maths made clear", "The \"How to solve\" steps made maths feel easy. I revise a few MCQs every night on my phone before sleeping."),
+    Story(0, true, "Muhammad Usman", "Class 9 ka student", "Mardan", "Exercise solutions", "Main exercise aur uska jawab saath saath khol leta hoon. Term exams se aik hafta pehle meri revision mukammal ho gayi."),
+    Story(0, true, "عریبہ خان", "فرسٹ ایئر کی طالبہ", "ایبٹ آباد", "اسٹڈی پلان", "اسٹڈی پلان روز بتاتا ہے کہ آج کیا پڑھنا ہے، اس لیے ٹیسٹ سے پہلے کی گھبراہٹ ختم ہو گئی۔ مجھے معلوم رہتا ہے کہ میں کہاں تک پہنچی ہوں۔"),
+    Story(0, true, "ګل زمان", "د لسم ټولګي زده کوونکی", "بنو", "د حل ګامونه", "د «څنګه حل کړو» ګامونو ریاضي راته اسانه کړه. هره شپه د ویده کېدو مخکې په موبایل څو MCQ تکرار کوم."),
+    Story(0, true, "Shah Zeb", "da dolasmo tolgi zda kawonkay", "Charsadda", "Study Plan", "Study Plan raata wayi chi sabaa tsa lwastal ghwaari, kho za da test na mkhke pareshana nashwam. Za pohegam chi za pa kum ja yam."),
+    Story(1, true, "Sana Bibi", "PST test aspirant", "Swat", "Past papers", "Solving past papers and the mock tests showed me my weak topics. I knew exactly what to practise next."),
+    Story(1, true, "Ihsanullah", "CT test ki tayyari", "Kohat", "Daily MCQs", "School ke baad roz pachaas MCQs jawab ke saath karta hoon. Progress ring mujhe har roz himmat deti hai."),
+    Story(1, true, "روبینہ نور", "ایس ایس ٹی ٹیسٹ کی تیاری", "ڈیرہ اسماعیل خان", "ورڈ بینک", "ورڈ بینک میں انگریزی الفاظ کے اردو معنی اور جملہ مل جاتا ہے۔ ٹیسٹ اور میری اپنی کلاس، دونوں کے لیے بہت فائدہ مند ہے۔"),
+    Story(1, true, "فضل رحیم", "د پي ایس ټي ازموینې تیاری", "لکي مروت", "پخوانی پېپرونه", "د پخوانیو پېپرونو او مشقي ازموینو زما کمزورۍ راته وښودلې. اوس پوهېږم چې بل ځل کوم مضمون ډېر تمرین کړم."),
+    Story(2, true, "Zeeshan Ahmad", "SpaceBook affiliate", "Peshawar", "Easypaisa payout", "I shared my link in my class WhatsApp group. When people bought a plan I could see it in my dashboard, and I received my first payout."),
+    Story(2, true, "Madiha Shah", "SpaceBook affiliate", "Mansehra", "Plan pictures", "Ready-made plan pictures se sharing bohat aasan ho gayi. Dashboard mein har click aur sign-up imaandari se nazar aata hai."),
+    Story(2, true, "نور محمد", "د سپیس بوک ملګری", "پېښور", "لومړی تادیه", "ما خپل لینک د ټولګي په واټساپ ګروپ کې ولېږه. کله چې خلکو پلان واخیست، په ډشبورډ کې مې ولیده او لومړی تادیه مې ترلاسه کړه."),
+    Story(2, true, "Bakht Zada", "SpaceBook affiliate", "Mardan", "Dashboard", "Ma khpal link da class pa WhatsApp group ke warkar. Che khalko plan akhista, ma pa dashboard ke wolidal ao awal adaigi mi wakhista."),
+)
+
+/** kind -> label, icon, gradient (student blue, test preparation green, affiliate amber): the same colours as the website. */
+private val STORY_KIND = listOf(
+    Triple("Student", "🎓", listOf(Color(0xFF1D4ED8), Color(0xFF38BDF8))),
+    Triple("Test preparation", "🏆", listOf(Color(0xFF166534), Color(0xFF4D9A1D))),
+    Triple("Affiliate", "🤝", listOf(Color(0xFF92400E), Color(0xFFD97706))),
+)
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun Stories(wide: Boolean) {
+    val pager = androidx.compose.foundation.pager.rememberPagerState { STORIES.size }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // moves on by itself every few seconds, and waits while a finger is on it
+    LaunchedEffect(pager) {
+        while (true) {
+            kotlinx.coroutines.delay(5500)
+            if (!pager.isScrollInProgress) pager.animateScrollToPage((pager.currentPage + 1) % STORIES.size)
+        }
+    }
+    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, border = BorderStroke(1.dp, HubLine), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = if (wide) 18.dp else 12.dp, vertical = 13.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).background(Brush.linearGradient(listOf(Color(0xFFFDE68A), Color(0xFFF59E0B)))), contentAlignment = Alignment.Center) { Text("🌟", fontSize = 15.sp) }
+                Spacer(Modifier.width(8.dp))
+                Text("Success Stories", color = HubNavy, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(10.dp))
+            androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.fillMaxWidth(), pageSpacing = 10.dp) { i -> StoryCard(STORIES[i], i, STORIES.size, wide) }
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                repeat(STORIES.size) { k ->
+                    val on = pager.currentPage == k
+                    Box(
+                        Modifier.padding(horizontal = 3.5.dp).height(9.dp).width(if (on) 26.dp else 9.dp).clip(RoundedCornerShape(9.dp))
+                            .background(if (on) HubBlue else Color(0xFFCDD8EA))
+                            .clickable(onClickLabel = "Story ${k + 1}") { scope.launch { pager.animateScrollToPage(k) } },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StoryCard(t: Story, index: Int, total: Int, wide: Boolean) {
+    val (label, icon, colors) = STORY_KIND[t.kind]
+    val shape = RoundedCornerShape(18.dp)
+    val initials = t.name.split(" ").filter { it.isNotBlank() }.let { p -> (p.first().take(1) + if (p.size > 1) p.last().take(1) else "").uppercase() }
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = if (wide) 230.dp else 250.dp).clip(shape).background(Brush.linearGradient(colors))
+            .semantics { contentDescription = "Story ${index + 1} of $total: ${t.name}, ${t.role}. ${t.quote}" },
+    ) {
+        Box(Modifier.align(Alignment.BottomEnd).offset(x = 40.dp, y = 60.dp).size(190.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.10f)))
+        Text("“", color = Color.White.copy(alpha = 0.17f), fontSize = 110.sp, fontWeight = FontWeight.Black, fontFamily = FontFamily.Serif, modifier = Modifier.padding(start = 12.dp, top = 22.dp))
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("$icon $label", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.background(Color.White.copy(alpha = 0.2f), RoundedCornerShape(20.dp)).border(1.dp, Color.White.copy(alpha = 0.32f), RoundedCornerShape(20.dp)).padding(horizontal = 12.dp, vertical = 5.dp))
+                Spacer(Modifier.weight(1f))
+                if (t.demo) Text("Sample story", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.background(Color.Black.copy(alpha = 0.22f), RoundedCornerShape(20.dp)).padding(horizontal = 9.dp, vertical = 3.dp))
+            }
+            Text(t.quote, color = Color.White, fontSize = if (wide) 17.sp else 15.sp, lineHeight = if (wide) 26.sp else 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().heightIn(min = if (wide) 96.dp else 110.dp))
+            Spacer(Modifier.height(2.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White).border(3.dp, Color.White.copy(alpha = 0.4f), CircleShape), contentAlignment = Alignment.Center) {
+                    Text(initials, color = colors[0], fontSize = 15.sp, fontWeight = FontWeight.Black)
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(t.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${t.role} · ${t.place}", color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(Modifier.width(6.dp))
+                Text(t.badge, color = colors[0], fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+                    modifier = Modifier.background(Color.White, RoundedCornerShape(20.dp)).padding(horizontal = 11.dp, vertical = 5.dp))
+            }
+        }
+    }
 }

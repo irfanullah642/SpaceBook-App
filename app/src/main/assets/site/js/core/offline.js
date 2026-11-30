@@ -236,6 +236,7 @@
   }
 
   function addButton() {
+    return;   // the header download button is gone (2026-11-30): books are saved with the download icon on each book card (public/sb-offbooks.js)
     if (!doc || !active() || doc.getElementById('sbOffBtn')) return;
     const host = doc.querySelector('.header-right-group');
     if (!host) return;

@@ -58,7 +58,9 @@ class BookDownloadViewModel @javax.inject.Inject constructor(private val offline
  */
 @Composable
 /** [fill]: the chapter banner's look, the button as wide as [modifier] allows and the same height as "Download chapters in PDF" */
-fun DownloadAllChapters(subjectId: String, name: String, modifier: Modifier = Modifier, fill: Boolean = false, vm: BookDownloadViewModel = hiltViewModel()) {
+fun DownloadAllChapters(subjectId: String, name: String, modifier: Modifier = Modifier, fill: Boolean = false, allowed: Boolean = true, onBuy: () -> Unit = {}, vm: BookDownloadViewModel = hiltViewModel()) {
+    var needPlan by remember(subjectId) { mutableStateOf(false) }
+    if (needPlan) pk.wantuch.spacebook.ui.offline.NeedsPlanDialog(name, onBuy, { needPlan = false })
     val progress by vm.progress.collectAsStateWithLifecycle()
     val revision by vm.revision.collectAsStateWithLifecycle()
     var missing by remember(subjectId) { mutableStateOf<Long?>(null) }
@@ -79,7 +81,7 @@ fun DownloadAllChapters(subjectId: String, name: String, modifier: Modifier = Mo
                 modifier = (if (fill) Modifier.fillMaxWidth() else Modifier)
                     .clip(RoundedCornerShape(16.dp)).background(Color.White)
                     .semantics { contentDescription = "Download all chapters of $name" }
-                    .clickable { pressed = true; vm.start(subjectId, name) }
+                    .clickable { if (allowed) { pressed = true; vm.start(subjectId, name) } else needPlan = true }
                     .padding(horizontal = 12.dp, vertical = 7.dp),
             )
             if (pressed && ended != null && ended.failed > 0) Text(

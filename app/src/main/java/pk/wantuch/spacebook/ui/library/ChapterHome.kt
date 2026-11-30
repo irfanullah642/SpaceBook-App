@@ -96,7 +96,7 @@ internal object BookWords {
 @Composable
 internal fun ChapterHome(
     subject: SubjectDto?, cls: ClassDto?, position: ReadingPosition?, onBack: () -> Unit, onOpenChapter: (Int, String) -> Unit,
-    locked: (Int) -> Boolean = { false }, focus: Int = 0,
+    locked: (Int) -> Boolean = { false }, focus: Int = 0, onPlans: () -> Unit = {},
 ) {
     val tabSpec = position?.tab?.takeIf { Regex("[a-z0-9_-]+").matches(it) }?.let { "=$it" }.orEmpty()
     val context = LocalContext.current
@@ -119,7 +119,7 @@ internal fun ChapterHome(
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Banner(subject, cls, curTitle.primary.ifBlank { subject.name }, curTitle.local, cur, onBack, locked)
+                    Banner(subject, cls, curTitle.primary.ifBlank { subject.name }, curTitle.local, cur, onBack, locked, onPlans)
                 }
                 if (position != null) item(span = { GridItemSpan(maxLineSpan) }) {
                     val t = splitTitle(position.chapterTitle)
@@ -151,7 +151,7 @@ internal fun ChapterHome(
 }
 
 @Composable
-private fun Banner(subject: SubjectDto, cls: ClassDto?, title: String, titleUr: String, cur: Int, onBack: () -> Unit, locked: (Int) -> Boolean) {
+private fun Banner(subject: SubjectDto, cls: ClassDto?, title: String, titleUr: String, cur: Int, onBack: () -> Unit, locked: (Int) -> Boolean, onPlans: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     // a compact card (Irfan, 2026-11-24): back + badges in one row, the titles under it, the two download buttons alike
     Column(
@@ -195,10 +195,10 @@ private fun Banner(subject: SubjectDto, cls: ClassDto?, title: String, titleUr: 
         // the book's two download buttons (offline cache, chapter PDFs): side by side on a wide screen, else one under the other, full width
         BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {
             if (maxWidth >= 520.dp) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DownloadAllChapters(subject.id, subject.name, Modifier.weight(1f), fill = true)
+                DownloadAllChapters(subject.id, subject.name, Modifier.weight(1f), fill = true, allowed = !locked(9999), onBuy = onPlans)
                 DownloadChaptersPdf(subject, cls?.id.orEmpty(), locked, Modifier.weight(1f), fill = true)
             } else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                DownloadAllChapters(subject.id, subject.name, Modifier.fillMaxWidth(), fill = true)
+                DownloadAllChapters(subject.id, subject.name, Modifier.fillMaxWidth(), fill = true, allowed = !locked(9999), onBuy = onPlans)
                 DownloadChaptersPdf(subject, cls?.id.orEmpty(), locked, Modifier.fillMaxWidth(), fill = true)
             }
         }

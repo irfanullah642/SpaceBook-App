@@ -60,6 +60,8 @@ data class DownloadProgress(
     val totalBytes: Long,
     val failed: Int = 0,
     val finished: Boolean = false,
+    /** the books this download is for (comma separated ids), so a book card can tell its own progress from another's */
+    val subjects: String = "",
 )
 
 @Singleton
@@ -173,7 +175,7 @@ class OfflineRepository @Inject constructor(
             .setInputData(data)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
-        _progress.value = DownloadProgress(label, 0, 0)
+        _progress.value = DownloadProgress(label, 0, 0, subjects = subjectIds.joinToString(","))
         WorkManager.getInstance(context).enqueueUniqueWork("offline-download", ExistingWorkPolicy.KEEP, req)
     }
 

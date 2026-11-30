@@ -70,6 +70,9 @@ object Routes {
     const val CONTACT = "contact"
     const val TERMS = "terms"
     const val ABOUT = "about"
+    const val AFFILIATE = "affiliate"
+    /** Home > Jobs (the website's Jobs feed on /jobs/app); the old News Feed screen (FEED) is kept for My Stats / Project Stats */
+    const val JOBS = "jobs"
     const val QUIZ = "quiz"
     const val REELS = "reels"
     const val OFFLINE = "offline"
@@ -100,11 +103,14 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     val profile by app.state.collectAsStateWithLifecycle()
-    val showBar = tabs.any { it.route == route } || route == Routes.FEED
+    val showBar = tabs.any { it.route == route } || route == Routes.FEED || route == Routes.JOBS
     // The bottom bar (with Ask AI and Report) is on every screen except a book being read (its own bar has both), the sign-in screen,
     // the quiz games, the plans/payment and account pages, the legal pages and the assistant's own page.
     val webPage = backStack?.arguments?.getString("page").orEmpty()
-    val barHere = showBar || (route != null && route !in setOf(Routes.READER, Routes.AUTH, Routes.QUIZ, Routes.REELS, Routes.PRIVACY, Routes.TERMS, Routes.CONTACT, Routes.ABOUT, Routes.PLANS) &&
+    // which screen is open, for the admin dashboard's "What people use" (AppViewModel.trackScreen → api/billing.php?action=ping)
+    val openSubject = backStack?.arguments?.getString("id").orEmpty()
+    androidx.compose.runtime.LaunchedEffect(route, webPage, openSubject) { app.trackScreen(route, webPage, openSubject) }
+    val barHere = showBar || (route != null && route !in setOf(Routes.READER, Routes.AUTH, Routes.QUIZ, Routes.REELS, Routes.PRIVACY, Routes.TERMS, Routes.CONTACT, Routes.ABOUT, Routes.PLANS, Routes.AFFILIATE) &&
         !(route == Routes.WEB && (webPage == "assistant" || webPage.startsWith("plans") || webPage == "my-plans" || webPage == "account")))
 
     fun go(r: String) = nav.navigate(r) { launchSingleTop = true }
@@ -129,9 +135,9 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
     // a web page inside the app asked for the plans (js/sb_billing.js of the app → "openPlans"): the app's own Plans screen
     val plansAsk by pk.wantuch.spacebook.billing.PlansRequest.pending.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(plansAsk) {
-        // asked from the Tests tab (the test pages): the Teacher plan comes first, as it holds all Tests Preps (Irfan, 2026-11-22)
+        // asked from the Tests tab (the test pages): the Test Prep Plan comes first, as it holds all Tests Preps (2026-11-28; it was the Teacher plan)
         val fromTests = route == Routes.PRACTICE || route?.startsWith(Routes.TEST_PREP) == true
-        plansAsk?.let { go(Routes.plans(it.cls, it.subject, it.plan.ifBlank { if (fromTests) "teacher" else "" })); pk.wantuch.spacebook.billing.PlansRequest.handled() }
+        plansAsk?.let { go(Routes.plans(it.cls, it.subject, it.plan.ifBlank { if (fromTests) "tests" else "" })); pk.wantuch.spacebook.billing.PlansRequest.handled() }
     }
     // Like the website's landing page: every app start with no account signed in opens the sign-in screen first
     // (Login / Create account / Demo user); "Continue as demo user" goes back to Home. Signed-in users go straight in.
@@ -178,8 +184,8 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
             // Library and Practice carry their own logo header (designs 04 and 14)
             // Home: the website's header as a social app's top bar, one icon per part of the app (sb-header-menu.js)
             // the top tab bar is also over Library (Subjects): Home, Library and Tests are no longer in the bottom bar (Irfan, 2026-11-22)
-            if (route == Routes.HOME || route == Routes.FEED || route == Routes.LIBRARY) FbTopBar(
-                active = when (route) { Routes.FEED -> "home"; Routes.LIBRARY -> "subjects"; else -> "hub" },
+            if (route == Routes.HOME || route == Routes.FEED || route == Routes.JOBS || route == Routes.LIBRARY) FbTopBar(
+                active = when (route) { Routes.JOBS -> "home"; Routes.LIBRARY -> "subjects"; else -> "hub" },   // My Stats (FEED) is reached from the Home hub
                 onSearch = { go(Routes.SEARCH) }, onSection = { openSection(nav, it) },
             )
             else if (showBar && route != Routes.LIBRARY && route != Routes.PRACTICE) ReferenceBrandHeader(onSearch = { go(Routes.SEARCH) })
@@ -237,7 +243,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
         // Not on a book being read, the web pages or any other screen; the page's own carousels and page views keep their swipes (TabSwipe.kt).
         val swipeKey = when {
             route == Routes.HOME -> "hub"
-            route == Routes.FEED -> "home"
+            route == Routes.JOBS -> "home"
             route == Routes.LIBRARY -> "subjects"
             route == Routes.TEST_PREP || (route == Routes.WEB && (webPage == "test-prep" || webPage.startsWith("tests-preps"))) -> "tests-preps"
             else -> null
@@ -259,14 +265,18 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                         openTestPrep = { go(Routes.TEST_PREP) },
                         openSection = { openSection(nav, it) },
                         openMyStats = { pk.wantuch.spacebook.ui.home.HubLinks.openMyStats(); go(Routes.FEED) },
+                        openAffiliate = { go(Routes.AFFILIATE) },
+                        openSubject = { go(Routes.subject(it)) },
                     ))
                 }
                 composable(Routes.FEED) { HomeScreen(app, actions) }
+                composable(Routes.JOBS) { pk.wantuch.spacebook.ui.jobs.JobsScreen(app, onBack = { nav.popBackStack() }) }
                 composable(Routes.LIBRARY) { pk.wantuch.spacebook.ui.library.LibraryTab(app, onOpenSubject = { go(Routes.subject(it)) }, onSearch = { go(Routes.SEARCH) }, onPlans = { go(Routes.plans(cls = it)) }) }
                 composable(Routes.PRACTICE) { PracticeScreen(onOpen = { page, title -> if (page == "test-prep" || page == "tests-preps" || page.startsWith("tests-preps")) go(Routes.TEST_PREP) else go(Routes.web(page, title)) }) }
                 composable(Routes.TEST_PREP) { TestPrepMainScreen(onBack = { nav.popBackStack() }, onOpenBook = { s, c -> openReader(s, c) }, wordBank = { FeatureScreen(app, "word-bank", "Word Bank", onBack = null, onSignIn = { go(Routes.AUTH) }, onOpenOffline = { go(Routes.OFFLINE) }, embedded = true) }) }
                 composable(Routes.PLAN) { FeatureScreen(app, "study-plan", "Study Plan", onBack = null, onSignIn = { go(Routes.AUTH) }, onOpenOffline = { go(Routes.OFFLINE) }) }
-                composable(Routes.ME) { MeScreen(app, onSignIn = { go(Routes.AUTH) }, onSaved = { go(Routes.SAVED) }, onSettings = { go(Routes.SETTINGS) }, onOffline = { go(Routes.OFFLINE) }, onAccount = { go(Routes.web("account", "My account")) }, onPlans = { go(Routes.plans()) }, onMyPlans = { go(Routes.plans()) }, onPrivacy = { go(Routes.PRIVACY) }, onTerms = { go(Routes.TERMS) }, onContact = { go(Routes.CONTACT) }, onAbout = { go(Routes.ABOUT) }) }
+                composable(Routes.ME) { MeScreen(app, onSignIn = { go(Routes.AUTH) }, onSaved = { go(Routes.SAVED) }, onSettings = { go(Routes.SETTINGS) }, onOffline = { go(Routes.OFFLINE) }, onAccount = { go(Routes.web("account", "My account")) }, onPlans = { go(Routes.plans()) }, onMyPlans = { go(Routes.plans()) }, onPrivacy = { go(Routes.PRIVACY) }, onTerms = { go(Routes.TERMS) }, onContact = { go(Routes.CONTACT) }, onAbout = { go(Routes.ABOUT) }, onAffiliate = { go(Routes.AFFILIATE) }) }
+                composable(Routes.AFFILIATE) { pk.wantuch.spacebook.ui.affiliate.AffiliateScreen(app, onBack = { nav.popBackStack() }) }
                 composable(
                     Routes.PLANS,
                     listOf("cls", "subject", "plan").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = "" } },
@@ -288,10 +298,10 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                 composable(Routes.ABOUT) { pk.wantuch.spacebook.ui.legal.AboutScreen(onBack = { nav.popBackStack() }) }
                 composable(Routes.QUIZ) { QuizScreen(onBack = { nav.popBackStack() }, onReels = { nav.popBackStack(); go(Routes.REELS) }) }
                 composable(Routes.REELS) { ReelsScreen(onBack = { nav.popBackStack() }) }
-                composable(Routes.OFFLINE) { OfflineScreen(onBack = { nav.popBackStack() }) }
+                composable(Routes.OFFLINE) { OfflineScreen(onBack = { nav.popBackStack() }, canDownload = { sid -> app.canRead(sid, 9999) }, onBuy = { go(Routes.plans()) }) }
                 composable(Routes.SUBJECT, listOf(navArgument("id") { type = NavType.StringType })) { e ->
                     val id = e.arguments?.getString("id").orEmpty()
-                    SubjectScreen(app, id, onBack = { nav.popBackStack() }, onOpenChapter = { ch, tab -> openReader(id, ch, 0, tab) })
+                    SubjectScreen(app, id, onBack = { nav.popBackStack() }, onOpenChapter = { ch, tab -> openReader(id, ch, 0, tab) }, onPlans = { go(Routes.plans(cls = app.classOf(id))) })
                 }
                 composable(
                     Routes.READER,
@@ -325,6 +335,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
             }
         }
     }
+    Nudges.Host(app, profile.user, paid = profile.user?.paid == true || ownerOn, browsing = showBar, onPlans = { go(Routes.plans()) })
     if (pk.wantuch.spacebook.ui.assistant.Assistant.open) {
         pk.wantuch.spacebook.ui.assistant.AssistantSheet(
             app, onDismiss = { pk.wantuch.spacebook.ui.assistant.Assistant.open = false },
@@ -346,7 +357,7 @@ private fun switchTab(nav: NavHostController, route: String) {
  * Library cannot come back in its place). The web pages (Create Test, Study Plan) open as from the tab bar.
  */
 private fun swipeTo(nav: NavHostController, key: String) {
-    val r = when (key) { "hub" -> Routes.HOME; "home" -> Routes.FEED; "subjects" -> Routes.LIBRARY; "tests-preps" -> Routes.TEST_PREP; else -> null }
+    val r = when (key) { "hub" -> Routes.HOME; "home" -> Routes.JOBS; "subjects" -> Routes.LIBRARY; "tests-preps" -> Routes.TEST_PREP; else -> null }
     if (r == null) { openSection(nav, key); return }
     nav.navigate(r) { popUpTo(nav.graph.findStartDestination().id); launchSingleTop = true }
 }
@@ -357,7 +368,7 @@ private fun openSection(nav: NavHostController, key: String) {
     if (!Features.on(key)) { switchTab(nav, Routes.HOME); return } // Papers and Games are switched off for now (ui/Features.kt)
     when (key) {
         "hub" -> switchTab(nav, Routes.HOME)
-        "home" -> nav.navigate(Routes.FEED) { popUpTo(nav.graph.findStartDestination().id) { saveState = true }; launchSingleTop = true; restoreState = true }
+        "home" -> nav.navigate(Routes.JOBS) { popUpTo(nav.graph.findStartDestination().id) { saveState = true }; launchSingleTop = true; restoreState = true }
         "subjects" -> switchTab(nav, Routes.LIBRARY)
         "tests-preps" -> go(Routes.TEST_PREP)
         "saved" -> go(Routes.SAVED)

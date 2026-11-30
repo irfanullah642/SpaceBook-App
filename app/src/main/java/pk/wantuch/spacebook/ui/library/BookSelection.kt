@@ -33,6 +33,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -105,6 +110,11 @@ internal fun BookSelectionGrid(
 ) {
     val anyLocked = shown.any { !fullAccess(it.id) }
     val context = LocalContext.current
+    // offline books (Irfan, 2026-11-30): the chip lists what is saved on this phone; each card has a download icon beside its arrow
+    val offVm: pk.wantuch.spacebook.ui.offline.OfflineBooksViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+    val storedBooks by offVm.stored.collectAsStateWithLifecycle()
+    var showOffline by remember { mutableStateOf(false) }
+    if (showOffline) pk.wantuch.spacebook.ui.offline.OfflineBooksDialog(onOpen = { onOpenSubject(it.id) }, onClose = { showOffline = false })
     LazyVerticalGrid(
         columns = GridCells.Adaptive(150.dp),
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 20.dp),
@@ -113,10 +123,10 @@ internal fun BookSelectionGrid(
         modifier = Modifier.fillMaxSize().background(BookPageBrush),
     ) {
         // no "Select a Book" banner in the app (Irfan, 2026-11-24)
-        item(key = "actions", span = { GridItemSpan(maxLineSpan) }) { Actions(cls.name, shown.size, isMine, onMakeMine, anyLocked, onUnlock) }
+        item(key = "actions", span = { GridItemSpan(maxLineSpan) }) { Actions(cls.name, shown.size, isMine, onMakeMine, anyLocked, onUnlock, storedBooks.size) { showOffline = true } }
         itemsIndexed(shown, key = { _, s -> s.id }) { i, s ->
             val chip = ""   // no "Ch. 1 free" pill on the book cards (Irfan, 2026-11-24): "Unlock all chapters" above says it
-            BookCard(s, CARD_COLORS[i % CARD_COLORS.size], reading[s.id], chip) { onOpenSubject(s.id) }
+            BookCard(s, CARD_COLORS[i % CARD_COLORS.size], reading[s.id], chip, allowed = fullAccess(s.id), onBuy = onUnlock) { onOpenSubject(s.id) }
         }
         if (words != null && words.all > 0) item(key = "vocab", span = { GridItemSpan(maxLineSpan) }) { Vocabulary(cls.name, words) }
         item(key = "foot", span = { GridItemSpan(maxLineSpan) }) {
@@ -157,7 +167,7 @@ private fun Banner() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Actions(className: String, count: Int, isMine: Boolean, onMakeMine: () -> Unit, anyLocked: Boolean, onUnlock: () -> Unit) {
+private fun Actions(className: String, count: Int, isMine: Boolean, onMakeMine: () -> Unit, anyLocked: Boolean, onUnlock: () -> Unit, offlineCount: Int, onOffline: () -> Unit) {
     // the three pills on one line (Irfan, 2026-11-24): it scrolls sideways on a phone too narrow for them
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Pill(
@@ -167,6 +177,7 @@ private fun Actions(className: String, count: Int, isMine: Boolean, onMakeMine: 
             onClick = onMakeMine,
         )
         Pill("$className · $count book${if (count == 1) "" else "s"}", fg = tx(0xFFA5F3FC), bg = SolidBrush(0x1A22D3EE), border = tx(0x5922D3EE), onClick = null)
+        Pill("⬇ Offline books · $offlineCount", fg = Color.White, bg = SolidBrush(0xFF15803D), border = tx(0xFF4ADE80), onClick = onOffline)
         if (anyLocked) Pill("🔓 Unlock all chapters", fg = tx(0xFFE0E7FF), bg = SolidBrush(0x406366F1), border = tx(0x99A5B4FC), onClick = onUnlock)
         else Pill("✓ Full access to every chapter", fg = tx(0xFFBBF7D0), bg = SolidBrush(0x2422C55E), border = tx(0x664ADE80), onClick = null)
     }
@@ -193,7 +204,7 @@ private fun UrText(text: String, size: TextUnit, color: Color, weight: FontWeigh
 }
 
 @Composable
-private fun BookCard(s: SubjectDto, c: Color, position: ReadingPosition?, chip: String, onClick: () -> Unit) {
+private fun BookCard(s: SubjectDto, c: Color, position: ReadingPosition?, chip: String, allowed: Boolean, onBuy: () -> Unit, onClick: () -> Unit) {
     val ur = urduName(s)
     val shape = RoundedCornerShape(14.dp)
     Column(
@@ -223,6 +234,7 @@ private fun BookCard(s: SubjectDto, c: Color, position: ReadingPosition?, chip: 
                 modifier = Modifier.align(Alignment.TopStart).padding(6.dp).clip(CircleShape).background(tc(0xCC050B1F))
                     .border(1.dp, tc(0x8CFBBF24), CircleShape).padding(horizontal = 7.dp, vertical = 2.dp),
             )
+            pk.wantuch.spacebook.ui.offline.OfflineDlButton(s.id, s.name, allowed, onBuy, Modifier.align(Alignment.BottomEnd).padding(end = 43.dp, bottom = 7.dp))
             Box(
                 Modifier.align(Alignment.BottomEnd).padding(7.dp).size(30.dp).clip(CircleShape).background(tc(0xFF0B1F5C)).border(2.dp, Color.White, CircleShape),
                 contentAlignment = Alignment.Center,

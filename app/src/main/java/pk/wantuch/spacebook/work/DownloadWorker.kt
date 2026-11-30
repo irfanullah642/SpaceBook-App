@@ -45,7 +45,7 @@ class DownloadWorker @AssistedInject constructor(
         val todo = wanted.filter { !store.has(it.path, it.v) }
         val total = todo.sumOf { it.bytes }
         if (todo.isEmpty()) {
-            offline.report(DownloadProgress(label, total, total, finished = true))
+            offline.report(DownloadProgress(label, total, total, finished = true, subjects = ids.joinToString(",")))
             offline.touch()
             return Result.success()
         }
@@ -57,7 +57,7 @@ class DownloadWorker @AssistedInject constructor(
             val now = System.currentTimeMillis()
             if (!force && now - lastShown < 700) return
             lastShown = now
-            offline.report(DownloadProgress(label, done.get(), total, failed.get()))
+            offline.report(DownloadProgress(label, done.get(), total, failed.get(), subjects = ids.joinToString(",")))
         }
         publish(true)
 
@@ -84,7 +84,7 @@ class DownloadWorker @AssistedInject constructor(
                 }
             }.awaitAll()
         }
-        offline.report(DownloadProgress(label, done.get().coerceAtMost(total), total, failed.get(), finished = true))
+        offline.report(DownloadProgress(label, done.get().coerceAtMost(total), total, failed.get(), finished = true, subjects = ids.joinToString(",")))
         offline.touch()
         return if (failed.get() == 0) Result.success() else Result.failure()
     }

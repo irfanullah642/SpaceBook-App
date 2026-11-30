@@ -1,5 +1,8 @@
 package pk.wantuch.spacebook.ui.offline
 
+import pk.wantuch.spacebook.ui.theme.tc
+import pk.wantuch.spacebook.ui.theme.tf
+import pk.wantuch.spacebook.ui.theme.tx
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -143,24 +146,26 @@ fun formatBytes(b: Long): String = when {
 }
 
 // ---- Neon navy look (2026-11-24), the same as the web "Offline Books" window (public/css/offline.css)
-private val OffBgTop = Color(0xFF0A1440)
-private val OffBgBottom = Color(0xFF071033)
-private val OffBorder = Color(0x99508CFF)
-private val OffRow = Color(0xB30F1E50)
-private val OffRowBorder = Color(0x405A82FF)
-private val OffRowOpen = Color(0x9960A5FA)
-private val OffBlue = Color(0xFF2563EB)
-private val OffBlueLight = Color(0xFF3B82F6)
-private val OffSoft = Color(0xFFBFD3FF)
-private val OffMuted = Color(0xFFA9B8D8)
-private val OffGreen = Color(0xFF22C55E)
-private val OffGold = Color(0xFFFACC15)
-private val OffRed = Color(0xFFFCA5A5)
+private val OffBgTop: Color get() = tx(0xFF0A1440)
+private val OffBgBottom: Color get() = tx(0xFF071033)
+private val OffBorder: Color get() = tx(0x99508CFF)
+private val OffRow: Color get() = tx(0xB30F1E50)
+private val OffRowBorder: Color get() = tx(0x405A82FF)
+private val OffRowOpen: Color get() = tx(0x9960A5FA)
+private val OffBlue: Color get() = tx(0xFF2563EB)
+private val OffBlueLight: Color get() = tx(0xFF3B82F6)
+private val OffSoft: Color get() = tx(0xFFBFD3FF)
+private val OffMuted: Color get() = tx(0xFFA9B8D8)
+private val OffGreen: Color get() = tx(0xFF22C55E)
+private val OffGold: Color get() = tx(0xFFFACC15)
+private val OffRed: Color get() = tx(0xFFFCA5A5)
 private val ClassRing = listOf(0xFF06B6D4, 0xFFA855F7, 0xFF22C55E, 0xFFF97316, 0xFF3B82F6, 0xFF8B5CF6).map { Color(it) }
 
 /** "Offline Books" (Me > Books on this phone): download a class (or everything) once, then read with no internet. */
 @Composable
-fun OfflineScreen(onBack: () -> Unit, vm: OfflineViewModel = hiltViewModel()) {
+fun OfflineScreen(onBack: () -> Unit, canDownload: (String) -> Boolean = { true }, onBuy: () -> Unit = {}, vm: OfflineViewModel = hiltViewModel()) {
+    var needPlan by remember { mutableStateOf(false) }
+    if (needPlan) NeedsPlanDialog("Books on this phone", onBuy, { needPlan = false })
     val ui by vm.ui.collectAsStateWithLifecycle()
     val running = ui.progress?.takeIf { !it.finished }
     var confirmAll by remember { mutableStateOf(false) }
@@ -168,9 +173,13 @@ fun OfflineScreen(onBack: () -> Unit, vm: OfflineViewModel = hiltViewModel()) {
     var openId by rememberSaveable { mutableStateOf<String?>(null) }       // the class whose row is open = the "selected book"
     val selected = ui.rows.firstOrNull { it.classId == openId }
     // a plain background download: its progress shows on this screen (no notification)
-    fun start(ids: List<String>, label: String) = vm.download(ids, label)
+    // offline books are for plan holders (2026-11-30): only the books the account may read in full are saved; none -> the buy-a-plan window
+    fun start(ids: List<String>, label: String) {
+        val ok = ids.filter(canDownload)
+        if (ok.isEmpty()) needPlan = true else vm.download(ok, label)
+    }
 
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(OffBgTop, Color(0xFF081236), OffBgBottom)))) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(OffBgTop, tc(0xFF081236), OffBgBottom)))) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             // glowing light line at the top centre
             GlowLine()
@@ -178,15 +187,15 @@ fun OfflineScreen(onBack: () -> Unit, vm: OfflineViewModel = hiltViewModel()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(42.dp).shadow(10.dp, RoundedCornerShape(12.dp), ambientColor = OffBlueLight, spotColor = OffBlueLight)
-                        .clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(OffBlueLight, Color(0xFF1D4ED8)))),
+                        .clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(OffBlueLight, tc(0xFF1D4ED8)))),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.AutoMirrored.Rounded.MenuBook, null, tint = Color.White, modifier = Modifier.size(24.dp)) }
+                ) { Icon(Icons.AutoMirrored.Rounded.MenuBook, null, tint = tf(Color.White), modifier = Modifier.size(24.dp)) }
                 Spacer(Modifier.width(12.dp))
-                Text("Offline Books", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, modifier = Modifier.weight(1f))
+                Text("Offline Books", color = tf(Color.White), fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, modifier = Modifier.weight(1f))
                 Box(
                     Modifier.size(44.dp).shadow(10.dp, CircleShape, ambientColor = OffBlue, spotColor = OffBlue).clip(CircleShape).background(OffBlue).clickable(onClick = onBack),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Close, "Close", tint = Color.White, modifier = Modifier.size(22.dp)) }
+                ) { Icon(Icons.Rounded.Close, "Close", tint = tf(Color.White), modifier = Modifier.size(22.dp)) }
             }
             Divider()
 
@@ -196,7 +205,7 @@ fun OfflineScreen(onBack: () -> Unit, vm: OfflineViewModel = hiltViewModel()) {
                     Column(Modifier.padding(horizontal = 2.dp, vertical = 4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(20.dp).clip(CircleShape).background(OffBlue), contentAlignment = Alignment.Center) {
-                                Text("i", color = Color.White, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = 12.sp)
+                                Text("i", color = tf(Color.White), fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = 12.sp)
                             }
                             Spacer(Modifier.width(8.dp))
                             Text(
@@ -208,7 +217,7 @@ fun OfflineScreen(onBack: () -> Unit, vm: OfflineViewModel = hiltViewModel()) {
                                     append("  ·  ")
                                     withStyle(SpanStyle(color = OffGreen, fontWeight = FontWeight.Bold)) { append("${(ui.total.fraction * 100).toInt()}%") }
                                 },
-                                color = Color(0xFFCBD5E1), fontSize = 13.sp,
+                                color = tf(0xFFCBD5E1), fontSize = 13.sp,
                             )
                         }
                         NeonBar(ui.total.fraction, Modifier.padding(top = 8.dp))
@@ -217,18 +226,18 @@ fun OfflineScreen(onBack: () -> Unit, vm: OfflineViewModel = hiltViewModel()) {
                 item {
                     // the whole library at once (kept from the old screen), or what is running now
                     Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x8C02081E)).border(1.dp, Color(0x335A82FF), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(tc(0x8C02081E)).border(1.dp, tc(0x335A82FF), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         when {
                             running != null -> RunningDownload(running, onCancel = vm::cancel)
-                            ui.total.complete -> Text("✅ Every book is on this phone.", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            ui.total.complete -> Text("✅ Every book is on this phone.", color = tf(Color.White), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             else -> Row(
                                 Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(enabled = ui.loaded && ui.total.files > 0) { confirmAll = true },
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(Icons.Rounded.Download, null, tint = Color(0xFF93C5FD), modifier = Modifier.size(20.dp))
+                                Icon(Icons.Rounded.Download, null, tint = tf(0xFF93C5FD), modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(10.dp))
-                                Text("Download all books (${formatBytes(ui.total.totalBytes - ui.total.doneBytes)})", color = Color(0xFFDBE6FF), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Text("Download all books (${formatBytes(ui.total.totalBytes - ui.total.doneBytes)})", color = tf(0xFFDBE6FF), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             }
                         }
                         ui.progress?.takeIf { it.finished && it.failed > 0 }?.let {
@@ -247,16 +256,16 @@ fun OfflineScreen(onBack: () -> Unit, vm: OfflineViewModel = hiltViewModel()) {
                 }
                 item {
                     TextButton(onClick = { vm.refreshList() }) {
-                        Icon(Icons.Rounded.Refresh, null, tint = Color(0xFF93C5FD), modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Refresh, null, tint = tf(0xFF93C5FD), modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Check for new books", color = Color(0xFF93C5FD))
+                        Text("Check for new books", color = tf(0xFF93C5FD))
                     }
                 }
             }
 
             // sticky footer: About + Store Selected Book (the class that is open)
             Divider()
-            Column(Modifier.fillMaxWidth().background(Color(0x99050C28)).padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Column(Modifier.fillMaxWidth().background(tc(0x99050C28)).padding(horizontal = 12.dp, vertical = 10.dp)) {
                 val hint = when {
                     selected == null -> "Open a class to choose it, then store it."
                     selected.stat.complete -> "${selected.name} is already on this phone."
@@ -266,28 +275,28 @@ fun OfflineScreen(onBack: () -> Unit, vm: OfflineViewModel = hiltViewModel()) {
                 if (hint != null) Text(hint, color = OffMuted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
-                        Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xCC0A1440))
-                            .border(1.dp, if (about) Color(0xFF60A5FA) else Color(0x7378A0FF), RoundedCornerShape(12.dp)).clickable { about = !about }.padding(horizontal = 10.dp),
+                        Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(tc(0xCC0A1440))
+                            .border(1.dp, if (about) tc(0xFF60A5FA) else tc(0x7378A0FF), RoundedCornerShape(12.dp)).clickable { about = !about }.padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                     ) {
-                        Icon(Icons.Outlined.Info, null, tint = Color(0xFFDBE6FF), modifier = Modifier.size(18.dp))
+                        Icon(Icons.Outlined.Info, null, tint = tf(0xFFDBE6FF), modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("About Offline Books", color = Color(0xFFDBE6FF), fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center)
+                        Text("About Offline Books", color = tf(0xFFDBE6FF), fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center)
                     }
                     val canStore = selected != null && !selected.stat.complete && running == null && ui.loaded
                     Row(
                         Modifier.weight(1.25f).heightIn(min = 48.dp).alpha(if (canStore) 1f else 0.45f)
                             .shadow(if (canStore) 12.dp else 0.dp, RoundedCornerShape(12.dp), ambientColor = OffBlueLight, spotColor = OffBlueLight)
-                            .clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(OffBlueLight, OffBlue, Color(0xFF1D4ED8))))
-                            .border(1.dp, Color(0x9993C5FD), RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(OffBlueLight, OffBlue, tc(0xFF1D4ED8))))
+                            .border(1.dp, tc(0x9993C5FD), RoundedCornerShape(12.dp))
                             .clickable(enabled = canStore) { selected?.let { start(it.subjectIds, it.name) } }.padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
                     ) {
-                        Icon(Icons.Rounded.Download, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Download, null, tint = tf(Color.White), modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
                             if (selected != null && canStore) "Store Selected Book (${formatBytes(selected.stat.totalBytes - selected.stat.doneBytes)})" else "Store Selected Book",
-                            color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center,
+                            color = tf(Color.White), fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center,
                         )
                     }
                 }
@@ -310,35 +319,35 @@ private fun GlowLine() {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(
             Modifier.fillMaxWidth(0.46f).height(2.dp)
-                .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF7CB4FF), Color(0xFFE0EDFF), Color(0xFF7CB4FF), Color.Transparent))),
+                .background(Brush.horizontalGradient(listOf(Color.Transparent, tc(0xFF7CB4FF), tc(0xFFE0EDFF), tc(0xFF7CB4FF), Color.Transparent))),
         )
     }
 }
 
 @Composable
-private fun Divider() = Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x385A82FF)))
+private fun Divider() = Box(Modifier.fillMaxWidth().height(1.dp).background(tc(0x385A82FF)))
 
 @Composable
 private fun NeonBar(fraction: Float, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(Color(0x991E3A8A))) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(8.dp).clip(CircleShape).background(Brush.horizontalGradient(listOf(Color(0xFF22D3EE), OffBlueLight))))
+    Box(modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(tc(0x991E3A8A))) {
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(8.dp).clip(CircleShape).background(Brush.horizontalGradient(listOf(tc(0xFF22D3EE), OffBlueLight))))
     }
 }
 
 @Composable
 private fun InfoBanner() {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brush.linearGradient(listOf(Color(0xFF1E3A8A), Color(0xFF172554))))
-            .border(1.dp, Color(0x8C60A5FA), RoundedCornerShape(16.dp)).padding(14.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brush.linearGradient(listOf(tc(0xFF1E3A8A), tc(0xFF172554))))
+            .border(1.dp, tc(0x8C60A5FA), RoundedCornerShape(16.dp)).padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
             Box(
-                Modifier.size(42.dp).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFF60A5FA), OffBlue))),
+                Modifier.size(42.dp).clip(CircleShape).background(Brush.radialGradient(listOf(tc(0xFF60A5FA), OffBlue))),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Wifi, null, tint = Color.White, modifier = Modifier.size(22.dp)) }
+            ) { Icon(Icons.Rounded.Wifi, null, tint = tf(Color.White), modifier = Modifier.size(22.dp)) }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Download a class while you are online", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("Download a class while you are online", color = tf(Color.White), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(
                     "Its books, pictures and exercises then open with no internet, kept in this app on this phone.",
                     color = OffSoft, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 4.dp),
@@ -347,14 +356,14 @@ private fun InfoBanner() {
         }
         // the copies live inside the app (its own storage), not as files in the phone's Downloads
         Row(
-            Modifier.padding(start = 54.dp, top = 10.dp).clip(CircleShape).background(Color(0xB3071033)).border(1.dp, Color(0x73FACC15), CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
+            Modifier.padding(start = 54.dp, top = 10.dp).clip(CircleShape).background(tc(0xB3071033)).border(1.dp, tc(0x73FACC15), CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Rounded.Lock, null, tint = OffGold, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Column {
-                Text("Stored for Offline Use", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                Text("inside this app", color = Color(0xFFCBD5E1), fontSize = 11.sp)
+                Text("Stored for Offline Use", color = tf(Color.White), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text("inside this app", color = tf(0xFFCBD5E1), fontSize = 11.sp)
             }
         }
     }
@@ -363,13 +372,13 @@ private fun InfoBanner() {
 @Composable
 private fun AboutCard() {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(OffRow).border(1.dp, Color(0x595A82FF), RoundedCornerShape(14.dp)).padding(14.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(OffRow).border(1.dp, tc(0x595A82FF), RoundedCornerShape(14.dp)).padding(14.dp),
     ) {
-        Text("About Offline Books", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text("About Offline Books", color = tf(Color.White), fontWeight = FontWeight.Bold, fontSize = 14.sp)
         Text(
             "Open a class and press Store Selected Book while you are online. Its books, pictures and exercises are kept inside this app on this phone " +
                 "(not as separate files) and then open with no internet. Remove a class any time to free its space.",
-            color = Color(0xFFCBD5E1), fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 4.dp),
+            color = tf(0xFFCBD5E1), fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 4.dp),
         )
     }
 }
@@ -379,7 +388,7 @@ private fun RunningDownload(p: DownloadProgress, onCancel: () -> Unit) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Downloading ${p.label}…", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text("Downloading ${p.label}…", color = tf(Color.White), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Text(
                     if (p.totalBytes > 0) "${(p.doneBytes * 100 / p.totalBytes).coerceIn(0, 100)}%  ·  ${formatBytes(p.doneBytes)} of ${formatBytes(p.totalBytes)}" else "Preparing…",
                     color = OffMuted, fontSize = 12.sp,
@@ -390,7 +399,7 @@ private fun RunningDownload(p: DownloadProgress, onCancel: () -> Unit) {
             }
         }
         if (p.totalBytes > 0) NeonBar(p.doneBytes.toFloat() / p.totalBytes, Modifier.padding(top = 6.dp))
-        else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), color = OffBlueLight, trackColor = Color(0x991E3A8A))
+        else LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), color = OffBlueLight, trackColor = tc(0x991E3A8A))
     }
 }
 
@@ -399,16 +408,16 @@ private fun RunningDownload(p: DownloadProgress, onCancel: () -> Unit) {
 private fun ClassIcon(classId: String, name: String) {
     val num = Regex("^cls(\\d+)$").find(classId)?.groupValues?.get(1)
     val (brush: Brush, icon: ImageVector?) = when {
-        classId == "cls-pg" -> Brush.linearGradient(listOf(Color(0xFF22D3EE), OffBlue)) to Icons.Rounded.PlayArrow
-        classId == "cls-nur" -> Brush.linearGradient(listOf(Color(0xFFF472B6), Color(0xFFDB2777))) to Icons.Rounded.Favorite
-        classId == "cls-kg" -> Brush.linearGradient(listOf(Color(0xFF4ADE80), Color(0xFF16A34A))) to Icons.Rounded.Widgets
-        classId == "meanings" -> Brush.linearGradient(listOf(Color(0xFFFB923C), Color(0xFFEA580C))) to Icons.AutoMirrored.Rounded.MenuBook
+        classId == "cls-pg" -> Brush.linearGradient(listOf(tc(0xFF22D3EE), OffBlue)) to Icons.Rounded.PlayArrow
+        classId == "cls-nur" -> Brush.linearGradient(listOf(tc(0xFFF472B6), tc(0xFFDB2777))) to Icons.Rounded.Favorite
+        classId == "cls-kg" -> Brush.linearGradient(listOf(tc(0xFF4ADE80), tc(0xFF16A34A))) to Icons.Rounded.Widgets
+        classId == "meanings" -> Brush.linearGradient(listOf(tc(0xFFFB923C), tc(0xFFEA580C))) to Icons.AutoMirrored.Rounded.MenuBook
         num != null -> Brush.linearGradient(List(2) { ClassRing[((num.toInt() - 1).coerceAtLeast(0)) % ClassRing.size] }) to null
         else -> Brush.linearGradient(List(2) { OffBlueLight }) to null
     }
     Box(Modifier.size(32.dp).clip(if (classId == "meanings") RoundedCornerShape(9.dp) else CircleShape).background(brush), contentAlignment = Alignment.Center) {
-        if (icon != null) Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
-        else Text(num ?: name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+        if (icon != null) Icon(icon, null, tint = tf(Color.White), modifier = Modifier.size(18.dp))
+        else Text(num ?: name.take(1).uppercase(), color = tf(Color.White), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
     }
 }
 
@@ -423,16 +432,16 @@ private fun ClassRow(row: OfflineClassRow, open: Boolean, busy: Boolean, onToggl
         ) {
             ClassIcon(row.classId, row.name)
             Spacer(Modifier.width(12.dp))
-            Text(row.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(row.name, color = tf(Color.White), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (row.stat.complete) Text("✓ on phone", color = OffGreen, fontSize = 12.sp, modifier = Modifier.padding(end = 6.dp))
-            Icon(Icons.Rounded.ExpandMore, if (open) "Close" else "Open", tint = Color(0xFF93C5FD), modifier = Modifier.rotate(turn))
+            Icon(Icons.Rounded.ExpandMore, if (open) "Close" else "Open", tint = tf(0xFF93C5FD), modifier = Modifier.rotate(turn))
         }
         AnimatedVisibility(open) {
             Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x295A82FF)))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(tc(0x295A82FF)))
                 Text(
                     "${row.subjectIds.size} books · ${formatBytes(row.stat.totalBytes)}",
-                    color = Color(0xFFE2E8F0), fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp),
+                    color = tf(0xFFE2E8F0), fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp),
                 )
                 when {
                     row.stat.complete -> Text("✅ On this phone", color = OffGreen, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
@@ -444,7 +453,7 @@ private fun ClassRow(row: OfflineClassRow, open: Boolean, busy: Boolean, onToggl
                 }
                 if (row.stat.doneBytes > 0) {
                     Row(
-                        Modifier.padding(top = 10.dp).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Color(0x8CF87171), RoundedCornerShape(12.dp))
+                        Modifier.padding(top = 10.dp).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, tc(0x8CF87171), RoundedCornerShape(12.dp))
                             .clickable(enabled = !busy, onClick = onRemove).padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
