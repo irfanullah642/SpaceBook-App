@@ -23,6 +23,9 @@
   };
   const ORDER = ['en', 'ur', 'ps', 'ar'];
   const MAX_CHARS = 1500;
+  // word meanings only work inside the book pages (the reader), never on covers, class pages, lists or headers
+  const READER_SEL = '#subjTabContent, .math-unified-view, .lesson-sentence';
+  const inReader = el => !!(el && el.closest && el.closest(READER_SEL));
   const IGNORE_SEL = 'input, textarea, select, [contenteditable=""], [contenteditable="true"], .ut-root, #eng-word-popover, .katex, script, style, .sb-ans, [data-no-translate], #authModal, #authModal *, .auth-card, .auth-card *, .auth-backdrop, .auth-backdrop *, .sb-chooser-card, .sb-chooser-card *';
 
   // ── storage (per-viewer convenience only; always optional) ──────────────
@@ -242,7 +245,15 @@
   const shardLoading = {};
   function ensureShard(shard) {
     if (typeof window === 'undefined') return Promise.resolve(null);
-    if (window['SB_SENT_' + shard]) return Promise.resolve(window['SB_SENT_' + shard]);
+    // The shard's name is a lazy stub (js/core/lazy.js): touching it - even Promise.resolve(stub), which looks for .then - loads the file with a SYNCHRONOUS
+    // request, and on a phone that froze the page for seconds at the first tap on a sentence (2026-11-29). Fetch it in the background first; the stub
+    // then finds the text ready and only has to run it. Nothing here hands the stub itself to a promise any more (the callers ignore the value).
+    const L = window.SBLazy, file = 'js/sent_data_' + shard + '.js';
+    if (L && L.preload && L.isLoaded && !L.isLoaded(file)) {
+      if (!shardLoading[shard]) shardLoading[shard] = L.preload(file).then(() => true, () => true);
+      return shardLoading[shard];
+    }
+    if (window['SB_SENT_' + shard]) return Promise.resolve(true);
     if (shardLoading[shard]) return shardLoading[shard];
     shardLoading[shard] = new Promise(function (resolve) {
       try {
@@ -561,7 +572,7 @@
     if (text.split(' ').length > 3 && isQuranic(text)) return null;   // a selected stretch of ayat stays as printed (single words still get a card)
     const range = sel.getRangeAt(0);
     const anchor = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
-    if (!anchor || anchor.closest(IGNORE_SEL)) return null;
+    if (!anchor || anchor.closest(IGNORE_SEL) || !inReader(anchor)) return null;
     const rects = range.getClientRects();
     const rect = rects.length ? rects[rects.length - 1] : range.getBoundingClientRect();
     if (!rect || (rect.width === 0 && rect.height === 0)) return null;
@@ -574,8 +585,18 @@
     if (pointerDown) return;
     if (card && card.classList.contains('ut-show')) return; // a word card is already open
     const s = currentSelection();
+    // a phone browser: selecting ONE word shows its meaning straight away, like the Android app (owner, 2026-11-29); a longer selection
+    // still gets the language bar
+    if (s && COARSE() && !/\s/.test(s.text.trim()) && s.text.trim().length <= 40) { hidePill(); state.range = s.range; openCard(s.text.trim(), null, s.rect); if (card) card.dataset.via = 'select'; return; }
     if (s) showPill(s.text, s.rect, s.range);
     else hidePill();
+  }
+  const COARSE = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  // a sentence's translation is open somewhere on the page: resting the mouse on a word shows nothing until it is closed (owner, 2026-11-29)
+  const OPEN_SENT = '.m5-tr:not([hidden]), .m6-tr:not([hidden]), .m7-tr:not([hidden]), .m8-tr:not([hidden]), .m11-tr:not([hidden]), .sb-tri-drawer:not([hidden]), .sh-sdrawer, [id^="sent-trans-"][style*="block"]';
+  function sentenceOpen() {
+    for (const d of document.querySelectorAll(OPEN_SENT)) if (d.offsetParent !== null && d.textContent.trim()) return true;
+    return false;
   }
 
   document.addEventListener('pointerdown', e => {
@@ -629,7 +650,7 @@
     } else return null;
     if (!node || node.nodeType !== 3) return null;
     const host = node.parentElement;
-    if (!host || host.closest(IGNORE_SEL)) return null;
+    if (!host || host.closest(IGNORE_SEL) || !inReader(host)) return null;
     const s = node.data;
     let a = off, b = off;
     while (a > 0 && WORD_CH.test(s[a - 1])) a--;
@@ -662,6 +683,7 @@
     if (e.target.closest && e.target.closest('.ut-root')) { clearTimeout(hoverHideT); clearTimeout(hoverOpenT); return; }
     if (e.buttons || hasSelection() || (pill && pill.classList.contains('ut-show'))) { clearTimeout(hoverOpenT); return; }
     if (card && card.classList.contains('ut-show') && card.dataset.via !== 'hover') return; // a card opened from a selection stays put
+    if (sentenceOpen()) { clearTimeout(hoverOpenT); hoverKey = ''; scheduleHide(); return; }
     const w = wordAt(e.clientX, e.clientY);
     if (!w) { clearTimeout(hoverOpenT); hoverKey = ''; scheduleHide(); return; }
     const key = w.word + '@' + Math.round(w.rect.left) + ',' + Math.round(w.rect.top);
@@ -690,6 +712,7 @@
     cancelHold();
     if (e.pointerType === 'mouse' || !e.isPrimary) return;
     if (e.target.closest && e.target.closest(IGNORE_SEL)) return;
+    if (!inReader(e.target)) return;
     const x = e.clientX, y = e.clientY;
     hold = { x, y, t: setTimeout(() => {
       hold = null;

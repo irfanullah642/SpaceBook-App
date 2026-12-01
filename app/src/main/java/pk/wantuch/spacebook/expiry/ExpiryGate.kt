@@ -70,6 +70,10 @@ class ExpiryGate(
             return LockState.RemoteLocked(msg)
         }
 
+        // The 7-day trial is for the test builds only (debug / preview APKs). The app people download from Google Play never locks itself (2026-11-29);
+        // the administrator's remote lock above still works.
+        if (!BuildConfig.DEBUG) return LockState.Open
+
         // 2. Anti-tamper clock check
         val now = maxOf(clock(), store.lastSeen)
         if (now > store.lastSeen) store.lastSeen = now

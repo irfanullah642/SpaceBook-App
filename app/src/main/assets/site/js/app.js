@@ -805,7 +805,7 @@ function goToSubjects(classId, series) {
   // Calculate totals for class overview
   let totalUnits = 0;
   const displaySubs = classId === 'cls11'
-    ? subs.filter(s => (s.id === 'cls11-math' && typeof MATH_11_DATA !== 'undefined') || (s.id === 'cls11-chem' && typeof CHEM_11_DATA !== 'undefined') || (s.id === 'cls11-phy' && typeof PHYS_11_DATA !== 'undefined') || (s.id === 'cls11-bio' && typeof BIO_11_DATA !== 'undefined') || (s.id === 'cls11-stat' && typeof STAT_11_DATA !== 'undefined') || (s.id === 'cls11-eng' && typeof ENG_11_DATA !== 'undefined') || (window.CLASS11_BOOKS && Object.values(window.CLASS11_BOOKS).some(b => b.subjectId === s.id)))
+    ? subs.filter(s => (s.id === 'cls11-math' && typeof MATH_11_DATA !== 'undefined') || (s.id === 'cls11-chem' && typeof CHEM_11_DATA !== 'undefined') || (s.id === 'cls11-phy' && typeof PHYS_11_DATA !== 'undefined') || (s.id === 'cls11-bio' && typeof BIO_11_DATA !== 'undefined') || (s.id === 'cls11-stat' && typeof STAT_11_DATA !== 'undefined') || (s.id === 'cls11-eng' && typeof ENG_11_DATA !== 'undefined') || (window.CLASS11_BOOKS && Object.prototype.hasOwnProperty.call(window.CLASS11_BOOKS, String(s.id).replace(/^cls11-/, '')))   /* by the book's name, never by opening every book (that loaded each one through a blocking request and froze the class page) */)
     : subs;
   displaySubs.forEach(s => { totalUnits += (s.chapters || 0); });
   const isCls9 = (classId === "cls9");
@@ -9679,6 +9679,7 @@ function clearGlobalSearch() {
 // ═════════════════════════════════════════════════
 //  COMPETITIVE TESTS PREPARATION DATA BANK
 // ═════════════════════════════════════════════════
+// focus / syllabus weights = the official ETEA tables (config/test_policy.php, docs/test-policy-and-past-papers.md; 2026-11-30)
 const COMPETITIVE_TESTS_DATA = [
   {
     id: "pst",
@@ -9689,13 +9690,14 @@ const COMPETITIVE_TESTS_DATA = [
     color: "#0284c7",
     bg: "rgba(2, 132, 199, 0.08)",
     border: "rgba(2, 132, 199, 0.25)",
-    focus: "Pedagogy 20% · Eng 25% · Sci 25% · Math 20%",
+    focus: "Eng 25% · Math 25% · Sci 20% · Pedagogy 10%",
     syllabus: [
-      { subject: "Pedagogy & Teaching Skills", weight: "20%" },
-      { subject: "English Language & Grammar", weight: "25%" },
-      { subject: "General Science (Class 4-8)", weight: "25%" },
-      { subject: "Mathematics (Class 4-8)", weight: "20%" },
-      { subject: "Urdu & Islamiyat / Ethics", weight: "10%" }
+      { subject: "English", weight: "25%" },
+      { subject: "Mathematics", weight: "25%" },
+      { subject: "General Science", weight: "20%" },
+      { subject: "Social Studies", weight: "10%" },
+      { subject: "Pedagogy", weight: "10%" },
+      { subject: "GK (Pak Studies + Islamiyat)", weight: "10%" }
     ],
     sampleQuestions: [
       { q: "Pedagogy is primarily defined as the:", opts: ["Study of student behaviour", "Method and practice of teaching", "Educational leadership", "Curriculum designing"], ans: 1, exp: "Pedagogy refers directly to the theory, method, and practice of teaching." },
@@ -9713,13 +9715,14 @@ const COMPETITIVE_TESTS_DATA = [
     color: "#10b981",
     bg: "rgba(16, 185, 129, 0.08)",
     border: "rgba(16, 185, 129, 0.25)",
-    focus: "General Sci · Math · English · Pedagogy",
+    focus: "Eng 25% · Math 25% · Sci 20% · Pedagogy 10%",
     syllabus: [
-      { subject: "General Science (Secondary)", weight: "25%" },
-      { subject: "Mathematics (Class 6-10)", weight: "25%" },
-      { subject: "English Literature & Grammar", weight: "20%" },
-      { subject: "Social Studies & Pak Study", weight: "15%" },
-      { subject: "Pedagogy & Classroom Mgmt", weight: "15%" }
+      { subject: "English", weight: "25%" },
+      { subject: "Mathematics", weight: "25%" },
+      { subject: "General Science", weight: "20%" },
+      { subject: "Social Studies", weight: "10%" },
+      { subject: "Pedagogy", weight: "10%" },
+      { subject: "GK (Pak Studies + Islamiyat)", weight: "10%" }
     ],
     sampleQuestions: [
       { q: "Which part of the human eye regulates the amount of light entering?", opts: ["Retina", "Iris & Pupil", "Cornea", "Optic Nerve"], ans: 1, exp: "The iris adjusts pupil size to regulate the light reaching the retina." },
@@ -9736,12 +9739,14 @@ const COMPETITIVE_TESTS_DATA = [
     color: "#f59e0b",
     bg: "rgba(245, 158, 11, 0.08)",
     border: "rgba(245, 158, 11, 0.25)",
-    focus: "Fine Arts · Perspective · Color Theory",
+    focus: "Drawing 20% · Eng 20% · Math 20% · Sci 20%",
     syllabus: [
-      { subject: "Drawing & Fine Arts Fundamentals", weight: "40%" },
-      { subject: "Perspective & Geometrical Drawing", weight: "25%" },
-      { subject: "General Pedagogy", weight: "20%" },
-      { subject: "English Language", weight: "15%" }
+      { subject: "Fine Arts / Drawing", weight: "20%" },
+      { subject: "English", weight: "20%" },
+      { subject: "Mathematics", weight: "20%" },
+      { subject: "General Science", weight: "20%" },
+      { subject: "GK (Pak Studies + Islamiyat)", weight: "10%" },
+      { subject: "Pedagogy", weight: "10%" }
     ],
     sampleQuestions: [
       { q: "Which of the following are the primary additive colors of light?", opts: ["Red, Yellow, Blue", "Red, Green, Blue", "Cyan, Magenta, Yellow", "Orange, Violet, Green"], ans: 1, exp: "Red, Green, and Blue (RGB) are the primary additive colors of light." },
@@ -9757,12 +9762,14 @@ const COMPETITIVE_TESTS_DATA = [
     color: "#ec4899",
     bg: "rgba(236, 72, 153, 0.08)",
     border: "rgba(236, 72, 153, 0.25)",
-    focus: "Anatomy · Sports Rules · First Aid",
+    focus: "Phys. Ed 20% · Eng 20% · Math 20% · Sci 20%",
     syllabus: [
-      { subject: "Physical Education & Games Rules", weight: "40%" },
-      { subject: "Human Anatomy & Kinesiology", weight: "25%" },
-      { subject: "Pedagogy & Drill Training", weight: "20%" },
-      { subject: "General English & Sports GK", weight: "15%" }
+      { subject: "Physical Education", weight: "20%" },
+      { subject: "English", weight: "20%" },
+      { subject: "Mathematics", weight: "20%" },
+      { subject: "General Science", weight: "20%" },
+      { subject: "GK (Pak Studies + Islamiyat)", weight: "10%" },
+      { subject: "Pedagogy", weight: "10%" }
     ],
     sampleQuestions: [
       { q: "The standard dimensions of an official Volleyball court are:", opts: ["18m × 9m", "20m × 10m", "16m × 8m", "22m × 11m"], ans: 0, exp: "An official FIVB volleyball court is 18m in length and 9m in width." },
@@ -9778,12 +9785,15 @@ const COMPETITIVE_TESTS_DATA = [
     color: "#14b8a6",
     bg: "rgba(20, 184, 166, 0.08)",
     border: "rgba(20, 184, 166, 0.25)",
-    focus: "Quran · Hadith · Fiqh · Pedagogy",
+    focus: "Islamiyat 30% · Eng 20% · Urdu · Pedagogy",
     syllabus: [
-      { subject: "Quranic Sciences & Tafseer", weight: "35%" },
-      { subject: "Hadith & Usool-e-Hadith", weight: "25%" },
-      { subject: "Fiqh & Islamic History", weight: "25%" },
-      { subject: "Teaching Methodology", weight: "15%" }
+      { subject: "Islamiyat", weight: "30%" },
+      { subject: "English", weight: "20%" },
+      { subject: "Urdu", weight: "10%" },
+      { subject: "Social Studies", weight: "10%" },
+      { subject: "Pedagogy", weight: "10%" },
+      { subject: "Mathematics", weight: "10%" },
+      { subject: "GK (Pak Studies + Islamiyat)", weight: "10%" }
     ],
     sampleQuestions: [
       { q: "The first revelation of the Holy Quran was revealed in which Surah?", opts: ["Surah Al-Fatiha", "Surah Al-Alaq", "Surah Al-Baqarah", "Surah Al-Muddathir"], ans: 1, exp: "The first 5 verses of Surah Al-Alaq were revealed in Cave Hira." },
@@ -9799,12 +9809,15 @@ const COMPETITIVE_TESTS_DATA = [
     color: "#8b5cf6",
     bg: "rgba(139, 92, 246, 0.08)",
     border: "rgba(139, 92, 246, 0.25)",
-    focus: "Nahw & Sarf · Tajweed · Qiraat",
+    focus: "AT: Arabic 30% · Qari: Tajweed/Hifz 30% · Eng 20%",
     syllabus: [
-      { subject: "Arabic Grammar (Nahw & Sarf)", weight: "40%" },
-      { subject: "Rules of Tajweed & Qiraat", weight: "30%" },
-      { subject: "Arabic Vocabulary & Literature", weight: "20%" },
-      { subject: "Pedagogy", weight: "10%" }
+      { subject: "Arabic (AT) / Tajweed, Hifz & Islamiyat (Qari)", weight: "30%" },
+      { subject: "English", weight: "20%" },
+      { subject: "Urdu", weight: "10%" },
+      { subject: "Mathematics", weight: "10%" },
+      { subject: "Social Studies", weight: "10%" },
+      { subject: "Pedagogy", weight: "10%" },
+      { subject: "GK (Pak Studies + Islamiyat)", weight: "10%" }
     ],
     sampleQuestions: [
       { q: "How many letters of Qalqalah (قلقلہ) are there in Tajweed?", opts: ["3", "5 (ق، ط، ب، ج، د)", "7", "4"], ans: 1, exp: "The 5 Qalqalah letters are combined in the phrase 'Qutb Jad' (قطب جد)." }
@@ -9819,12 +9832,13 @@ const COMPETITIVE_TESTS_DATA = [
     color: "#059669",
     bg: "rgba(5, 150, 105, 0.08)",
     border: "rgba(5, 150, 105, 0.25)",
-    focus: "Biology (40%) · Chemistry (40%) · Pedagogy",
+    focus: "Biology + Chemistry 60% · Eng 20% · Pedagogy 10%",
     syllabus: [
-      { subject: "Biology (Cell, Genetics, Systems)", weight: "40%" },
-      { subject: "Chemistry (Organic, Physical, Inorg)", weight: "40%" },
-      { subject: "Pedagogy & Learning Assessment", weight: "12%" },
-      { subject: "English & Reasoning", weight: "8%" }
+      { subject: "Biology + Chemistry", weight: "60%" },
+      { subject: "English", weight: "20%" },
+      { subject: "Pedagogy", weight: "10%" },
+      { subject: "Islamiyat", weight: "5%" },
+      { subject: "Pakistan Studies", weight: "5%" }
     ],
     sampleQuestions: [
       { q: "During cellular respiration, glycolysis takes place in the:", opts: ["Mitochondrial Matrix", "Cytoplasm", "Cristae", "Endoplasmic Reticulum"], ans: 1, exp: "Glycolysis occurs in the cytoplasm and does not require oxygen." },
@@ -9840,12 +9854,13 @@ const COMPETITIVE_TESTS_DATA = [
     color: "#2563eb",
     bg: "rgba(37, 99, 235, 0.08)",
     border: "rgba(37, 99, 235, 0.25)",
-    focus: "Mathematics (40%) · Physics (40%) · Pedagogy",
+    focus: "Maths + Physics 60% · Eng 20% · Pedagogy 10%",
     syllabus: [
-      { subject: "Calculus, Linear Algebra & Geometry", weight: "40%" },
-      { subject: "Classical Mechanics & Electromagnetism", weight: "40%" },
-      { subject: "Pedagogy & Classroom Assessment", weight: "12%" },
-      { subject: "English & Reasoning", weight: "8%" }
+      { subject: "Mathematics + Physics", weight: "60%" },
+      { subject: "English", weight: "20%" },
+      { subject: "Pedagogy", weight: "10%" },
+      { subject: "Islamiyat", weight: "5%" },
+      { subject: "Pakistan Studies", weight: "5%" }
     ],
     sampleQuestions: [
       { q: "The derivative of sin(2x) with respect to x is:", opts: ["cos(2x)", "2 cos(2x)", "-2 cos(2x)", "2 sin(2x)"], ans: 1, exp: "d/dx[sin(2x)] = cos(2x) * 2 = 2 cos(2x)." },
@@ -9861,12 +9876,13 @@ const COMPETITIVE_TESTS_DATA = [
     color: "#d97706",
     bg: "rgba(217, 119, 6, 0.08)",
     border: "rgba(217, 119, 6, 0.25)",
-    focus: "English (35%) · Pak Study · History · Pedagogy",
+    focus: "English 60% · Math/G.Sc 20% · Pedagogy 10%",
     syllabus: [
-      { subject: "English Literature & Grammar", weight: "35%" },
-      { subject: "Pakistan Studies & Constitution", weight: "25%" },
-      { subject: "World History & Geography", weight: "20%" },
-      { subject: "Pedagogy & Classroom Dynamics", weight: "20%" }
+      { subject: "English (textbook + grammar)", weight: "60%" },
+      { subject: "Mathematics / General Science", weight: "20%" },
+      { subject: "Pedagogy", weight: "10%" },
+      { subject: "Islamiyat", weight: "5%" },
+      { subject: "Pakistan Studies", weight: "5%" }
     ],
     sampleQuestions: [
       { q: "The historic Lucknow Pact between Congress and Muslim League was signed in:", opts: ["1913", "1916", "1919", "1923"], ans: 1, exp: "The Lucknow Pact was concluded in December 1916." },
@@ -15299,7 +15315,7 @@ function renderMathChapter(index) {
   const totalSLOs = ((comprehensiveSLOs.mcqs ? comprehensiveSLOs.mcqs.length : 0) +
                      (comprehensiveSLOs.shortQuestions ? comprehensiveSLOs.shortQuestions.length : 0) +
                      (comprehensiveSLOs.longQuestions ? comprehensiveSLOs.longQuestions.length : 0)) || ((state.selectedClass === 'cls12' || state.selectedClass === 'cls7' || state.selectedClass === 'cls11') ? 0 : 63);
-  let explicitMathTab = state._pendingMathTab;
+  let explicitMathTab = state._pendingMathTab || 'lesson';   // a chapter opens on its Lessons tab (never an empty screen asking the reader to pick a tab)
   state._pendingMathTab = null;
   if (explicitMathTab && !['lesson', 'exercises', 'slos'].concat(state.selectedClass === 'cls3' ? ['textbook'] : []).includes(explicitMathTab)) explicitMathTab = 'lesson';
 
@@ -17649,7 +17665,7 @@ function renderSubjectChapterView(subjKey, chIdx, classId, subjObj) {
   // the open tab carries over: set by selectSubjectChapter, or still on the strip when a hook (Class 12) draws the next chapter straight away
   let explicitTab = state._pendingSubjTab || sbOpenSubjTab(area);
   state._pendingSubjTab = null;
-  if (explicitTab && !tabs.some(t => t.id === explicitTab)) explicitTab = (tabs.find(t => t.id === 'lesson') || tabs[0] || {}).id || null;
+  if (!explicitTab || !tabs.some(t => t.id === explicitTab)) explicitTab = (tabs.find(t => t.id === 'lesson') || tabs[0] || {}).id || null;   // opens on Lessons by default: no empty "select a tab" screen
 
   area.innerHTML = `
     <div class="math-compact-header-bar" style="background:${theme.gradient};">

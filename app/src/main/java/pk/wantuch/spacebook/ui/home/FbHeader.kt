@@ -218,7 +218,7 @@ internal class SectionTab(val key: String, val label: String, val icon: ImageVec
 internal val SECTION_TABS = listOf(
     // Home = the Study & Test Hub (HubScreen.kt), the old Home = News Feed (Irfan, 2026-11-22; the website's sb-hub.js)
     SectionTab("hub", "Home", SbIcons.Home),
-    SectionTab("home", "News Feed", SbIcons.News),
+    SectionTab("home", "Jobs", SbIcons.Jobs),   // was the News Feed (Irfan, 2026-11-28)
     SectionTab("subjects", "Books", SbIcons.Subjects),
     SectionTab("tests-preps", "Tests", SbIcons.TestsPreps),
     SectionTab("papers", "Papers", SbIcons.Papers),

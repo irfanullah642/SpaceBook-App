@@ -145,6 +145,12 @@ dependencies {
     implementation(libs.coil.network)
     implementation(libs.androidx.webkit)
 
+    // Sign in with Google (Credential Manager)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play)
+    implementation(libs.googleid)
+    implementation(libs.installreferrer)
+
     // Google Play Billing
     implementation(libs.google.play.billing)
 

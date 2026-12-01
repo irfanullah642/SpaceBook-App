@@ -16,7 +16,15 @@ data class UserDto(
     @SerialName("created_at") val createdAt: String = "",
     /** false for accounts made with Google / Facebook: they confirm a deletion by typing DELETE instead of a password */
     @SerialName("has_password") val hasPassword: Boolean = true,
+    val email: String = "",
+    /** false until the email is confirmed (new accounts are always confirmed by the sign-up code; older ones may not be) */
+    @SerialName("email_verified") val emailVerified: Boolean = true,
+    /** has a paid plan right now (the plan prompts stay quiet for these) */
+    val paid: Boolean = false,
 )
+
+@Serializable
+data class VerifyEmailBody(val email: String = "", val code: String = "")
 
 @Serializable
 data class DeviceDto(val id: String, val token: String)
@@ -27,6 +35,17 @@ data class AuthResponse(
     val user: UserDto? = null,
     val device: DeviceDto? = null,
     val error: String? = null,
+)
+
+/** Sign in with Google: [accessToken] holds the Google ID token the phone got from Credential Manager (the server asks Google who it belongs to). */
+@Serializable
+data class SocialLoginBody(
+    val provider: String = "google",
+    @SerialName("access_token") val accessToken: String,
+    val name: String? = null,
+    @SerialName("want_device") val wantDevice: Boolean = true,
+    @SerialName("device_name") val deviceName: String = "SpaceBook Android",
+    val ref: String? = null,
 )
 
 @Serializable
@@ -49,6 +68,8 @@ data class RegisterBody(
     @SerialName("confirm_password") val confirmPassword: String = password,
     @SerialName("want_device") val wantDevice: Boolean = true,
     @SerialName("device_name") val deviceName: String = "SpaceBook Android",
+    /** an affiliate's referral code typed in the sign-up form: links this account to that affiliate (no cookie in the app) */
+    val ref: String = "",
 )
 
 /** Forgot password, step 2: the emailed code and the new password (api/auth.php?action=reset_password); the answer signs the person in. */
@@ -74,6 +95,10 @@ data class SendOtpResponse(
 )
 
 /** One unit of the free allowance (api/billing.php?action=consume): the server counts it and says whether it is allowed. */
+/** api/billing.php?action=ping: which part of the app was opened, for the admin dashboard's "What people use" (same as js/sb_access.js on the website) */
+@Serializable
+data class PingBody(val module: String, val cls: String = "", val subject: String = "")
+
 @Serializable
 data class ConsumeBody(val metric: String, val key: String, val cls: String = "", val subject: String = "")
 
@@ -161,7 +186,6 @@ data class ItemGoneDto(val kind: String, val key: String, val at: Long = 0)
 @Serializable
 data class AccessDto(
     val readClasses: List<String> = emptyList(),
-    val readSubjects: List<String> = emptyList(),
     val planClasses: List<String> = emptyList(),
     val paperSubjects: List<String> = emptyList(),
     val prep: Boolean = false,
@@ -174,9 +198,9 @@ data class AccessDto(
     val deviceBlocked: Boolean = false,
 )
 
-/** What a plan opens: read / study / paper = class | subjects | all | none, prep = all Tests Preps (App\Domain\Billing\Plans). */
+/** What a plan opens: read / study / paper = class | level | subjects | all | none (level = the [classes] of the plan, a Primary / Middle / High / Secondary pack), prep = all Tests Preps (App\Domain\Billing\Plans). */
 @Serializable
-data class PlanEntDto(val read: String = "none", val study: String = "none", val paper: String = "none", val prep: Boolean = false)
+data class PlanEntDto(val read: String = "none", val study: String = "none", val paper: String = "none", val prep: Boolean = false, val classes: List<String> = emptyList())
 
 @Serializable
 data class FreeUseDto(val limit: Int = 0, val used: Int = 0)
@@ -194,17 +218,12 @@ data class FreeDto(
     val paper: FreeUseDto = FreeUseDto(1, 0),
 )
 
-@Serializable
-data class SubjectRefDto(val id: String = "", val name: String = "", @SerialName("class") val cls: String = "")
-
 /** One plan of the signed-in person. Times are ISO 8601 UTC; status is active | expired | suspended as the server saw it. */
 @Serializable
 data class SubscriptionDto(
     val id: Int = 0,
     val planType: String = "",
-    val classId: String? = null,
     val label: String = "",
-    val subjects: List<SubjectRefDto> = emptyList(),
     val status: String = "active",
     val startsAt: String? = null,
     val expiresAt: String? = null,
@@ -248,8 +267,6 @@ data class DeleteAccountBody(
 data class SalePlansDto(
     val ok: Boolean = false,
     val plans: List<SalePlanDto> = emptyList(),
-    val classes: List<SaleClassDto> = emptyList(),
-    val subjects: List<SaleSubjectDto> = emptyList(),
     val payment: kotlinx.serialization.json.JsonElement? = null,
 )
 
@@ -259,8 +276,6 @@ data class SalePlanDto(
     val title: String = "",
     val price: Int = 0,
     val duration: String = "",
-    val pick: String = "class",
-    val maxSubjects: Int = 0,
     val tagline: String = "",
     val includes: List<String> = emptyList(),
     val excludes: List<String> = emptyList(),
@@ -280,21 +295,22 @@ data class SalePlanDto(
     val icon: String = "",
     val playProduct: String = "",
     val ent: PlanEntDto = PlanEntDto(),
+    // since 2026-11-28 (class level packs): the kind of plan (level | tests | complete | models) and, for a level pack, the classes it opens
+    val kind: String = "",
+    val classes: List<String> = emptyList(),
+    val classIds: List<String> = emptyList(),
+    // since 2026-11-29: what the Full Prep Plan would cost bought in parts, and what it saves (0 for the other plans)
+    val listPrice: Int = 0,
+    val save: Int = 0,
+    val savePct: Int = 0,
 )
 
-@Serializable
-data class SaleClassDto(val id: String = "", val name: String = "")
-
-@Serializable
-data class SaleSubjectDto(val id: String = "", @SerialName("class") val cls: String = "", val name: String = "")
-
-/** A Google Play purchase for the server to check (api/billing.php?action=play_verify) with the class / subjects it is for. */
+/** A Google Play purchase for the server to check (api/billing.php?action=play_verify). */
 @Serializable
 data class PlayVerifyBody(
     val productId: String,
     val purchaseToken: String,
-    val cls: String? = null,
-    val subjects: List<String> = emptyList(),
+    val ref: String? = null, // an affiliate referral code typed on the Plans screen (the server checks it)
 )
 
 @Serializable

@@ -4,6 +4,8 @@
  * "Your own question" form. A drawer on the left (the live paper stays visible on the right), full screen on a phone:
  *   Geometric shapes     SVG drawn here, vertex / side labels the teacher types (triangle … cube, number line, axes, clock, fractions)
  *   Illustrations        simple original line drawings for lower classes, with labels shown, blank (for "label the diagram") or none
+ *   Book figures         the figures the book itself draws (content/book_figures/<sid>.json, tools/build_book_figures.py), each with the
+ *                        book's own question and a few best-fit questions; one tap adds the figure and, if wished, its question
  *   Textbook pictures    pictures found in that subject's book data (api/papers.php?action=bookImages)
  *   My uploads           the teacher's pictures stored on the server (action=images, deleteImage)
  *   Upload               file or camera, made at most 1600 px on the phone, then stored on the server (action=uploadImage)
@@ -175,7 +177,7 @@
   }
 
   // ================================================================== state and drawer
-  const D = { el: null, t: null, tab: 'shapes', pick: null, opts: {}, book: null, mine: null, busy: '', draw: null };
+  const D = { el: null, t: null, tab: 'shapes', pick: null, opts: {}, book: null, figs: null, figsSid: '', fq: '', fsel: -1, fshow: 40, ft: 'all', mine: null, busy: '', draw: null };
   const b64svg = s => 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(s)));
   const svgSize = s => { const m = s.match(/viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/); return m ? [+m[3], +m[4]] : [4, 3]; };
   const list = () => (D.t.get() || []).slice();
@@ -195,7 +197,13 @@
     const at = D.el && D.el.querySelector('.sbpi-att'); if (at) at.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
-  const TABS = [['shapes', '📐', 'Geometric shapes'], ['ill', '🍎', 'Illustrations'], ['book', '📘', 'Textbook pictures'], ['mine', '🗂', 'My uploads'], ['up', '⬆', 'Upload'], ['draw', '✏️', 'Draw']];
+  const FTYPES = [['all', '🧩', 'All'], ['shape', '📐', 'Shapes'], ['diagram', '🔬', 'Diagrams'], ['chart', '📊', 'Charts'], ['table', '▦', 'Tables'], ['photo', '🖼', 'Pictures']];
+  const FNAME = { shape: 'Shape', diagram: 'Diagram', chart: 'Chart', table: 'Table', photo: 'Picture' };
+  const miniTable = (rows, nr, nc) => `<table class="sbpi-mt">${rows.slice(0, nr).map(r => `<tr>${r.slice(0, nc).map(c => `<td>${esc(String(c).slice(0, 14))}</td>`).join('')}</tr>`).join('')}</table>`;
+  const figThumb = f => f.rows ? `<span class="sbpi-th-tbl">${miniTable(f.rows, 4, 4)}</span>` : `<img src="${f.svg ? b64svg(f.svg) : esc(f.src)}" alt="" loading="lazy">`;
+  const figBig = f => f.rows ? `<div class="sbpi-bigtbl"><table>${f.rows.map((r, i) => `<tr>${r.map(c => `<${f.head && i === 0 ? 'th' : 'td'}>${esc(c)}</${f.head && i === 0 ? 'th' : 'td'}>`).join('')}</tr>`).join('')}</table></div>` : `<img src="${f.svg ? b64svg(f.svg) : esc(f.src)}" alt="${esc(f.cap)}">`;
+  const tablesOf = () => (D.t.getTables ? D.t.getTables() : []) || [];
+  const TABS = [['shapes', '📐', 'Geometric shapes'], ['ill', '🍎', 'Illustrations'], ['figs', '🧩', 'Book figures'], ['book', '📘', 'Textbook pictures'], ['mine', '🗂', 'My uploads'], ['up', '⬆', 'Upload'], ['draw', '✏️', 'Draw']];
   function open(t) {
     D.t = t; D.pick = null;
     close(true);
@@ -224,7 +232,9 @@
       <div class="sbpi-body"><div class="sbpi-q" id="sbpi-mini"></div>
       <nav class="sbpi-tabs">${TABS.map(([id, ic, n]) => `<button type="button" class="${D.tab === id ? 'on' : ''}" data-pitab="${id}"><span>${ic}</span>${n}</button>`).join('')}</nav>
       <section class="sbpi-pane">${pane()}</section>
-      <section class="sbpi-att"><h4>Pictures in this question <span>${list().length}</span></h4>${attached()}</section></div>`;
+      <section class="sbpi-att"><h4>Pictures in this question <span>${list().length}</span></h4>${attached()}</section>
+      ${tablesOf().length ? `<section class="sbpi-att"><h4>Tables in this question <span>${tablesOf().length}</span></h4>${tablesOf().map((m, i) => `<div class="sbpi-tbl-att"><span>${esc(m.cap || 'Table')} · ${m.rows.length} rows</span><button type="button" class="sbpm-x rm" data-pitblrm="${i}">Remove</button></div>`).join('')}</section>` : ''}
+      ${D.t.ctx.aspHtml ? `<section class="sbpi-att sbpi-asp"><h4>✍️ Answer space under this question</h4><p class="sbpm-dim">Ruled or dotted lines, blank space, a box or a grid for the students to write or draw in.</p>${D.t.ctx.aspHtml()}</section>` : ''}</div>`;
     box.querySelector('.sbpi-body').scrollTop = keep;
     paintMini();
     if (D.tab === 'draw') mountDraw();
@@ -242,6 +252,27 @@
       const cfg = D.pick && lib[D.pick] ? config() : '';
       const tiles = Object.keys(lib).map(id => `<button type="button" class="sbpi-tile ${D.pick === id ? 'on' : ''}" data-pipick="${id}" title="${esc(lib[id][0])}"><img src="${b64svg(D.tab === 'shapes' ? shapeSvg(id, true) : illSvg(id, 'show'))}" alt=""><small>${esc(lib[id][0])}</small></button>`).join('');
       return cfg + `<p class="sbpm-dim">${D.tab === 'shapes' ? 'Tap a shape, type its labels, then add it to the question.' : 'Simple line drawings that print clearly in black and white. Labelled drawings can show the labels, or blank lines for the students to fill in.'}</p><div class="sbpi-grid">${tiles}</div>`;
+    }
+    if (D.tab === 'figs') {
+      if (!ctx.cls || !ctx.sid) return '<p class="sbpm-dim">Choose the class and subject first (Step 1).</p>';
+      if (D.figsSid !== ctx.sid) { D.figs = null; D.fsel = -1; D.fq = ''; D.fshow = 40; D.ft = 'all'; }
+      if (D.figs === null) { loadFigs(); return '<div class="sbpm-load">Opening the figures of the book…</div>'; }
+      if (D.figs === 'err') return '<p class="sbpm-dim">The book figures could not be loaded. Check the internet connection and try again.</p><button type="button" class="sbpm-x" data-pi="figs-retry">Try again</button>';
+      if (!D.figs.length) return `<div class="sbpi-sign"><p>🧩 The ${esc(ctx.sname || 'this subject')} book has no drawn figures, tables or charts in SpaceBook data.</p><p class="sbpm-dim">Use a geometric shape or an illustration, upload a photo of the textbook figure, or draw one.</p></div>`;
+      const cnt = { all: D.figs.length }; D.figs.forEach(f => { cnt[f.k] = (cnt[f.k] || 0) + 1; });
+      const q = D.fq.trim().toLowerCase(), rows = [];
+      D.figs.forEach((f, i) => { if ((D.ft === 'all' || f.k === D.ft) && (!q || (f.cap + ' ' + f.q + ' ' + f.ch + ' ' + (f.rows ? f.rows.slice(0, 4).map(r => r.join(' ')).join(' ') : '')).toLowerCase().includes(q))) rows.push(i); });
+      const sel = D.fsel >= 0 && D.figs[D.fsel] ? D.figs[D.fsel] : null;
+      const chips = FTYPES.filter(([id]) => id === 'all' || cnt[id]).map(([id, ic, n]) => `<button type="button" class="${D.ft === id ? 'on' : ''}" data-pift="${id}">${ic} ${n} <i>${cnt[id] || 0}</i></button>`).join('');
+      const detail = sel ? `<div class="sbpi-fig"><div class="sbpi-figpv ${sel.rows ? 'tbl' : ''}">${figBig(sel)}</div>
+        <div class="sbpi-figmeta"><b>${esc(sel.cap || (sel.rows ? 'Table from the book' : 'Figure from the book'))}</b><small>${esc([FNAME[sel.k] || '', sel.ch, sel.pg !== '' && sel.pg != null ? 'page ' + sel.pg : ''].filter(Boolean).join(' · '))}</small></div>
+        <div class="sbpi-figq"><small>Questions that fit this ${sel.rows ? 'table' : 'figure'}</small>${(sel.qs || []).map((t, k) => `<div class="sbpi-fq"><span>${esc(t)}</span><button type="button" class="sbpm-btn sm main" data-pifig="${D.fsel}" data-pifq="${k}">+ ${sel.rows ? 'Table' : 'Figure'} and this question</button></div>`).join('')}</div>
+        <div class="sbpi-acts"><button type="button" class="sbpm-btn sm ghost" data-pifig="${D.fsel}" data-pifq="-1">+ Add the ${sel.rows ? 'table' : 'figure'} only</button></div></div>` : '';
+      return `<p class="sbpm-dim">${D.figs.length} item${D.figs.length > 1 ? 's' : ''} from the ${esc(ctx.sname || '')} book: figures, charts, tables and pictures. Tap one to see its questions.</p>
+        <nav class="sbpi-ftypes">${chips}</nav>
+        <input class="sbpm-in" type="search" data-pifq-search="1" value="${esc(D.fq)}" placeholder="Search (e.g. cell, triangle, cat, population)">
+        ${detail}<div class="sbpi-grid photo">${rows.slice(0, D.fshow).map(i => { const f = D.figs[i]; return `<button type="button" class="sbpi-tile ${D.fsel === i ? 'on' : ''}" data-pifsel="${i}" title="${esc(f.cap)}">${figThumb(f)}<small>${esc(f.cap || f.q || FNAME[f.k] || 'Figure')}</small></button>`; }).join('')}</div>
+        ${rows.length > D.fshow ? `<div class="sbpi-acts"><button type="button" class="sbpm-btn sm ghost" data-pi="figs-more">Show more (${rows.length - D.fshow} left)</button></div>` : ''}${rows.length ? '' : '<p class="sbpm-dim">Nothing matches that search or type.</p>'}`;
     }
     if (D.tab === 'book') {
       if (!ctx.cls || !ctx.sid) return '<p class="sbpm-dim">Choose the class and subject first (Step 1).</p>';
@@ -306,6 +337,17 @@
   }
 
   // ================================================================== server
+  async function loadFigs() {
+    const sid = D.t.ctx.sid;
+    D.figsSid = sid;
+    try {
+      const r = await fetch('content/book_figures/' + encodeURIComponent(sid) + '.json?v=20261125b', { cache: 'default' });
+      if (r.status === 404) D.figs = [];
+      else if (!r.ok) throw new Error('bad');
+      else { const j = await r.json(); D.figs = (j && Array.isArray(j.figs)) ? j.figs : []; }
+    } catch (e) { D.figs = D.figsSid === sid ? 'err' : D.figs; }
+    if (D.tab === 'figs') paint();
+  }
   async function loadBook() {
     const c = D.t.ctx, j = await c.api('bookImages', undefined, '&cls=' + encodeURIComponent(c.cls) + '&sid=' + encodeURIComponent(c.sid));
     D.book = j && j.ok ? (j.images || []) : 'err';
@@ -407,6 +449,22 @@
       const s = D.tab === 'shapes' ? shapeSvg(D.pick) : illSvg(D.pick, (D.opts[D.pick] || {}).mode || 'show'), [w, h] = svgSize(s);
       return addImg(b64svg(s), w, h, '', D.tab === 'shapes' ? 35 : 40);
     }
+    if (d.pift != null) { D.ft = d.pift; D.fsel = -1; D.fshow = 40; return paint(); }
+    if (d.pitblrm != null) { const L = tablesOf().slice(); L.splice(+d.pitblrm, 1); D.t.setTables(L); return paint(); }
+    if (d.pifsel != null) { D.fsel = D.fsel === +d.pifsel ? -1 : +d.pifsel; return paint(); }
+    if (d.pifig != null) {
+      const f = D.figs && D.figs[+d.pifig]; if (!f) return;
+      const k = +d.pifq, txt = k >= 0 && f.qs ? f.qs[k] : '';
+      if (f.rows) {
+        if (!D.t.setTables) return;
+        const L = tablesOf().concat([{ id: uid(), cap: f.cap || '', rows: f.rows, head: f.head ? 1 : 0 }]);
+        D.t.setTables(L); D.t.ctx.toast('Table added to the question.', 'ok'); paint();
+      } else addImg(f.svg ? b64svg(f.svg) : f.src, f.w, f.h, '', f.w >= f.h * 2.2 ? 70 : 50);
+      if (txt && D.t.setQ) { D.t.setQ(txt); D.t.q = txt; paintMini(); D.t.ctx.toast('Figure and question added.', 'ok'); }
+      return;
+    }
+    if (d.pi === 'figs-more') { D.fshow += 40; return paint(); }
+    if (d.pi === 'figs-retry') { D.figs = null; return paint(); }
     if (d.pibook != null) { const m = D.book[+d.pibook]; if (m) addImg(m.src, m.w, m.h, '', 60); return; }
     if (d.pimine != null) { const m = D.mine[+d.pimine]; if (m) addImg(m.url, m.w, m.h, '', 55); return; }
     if (d.pidel != null) {
@@ -442,6 +500,7 @@
   }
   function onInput(e) {
     const t = e.target, d = t.dataset, li = t.closest('[data-piat]'), i = li ? +li.dataset.piat : -1;
+    if (d.pifqSearch) { D.fq = t.value; D.fshow = 40; clearTimeout(onInput.ft); onInput.ft = setTimeout(() => { paint(); const el = D.el && D.el.querySelector('[data-pifq-search]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 250); return; }
     if (i >= 0 && d.pif === 'w') { const o = li.querySelector('output'); if (o) o.textContent = t.value + '%'; return edit(i, m => { m.w = clamp(+t.value || 45, 10, 100); }, true); }
     if (i >= 0 && d.pif === 'cap') return edit(i, m => { m.cap = t.value.slice(0, 120); }, true);
     if (d.pil && D.pick) {
@@ -451,6 +510,7 @@
   }
   function onChange(e) {
     const t = e.target, d = t.dataset;
+    if (d.asp && D.t.ctx.aspSet) { D.t.ctx.aspSet(d.asp, d.aspf, t.value); return paint(); }
     if (d.pimode && D.pick) { D.opts[D.pick] = { mode: t.value }; const pv = D.el.querySelector('.sbpi-cfg-pv img'); if (pv) pv.src = b64svg(illSvg(D.pick, t.value)); return; }
     if (d.pisize) { D.draw = Object.assign(D.draw || {}, { size: +t.value || 4 }); return; }
     if (d.pifile && t.files && t.files[0]) {

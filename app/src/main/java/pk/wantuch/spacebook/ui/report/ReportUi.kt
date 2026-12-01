@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -214,7 +215,7 @@ private fun ReportScreen(vm: ReportViewModel, shot: Bitmap) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
             Text("Report", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("Draw a red circle around the place with your finger.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().heightIn(min = 160.dp).padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                 val bw = shot.width.toFloat(); val bh = shot.height.toFloat()
                 val maxWpx = with(density) { maxWidth.toPx() }; val maxHpx = with(density) { maxHeight.toPx() }
                 val scale = minOf(maxWpx / bw, maxHpx / bh)
@@ -350,7 +351,7 @@ private fun shareToWhatsApp(
             }
         }
 
-        val phoneNumber = "923139041816"
+        val phoneNumber = "923430155606"
 
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "image/jpeg"

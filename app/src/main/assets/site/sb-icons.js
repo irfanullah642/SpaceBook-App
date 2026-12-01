@@ -30,6 +30,7 @@
     'terms': '<path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
     'contact': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
     'about': '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    'jobs': '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/>',
     'news': '<path d="M4 5h13v14H6a2 2 0 0 1-2-2Z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7.5 9h6M7.5 12.5h6M7.5 16h4"/>',
     'stats': '<path d="M4 20h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/>',
     'project': '<path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/>',
@@ -55,7 +56,7 @@
 
   // ── the page's emoji → line icons ──────────────────────────────────────────
   var LEGAL = { sbPrivacyNav: 'privacy', sbTermsNav: 'terms', sbContactNav: 'contact', sbAboutNav: 'about' };
-  var HOME_TAB = { feed: 'news', mine: 'stats', project: 'project' };
+  var HOME_TAB = { feed: 'jobs', mine: 'stats', project: 'project' };
   var LEAD;
   try { LEAD = new RegExp('^\\s*(?:\\p{Extended_Pictographic}|\\p{Emoji_Presentation})[\\uFE0F\\u200D\\p{Extended_Pictographic}]*\\s*', 'u'); }
   catch (e) { LEAD = /^\s*(?:[\uD83C-\uD83E][\uDC00-\uDFFF]|[☀-➿])[️]?\s*/; } // older browsers: no \p{} in patterns

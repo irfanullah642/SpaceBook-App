@@ -38,9 +38,9 @@ import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** A plan chosen on the Plans screen: Student = one class, Teacher = up to 8 subjects. */
+/** A plan chosen on the Plans screen (a plan is bought as it is: no class or books are chosen). */
 @Serializable
-data class PlanChoice(val plan: String, val cls: String? = null, val subjects: List<String> = emptyList())
+data class PlanChoice(val plan: String, val ref: String? = null) // ref: an affiliate referral code (no discount on Google Play)
 
 /**
  * Google Play Billing, the only way to buy a plan inside the app (the website keeps its own payment).
@@ -60,12 +60,16 @@ class PlayBilling @Inject constructor(
 ) : PurchasesUpdatedListener {
 
     companion object {
-        const val PRODUCT_STUDENT = "spacebook_student_plan"
-        const val PRODUCT_TEACHER = "spacebook_teacher_plan"
+        // the class level packs (PKR 500 each) and the Test Prep Plan (PKR 1000): products to create in the Google Play Console (2026-11-28)
+        const val PRODUCT_PRIMARY = "spacebook_primary_plan"
+        const val PRODUCT_MIDDLE = "spacebook_middle_plan"
+        const val PRODUCT_HIGH = "spacebook_high_plan"
+        const val PRODUCT_SECONDARY = "spacebook_secondary_plan"
+        const val PRODUCT_TESTS = "spacebook_tests_plan"
         const val PRODUCT_ULTIMATE = "spacebook_ultimate_plan"
         /** Board Model Papers (PKR 200): downloads every model paper of Paper Studio's Model Paper Library */
         const val PRODUCT_MODELS = "spacebook_models_plan"
-        val PRODUCTS = mapOf("student" to PRODUCT_STUDENT, "teacher" to PRODUCT_TEACHER, "ultimate" to PRODUCT_ULTIMATE, "models" to PRODUCT_MODELS)
+        val PRODUCTS = mapOf("primary" to PRODUCT_PRIMARY, "middle" to PRODUCT_MIDDLE, "high" to PRODUCT_HIGH, "secondary" to PRODUCT_SECONDARY, "tests" to PRODUCT_TESTS, "ultimate" to PRODUCT_ULTIMATE, "models" to PRODUCT_MODELS)
         private const val PREFS = "sb_play_billing"
 
         /** the same tag the server expects (PlayBilling::accountTag): ties a purchase to one SpaceBook account */
@@ -183,12 +187,9 @@ class PlayBilling @Inject constructor(
         if (user == null) { _status.value = Status.Failed("Sign in to finish the purchase."); return@withLock }
         val productId = purchase.products.firstOrNull { it in PRODUCTS.values } ?: return@withLock
         val choice = store.getString("choice_$productId", null)?.let { runCatching { json.decodeFromString<PlanChoice>(it) }.getOrNull() }
-        if (choice == null) {
-            _status.value = Status.Failed("We could not tell which class or subjects this purchase was for. Please contact info@spacebook.pk with your Google Play order number.")
-            return@withLock
-        }
+        // the product id already says which plan was bought (a reinstall, or "already owned", leaves no stored choice): the server needs only the product and the token
         _status.value = Status.Working
-        when (val r = apiCall(json) { api.playVerify(PlayVerifyBody(productId, purchase.purchaseToken, choice.cls, choice.subjects)) }) {
+        when (val r = apiCall(json) { api.playVerify(PlayVerifyBody(productId, purchase.purchaseToken, ref = choice?.ref)) }) {
             is ApiResult.Success -> if (r.value.ok) {
                 consume(purchase)
                 store.edit().remove("choice_$productId").apply()

@@ -1425,9 +1425,10 @@
   // the course MCQs offered for one past question (ids), in this tab
   // Pool items (q.x, written per past question by the cadre pools: same topic, in the paper's language) come first; course
   // matches fill up to 10. In Class wise only that class's course MCQs (and pool items taken from that class's book).
-  // ---- PST paper mix (Irfan, 2026-11-28): Pedagogy 20% · English 25% · Science 25% · Math 20%; the other 10% is general knowledge / Urdu / Islamiyat / social studies ----
-  var PST_MIX = [{k: 'ped', name: 'Pedagogy', short: 'Pedagogy', w: 20}, {k: 'eng', name: 'English', short: 'Eng', w: 25}, {k: 'sci', name: 'Science', short: 'Sci', w: 25},
-    {k: 'math', name: 'Mathematics', short: 'Math', w: 20}, {k: 'gk', name: 'General knowledge', short: 'GK', w: 10}];
+  // ---- PST paper mix = the official ETEA PST (BPS-12) policy (etea.edu.pk/pdf/ESED_Contents.pdf, E&SED 2025): English 25% · Math 25% ·
+  // General Science 20% · Pedagogy 10% · Social Studies 10% + GK (Pak Studies + Islamiyat) 10% (the 'gk' share below = 20); was Pedagogy 20 until 2026-11-30 ----
+  var PST_MIX = [{k: 'eng', name: 'English', short: 'Eng', w: 25}, {k: 'math', name: 'Mathematics', short: 'Math', w: 25}, {k: 'sci', name: 'Science', short: 'Sci', w: 20},
+    {k: 'ped', name: 'Pedagogy', short: 'Pedagogy', w: 10}, {k: 'gk', name: 'General knowledge', short: 'GK', w: 20}];
   window.SB_PST_MIX = PST_MIX.slice(0, 4);
   function nameHtml(t) {
     if (t.id === 'pst') return '<span class="sbpp-mix" title="The practice questions follow the PST paper mix">' + PST_MIX.slice(0, 4).map(function (m) { return '<b>' + m.short + '</b> ' + m.w + '%'; }).join(' · ') + '</span>';
@@ -1443,7 +1444,7 @@
       if (S && S.tab === 'past' && S.data) renderRows();
     }).catch(function () { PED = {}; PED_LOADING = false; });
   }
-  // the 100 places of the practice paper, one subject each, spread evenly through the paper (20 / 25 / 25 / 20 / 10)
+  // the 100 places of the practice paper, one subject each, spread evenly through the paper (25 / 25 / 20 / 10 / 20)
   var MIX_SLOTS = (function () {
     var out = [], given = {}, i, j;
     PST_MIX.forEach(function (m) { given[m.k] = 0; });
@@ -3256,7 +3257,7 @@
       done++;
     });
   }
-  // the PST paper mix: "Pedagogy 20% · Eng 25% · Sci 25% · Math 20%" -> four circles, in the same alternating rhythm
+  // the PST paper mix: "Eng 25% · Math 25% · Sci 20% · Pedagogy 10%" -> four circles, in the same alternating rhythm
   function mix(host) {
     [].slice.call(host.querySelectorAll('.sbpp-mix')).forEach(function (m) {
       if (m.hasAttribute('data-rg')) return;

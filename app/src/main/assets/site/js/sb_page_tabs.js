@@ -391,11 +391,14 @@
   function scan(force) {
     if (busy) return; busy = true;
     try {
-      scanCur = null; scanCur = chapterNowRaw();
+      scanCur = null;
       const c = box();
       if (!c || !TP() || !lessonTabOn(c)) return;
       const units = unitsIn(c);
       if (!units.length) return;
+      // the chapter is looked up only now that there is a lesson page to put a bar on: on a class or subject overview this used to load the data
+      // of a book through a blocking request, one after another, and froze the page (Class 11: "click on the class hangs until its books open")
+      scanCur = chapterNowRaw();
       // a page whose content was drawn again after it got its bar (maths pages re-render their formulas, chapter files arrive late)
       // has lost the bar while keeping the flag: clear the flag so the bar goes back on (Irfan 2026-11-21: Maths 9 Unit 1 pages 1-2)
       units.forEach(u => { if (u.dataset.sbPt && !u.dataset.sbPtNo && !u.querySelector('.sb-pt')) u.removeAttribute('data-sb-pt'); });

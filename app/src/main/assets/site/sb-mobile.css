@@ -26,6 +26,12 @@
     position: absolute; left: 0; right: 0; top: calc(100% + 56px); z-index: 40; background: #1e3a8a; margin: 0;
     max-height: 55dvh !important; overflow-y: auto !important; border-radius: 0 0 12px 12px; box-shadow: 0 12px 24px rgba(0, 0, 0, .35);
   }
+  /* the chapter reader redesign (sb-reader.css: html.sbrd-on .math-ch-list { background: transparent !important }) made the opened list see-through, so the lesson text showed through the chapter names;
+     the dropdown needs its own solid background (dark navy, white in the light theme) */
+  html body .math-ch-sidebar.sbm-open .math-ch-list { background: #0b1a4a !important; border: 1px solid rgba(129, 140, 248, .35); border-top: 0; }
+  html.sb-light body .math-ch-sidebar.sbm-open .math-ch-list { background: #ffffff !important; border-color: #c7d8f5; box-shadow: 0 14px 28px rgba(15, 23, 42, .22); }
+  html body .math-ch-sidebar.sbm-open .rt-filter { background: #0b1a4a !important; }
+  html.sb-light body .math-ch-sidebar.sbm-open .rt-filter { background: #ffffff !important; }
 
   /* title bar: title and Urdu title on one line, then class/unit pills and the two buttons on a second line */
   html body .math-compact-header-bar { flex-wrap: wrap !important; padding: 5px 8px !important; gap: 4px 6px !important; align-items: center !important; }
@@ -125,7 +131,6 @@
   html body .math-nav-tabs { padding-right: 56px !important; }
   /* the opened chapter list lays over the lesson's own sticky tool rows (the Board SLOs / Exercise pills showed through it) */
   html body .math-ch-sidebar.sbm-open { z-index: 400 !important; }
-}
 
 
 /* ==========================================================================
@@ -297,6 +302,52 @@
   background: #b91c1c !important;
   color: #ffffff !important;
 }
+}
+
+/* === App look on a phone browser (2026-11-18): a bottom bar like the app's (Home, Library, Practice, Ask AI, Report, Plan, Menu), the site footer
+   stacked instead of three squeezed columns, the class page's subject grid no longer capped (its covers ran over Word Stats), and the
+   Ask AI and Report as buttons in the bar (2026-11-21; their floating buttons are hidden on phones). The bar is made by sb-mobile.js; it stays while a book is open, hidden only in full screen. === */
+@media (max-width: 760px) {
+  html body .subjects-compact-grid { max-height: none !important; height: auto !important; }
+  html body #footer { flex-direction: column !important; height: auto !important; align-items: center; text-align: center; gap: 4px; padding: 10px 12px !important; }
+  html body #footer > * { max-width: 100%; }
+  html.sbm-tabbar body #main-wrapper { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  #sbmTabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 880; display: none; height: calc(62px + env(safe-area-inset-bottom, 0px));
+    padding: 4px 6px env(safe-area-inset-bottom, 0px); background: #fff; border-top: 1px solid #e2e8f0; box-shadow: 0 -4px 18px rgba(15, 23, 42, .08);
+    font: 600 11px/1.1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  html.sbm-tabbar #sbmTabbar { display: flex; }
+  #sbmTabbar button { flex: 1 1 0; min-width: 0; appearance: none; border: 0; background: none; color: #64748b; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 3px; border-radius: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; font: inherit; }
+  #sbmTabbar .sbm-ic { font-size: 20px; line-height: 28px; width: 44px; max-width: 100%; height: 28px; border-radius: 14px; text-align: center; }
+  #sbmTabbar .sbm-ic { display: inline-flex; align-items: center; justify-content: center; }
+  #sbmTabbar button > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #sbmTabbar button.on { color: #3730a3; }
+  #sbmTabbar button.on .sbm-ic { background: #e0e7ff; }
+  #sbmTabbar button:focus-visible { outline: 2px solid #4f46e5; outline-offset: -2px; }
+  /* Ask AI and Report are buttons in the bar: their floating buttons are not shown, so nothing covers the page or the bar */
+  html.sbm-tabbar body .sbas-fab, html.sbm-tabbar body #sbfbFloatBtn { display: none !important; }
+  /* ...and not in the header either (Irfan, 2026-11-22: Ask AI and Report only in the bottom bar): the header's Ask tab and its report button go.
+     The report button stays while it shows a reply badge, so an answer to a report is still seen. */
+  html.sbm-tabbar body #headerNavTabs .nav-tab[data-page="assistant"] { display: none !important; }
+  html.sbm-tabbar body #top-header #sbFeedbackBtn:not(:has([data-sbfb-badge]:not([hidden]))) { display: none !important; }
+  /* a book stays open above the bar: the reader (its height set by js/sb_global_ui.js) is made shorter by the bar's height */
+  html.sbm-tabbar body .sb-fs-host.math-unified-view:not(.sb-fs-fallback):not(:fullscreen) {
+    height: calc(var(--sb-reader-height) - 64px - env(safe-area-inset-bottom, 0px)) !important;
+    max-height: calc(var(--sb-reader-height) - 64px - env(safe-area-inset-bottom, 0px)) !important;
+  }
+  html.sbm-tabbar .rt-size { bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+/* the bottom bar exists only on phones */
+@media (min-width: 761px) { #sbmTabbar { display: none !important; } }
+
+/* A book is open on a phone: the Report button becomes a slim tab on the right edge, so it never covers the book's text (still opens the report) */
+@media (max-width: 760px) {
+  html.sbm-tabbar body:has(.math-unified-view) #sbfbFloatBtn, html body:has(.math-unified-view) #sbfbFloatBtn {
+    right: 0 !important; width: 24px !important; height: 44px !important; padding: 0 !important; border-radius: 10px 0 0 10px !important;
+    opacity: .85; box-shadow: -1px 1px 4px rgba(15, 23, 42, .18) !important;
+  }
+  html.sbm-tabbar body:has(.math-unified-view) #sbfbFloatBtn > :first-child, html body:has(.math-unified-view) #sbfbFloatBtn > :first-child { font-size: 13px !important; }
+}
 
 /* Open chapter on a phone (owner 2026-11-22): every book page has a border, at the screen sides. Books with a coloured frame (Classes 1-5,
    Quran: --sbd-frame in css/sb_book_design.css) keep theirs, the others get a thin one (3 px) in the book's colour; the text keeps a little
@@ -321,4 +372,13 @@
   html[data-sbd-cls] body .bk-page.bk-solo .c1-lo { margin-left: 0 !important; margin-right: 0 !important; border-radius: 10px !important; padding: 0 8px 8px !important; overflow: hidden; }
   html[data-sbd-cls] body .bk-page.bk-solo .c1-lo > .c1-lo-tab { position: static !important; display: block !important; width: auto !important; max-width: none !important; transform: none !important;
     margin: 0 -8px 10px !important; padding: .3rem .8rem !important; border-radius: 0 !important; text-align: start; box-sizing: border-box; }
+}
+
+/* Irfan 2026-11-24: on a PC every page uses the whole screen width, no blank bands left and right (the page wrapper stopped at 1380px,
+   Tests Preps at 1720px). The side padding stays so nothing touches the screen edge. */
+@media (min-width: 761px) {
+  html body #page-content, html body:has(.sbtp) #page-content { max-width: none; width: auto; margin-left: 0; margin-right: 0; }
+  /* and the pages' own inner frames (Home hub, Tests Preps, Study Plan, Grammar Stats, Saved) */
+  html body #page-content .sbhub, html body #page-content .preps-universe-wrapper, html body #page-content .spx,
+  html body #page-content .sbgr, html body #page-content .sbl-page { max-width: none; }
 }

@@ -15,6 +15,7 @@ class SpaceBookApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         pk.wantuch.spacebook.telemetry.AnalyticsManager.init(this)
+        pk.wantuch.spacebook.referral.InstallRef.capture(this)   // the affiliate's Play link, once (referral/InstallRef.kt)
         // which phone this is, for one PC + one mobile per paid plan (the server decides; access/DeviceLimit.kt)
         runCatching { pk.wantuch.spacebook.data.remote.Endpoint.deviceId = pk.wantuch.spacebook.access.DeviceId.of(this); pk.wantuch.spacebook.data.remote.Endpoint.deviceName = pk.wantuch.spacebook.access.DeviceId.name() }
         val prefs = getSharedPreferences("spacebook_store", android.content.Context.MODE_PRIVATE)

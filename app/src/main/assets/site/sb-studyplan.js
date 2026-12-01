@@ -214,7 +214,7 @@
     if (p && p.tracks && p.tracks.length && window.SBTodayBar && window.SBTodayBar.renderBarHtml) {
       window.SBTodayBar.addCss();
       host.innerHTML = window.SBTodayBar.renderBarHtml(p.tracks, p.tracks[0].id);
-      // PST: the class and subject circles give way to the paper mix (Pedagogy 20% · Eng 25% · Sci 25% · Math 20%), between PST and Words
+      // PST: the class and subject circles give way to the paper mix (Eng 25% · Math 25% · Sci 20% · Pedagogy 10%), between PST and Words
       if (curTest === 'pst' && window.SB_PST_MIX) {
         var list = host.querySelector('.sbtb-track-list'), mix = doc.createElement('span');
         if (list) {

@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pk.wantuch.spacebook.data.AppState
@@ -34,6 +36,7 @@ class AppViewModel @Inject constructor(
     private val reminders: ReminderScheduler,
     private val owner: pk.wantuch.spacebook.access.OwnerPass,
     private val play: pk.wantuch.spacebook.billing.PlayBilling,
+    private val api: pk.wantuch.spacebook.data.remote.ApiService,
 ) : ViewModel() {
 
     /** the owner's pass (licence key entered in the plans window): everything is open while it is on */
@@ -61,6 +64,28 @@ class AppViewModel @Inject constructor(
     /** the class a subject belongs to, for the purchase window */
     fun classOf(subjectId: String): String = catalog.value?.classOf(subjectId)?.id.orEmpty()
 
+    /** The screen now open, told to the server for the admin dashboard ("What people use"; api/billing.php?action=ping, as js/sb_access.js
+     *  does on the website). The same screen again within a minute is not sent twice; failures are ignored (statistics only). */
+    private val pinged = HashMap<String, Long>()
+    fun trackScreen(route: String?, page: String = "", subjectId: String = "") {
+        if (route == null) return
+        val module = when (route.substringBefore('/').substringBefore('?')) {
+            "home" -> "hub"; "feed" -> "feed"; "library" -> "library"; "practice", "test-prep" -> "testprep"; "plan" -> "studyplan"; "me" -> "me"
+            "search" -> "search"; "saved" -> "saved"; "settings" -> "settings"; "quiz" -> "quiz"; "reels" -> "reels"; "offline" -> "offline"
+            "subject" -> "library"; "reader" -> "reading"; "plans" -> "plans"; "auth" -> "signin"
+            "web" -> page.substringBefore('?').lowercase().replace(Regex("[^a-z0-9_-]"), "-").take(24).ifBlank { "web" }
+            else -> return
+        }
+        val cls = if (subjectId.isNotEmpty()) classOf(subjectId) else ""
+        val key = "$module|$cls|$subjectId"
+        val now = System.currentTimeMillis()
+        if (now - (pinged[key] ?: 0L) < 60_000) return
+        pinged[key] = now
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { api.ping(pk.wantuch.spacebook.data.remote.PingBody(module, cls, subjectId)) }
+        }
+    }
+
     /** false until the first stored settings are applied to the network layer (nothing is requested before that) */
     var started = false
         private set
@@ -76,7 +101,8 @@ class AppViewModel @Inject constructor(
             launch { sync.flush() }
             launch { reminders.refresh() }
             // a Google Play purchase the server has not confirmed yet (bought offline, or the app closed too soon) is sent again
-            if (prefs.state.first().user != null) play.restore()
+            // ...at start, and again every time someone signs in (a purchase made while signed out, or by a reinstall, is confirmed then)
+            launch { prefs.state.map { it.user?.id }.distinctUntilChanged().collect { id -> if (id != null) play.restore() } }
             prefs.state.collect { applyNetwork(it) }
         }
     }
@@ -130,6 +156,9 @@ class AppViewModel @Inject constructor(
 
     /** Asks the server who this phone is signed in as (the name may have been changed in My account); a deleted or blocked account signs out. */
     fun refreshUser() = viewModelScope.launch { auth.refreshUser() }
+
+    suspend fun sendEmailVerify(email: String) = auth.sendEmailVerify(email)
+    suspend fun confirmEmailVerify(email: String, code: String) = auth.confirmEmailVerify(email, code)
 
     fun siteUrl(path: String): String = endpoint.absolute(path)
 }

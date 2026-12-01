@@ -56,6 +56,7 @@ object SbIcons {
     /** web: contact */
     val Contact: ImageVector by lazy { icon("contact", stroke = "M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2Z M3 7l9 6 9-6") }
     /** web: news */
+    val Jobs: ImageVector by lazy { icon("jobs", stroke = "M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2 M3 13h18") }
     val News: ImageVector by lazy { icon("news", stroke = "M4 5h13v14H6a2 2 0 0 1-2-2Z M17 9h3v8a2 2 0 0 1-2 2 M7.5 9h6M7.5 12.5h6M7.5 16h4") }
     /** web: stats */
     val Stats: ImageVector by lazy { icon("stats", stroke = "M4 20h16 M7 16v-5M12 16V7M17 16v-8") }

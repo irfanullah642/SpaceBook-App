@@ -101,6 +101,11 @@ class AuthRepository @Inject constructor(
         return finish(apiCall(json) { api.login(LoginBody(whatsapp.trim(), password, deviceName = name)) })
     }
 
+    suspend fun googleLogin(idToken: String, name: String?, ref: String? = null): ApiResult<UserDto> {
+        val device = deviceName()
+        return finish(apiCall(json) { api.socialLogin(pk.wantuch.spacebook.data.remote.SocialLoginBody(accessToken = idToken, name = name, deviceName = device, ref = ref?.takeIf { it.isNotBlank() })) })
+    }
+
     /** Step 1 of a new account: the server emails a 6-digit code to [email]. */
     suspend fun sendSignupCode(email: String, name: String): ApiResult<pk.wantuch.spacebook.data.remote.SendOtpResponse> {
         deviceName()
@@ -124,9 +129,19 @@ class AuthRepository @Inject constructor(
     }
 
     /** Step 2: one general account with name, email (checked with the emailed [code]), WhatsApp number and password. The plan is chosen when buying. */
-    suspend fun register(name: String, email: String, whatsapp: String, password: String, code: String): ApiResult<UserDto> {
+    suspend fun register(name: String, email: String, whatsapp: String, password: String, code: String, ref: String = ""): ApiResult<UserDto> {
         val device = deviceName()
-        return finish(apiCall(json) { api.register(RegisterBody(name.trim(), email.trim().lowercase(), whatsapp.trim(), password, code.trim(), deviceName = device)) })
+        return finish(apiCall(json) { api.register(RegisterBody(name.trim(), email.trim().lowercase(), whatsapp.trim(), password, code.trim(), deviceName = device, ref = ref.trim())) })
+    }
+
+    /** A signed-in person confirms (or adds) their email: a 6-digit code goes to it. */
+    suspend fun sendEmailVerify(email: String): ApiResult<pk.wantuch.spacebook.data.remote.SendOtpResponse> =
+        apiCall(json) { api.verifyEmailSend(pk.wantuch.spacebook.data.remote.VerifyEmailBody(email = email.trim())) }
+
+    suspend fun confirmEmailVerify(email: String, code: String): ApiResult<pk.wantuch.spacebook.data.remote.OkResponse> {
+        val r = apiCall(json) { api.verifyEmailConfirm(pk.wantuch.spacebook.data.remote.VerifyEmailBody(email = email.trim(), code = code.trim())) }
+        if (r is ApiResult.Success) refreshUser()
+        return r
     }
 
     /** Also hands the server this install's visitor id, so what was used of the free allowance before signing in comes with the account. */

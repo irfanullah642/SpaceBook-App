@@ -498,7 +498,7 @@
   function readHtml(sc) {
     const x = sc.x, k = x.k, SS = window.SBStudySheet;
     if (window.SBAccess && !window.SBAccess.canRead(S.o.plan.classId, k.s, k.ch)) {
-      return {html: `<div class="sbsr-empty"><div>🔒</div><b>This chapter needs a Student plan</b><p>Chapter 1 of every book is free.</p><button type="button" class="sbsr-btn" data-a="unlock">See plans</button></div>`, tr: []};
+      return {html: `<div class="sbsr-empty"><div>🔒</div><b>This chapter needs the level pack of its class</b><p>Chapter 1 of every book is free.</p><button type="button" class="sbsr-btn" data-a="unlock">See plans</button></div>`, tr: []};
     }
     if (!sc.part) {
       let parts = null;

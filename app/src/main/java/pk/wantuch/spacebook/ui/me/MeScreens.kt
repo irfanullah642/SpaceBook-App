@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Brush
@@ -20,6 +21,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -111,15 +113,23 @@ class SavedViewModel @Inject constructor(private val library: LibraryRepository,
 }
 
 @Composable
-fun MeScreen(app: AppViewModel, onSignIn: () -> Unit, onSaved: () -> Unit, onSettings: () -> Unit, onOffline: () -> Unit, onAccount: () -> Unit = {}, onPlans: () -> Unit = {}, onMyPlans: () -> Unit = {}, onPrivacy: () -> Unit = {}, onTerms: () -> Unit = {}, onContact: () -> Unit = {}, onAbout: () -> Unit = {}) {
+fun MeScreen(app: AppViewModel, onSignIn: () -> Unit, onSaved: () -> Unit, onSettings: () -> Unit, onOffline: () -> Unit, onAccount: () -> Unit = {}, onPlans: () -> Unit = {}, onMyPlans: () -> Unit = {}, onPrivacy: () -> Unit = {}, onTerms: () -> Unit = {}, onContact: () -> Unit = {}, onAbout: () -> Unit = {}, onAffiliate: () -> Unit = {}) {
     val state by app.state.collectAsStateWithLifecycle()
     val catalog by app.catalog.collectAsStateWithLifecycle()
     val entitlements by app.entitlements.collectAsStateWithLifecycle()
     var deleting by remember { mutableStateOf(false) }
+    var signingOut by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
-    MeContent(state.user, state.coins, catalog?.classes.orEmpty(), state.classId, onPickClass = { app.setClass(it) }, onSignIn = onSignIn, onSignOut = { app.logout() }, onSaved = onSaved, onSettings = onSettings, onOffline = onOffline, onAccount = onAccount,
+    MeContent(state.user, state.coins, catalog?.classes.orEmpty(), state.classId, onPickClass = { app.setClass(it) }, onSignIn = onSignIn, onSignOut = { signingOut = true }, onSaved = onSaved, onSettings = onSettings, onOffline = onOffline, onAccount = onAccount,
         plans = if (state.user != null) entitlements.subscriptions else emptyList(), pendingPayments = 0, onPlans = onPlans, onMyPlans = onMyPlans, onPrivacy = onPrivacy, onTerms = onTerms, onContact = onContact, onAbout = onAbout,
-        onDeleteAccount = { deleting = true })
+        onDeleteAccount = { deleting = true }, onAffiliate = onAffiliate)
+    if (signingOut) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { signingOut = false },
+        title = { Text("Sign out?") },
+        text = { Text("You can sign in again any time. Downloaded books stay on this phone.") },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { signingOut = false; app.logout() }) { Text("Sign out") } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { signingOut = false }) { Text("Cancel") } },
+    )
     val user = state.user
     if (deleting && user != null) DeleteAccountDialog(
         hasPassword = user.hasPassword,
@@ -188,8 +198,8 @@ internal fun PlansCard(plans: List<pk.wantuch.spacebook.data.remote.Subscription
     Surface(shape = MaterialTheme.shapes.large, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("My plans", style = MaterialTheme.typography.titleMedium)
-            if (plans.isEmpty()) Text(if (signedIn) "Chapters 1 and 2 of every subject and 50 test MCQs are free. Student plan PKR 500: all subjects of one class. Teacher plan PKR 1000: 8 subjects and all Test Preparation. Session 2026-27."
-                else "Demo: Chapter 1 of every subject and 10 test MCQs. A free account adds Chapter 2 and 50 MCQs. Student plan PKR 500 (one class), Teacher plan PKR 1000 (8 subjects and all Test Preparation).", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (plans.isEmpty()) Text(if (signedIn) "Chapters 1 and 2 of every subject and some test MCQs are free. Open Plans to see what each paid plan opens and its price."
+                else "Demo: Chapter 1 of every subject and a few test MCQs. A free account adds more. Open Plans to see the paid plans and their prices.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             plans.forEach { p ->
                 val state = when (p.status) { "active" -> "Active · ${p.daysLeft} day${if (p.daysLeft == 1) "" else "s"} left"; "suspended" -> "Suspended"; else -> "Ended" }
                 Column {
@@ -227,13 +237,14 @@ internal fun MeContent(
     onContact: () -> Unit = {},
     onAbout: () -> Unit = {},
     onDeleteAccount: () -> Unit = {},
+    onAffiliate: () -> Unit = {},
 ) {
     val navy = Color(0xFF0B2056)
     val line = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD7E6F8))
     // bottom room for the floating Ask SpaceBook (56 dp) and Report (40 dp) buttons, which sit 16 dp above the bottom bar with a 12 dp gap
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 136.dp)) {
         // who the student is: avatar, name and class
-        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, border = line, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(18.dp), color = Color.White, border = line, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(84.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFFBFD9FF), Color(0xFF5AAEFF)))), contentAlignment = Alignment.Center) {
                     Text(user?.name?.trim()?.firstOrNull()?.uppercase() ?: "👤", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
@@ -255,7 +266,7 @@ internal fun MeContent(
         // the plans the person has bought (same as the website's My Plans)
         PlansCard(plans, pendingPayments, user != null, onPlans, onMyPlans)
         // my classes
-        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, border = line, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Surface(shape = RoundedCornerShape(18.dp), color = Color.White, border = line, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
             Column(Modifier.padding(14.dp)) {
                 Text("My Classes", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = navy)
                 val chipState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -266,18 +277,19 @@ internal fun MeContent(
                         Text(c.name, color = if (on) Color(0xFF0785FF) else navy, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                             modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) Color.White else Color(0xFFEAF1FA))
                                 .border(if (on) 1.5.dp else 0.dp, if (on) Color(0xFF0785FF) else Color.Transparent, RoundedCornerShape(10.dp))
-                                .clickable { onPickClass(c.id) }.padding(horizontal = 16.dp, vertical = 11.dp))
+                                .clickable(role = androidx.compose.ui.semantics.Role.Button) { onPickClass(c.id) }.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                 }
             }
         }
         // the menu: one card, coloured icon squares, thin dividers
-        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, border = line, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+        Surface(shape = RoundedCornerShape(18.dp), color = Color.White, border = line, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
             Column {
                 if (user != null) MenuRow(SbIcons.User, "My Account", Color(0xFF0785FF), onAccount)
                 MenuRow(SbIcons.Saved, "Saved", Color(0xFFE8304F), onSaved)
                 MenuRow(SbIcons.Download, "Books on this phone", Color(0xFF7A3FE0), onOffline)
                 MenuRow(SbIcons.StudyPlan, "My Plans", Color(0xFF12A05C), onMyPlans)
+                MenuRow(androidx.compose.material.icons.Icons.Rounded.Share, "Affiliate Program: earn by sharing", Color(0xFF047857), onAffiliate)
                 MenuRow(SbIcons.Settings, "Settings", Color(0xFFF58220), onSettings)
                 MenuRow(SbIcons.Privacy, "Privacy Policy", Color(0xFF475569), onPrivacy)
                 MenuRow(SbIcons.Terms, "Terms of Service", Color(0xFF0F766E), onTerms)
@@ -402,11 +414,13 @@ fun SettingsScreen(app: AppViewModel, onBack: () -> Unit) {
                 })
             }
 
-            Text("Server (for developers)", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 20.dp))
-            Text("Leave empty to use spacebook.pk. On the emulator, http://10.0.2.2:8790/ reaches the PHP server on your PC.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            OutlinedTextField(site, { site = it; siteError = false }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Site address") }, isError = siteError,
-                supportingText = { if (siteError) Text("Use https://… (or http:// only for 10.0.2.2 / localhost)") })
-            Button(onClick = { siteError = !app.setBaseUrl(site.trim()) }) { Text("Use this address") }
+            if (BuildConfig.DEBUG) {   // a test-only site address: never in the app people download
+                Text("Server (for developers)", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 20.dp))
+                Text("Leave empty to use spacebook.pk. On the emulator, http://10.0.2.2:8790/ reaches the PHP server on your PC.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(site, { site = it; siteError = false }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Site address") }, isError = siteError,
+                    supportingText = { if (siteError) Text("Use https://… (or http:// only for 10.0.2.2 / localhost)") })
+                Button(onClick = { siteError = !app.setBaseUrl(site.trim()) }) { Text("Use this address") }
+            }
 
             val context = androidx.compose.ui.platform.LocalContext.current
             val gate = remember { pk.wantuch.spacebook.expiry.ExpiryGate.forApp(context).check() }

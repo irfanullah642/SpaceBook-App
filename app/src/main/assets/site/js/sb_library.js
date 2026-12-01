@@ -244,6 +244,8 @@
     const s = selectionInfo();
     if (!s) { hidePop(); return; }
     hidePop();
+    // a phone browser: ONE selected word shows only its meaning (js/universal_translate.js), not Highlight / Note on top of it (owner, 2026-11-29)
+    if (window.matchMedia && matchMedia('(pointer: coarse)').matches && !/\s/.test(s.text)) return;
     pop = doc.createElement('div');
     pop.className = 'sbl-pop';
     pop.innerHTML = '<button type="button" data-a="hl">🖍 Highlight</button><button type="button" data-a="note">📝 Note</button>';

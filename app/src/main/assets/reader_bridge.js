@@ -12,6 +12,7 @@
  *   SBApp.setAuth(user, device, flags) / clearAuth()  hand the app's sign-in to the web page (cookie is shared already); flags = the owner's switches as the server published them
  *   SBApp.pageText()                                  text of the page on screen (for read aloud)
  *   SBApp.lessons()                                   the section's lessons as JSON [{p: page index, t: title, s: first line, l: printed page}] (Lessons view)
+ *   SBApp.readingContext()                            the open book for Ask AI as JSON (class, subject, unit, page on screen, page texts)
  *   SBApp.openGames() / gamesBack() / closeGames()    the arcade (js/sb_arcade.js) made from the page on screen; it reports SBHost.onAction('gamesClosed') when it closes itself
  *   SBApp.state()                                     {ready, pages, page, tab, title, part, parts, first, last}
  *
@@ -576,6 +577,11 @@
     pageText: function () {
       var u = units[cur] || root();
       return u ? (u.innerText || '').replace(/\n{3,}/g, '\n\n').trim() : '';
+    },
+    // the open book for Ask AI (js/sb_tutor.js readingFrom): class, subject, unit, the page on screen and the text of the chapter's pages, as JSON
+    // ('null' outside a book). The app hands it to the Ask SpaceBook sheet, so "make 3 MCQs from this page" needs no class or subject.
+    readingContext: function () {
+      try { return JSON.stringify(window.SBTutor && SBTutor.readingFrom ? SBTutor.readingFrom(units[cur] || root() || null) : null); } catch (e) { return 'null'; }
     },
     // the arcade: fifteen games made from the text of the page on screen (the website's own js/sb_arcade.js, same coins as on the web)
     openGames: function () {
@@ -1388,4 +1394,175 @@
   doc.addEventListener('visibilitychange', function () { if (!doc.hidden) schedule(); });
   observe();
   host('onReady', {});
+})();
+
+/* ===== SBQFocus (Irfan, 2026-11-24): the book's MCQs practised one at a time, full screen, on phones and tablets =====
+ * The same practice screen as the Tests Preps test player (sb-pastprep.js): a "Practice MCQs one by one" button sits before the first
+ * MCQ widget (.sbq, js/sb_mcq.js) on the page; it opens a full-screen view with a fixed top bar (back, title, ↺, Q x / y) and
+ * Previous / Next fixed at the bottom, so only the question scrolls. The real widgets are moved into the view and put back on close,
+ * so answering, explanations and scoring stay sb_mcq.js's own. ↺ (and the widget's own "Try again") clears the answer and takes it back
+ * out of today's study counts (SBStudyLog). Wide screens keep the MCQs inline. Styles: sb-pastprep.css (web) and reader_mobile.css (app). */
+(function () {
+  'use strict';
+  if (window.SBQFocus || !window.document) return;
+  var doc = document;
+  var LEFT = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+  var RIGHT = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  var RST = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+  var F = null;   // the open view: {ws: [widgets], ph: [placeholders], i}
+
+  function narrow() { return !!(window.matchMedia && window.matchMedia('(max-width: 900px)').matches); }
+  function shown(el) { return !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length)); }
+  function widgets() {
+    return Array.prototype.filter.call(doc.querySelectorAll('.sbq'), function (w) {
+      return !w.closest('.sbqf, .sbpp') && w.querySelector('.sbq-opt') && shown(w);
+    });
+  }
+
+  // ---- the launcher, kept just before the first MCQ on screen ----
+  var queued = false;
+  function place() {
+    queued = false;
+    if (F) return;
+    var go = doc.querySelector('.sbqf-go');
+    if (!narrow()) { if (go) go.remove(); return; }
+    var ws = widgets();
+    if (ws.length < 1) { if (go) go.remove(); return; }
+    if (!go) {
+      go = doc.createElement('button');
+      go.type = 'button';
+      go.className = 'sbqf-go';
+    }
+    // at the top of the MCQ list: just before the child of the widgets' common container that holds the first one
+    var box = ws[0].parentNode, last = ws[ws.length - 1];
+    while (box && box.parentNode && !box.contains(last)) box = box.parentNode;
+    var at = ws[0];
+    while (at.parentNode && at.parentNode !== box) at = at.parentNode;
+    if (go.nextElementSibling !== at || !go.isConnected) at.parentNode.insertBefore(go, at);
+    var html = '<span class="sbqf-go-i" aria-hidden="true">▶</span><span><b>Practice MCQs one by one</b><small>Full screen · Previous / Next stay in place</small></span>' +
+      '<span class="sbqf-go-n">' + ws.length + ' MCQ' + (ws.length === 1 ? '' : 's') + '</span>';
+    if (go._html !== html) { go._html = html; go.innerHTML = html; }   // unchanged: no write, so the observer is not woken again
+  }
+  function queue() { if (!queued) { queued = true; setTimeout(place, 400); } }
+
+  // ---- the practice view ----
+  function open() {
+    var ws = widgets();
+    if (!ws.length) return;
+    var title = '';
+    var sel = Array.prototype.filter.call(doc.querySelectorAll('[role="tab"][aria-selected="true"]'), shown), tab = sel[sel.length - 1];   // the innermost open tab ("MCQs (6)")
+    if (tab && shown(tab)) title = (tab.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    // each question goes in whole: its stem is often printed next to the widget, so move the list item that holds it
+    // (the child of the widgets' common container), unless that item holds more than one question
+    var box = ws[0].parentNode, last = ws[ws.length - 1];
+    while (box && box.parentNode && !box.contains(last)) box = box.parentNode;
+    var units = ws.map(function (w) {
+      var u = w;
+      while (u.parentNode && u.parentNode !== box) u = u.parentNode;
+      return ws.length > 1 && u.querySelectorAll('.sbq').length === 1 ? u : w;
+    });
+    F = {ws: units, q: ws, ph: units.map(function () { return doc.createComment('sbqf'); }), i: 0};
+    var box = doc.createElement('div');
+    box.className = 'sbqf';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.innerHTML = '<div class="sbqf-bar"><button type="button" class="sbqf-x" data-sbqf="close" aria-label="Close practice">' + LEFT + '</button>' +
+      '<span class="sbqf-t">MCQ practice' + (title ? ' · ' + title.replace(/[<&]/g, '') : '') + '</span>' +
+      '<button type="button" class="sbqf-rst" data-sbqf="reset" title="Answer again" aria-label="Clear my answer and answer again">' + RST + '</button>' +
+      '<span class="sbqf-n"></span></div><div class="sbqf-body"></div>' +
+      '<div class="sbqf-nav"><button type="button" class="sbqf-prev" data-sbqf="prev">' + LEFT + '<span>Previous</span></button>' +
+      '<button type="button" class="sbqf-next" data-sbqf="next"><span>Next Question</span>' + RIGHT + '</button></div>';
+    doc.body.appendChild(box);
+    doc.documentElement.classList.add('sbqf-lock');
+    F.box = box;
+    var go = doc.querySelector('.sbqf-go'); if (go) go.remove();
+    show(0);
+  }
+  function putBack() {
+    if (!F) return;
+    F.ws.forEach(function (w, k) { var ph = F.ph[k]; if (ph.parentNode) ph.parentNode.replaceChild(w, ph); });
+  }
+  function show(i) {
+    if (!F) return;
+    i = Math.max(0, Math.min(F.ws.length - 1, i));
+    var body = F.box.querySelector('.sbqf-body');
+    var cur = F.ws[F.i], ph = F.ph[F.i];
+    if (cur && ph.parentNode) ph.parentNode.replaceChild(cur, ph);   // the shown one goes home first
+    F.i = i;
+    var w = F.ws[i];
+    w.parentNode.insertBefore(F.ph[i], w);
+    body.appendChild(w);
+    body.scrollTop = 0;
+    F.box.querySelector('.sbqf-n').textContent = 'Q ' + (i + 1) + ' / ' + F.ws.length;
+    F.box.querySelector('[data-sbqf="prev"]').disabled = i === 0;
+    F.box.querySelector('[data-sbqf="next"]').disabled = i === F.ws.length - 1;
+    sync();
+  }
+  function sync() {
+    if (!F) return;
+    var w = F.q[F.i];
+    F.box.querySelector('.sbqf-rst').disabled = !(w && w.classList.contains('is-answered'));
+  }
+  function close() {
+    if (!F) return;
+    var body = F.box.querySelector('.sbqf-body'), w = F.ws[F.i];
+    if (w && body.contains(w)) { var ph = F.ph[F.i]; if (ph.parentNode) ph.parentNode.replaceChild(w, ph); }
+    putBack();
+    F.box.remove();
+    doc.documentElement.classList.remove('sbqf-lock');
+    var back = w;
+    F = null;
+    queue();
+    if (back && back.scrollIntoView) { try { back.scrollIntoView({block: 'center'}); } catch (e) { back.scrollIntoView(); } }
+  }
+
+  // ---- ↺: the widget's "Try again" also takes that answer back out of today's study counts ----
+  function unlog(w) {
+    if (!w || !w.classList.contains('is-answered')) return;
+    var ok = !!w.querySelector(':scope > .sbq-alert.is-right');
+    var L = window.SBStudyLog;
+    try {
+      if (L && L._data) {
+        var d = L._data(), keys = Object.keys(d.days || {}).sort(), t = keys.length && d.days[keys[keys.length - 1]];
+        // sb_mcq.js logs a first answer twice (SBStudyLog.answer and recordQuestionAnswer) and a later one once: take back the same number
+        var times = (!w._sbqfUn && !w._sbqPass && !w.dataset.notrack && typeof window.recordQuestionAnswer === 'function') ? 2 : 1;
+        w._sbqfUn = true;
+        for (var k = 0; k < times && t && t.q > 0; k++) { t.q--; if (ok) { if (t.c > 0) t.c--; } else if (t.w > 0) t.w--; }
+        if (t) L.addTime(1);   // addTime saves and tells the listeners
+      }
+      if (typeof window.updateHeaderStats === 'function') window.updateHeaderStats();
+    } catch (e) { /* the counts are optional */ }
+  }
+  doc.addEventListener('click', function (e) {
+    var r = e.target.closest && e.target.closest('.sbq-retry');
+    if (r) { unlog(r.closest('.sbq')); setTimeout(sync, 0); }
+  }, true);
+  doc.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-sbqf], .sbqf-go');
+    if (!b) { if (F && e.target.closest && e.target.closest('.sbqf .sbq')) setTimeout(sync, 0); return; }
+    if (b.classList.contains('sbqf-go')) { e.preventDefault(); open(); return; }
+    var a = b.getAttribute('data-sbqf');
+    if (!F) return;
+    if (a === 'close') close();
+    else if (a === 'prev') show(F.i - 1);
+    else if (a === 'next') show(F.i + 1);
+    else if (a === 'reset') { var w = F.q[F.i], rb = w && w.querySelector('.sbq-retry'); if (rb) rb.click(); }
+  });
+  doc.addEventListener('change', function (e) { if (F && e.target.closest && e.target.closest('.sbqf')) setTimeout(sync, 50); }, true);
+  doc.addEventListener('keydown', function (e) {
+    if (!F) return;
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowRight' && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) show(F.i + 1);
+    else if (e.key === 'ArrowLeft' && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) show(F.i - 1);
+  });
+  window.addEventListener('resize', function () { if (F && !narrow()) close(); else queue(); });
+  if (window.MutationObserver) new MutationObserver(function (m) {
+    for (var k = 0; k < m.length; k++) {
+      var t = m[k].target, own = t.closest && t.closest('.sbqf, .sbqf-go');
+      var onlyGo = m[k].type === 'childList' && [].concat([].slice.call(m[k].addedNodes), [].slice.call(m[k].removedNodes)).every(function (n) { return n.classList && n.classList.contains('sbqf-go'); });
+      if (!own && !onlyGo) { queue(); return; }
+    }
+  }).observe(doc.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style']});
+  queue();
+  window.SBQFocus = {open: open, close: close, place: place};
 })();

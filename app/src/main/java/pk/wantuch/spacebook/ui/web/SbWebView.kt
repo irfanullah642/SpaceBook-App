@@ -510,6 +510,15 @@ class WebController(
         }
     }
 
+    /** the open book for Ask AI as JSON (reader_bridge.js SBApp.readingContext): class, subject, unit, page on screen, page texts; null outside a book */
+    fun readingContext(callback: (String?) -> Unit) {
+        val wv = webView ?: return callback(null)
+        wv.evaluateJavascript("window.SBApp&&SBApp.readingContext?SBApp.readingContext():'null'") { raw ->
+            val v = runCatching { JSONObject("{\"v\":$raw}").getString("v") }.getOrNull()
+            callback(v?.takeIf { it.startsWith("{") })
+        }
+    }
+
     fun selectedText(callback: (String) -> Unit) {
         val wv = webView ?: return callback("")
         wv.evaluateJavascript("SBApp.selectedText()") { raw -> callback(runCatching { JSONObject("{\"v\":$raw}").getString("v") }.getOrDefault("")) }
@@ -543,6 +552,9 @@ class WebController(
             setSupportZoom(false)
             builtInZoomControls = false
             this.textZoom = textZoom
+            // Android raises every font under 8px to 8px; Paper Studio shows the A4 paper scaled down (zoom 47%), so its small text was enlarged and the paper header overflowed on the phone
+            minimumFontSize = 1
+            minimumLogicalFontSize = 1
             userAgentString = userAgentString + " SpaceBookApp/${BuildConfig.VERSION_NAME}"
         }
         wv.overScrollMode = WebView.OVER_SCROLL_NEVER

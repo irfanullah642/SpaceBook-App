@@ -2,7 +2,11 @@ package pk.wantuch.spacebook.ui.plans
 
 import pk.wantuch.spacebook.ui.components.SbIcons
 import android.app.Activity
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -110,6 +114,7 @@ private fun themeColors(t: String): Pair<androidx.compose.ui.graphics.Color, and
     "green" -> androidx.compose.ui.graphics.Color(0xFF16A34A) to androidx.compose.ui.graphics.Color(0xFF22C55E)
     "rose" -> androidx.compose.ui.graphics.Color(0xFFE11D48) to androidx.compose.ui.graphics.Color(0xFFF472B6)
     "cyan" -> androidx.compose.ui.graphics.Color(0xFF0891B2) to androidx.compose.ui.graphics.Color(0xFF22D3EE)
+    "orange" -> androidx.compose.ui.graphics.Color(0xFFEA580C) to androidx.compose.ui.graphics.Color(0xFFFDBA74)
     else -> androidx.compose.ui.graphics.Color(0xFF2563EB) to androidx.compose.ui.graphics.Color(0xFF06B6D4)
 }
 
@@ -147,11 +152,13 @@ fun PlansScreen(app: AppViewModel, startClass: String, startSubject: String, sta
     val ctx = LocalContext.current
     LaunchedEffect(Unit) { vm.load(); vm.billing.clearStatus() }
 
-    var plan by remember { mutableStateOf(startPlan.ifBlank { if (startSubject.isNotBlank() && startClass.isBlank()) "teacher" else "" }) }
-    var cls by remember { mutableStateOf(startClass) }
-    var teacherClass by remember { mutableStateOf(startClass) }
-    val subjects = remember { mutableStateListOf<String>().apply { if (startSubject.isNotBlank()) add(startSubject) } }
+    var plan by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(startPlan.ifBlank { "" }) }
     var gate by remember { mutableStateOf<Pair<PlanChoice, Int>?>(null) }
+    // the introduction is a dialog that opens with the screen (the owner, 2026-11-29), not when someone arrives for one particular plan; "How it works" opens it again
+    var intro by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(startPlan.isBlank()) }
+    if (intro) IntroDialog { intro = false }
+    val refCtx = androidx.compose.ui.platform.LocalContext.current
+    var refCode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(pk.wantuch.spacebook.referral.InstallRef.code(refCtx)) } // an affiliate's referral code (optional)
     gate?.let { (choice, uid) ->
         ParentalGate(onPass = { gate = null; activity?.let { vm.billing.buy(it, choice, uid) } }, onCancel = { gate = null })
     }
@@ -182,21 +189,19 @@ fun PlansScreen(app: AppViewModel, startClass: String, startSubject: String, sta
             return@Scaffold
         }
         val current = d.plans.firstOrNull { it.id == plan }
-        val chosen = current != null && when (current.pick) { "class" -> cls.isNotBlank(); "subjects" -> subjects.isNotEmpty(); else -> true }
+        val chosen = current != null
         val mine = if (state.user != null) entitlements.subscriptions else emptyList()
         val active = mine.any { it.status == "active" }
         val step = when { status is PlayBilling.Status.Done || (active && plan.isBlank()) -> 4; status is PlayBilling.Status.Working -> 3; chosen -> 2; else -> 1 }
         val white = androidx.compose.ui.graphics.Color.White
 
         LazyColumn(Modifier.fillMaxSize().padding(pad), state = list, contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            // 1. introduction
+            // 1. introduction: a dialog now (above); here only the way back to it
             item {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
-                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF14532D), androidx.compose.ui.graphics.Color(0xFF1E3A8A), androidx.compose.ui.graphics.Color(0xFF4C1D95))))
-                    .padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("🎓 Buy a Plan", color = white, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Unlock your complete SpaceBook learning. Choose a plan and pay securely with Google Play.", color = Soft)
-                    Ur("اپنا پلان منتخب کریں اور SpaceBook کا مکمل فائدہ اٹھائیں۔", color = white, bold = true)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Row(Modifier.clip(RoundedCornerShape(20.dp)).border(1.dp, Line, RoundedCornerShape(20.dp)).clickable { intro = true }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("❓ How it works", color = Soft, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
             // 2. steps
@@ -246,7 +251,9 @@ fun PlansScreen(app: AppViewModel, startClass: String, startSubject: String, sta
                             }
                         }
                         Text(vm.billing.price(p.id) ?: "PKR %,d".format(p.price), color = Gold, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+                        if (p.listPrice > p.price && p.save > 0) Text("Regular price PKR %,d · You save PKR %,d (%d%% OFF)".format(p.listPrice, p.save, p.savePct), color = Mint, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Text("for " + p.duration, color = Soft, fontSize = 13.sp)
+                        if (p.classes.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { p.classes.forEach { c -> Text(c, color = white, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(androidx.compose.ui.graphics.Color(0x22FFFFFF)).padding(horizontal = 8.dp, vertical = 3.dp)) } }
                         if (p.description.isNotBlank()) Text("✔ " + p.description, color = white, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(androidx.compose.ui.graphics.Color(0x14FFFFFF)).padding(10.dp))
                         Ur(p.descriptionUr, color = white)
@@ -255,8 +262,8 @@ fun PlansScreen(app: AppViewModel, startClass: String, startSubject: String, sta
                         }
                         p.excludes.forEach { Text("– $it", color = Soft, fontSize = 13.sp) }
                         Button(onClick = {
-                            plan = p.id; if (p.pick != "subjects") subjects.clear()
-                            scope.launch { list.animateScrollToItem(4 + (if (mine.isNotEmpty()) 1 else 0) + d.plans.size) }
+                            plan = p.id
+                            scope.launch { list.animateScrollToItem(4 + (if (mine.isNotEmpty()) 1 else 0) + d.plans.size - (if (d.plans.size <= 4) 0 else 1)) }
                         }, modifier = Modifier.fillMaxWidth().height(50.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = if (on) androidx.compose.ui.graphics.Color(0xFF16A34A) else c1)) {
                             Text(if (on) "✓ Selected · ${p.title}" else "Choose ${p.title}", fontWeight = FontWeight.Bold)
@@ -264,17 +271,16 @@ fun PlansScreen(app: AppViewModel, startClass: String, startSubject: String, sta
                     }
                 }
             }
-            // 4. comparison
-            item {
+            // 4. comparison (only while there are few plans: seven columns do not fit a phone; the cards above already list what each plan has)
+            if (d.plans.size <= 4) item {
                 Glass {
                     Text("Compare the plans", color = white, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Ur("تینوں پلانز کا موازنہ")
-                    fun scope(s: String, p: pk.wantuch.spacebook.data.remote.SalePlanDto) = when (s) { "all" -> "✓ All"; "class" -> "✓ 1 class"; "subjects" -> "✓ ${p.maxSubjects} books"; else -> "✗" }
+                    fun scope(s: String, p: pk.wantuch.spacebook.data.remote.SalePlanDto) = when (s) { "all" -> "✓ All"; "level" -> "✓ ${p.classes.size} classes"; else -> "✗" }
                     val rows = listOf<Pair<String, (pk.wantuch.spacebook.data.remote.SalePlanDto) -> String>>(
                         "Chapters" to { p -> scope(p.ent.read, p) },
                         "Study Plan" to { p -> scope(p.ent.study, p) },
                         "Past papers & testing" to { p -> if (p.ent.prep) "✓" else "✗" },
-                        "Current course testing" to { p -> if (p.ent.prep) "✓" else "✗" },
                         "Paper creation" to { p -> scope(p.ent.paper, p) },
                         "Devices" to { _ -> "1 PC + 1 mobile" },
                     )
@@ -287,35 +293,21 @@ fun PlansScreen(app: AppViewModel, startClass: String, startSubject: String, sta
                     }
                 }
             }
-            // 5. the class or books
-            if (current?.pick == "class") item {
-                Glass {
-                    Text("Choose your class", color = white, fontWeight = FontWeight.Bold)
-                    Ur("اپنی کلاس منتخب کریں")
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { d.classes.forEach { c -> FilterChip(selected = cls == c.id, onClick = { cls = c.id }, label = { Text(c.name) }) } }
-                }
-            }
-            if (current?.pick == "subjects") item {
-                Glass {
-                    Text("Choose up to ${current.maxSubjects} books (${subjects.size} chosen)", color = white, fontWeight = FontWeight.Bold)
-                    Ur("زیادہ سے زیادہ ${current.maxSubjects} کتابیں منتخب کریں")
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { d.classes.forEach { c -> FilterChip(selected = teacherClass == c.id, onClick = { teacherClass = c.id }, label = { Text(c.name) }) } }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        d.subjects.filter { it.cls == teacherClass }.forEach { s ->
-                            val on = s.id in subjects
-                            FilterChip(selected = on, onClick = { if (on) subjects.remove(s.id) else if (subjects.size < current.maxSubjects) subjects.add(s.id) }, label = { Text(s.name) })
-                        }
-                    }
-                    if (subjects.isNotEmpty()) Text("Chosen: " + subjects.mapNotNull { id -> d.subjects.firstOrNull { it.id == id }?.let { "${it.name} (${d.classes.firstOrNull { c -> c.id == it.cls }?.name ?: it.cls})" } }.joinToString(", "), color = Soft, fontSize = 13.sp)
-                }
-            }
             // 6. payment
             item {
+                // the result of a purchase is shown where the person is looking: bring the payment card into view when it changes
+                LaunchedEffect(status) { if (status is PlayBilling.Status.Working || status is PlayBilling.Status.Done || status is PlayBilling.Status.Failed) list.animateScrollToItem(4 + (if (mine.isNotEmpty()) 1 else 0) + d.plans.size - (if (d.plans.size <= 4) 0 else 1)) }
                 val productThere = current != null && (PlayBilling.PRODUCTS[current.id]?.let { it in products } == true || pk.wantuch.spacebook.BuildConfig.DEBUG)
                 Glass(border = androidx.compose.ui.graphics.Color(0x6622C55E)) {
                     Text("🔒 Pay with Google Play", color = white, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Ur("ادائیگی گوگل پلے کے ذریعے محفوظ طریقے سے ہوتی ہے۔")
                     Text(if (current == null) "Choose a plan above." else "${current.title} · " + (vm.billing.price(current.id) ?: "PKR %,d".format(current.price)) + " · " + current.duration, color = Soft)
+                    if (state.user != null && current != null) androidx.compose.material3.OutlinedTextField(
+                        value = refCode, onValueChange = { v -> refCode = v.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(24) },
+                        label = { Text("Referral code (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        supportingText = { Text("Got a code from a SpaceBook affiliate? Enter it here. Google Play prices stay the same.", color = Soft, fontSize = 12.sp) },
+                        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedTextColor = white, unfocusedTextColor = white, focusedLabelColor = Mint, unfocusedLabelColor = Soft),
+                    )
                     when {
                         state.user == null -> Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("Sign in to buy a plan") }
                         current == null -> {}
@@ -325,10 +317,10 @@ fun PlansScreen(app: AppViewModel, startClass: String, startSubject: String, sta
                             enabled = chosen && status !is PlayBilling.Status.Working && activity != null,
                             onClick = {
                                 val u = state.user ?: return@Button
-                                gate = PlanChoice(current.id, if (current.pick == "class") cls else null, if (current.pick == "subjects") subjects.toList() else emptyList()) to u.id
+                                gate = PlanChoice(current.id, refCode.trim().uppercase().takeIf { Regex("^[A-Z0-9_-]{3,24}$").matches(it) }) to u.id
                             },
                             modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFF16A34A)),
-                        ) { Text(if (chosen) "Buy ${current.title} with Google Play" else if (current.pick == "class") "Choose a class first" else "Choose books first", fontWeight = FontWeight.Bold) }
+                        ) { Text("Buy ${current.title} with Google Play", fontWeight = FontWeight.Bold) }
                     }
                     when (val s = status) {
                         is PlayBilling.Status.Working -> Text("Verifying your purchase…", color = Soft)
@@ -339,7 +331,7 @@ fun PlansScreen(app: AppViewModel, startClass: String, startSubject: String, sta
                     if (state.user != null) OutlinedButton(onClick = { vm.billing.restore() }, modifier = Modifier.fillMaxWidth()) { Text("Restore purchases", color = white) }
                     Text("👪 Ask a parent or guardian before buying.", color = Soft, fontSize = 13.sp)
                     Ur("خریدنے سے پہلے والدین یا سرپرست سے پوچھیں۔", size = 13)
-                    Text("Already bought on spacebook.pk with Easypaisa? Sign in with the same account and it opens here too.", color = Soft, fontSize = 12.sp)
+                    Text("Already have a plan on this account? Sign in with the same account and it opens here too.", color = Soft, fontSize = 12.sp)
                 }
             }
             // 7. devices
@@ -404,4 +396,58 @@ internal fun ParentalGate(onPass: () -> Unit, onCancel: () -> Unit) {
         },
         dismissButton = { androidx.compose.material3.TextButton(onClick = onCancel) { Text("Cancel") } },
     )
+}
+
+/** The introduction of the Plans screen as a modern dialog: a gradient head, the four steps on a coloured line, the Urdu line and one button (the website's #sbpIntro). Google Play only here. */
+@Composable
+private fun IntroDialog(onClose: () -> Unit) {
+    val white = androidx.compose.ui.graphics.Color.White
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(26.dp))
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color(0xFF0F1C44), androidx.compose.ui.graphics.Color(0xFF0A1330))))
+                .border(1.dp, androidx.compose.ui.graphics.Color(0x5993C5FD), RoundedCornerShape(26.dp)),
+        ) {
+            Box(
+                Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF047857), androidx.compose.ui.graphics.Color(0xFF1D4ED8), androidx.compose.ui.graphics.Color(0xFF6D28D9))))
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(white.copy(alpha = 0.18f)).border(1.dp, white.copy(alpha = 0.35f), RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) { Text("🎓", fontSize = 26.sp) }
+                    Text("12 MONTHS · FOUR EASY STEPS", color = androidx.compose.ui.graphics.Color(0xFFBBF7D0), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp)
+                    Text("Unlock your complete SpaceBook learning", color = white, fontSize = 23.sp, lineHeight = 27.sp, fontWeight = FontWeight.ExtraBold)
+                }
+                Box(
+                    Modifier.align(Alignment.TopEnd).size(34.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(0x59020617)).border(1.dp, white.copy(alpha = 0.28f), CircleShape)
+                        .clickable(onClickLabel = "Close", onClick = onClose),
+                    contentAlignment = Alignment.Center,
+                ) { Text("×", color = white, fontSize = 20.sp) }
+            }
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(
+                    Triple("Choose your plan", "Pick the class levels you need, and the Test Prep Plan for the tests.", androidx.compose.ui.graphics.Color(0xFF16A34A)),
+                    Triple("Pay with Google Play", "A safe payment in the app, with the account you already use on Google Play.", androidx.compose.ui.graphics.Color(0xFF2563EB)),
+                    Triple("Google confirms", "Your plan is checked at once. Nothing to type or send.", androidx.compose.ui.graphics.Color(0xFF7C3AED)),
+                    Triple("Plan activated", "It opens on this phone and on your computer with the same account.", androidx.compose.ui.graphics.Color(0xFFDB2777)),
+                ).forEachIndexed { i, (t, sub, c) ->
+                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.size(30.dp).clip(CircleShape).background(c), contentAlignment = Alignment.Center) { Text("${i + 1}", color = white, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp) }
+                        Column {
+                            Text(t, color = white, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text(sub, color = Soft, fontSize = 13.sp, lineHeight = 18.sp)
+                        }
+                    }
+                }
+                Ur("اپنا پلان منتخب کریں اور گوگل پلے سے ادائیگی کریں۔ ادائیگی کی تصدیق ہوتے ہی آپ کا پلان فعال ہو جاتا ہے۔", color = Soft, size = 14)
+            }
+            // a soft pulse so the one button is noticed
+            val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "go")
+            val k by pulse.animateFloat(1f, 1.02f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(800), androidx.compose.animation.core.RepeatMode.Reverse), label = "k")
+            Button(
+                onClick = onClose, shape = RoundedCornerShape(40.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFF16A34A), contentColor = white),
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 18.dp).heightIn(min = 44.dp).graphicsLayer { scaleX = k; scaleY = k },
+            ) { Text("Choose my plan  →", fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+        }
+    }
 }

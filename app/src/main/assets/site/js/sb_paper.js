@@ -17,6 +17,8 @@
  * Access: SBAccess.useQuestion('paper', …) when a paper is printed or downloaded (the first paper is free; the Teacher plan covers its subjects).
  * Public: window.renderPapersView(), window.SBPaper = { open, preset, state }. Old version: backup/papers-old-2026-11-24/. */
 (function () {
+  // the app's WebView reports 0 for every vh unit; the CSS uses --sbvh (1% of the real window height) there (css/sb_papers_page.css)
+  try { const setVh = () => document.documentElement.style.setProperty('--sbvh', (window.innerHeight / 100) + 'px'); setVh(); window.addEventListener('resize', setVh); } catch (e) { /* the browser's own vh is used */ }
   'use strict';
   const API = 'api/papers.php', TB = 'content/testbank/', LS = 'sbPaper:v2', LS_LIST = 'sbPaper:local:v2';
   const STEPS = ['Class & Subject', 'Design method', 'Question types', 'Configure marks', 'Select questions', 'Review & edit', 'Print / PDF'];
@@ -54,14 +56,19 @@
   const tGroup = id => (TYPE_META[id] || [0, 'B'])[1];
 
   // ------------------------------------------------------------------ state
-  const blankHeader = () => ({ board: '', school: '', exam: '', session: '', address: '', instructions: '', date: '', time: '', logo: '', showStudent: true, headerId: 0 });
+  // the school's name, board line, address and logo are remembered on this device and start every new paper (the owner, 2026-11-27)
+  const savedSchool = () => { try { const v = JSON.parse(localStorage.getItem('sbPaper:school') || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } };
+  // Paper header settings (Irfan, 2026-11-28): the school name, board line, address and logo that come on every new paper, or the plain board heading
+  function schoolForHeader() { const v = Object.assign({}, savedSchool()); if (v.hmode === 'board') { v.school = ''; v.logo = ''; v.address = ''; } delete v.hmode; return v; }
+  function setSchool(patch) { try { const v = Object.assign({}, savedSchool(), patch); localStorage.setItem('sbPaper:school', JSON.stringify(v)); return true; } catch (e) { return false; } }
+  const blankHeader = () => Object.assign({ board: '', school: '', exam: '', session: '', address: '', instructions: '', date: '', time: '', logo: '', showStudent: true, headerId: 0 }, schoolForHeader());
   const fresh = () => ({
     v: 2, id: 0, localId: 'p' + Date.now().toString(36), title: '', status: 'draft', step: 1, maxStep: 1,
     cls: '', course: 'government', series: '', sid: '', sname: '',
-    method: '', tplId: 0, types: [], sections: [], header: blankHeader(), doc: null, docStale: true, seed: 1
+    method: '', tplId: 0, types: [], sections: [], header: blankHeader(), doc: null, docStale: true, seed: 1, gen: null
   });
   let S = fresh();
-  const UI = { sec: 0, q: '', ch: 'all', src: 'all', topic: 'all', picked: {}, replace: null, open: {}, view: 'bank', zoom: 0.62, msg: '', busy: '', history: null, signedIn: null, ownOpen: false };
+  const UI = { sec: 0, q: '', ch: 'all', src: 'all', topic: 'all', fq: 'all', figOpen: false, figs: null, figsSid: '', figT: 'all', figSel: '', figCh: {}, picked: {}, replace: null, open: {}, view: 'bank', zoom: 0.62, msg: '', busy: '', history: null, signedIn: null, ownOpen: false };
   const CFG = { types: null, templates: [], headers: [], exam: {}, offer: { classesOff: [], seriesOff: [], privateOn: true }, loaded: false };
   const SHARDS = {}, BANK = {};
   let INDEX = null;
@@ -69,7 +76,18 @@
   // ------------------------------------------------------------------ helpers
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const strip = v => String(v == null ? '' : v).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  const fmt = t => { try { return window.MATH6_READER ? window.MATH6_READER.inline(String(t == null ? '' : t), false) : esc(t); } catch (e) { return esc(t); } };
+  // plain-text equations ("x^{2}+5x+6", "t_{1}", "10^25", "\sqrt{x}") that were stored without $ ... $ are typeset like the rest of the maths
+  const MATHTOK = /\^\{|\^[0-9A-Za-z]|_\{|[A-Za-z0-9)]_[0-9]|[A-Za-z0-9)]_[A-Za-z](?![A-Za-z0-9])|\\[A-Za-z]{2,}/;
+  const texify = txt => {
+    const s = String(txt == null ? '' : txt);
+    if (s.indexOf('$') >= 0 || s.indexOf('<') >= 0 || !MATHTOK.test(s)) return s;
+    return s.replace(/\S+/g, tok => {
+      const m = /^(.*?)([.,;:?!]*)$/.exec(tok), core = m[1], tail = m[2];
+      if (!core || !MATHTOK.test(core) || /[A-Za-z]{12,}/.test(core.replace(/\\[A-Za-z]+/g, ''))) return tok;      // a long word is prose, not a formula
+      return '$' + core.replace(/\^(\d+)(?!\})/g, '^{$1}') + '$' + tail;
+    });
+  };
+  const fmt = t => { try { return window.MATH6_READER ? window.MATH6_READER.inline(texify(t), false) : esc(t); } catch (e) { return esc(t); } };
   const rich = t => { const s = String(t == null ? '' : t); return /<(p|ul|ol|li|b|br|strong|em|i|sub|sup)\b/i.test(s) ? s.replace(/<(?!\/?(p|ul|ol|li|b|br|strong|em|i|sub|sup)\b)[^>]*>/gi, '') : fmt(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); };
   const ARABIC = /[؀-ۿ]/g, LATIN = /[A-Za-z]/g;
   const isRtl = t => { const s = strip(t).replace(/\$[^$]*\$/g, ' '); return (s.match(ARABIC) || []).length > (s.match(LATIN) || []).length; };
@@ -394,30 +412,139 @@
 
   // ------------------------------------------------------------------ the paper (HTML shared by the live preview, the editor and print)
   const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+  // ------------------------------------------------------------------ the paper's medium (the owner, 2026-11-27)
+  // Headings, question-type titles, instructions and header labels follow the medium of the paper: English, اردو, پښتو or العربية.
+  // "Auto" reads it from the subject (Urdu / Pashto / Arabic books) and from the script of the questions. Texts the teacher typed himself are never changed.
+  const MEDIA = [['auto', 'Auto'], ['en', 'English'], ['ur', 'اردو'], ['ps', 'پښتو'], ['ar', 'العربية']];
+  const URN = { ur: '۰۱۲۳۴۵۶۷۸۹', ps: '۰۱۲۳۴۵۶۷۸۹', ar: '٠١٢٣٤٥٦٧٨٩' };
+  const ARSCRIPT = /[؀-ۿݐ-ݿ]/;
+  function paperMedium() {
+    const m = (S.setup && S.setup.medium) || (S.doc && S.doc.setup && S.doc.setup.medium) || 'auto';
+    if (m !== 'auto') return m;
+    const key = subjKey(S.sid) + ' ' + (S.sname || '');
+    if (/pashto|پښتو/i.test(key)) return 'ps';
+    if (/arabic|quran|قرآن|عربی/i.test(key)) return 'ar';
+    if (/urdu|ugram|اردو/i.test(key)) return 'ur';
+    let all = 0, rtl = 0, ps = 0;
+    S.sections.forEach(s => s.items.forEach(it => { if (!it) return; all++; if (isRtl(it.q)) { rtl++; if (/[ټډړږښڼګ]/.test(it.q)) ps++; } }));
+    if (all && rtl * 2 > all) return ps * 4 > rtl ? 'ps' : 'ur';
+    return isRtl(S.sname) ? 'ur' : 'en';
+  }
+  const isRtlPaper = () => paperMedium() !== 'en';
+  const mNum = n => { const m = paperMedium(); return m === 'en' ? String(n) : String(n).replace(/\d/g, d => URN[m][d]); };
+  const L10N = {
+    en: { SECTION: 'SECTION', section: 'Section', time: 'Time', marksW: 'Marks', instr: 'Instructions:', cls: 'Class', subject: 'Subject', course: 'Course', govt: 'Government course', priv: 'Private course',
+      allowed: 'Time Allowed', total: 'Total Marks', date: 'Date', student: 'Student Name', roll: 'Roll No.', sec: 'Section', exam: 'Examination', end: '— The End —', q: 'Q.' },
+    ur: { SECTION: 'حصہ', section: 'حصہ', time: 'وقت', marksW: 'نمبر', instr: 'ہدایات:', cls: 'جماعت', subject: 'مضمون', course: 'نصاب', govt: 'سرکاری نصاب', priv: 'نجی نصاب',
+      allowed: 'وقت', total: 'کل نمبر', date: 'تاریخ', student: 'نامِ طالب علم', roll: 'رول نمبر', sec: 'سیکشن', exam: 'امتحان', end: '— ختم شد —', q: 'سوال ' },
+    ps: { SECTION: 'برخه', section: 'برخه', time: 'وخت', marksW: 'نمرې', instr: 'لارښوونې:', cls: 'ټولګی', subject: 'مضمون', course: 'نصاب', govt: 'دولتي نصاب', priv: 'خصوصي نصاب',
+      allowed: 'وخت', total: 'ټولې نمرې', date: 'نېټه', student: 'د زده کوونکي نوم', roll: 'رول نمبر', sec: 'برخه', exam: 'ازموینه', end: '— پای —', q: 'پوښتنه ' },
+    ar: { SECTION: 'القسم', section: 'القسم', time: 'الزمن', marksW: 'الدرجات', instr: 'تعليمات:', cls: 'الصف', subject: 'المادة', course: 'المنهج', govt: 'المنهج الحكومي', priv: 'المنهج الخاص',
+      allowed: 'الزمن المسموح', total: 'الدرجة الكلية', date: 'التاريخ', student: 'اسم الطالب', roll: 'رقم الجلوس', sec: 'الشعبة', exam: 'الامتحان', end: '— انتهى —', q: 'السؤال ' }
+  };
+  const lx = k => (L10N[paperMedium()] || L10N.en)[k];
+  // class, subject, section letters and the time line in the language of the paper (the standard names only; anything the teacher typed stays as typed)
+  const CLS_TR = {
+    ur: ['', 'اول', 'دوم', 'سوم', 'چہارم', 'پنجم', 'ششم', 'ہفتم', 'ہشتم', 'نہم', 'دہم', 'گیارہویں', 'بارہویں'],
+    ps: ['', 'لومړی', 'دوهم', 'دریم', 'څلورم', 'پنځم', 'شپږم', 'اووم', 'اتم', 'نهم', 'لسم', 'یوولسم', 'دولسم'],
+    ar: ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر']
+  };
+  const SUBJ_TR = {
+    ur: [[/general science/i, 'عمومی سائنس'], [/math/i, 'ریاضی'], [/physics/i, 'طبیعیات'], [/chem/i, 'کیمیا'], [/bio/i, 'حیاتیات'], [/english/i, 'انگریزی'], [/urdu/i, 'اردو'], [/pashto/i, 'پشتو'], [/arabic/i, 'عربی'],
+      [/quran/i, 'مطالعۂ قرآن'], [/islam/i, 'اسلامیات'], [/computer/i, 'کمپیوٹر سائنس'], [/pak/i, 'مطالعہ پاکستان'], [/health/i, 'صحت و جسمانی تعلیم'], [/art|drawing/i, 'آرٹ اور ماڈل ڈرائنگ'], [/geograph/i, 'جغرافیہ'], [/history/i, 'تاریخ'], [/social/i, 'معاشرتی علوم'], [/science/i, 'سائنس']],
+    ps: [[/general science/i, 'عمومي ساینس'], [/math/i, 'ریاضي'], [/physics/i, 'فزیک'], [/chem/i, 'کیمیا'], [/bio/i, 'بیولوجي'], [/english/i, 'انګلیسي'], [/urdu/i, 'اردو'], [/pashto/i, 'پښتو'], [/arabic/i, 'عربي'],
+      [/quran/i, 'د قرآن مطالعه'], [/islam/i, 'اسلامیات'], [/computer/i, 'کمپیوټر ساینس'], [/pak/i, 'پاکستاني مطالعات'], [/health/i, 'روغتیا او جسماني روزنه'], [/art|drawing/i, 'هنر او ماډل انځورګري'], [/geograph/i, 'جغرافیه'], [/history/i, 'تاریخ'], [/social/i, 'ټولنیز علوم'], [/science/i, 'ساینس']],
+    ar: [[/general science/i, 'العلوم العامة'], [/math/i, 'الرياضيات'], [/physics/i, 'الفيزياء'], [/chem/i, 'الكيمياء'], [/bio/i, 'الأحياء'], [/english/i, 'اللغة الإنجليزية'], [/urdu/i, 'اللغة الأردية'], [/pashto/i, 'اللغة البشتوية'], [/arabic/i, 'اللغة العربية'],
+      [/quran/i, 'دراسة القرآن'], [/islam/i, 'الدراسات الإسلامية'], [/computer/i, 'علوم الحاسوب'], [/pak/i, 'دراسات باكستان'], [/health/i, 'الصحة والتربية البدنية'], [/art|drawing/i, 'الفن والرسم'], [/geograph/i, 'الجغرافيا'], [/history/i, 'التاريخ'], [/social/i, 'الدراسات الاجتماعية'], [/science/i, 'العلوم']]
+  };
+  const SEC_LETTER = { ur: { A: 'الف', B: 'ب', C: 'ج', D: 'د', E: 'ہ' }, ps: { A: 'الف', B: 'ب', C: 'ج', D: 'د', E: 'ه' }, ar: { A: 'أ', B: 'ب', C: 'ج', D: 'د', E: 'هـ' } };
+  const TIME_TR = {
+    ur: [[/\bSections\b/g, 'حصے'], [/\bSection\b/g, 'حصہ'], [/\band\b/g, 'اور'], [/\bminutes?\b/g, 'منٹ'], [/\bhours\b/g, 'گھنٹے'], [/\bhour\b/g, 'گھنٹہ']],
+    ps: [[/\bSections\b/g, 'برخې'], [/\bSection\b/g, 'برخه'], [/\band\b/g, 'او'], [/\bminutes?\b/g, 'دقیقې'], [/\bhours\b/g, 'ساعتونه'], [/\bhour\b/g, 'ساعت']],
+    ar: [[/\bSections\b/g, 'الأقسام'], [/\bSection\b/g, 'القسم'], [/\band\b/g, 'و'], [/\bminutes?\b/g, 'دقيقة'], [/\bhours\b/g, 'ساعات'], [/\bhour\b/g, 'ساعة']]
+  };
+  function clsTr(id) {
+    const m = paperMedium(), n = clsNum(id);
+    return m === 'en' || !n || !(CLS_TR[m] || [])[n] ? clsName(id) : CLS_TR[m][n];
+  }
+  function subjTr(name) {
+    const m = paperMedium(), list = SUBJ_TR[m];
+    if (!list || ARSCRIPT.test(name || '')) return name;
+    const hit = list.find(x => x[0].test(name || ''));
+    return hit ? hit[1] : name;
+  }
+  const secLetter = L => { const m = paperMedium(); return m !== 'en' && SEC_LETTER[m] && SEC_LETTER[m][L] ? SEC_LETTER[m][L] : L; };
+  function timeTr(txt) {
+    const m = paperMedium(), rules = TIME_TR[m];
+    if (!rules || !txt || ARSCRIPT.test(txt)) return txt;
+    let r = String(txt);
+    rules.forEach(x => { r = r.replace(x[0], x[1]); });
+    r = r.replace(/\b([A-E])\b/g, (a, L) => secLetter(L));                   // "Section A" -> "حصہ الف"
+    return r.replace(/\d+/g, mNum);
+  }
+  const qTag = n => paperMedium() === 'en' ? 'Q.' + n : lx('q') + mNum(n);
+  const TITLES = {
+    ur: { mcq: 'کثیر الانتخابی سوالات', tf: 'درست / غلط', fill: 'خالی جگہیں پُر کریں', match: 'کالم ملائیں', short: 'مختصر سوالات', long: 'تفصیلی سوالات', shapes: 'شکل / خاکہ کے سوالات', meaning: 'الفاظ کے معنی', wordUse: 'الفاظ کا استعمال',
+      syn: 'مترادفات', ant: 'متضاد الفاظ', paraTr: 'عبارت کا ترجمہ', sentTr: 'جملوں کا ترجمہ', wordTr: 'الفاظ کا ترجمہ', compr: 'عبارت پڑھ کر سوالات کے جوابات دیں', app: 'درخواستیں', story: 'کہانیاں', letter: 'خطوط', essay: 'مضامین' },
+    ps: { mcq: 'څو انتخابي پوښتنې', tf: 'سم / ناسم', fill: 'تشې ډکې کړئ', match: 'ستنې سره ولګوئ', short: 'لنډې پوښتنې', long: 'اوږدې پوښتنې', shapes: 'د شکل / انځور پوښتنې', meaning: 'د ټکو معنا', wordUse: 'د ټکو استعمال',
+      syn: 'مترادف ټکي', ant: 'متضاد ټکي', paraTr: 'د عبارت ژباړه', sentTr: 'د جملو ژباړه', wordTr: 'د ټکو ژباړه', compr: 'عبارت ولولئ او پوښتنو ته ځواب ورکړئ', app: 'غوښتنلیکونه', story: 'کیسې', letter: 'لیکونه', essay: 'مضمونونه' },
+    ar: { mcq: 'أسئلة الاختيار من متعدد', tf: 'صح / خطأ', fill: 'املأ الفراغات', match: 'صل بين العمودين', short: 'أسئلة قصيرة', long: 'أسئلة مقالية', shapes: 'أسئلة الأشكال', meaning: 'معاني الكلمات', wordUse: 'استعمال الكلمات',
+      syn: 'المترادفات', ant: 'الأضداد', paraTr: 'ترجمة الفقرة', sentTr: 'ترجمة الجمل', wordTr: 'ترجمة الكلمات', compr: 'اقرأ الفقرة وأجب عن الأسئلة', app: 'طلبات', story: 'قصص', letter: 'رسائل', essay: 'مقالات' }
+  };
+  const INSTRS = {
+    ur: { mcqb: 'درست جواب کا انتخاب کریں اور جوابی شیٹ پر متعلقہ دائرہ بھر دیں۔', mcq: 'درست جواب کا انتخاب کریں۔', short: 'مندرجہ ذیل سوالات کے مختصر جوابات لکھیں۔', long: 'مندرجہ ذیل سوالات کے تفصیلی جوابات لکھیں۔',
+      fill: 'خالی جگہیں پُر کریں۔', tf: 'درست بیان کے لیے T اور غلط کے لیے F لکھیں۔', match: 'کالم الف کو کالم ب سے ملائیں۔', meaning: 'مندرجہ ذیل الفاظ کے معنی لکھیں۔', wordUse: 'مندرجہ ذیل الفاظ کو اپنے جملوں میں استعمال کریں۔',
+      syn: 'مندرجہ ذیل الفاظ کے مترادف لکھیں۔', ant: 'مندرجہ ذیل الفاظ کے متضاد لکھیں۔', paraTr: 'مندرجہ ذیل عبارت کا ترجمہ کریں۔', sentTr: 'مندرجہ ذیل جملوں کا ترجمہ کریں۔', wordTr: 'مندرجہ ذیل الفاظ کا ترجمہ کریں۔',
+      compr: 'عبارت غور سے پڑھیں اور سوالات کے جوابات دیں۔', app: 'درج ذیل میں سے کسی ایک پر درخواست لکھیں۔', story: 'درج ذیل میں سے کسی ایک پر کہانی لکھیں۔', letter: 'درج ذیل میں سے کسی ایک پر خط لکھیں۔',
+      essay: 'درج ذیل میں سے کسی ایک پر مضمون لکھیں۔', shapes: 'شکل دیکھ کر سوال کا جواب دیں۔' },
+    ps: { mcqb: 'سم ځواب غوره کړئ او د ځوابونو پاڼې کې اړونده دایره ډکه کړئ.', mcq: 'سم ځواب غوره کړئ.', short: 'لاندې پوښتنو ته لنډ ځوابونه ولیکئ.', long: 'لاندې پوښتنو ته مفصل ځوابونه ولیکئ.',
+      fill: 'تشې ډکې کړئ.', tf: 'د سم بیان لپاره T او د ناسم لپاره F ولیکئ.', match: 'ستنه الف له ستنې ب سره ولګوئ.', meaning: 'د لاندې ټکو معنا ولیکئ.', wordUse: 'لاندې ټکي په خپلو جملو کې وکاروئ.',
+      syn: 'د لاندې ټکو مترادف ولیکئ.', ant: 'د لاندې ټکو متضاد ولیکئ.', paraTr: 'لاندې عبارت ژباړئ.', sentTr: 'لاندې جملې ژباړئ.', wordTr: 'لاندې ټکي ژباړئ.',
+      compr: 'عبارت په غور ولولئ او پوښتنو ته ځواب ورکړئ.', app: 'له لاندې څخه پر یوه غوښتنلیک ولیکئ.', story: 'له لاندې څخه پر یوه کیسه ولیکئ.', letter: 'له لاندې څخه پر یوه لیک ولیکئ.',
+      essay: 'له لاندې څخه پر یوه مضمون ولیکئ.', shapes: 'شکل ته وګورئ او پوښتنې ته ځواب ورکړئ.' },
+    ar: { mcqb: 'اختر الإجابة الصحيحة وظلّل الدائرة المناسبة في ورقة الإجابة.', mcq: 'اختر الإجابة الصحيحة.', short: 'اكتب إجابات قصيرة عن الأسئلة الآتية.', long: 'اكتب إجابات مفصلة عن الأسئلة الآتية.',
+      fill: 'املأ الفراغات.', tf: 'اكتب T للعبارة الصحيحة وF للعبارة الخاطئة.', match: 'صل العمود (أ) بالعمود (ب).', meaning: 'اكتب معاني الكلمات الآتية.', wordUse: 'استعمل الكلمات الآتية في جمل من عندك.',
+      syn: 'اكتب مرادفات الكلمات الآتية.', ant: 'اكتب أضداد الكلمات الآتية.', paraTr: 'ترجم الفقرة الآتية.', sentTr: 'ترجم الجمل الآتية.', wordTr: 'ترجم الكلمات الآتية.',
+      compr: 'اقرأ الفقرة بتمعن وأجب عن الأسئلة.', app: 'اكتب طلبًا في واحد مما يأتي.', story: 'اكتب قصة في واحد مما يأتي.', letter: 'اكتب رسالة في واحد مما يأتي.',
+      essay: 'اكتب مقالًا في واحد مما يأتي.', shapes: 'انظر إلى الشكل وأجب عن السؤال.' }
+  };
+  // the section title / instruction as printed: translated while it is still the standard English text, kept when the teacher wrote it himself
+  function secTitle(s) {
+    const m = paperMedium(), t = TITLES[m] && TITLES[m][s.type];
+    return t && !ARSCRIPT.test(s.title || '') ? t : s.title;
+  }
+  function secInstr(s) {
+    const m = paperMedium(), tb = INSTRS[m];
+    if (!tb || !s.instr || ARSCRIPT.test(s.instr)) return s.instr || '';
+    const k = tKind(s.type);
+    return (k === 'mcq' ? (/bubble/i.test(s.instr) || S.method === 'board' ? tb.mcqb : tb.mcq) : tb[s.type]) || s.instr;
+  }
   function headerHtml(rtl) {
     const h = S.header, tpl = curTpl();
     const board = strip(h.board) || (S.method === 'board' && tpl ? tpl.board : '');
-    const course = S.course === 'private' ? ((data().series[S.series] || {}).name || 'Private course') : 'Government course';
+    const course = S.course === 'private' ? ((data().series[S.series] || {}).name || lx('priv')) : lx('govt');
     const roll = '<span class="pp-roll">' + '<i></i>'.repeat(6) + '</span>';
     const exam = CFG.exam || {};
     const stu = h.showStudent !== false && exam.studentFields !== false;
     return `<header class="pp-hd" contenteditable="true">
       <div class="pp-hd-top">${h.logo ? `<img class="pp-logo" src="${esc(h.logo)}" alt="">` : ''}
         <div class="pp-hd-t">${board ? `<div class="pp-board">${esc(board)}</div>` : ''}${strip(h.school) ? `<div class="pp-school">${esc(h.school)}</div>` : ''}${strip(h.address) ? `<div class="pp-addr">${esc(h.address)}</div>` : ''}
-          <div class="pp-exam">${esc([h.exam || 'Examination', h.session].filter(Boolean).join(' · '))}</div></div>
+          <div class="pp-exam">${esc([h.exam || lx('exam'), h.session].filter(Boolean).join(' · '))}</div></div>
         ${h.logo ? '<span class="pp-logo-sp"></span>' : ''}</div>
-      <table class="pp-meta"><tr><td><b>Class:</b> ${esc(clsName(S.cls))}</td><td><b>Subject:</b> ${esc(S.sname)}</td><td><b>Course:</b> ${esc(course)}</td></tr>
-        <tr><td><b>Time Allowed:</b> ${esc(h.time || '__________')}</td><td><b>Total Marks:</b> ${paperTotal()}</td><td><b>Date:</b> ${esc(h.date || '____/____/______')}</td></tr>
-        ${stu ? `<tr><td><b>Student Name:</b> ____________________</td><td><b>Roll No.</b> ${roll}</td><td><b>Section:</b> ________</td></tr>` : ''}</table>
-      ${strip(h.instructions) ? `<p class="pp-gi"><b>${rtl ? 'ہدایات:' : 'Instructions:'}</b> ${esc(h.instructions)}</p>` : ''}
+      <table class="pp-meta"><tr><td><b>${lx('cls')}:</b> ${esc(clsTr(S.cls))}</td><td><b>${lx('subject')}:</b> ${esc(subjTr(S.sname))}</td><td><b>${lx('course')}:</b> ${esc(course)}</td></tr>
+        <tr><td><b>${lx('allowed')}:</b> ${esc(timeTr(h.time) || '__________')}</td><td><b>${lx('total')}:</b> ${mNum(paperTotal())}</td><td><b>${lx('date')}:</b> ${esc(h.date || '____/____/______')}</td></tr>
+        ${stu ? `<tr><td><b>${lx('student')}:</b> ____________________</td><td><b>${lx('roll')}</b> ${roll}</td><td><b>${lx('sec')}:</b> ________</td></tr>` : ''}</table>
+      ${strip(h.instructions) ? `<p class="pp-gi"><b>${lx('instr')}</b> ${esc(h.instructions)}</p>` : ''}
     </header>`;
   }
   function attemptLine(s, rtl) {
-    const n = +s.attempt, t = s.total, m = +s.marks;
-    if (rtl) return n < t ? `کوئی سے ${urNum(n)} سوالات حل کریں۔ ہر سوال کے ${urNum(m)} نمبر ہیں۔` : `تمام سوالات حل کریں۔ ہر سوال کے ${urNum(m)} نمبر ہیں۔`;
-    return (n < t ? `Attempt any ${n} out of ${t}.` : 'Attempt all.') + ` Each carries ${m} mark${m === 1 ? '' : 's'}.`;
+    const n = +s.attempt, tt = s.total, m = +s.marks, med = paperMedium(), any = n < tt;
+    if (med === 'ur') return (any ? `${mNum(tt)} میں سے کوئی ${mNum(n)} سوالات حل کریں۔` : 'تمام سوالات حل کریں۔') + ` ہر سوال کے ${mNum(m)} نمبر ہیں۔`;
+    if (med === 'ps') return (any ? `له ${mNum(tt)} څخه هر ${mNum(n)} پوښتنې حل کړئ.` : 'ټولې پوښتنې حل کړئ.') + ` هره پوښتنه ${mNum(m)} نمرې لري.`;
+    if (med === 'ar') return (any ? `أجب عن أي ${mNum(n)} من ${mNum(tt)} أسئلة.` : 'أجب عن جميع الأسئلة.') + (m === 1 ? ' لكل سؤال درجة واحدة.' : ` لكل سؤال ${mNum(m)} درجات.`);
+    return (any ? `Attempt any ${n} out of ${tt}.` : 'Attempt all.') + ` Each carries ${m} mark${m === 1 ? '' : 's'}.`;
   }
-  const marksTag = (s, rtl) => `<span class="pp-mk">(${rtl ? urNum(s.attempt) + ' × ' + urNum(s.marks) + ' = ' + urNum(secTotal(s)) : s.attempt + ' × ' + s.marks + ' = ' + secTotal(s)})</span>`;
+  const marksTag = (s, rtl) => `<span class="pp-mk">(${mNum(s.attempt) + ' × ' + mNum(s.marks) + ' = ' + mNum(secTotal(s))})</span>`;
   let markRefs = false;                                  // the live preview marks each question with its bank id, to find it again
   const refAttr = it => markRefs && it && it.ref ? ` data-pq="${esc(it.type + '|' + it.ref)}"` : '';
   // ---------------- pictures in a question (it.imgs, js/sb_paper_img.js): shapes, illustrations, textbook pictures, uploads, drawings.
@@ -430,13 +557,22 @@
     const img = side ? `position:absolute;left:50%;top:50%;width:${(100 * iw / ih).toFixed(3)}%;height:${(100 * ih / iw).toFixed(3)}%;transform:translate(-50%,-50%) ${tf}` : `width:100%;height:100%;${tf ? 'transform:' + tf : ''}`;
     return `<figure class="pp-fig al-${al}${m.border ? ' bd' : ''}" style="width:${w}%"><span class="pp-fig-box" style="aspect-ratio:${side ? ih + '/' + iw : iw + '/' + ih}"><img src="${esc(m.src)}" alt="${esc(m.cap || '')}" style="${img}"></span>${strip(m.cap) ? `<figcaption>${esc(m.cap)}</figcaption>` : ''}</figure>`;
   }
+  // a table taken from the book (Book figures tab): a real table, rows of text cells, first row a header when m.head
+  function tblHtml(m) {
+    const R = (m.rows || []).map(r => Array.isArray(r) ? r : []), n = Math.max(1, ...R.map(r => r.length));
+    const cellH = (c, th) => { const t = String(c == null ? '' : c); return `<${th ? 'th' : 'td'} dir="${dirOf(t)}">${esc(t)}</${th ? 'th' : 'td'}>`; };
+    const body = R.map((r, i) => `<tr>${Array.from({ length: n }, (_, k) => cellH(r[k], m.head && i === 0)).join('')}</tr>`).join('');
+    return `<table class="pp-tbl">${strip(m.cap) ? `<caption>${esc(m.cap)}</caption>` : ''}${body}</table>`;
+  }
   function withImgs(it, text) {                          // the question text with its pictures: floating ones beside it, the others under it
     const L = it && Array.isArray(it.imgs) ? it.imgs.filter(m => m && m.src) : [];
+    const TB = it && Array.isArray(it.tables) ? it.tables.filter(m => m && Array.isArray(m.rows) && m.rows.length) : [];
+    if (TB.length) text = text + TB.map(tblHtml).join('');
     if (!L.length) return text;
     const fl = L.filter(m => /^float/.test(m.align)), bl = L.filter(m => !/^float/.test(m.align));
     return fl.map(figHtml).join('') + text + (bl.length ? `<div class="pp-imgs">${bl.map(figHtml).join('')}</div>` : '') + (fl.length ? '<span class="pp-img-clr"></span>' : '');
   }
-  const IMG_V = '20261124b';
+  const IMG_V = '20261125c';
   let imgLib = null;
   function loadImgLib() {
     if (window.SBPaperImg) return Promise.resolve(window.SBPaperImg);
@@ -453,16 +589,16 @@
   // spec 'i:j' = question j of section i, 'own' = the "Your own question" form (kept in UI.ownImgs until it is added)
   function openImg(spec) {
     let t, sec = curSec(), item = null, aspKey = '';
-    if (spec === 'own') t = { title: 'Your own question', q: UI.ownQ || '', get: () => UI.ownImgs || [], set: v => { UI.ownImgs = v; } };
+    if (spec === 'own') t = { title: 'Your own question', q: UI.ownQ || '', get: () => UI.ownImgs || [], set: v => { UI.ownImgs = v; }, setQ: v => { UI.ownQ = v; }, getTables: () => UI.ownTables || [], setTables: v => { UI.ownTables = v; } };
     else {
       const [i, j] = String(spec).split(':').map(Number), it = S.sections[i] && S.sections[i].items[j]; if (!it) return;
       sec = S.sections[i]; item = it; aspKey = 'q:' + i + ':' + j;
-      t = { title: (strip(S.sections[i].title) || tLabel(S.sections[i].type)) + ' · question ' + (j + 1), q: it.q, get: () => it.imgs || [], set: v => { if (v && v.length) it.imgs = v; else delete it.imgs; } };
+      t = { title: (strip(S.sections[i].title) || tLabel(S.sections[i].type)) + ' · question ' + (j + 1), q: it.q, get: () => it.imgs || [], set: v => { if (v && v.length) it.imgs = v; else delete it.imgs; }, setQ: v => { it.q = v; }, getTables: () => it.tables || [], setTables: v => { if (v && v.length) it.tables = v; else delete it.tables; } };
     }
     const ctx = {
       api, toast, esc, cls: S.cls, sid: S.sid, sname: S.sname, signedIn: () => UI.signedIn, inApp: inApp(),
       // the question as it prints: text, pictures and its answer space
-      preview: (L, q) => withImgs({ imgs: L }, rich(q || '')) + (sec ? spaceHtml(sec, spec === 'own' ? { q: q || '', space: UI.ownSpace } : item, {}) : ''),
+      preview: (L, q) => withImgs({ imgs: L, tables: t.getTables ? t.getTables() : [] }, rich(q || '')) + (sec ? spaceHtml(sec, spec === 'own' ? { q: q || '', space: UI.ownSpace } : item, {}) : ''),
       // answer space of this question (the answer-space controls of sb_paper.js; 'own' is kept in UI.ownSpace until the question is added)
       aspHtml: () => sec ? aspControls(spec === 'own' ? UI.ownSpace : item.space, spec === 'own' ? 'own' : aspKey, spec !== 'own') : '',
       aspSet: (key, f, v) => { if (key === 'own') ownAspSet(f, v); else aspSet(key, f, v); },
@@ -508,7 +644,7 @@
   function ownPreview(s) {
     const q = UI.ownQ || '', mcq = tKind(s.type) === 'mcq', lines = q.split(/\n+/).map(x => x.trim()).filter(Boolean);
     const text = mcq && lines.length > 1 ? lines[0] : q, opts = mcq && lines.length > 1 ? `<div class="pp-opts">${lines.slice(1).map((o, j) => `<span class="pp-opt"><b>(${LETTERS[j] || j + 1})</b> ${fmt(o.replace(/^\*\s*/, ''))}</span>`).join('')}</div>` : '';
-    return `<div class="pp-q">${withImgs({ imgs: UI.ownImgs || [] }, text ? rich(text) : '<i style="color:#9ca3af">Your question</i>')}</div>${opts}${spaceHtml(s, { q, space: UI.ownSpace }, {})}`;
+    return `<div class="pp-q">${withImgs({ imgs: UI.ownImgs || [], tables: UI.ownTables || [] }, text ? rich(text) : '<i style="color:#9ca3af">Your question</i>')}</div>${opts}${spaceHtml(s, { q, space: UI.ownSpace }, {})}`;
   }
   function itemHtml(s, it, i, key) {
     const k = tKind(s.type), d = dirOf(it.q);
@@ -614,29 +750,33 @@
   const PB_HTML = '<div class="sbpe-pb" contenteditable="false">Page break</div>';
   function styledPaperHtml(opts) {
     const id = curStyle(), st = STYLES[id], h = S.header;
-    const rtlPaper = /urdu|pashto|arabic|ugram/i.test(subjKey(S.sid)) || isRtl(S.sname);
+    const rtlPaper = isRtlPaper();
     const school = strip(h.school) || strip(h.board) || 'School / College name';
     const exam = [h.exam || 'Examination', h.session].filter(Boolean).join(' – ');
     const stu = h.showStudent !== false && (CFG.exam || {}).studentFields !== false;
-    let html = `<header class="ps-hd">
+    const hdHtml = `<header class="ps-hd">
       <div class="ps-hd-row"><div class="ps-logo">${h.logo ? `<img src="${esc(h.logo)}" alt="">` : LOGO_MARK + '<b>SpaceBook</b>'}</div>
         <div class="ps-hd-c"><div class="ps-school">${esc(school)}</div>${strip(h.board) && strip(h.school) ? `<div class="ps-board">${esc(h.board)}</div>` : ''}${strip(h.address) ? `<div class="ps-addr">${esc(h.address)}</div>` : ''}<div class="ps-exam">${esc(exam)}</div></div>
         <div class="ps-roll"><div>Roll No: <i></i></div><div>Date: ${h.date ? `<span>${esc(h.date)}</span>` : '<i></i>'}</div>${stu ? '<div>Name: <i></i></div><div>Section: <i></i></div>' : ''}</div></div>
       <div class="ps-bar"><span><b>Class:</b> ${esc(clsName(S.cls).replace(/^Class\s+/i, ''))}</span><span><b>Subject:</b> ${esc(S.sname)}</span><span><b>Time:</b> ${esc(h.time || '______')}</span><span><b>Total Marks:</b> ${paperTotal()}</span></div>
     </header>`;
-    if (strip(h.instructions)) html += `<p class="ps-gi"><b>${rtlPaper ? 'ہدایات:' : 'Instructions:'}</b> ${esc(h.instructions)}</p>`;
-    let n = 0, lastSec = null;
+    let html = hdHtml;
+    if (strip(h.instructions)) html += `<p class="ps-gi"><b>${lx('instr')}</b> ${esc(h.instructions)}</p>`;
+    let n = 0, lastSec = null, secNo = 0;
     const lay = setup();
     S.sections.forEach(s => {
       const items = opts.slots ? s.items : s.items.filter(Boolean);
       if (!items.some(Boolean) && !opts.slots) return;
       const newSec = lastSec !== null && lastSec !== s.sec;
-      if ((newSec && lay.secBreak) || (s.newPage && lastSec !== null)) html += PB_HTML;
+      // Irfan, 2026-11-28: every section after the first starts a new page; the paper header is repeated on Section A and Section B only (and the bubble sheet)
+      // Irfan, 2026-11-28 (v2): Section A on its own page(s); Section B starts a new page with the header; C, D... follow B (no break, no header)
+      if (newSec) { secNo++; if (secNo === 1) html += PB_HTML + hdHtml; else if (s.newPage) html += PB_HTML; }
+      else if (s.newPage && lastSec !== null) html += PB_HTML;
       if (newSec && lay.numbering === 'section') n = 0;
       lastSec = s.sec;
       const rtl = rtlPaper || isRtl(s.title), k = tKind(s.type);
-      html += `<h2 class="ps-sec" dir="${rtl ? 'rtl' : 'ltr'}"><span class="ps-sec-t">${rtl ? 'حصہ' : 'Section'} – ${esc(s.sec)} : ${esc(s.title)}</span><span class="ps-sec-m">(${s.attempt} × ${s.marks} = ${secTotal(s)})</span></h2>
-        <p class="ps-ins" dir="${rtl ? 'rtl' : 'ltr'}">${esc(s.instr ? s.instr + ' ' : '')}${attemptLine(s, rtl)}</p>`;
+      html += `<h2 class="ps-sec" dir="${rtl ? 'rtl' : 'ltr'}"><span class="ps-sec-t">${lx('section')} – ${esc(secLetter(s.sec))} : ${esc(secTitle(s))}</span><span class="ps-sec-m">(${s.attempt} × ${s.marks} = ${secTotal(s)})</span></h2>
+        <p class="ps-ins" dir="${rtl ? 'rtl' : 'ltr'}">${esc(secInstr(s) ? secInstr(s) + ' ' : '')}${attemptLine(s, rtl)}</p>`;
       if (k === 'match') { const real = items.filter(Boolean); html += matchHtml(s, real, opts.key); n += real.length; return; }
       items.forEach(it => {
         n++;
@@ -646,11 +786,11 @@
         if (k === 'tf') body += ' <span class="pp-tf">( T / F )</span>';
         const opt = k === 'mcq' ? `<div class="ps-opts${(it.o || []).some(o => strip(o).length > 24) ? ' two' : ''}">${(it.o || []).map((o, j) => `<span class="${opts.key && j === it.a ? 'ok' : ''}">${LETTERS[j]}. ${fmt(o)}</span>`).join('')}</div>` : '';
         const key = opts.key && k !== 'mcq' ? `<div class="pp-key">✔ ${rich(it.ans || '')}</div>` : '';
-        html += `<div class="ps-q" dir="${d}"${refAttr(it)}><span class="ps-n">${rtl ? urNum(n) : n}.</span><div class="ps-b"><div>${withImgs(it, body)}</div>${opt}${key}</div><span class="ps-mk">(${s.marks})</span></div>` + spaceHtml(s, it, opts);
+        html += `<div class="ps-q" dir="${d}"${refAttr(it)}><span class="ps-n">${mNum(n)}.</span><div class="ps-b"><div>${withImgs(it, body)}</div>${opt}${key}</div><span class="ps-mk">(${s.marks})</span></div>` + spaceHtml(s, it, opts);
       });
     });
     if (bubbleOn()) html += '<div class="sbpe-pb" contenteditable="false">Page break</div>' + bubbleHtml(opts.key);
-    return `<div class="pp ps ps-${id} ps-sec-${st[3]}" dir="${rtlPaper ? 'rtl' : 'ltr'}" style="--ps-ac:${st[1]};--ps-ac2:${st[2]};${paperStyle().replace(/font-family:[^;]*;/, 'font-family:' + st[5] + ",'Noto Nastaliq Urdu',serif;")}">${html}</div>`;
+    return `<div class="pp ps ps-${id} ps-sec-${st[3]}" dir="${rtlPaper ? 'rtl' : 'ltr'}" style="--ps-ac:${st[1]};--ps-ac2:${st[2]};${paperStyle(rtlPaper, st[5])}">${html}</div>`;
   }
   function styleGallery() {
     const cur = curStyle();
@@ -660,47 +800,50 @@
   function paperHtml(opts) {
     opts = opts || {};
     if (curStyle()) return styledPaperHtml(opts);
-    const rtlPaper = /urdu|pashto|arabic|ugram/i.test(subjKey(S.sid)) || isRtl(S.sname);
+    const rtlPaper = isRtlPaper();
     let q = 0, html = headerHtml(rtlPaper);
     const bySec = [];
     S.sections.forEach(s => { let g = bySec.find(x => x.sec === s.sec); if (!g) bySec.push(g = { sec: s.sec, list: [] }); g.list.push(s); });
     const showSecHead = S.method === 'board' || bySec.length > 1;
     const lay = setup();                                   // Step 6 layout: numbering and page breaks
     bySec.forEach((g, gi) => {
-      if (gi && lay.secBreak) html += PB_HTML;
+      // Irfan, 2026-11-28: every section after the first starts a new page; the paper header is repeated on Section A and Section B only (and the bubble sheet)
+      if (gi === 1) html += PB_HTML + headerHtml(rtlPaper);     // Section A alone; Section B new page + header; C, D... flow on after B
+      else if (gi && g.list[0].newPage) html += PB_HTML;
       if (lay.numbering === 'section') q = 0;
       const tot = g.list.reduce((t, s) => t + secTotal(s), 0);
       const time = g.list.map(s => s.time).filter(Boolean)[0];
-      if (showSecHead) html += `<h2 class="pp-sec">${rtlPaper ? 'حصہ' : 'SECTION'} ${esc(g.sec)}${time ? ` <small>(${rtlPaper ? 'وقت' : 'Time'}: ${esc(time)})</small>` : ''} <span class="pp-mk">${rtlPaper ? 'نمبر' : 'Marks'}: ${tot}</span></h2>`;
+      if (showSecHead) html += `<h2 class="pp-sec">${lx('SECTION')} ${esc(secLetter(g.sec))}${time ? ` <small>(${lx('time')}: ${esc(timeTr(time))})</small>` : ''} <span class="pp-mk">${lx('marksW')}: ${mNum(tot)}</span></h2>`;
       g.list.forEach(s => {
         const items = s.items.filter(Boolean);
         const rtl = rtlPaper || isRtl(s.title);
         if (!items.length && !opts.slots) return;
-        if (s.newPage && !(lay.secBreak && g.list[0] === s)) html += PB_HTML;
+        if (s.newPage && g.list[0] !== s) html += PB_HTML;
         const k = tKind(s.type);
         if (k === 'long' || (k === 'write' && S.method !== 'board' && false)) {
-          html += `<div class="pp-part" dir="${rtl ? 'rtl' : 'ltr'}"><h3 class="pp-qh">${esc(s.title)} ${marksTag(s, rtl)}</h3><p class="pp-ins">${esc(s.instr ? s.instr + ' ' : '')}${attemptLine(s, rtl)}</p></div>`;
+          html += `<div class="pp-part" dir="${rtl ? 'rtl' : 'ltr'}"><h3 class="pp-qh">${esc(secTitle(s))} ${marksTag(s, rtl)}</h3><p class="pp-ins">${esc(secInstr(s) ? secInstr(s) + ' ' : '')}${attemptLine(s, rtl)}</p></div>`;
           s.items.forEach((it, i) => {
             q++;
-            if (!it) { if (opts.slots) html += `<div class="pp-empty">Q.${q} — empty slot</div>`; return; }
-            html += `<div class="pp-long" dir="${dirOf(it.q)}"${refAttr(it)}><span class="pp-qn">Q.${rtl ? urNum(q) : q}</span><div class="pp-q">${withImgs(it, rich(it.q))}</div><span class="pp-mk">(${s.marks})</span>${opts.key ? `<div class="pp-key">✔ ${rich(it.ans)}</div>` : ''}</div>` + spaceHtml(s, it, opts);
+            if (!it) { if (opts.slots) html += `<div class="pp-empty">${qTag(q)} — empty slot</div>`; return; }
+            html += `<div class="pp-long" dir="${dirOf(it.q)}"${refAttr(it)}><span class="pp-qn">${qTag(q)}</span><div class="pp-q">${withImgs(it, rich(it.q))}</div><span class="pp-mk">(${s.marks})</span>${opts.key ? `<div class="pp-key">✔ ${rich(it.ans)}</div>` : ''}</div>` + spaceHtml(s, it, opts);
           });
           return;
         }
         q++;
-        html += `<div class="pp-part" dir="${rtl ? 'rtl' : 'ltr'}"><h3 class="pp-qh"><span class="pp-qn">Q.${rtl ? urNum(q) : q}</span> ${esc(s.title)} ${marksTag(s, rtl)}</h3><p class="pp-ins">${esc(s.instr ? s.instr + ' ' : '')}${attemptLine(s, rtl)}</p></div>`;
+        html += `<div class="pp-part" dir="${rtl ? 'rtl' : 'ltr'}"><h3 class="pp-qh"><span class="pp-qn">${qTag(q)}</span> ${esc(secTitle(s))} ${marksTag(s, rtl)}</h3><p class="pp-ins">${esc(secInstr(s) ? secInstr(s) + ' ' : '')}${attemptLine(s, rtl)}</p></div>`;
         if (k === 'match') { html += matchHtml(s, items, opts.key); return; }
         const list = opts.slots ? s.items : items;
         const style = k === 'mcq' ? 'decimal' : rtl ? 'arabic-indic' : 'lower-roman';
         const chunk = 6;                                  // short lists are cut in blocks so a page break can fall between questions
         for (let i = 0; i < list.length; i += chunk) {
-          html += `<ol class="pp-list pp-${k}" start="${i + 1}" style="list-style-type:${style}">` + list.slice(i, i + chunk).map((it, j) => it ? itemHtml(s, it, i + j, opts.key) : `<li class="pp-it pp-empty">empty slot</li>`).join('') + '</ol>';
+          const part = list.slice(i, i + chunk).filter(Boolean), ld = rtl || (part.length && part.filter(x => isRtl(x.q)).length * 2 > part.length) ? 'rtl' : 'ltr';
+          html += `<ol class="pp-list pp-${k}" dir="${ld}" start="${i + 1}" style="list-style-type:${style}">` + list.slice(i, i + chunk).map((it, j) => it ? itemHtml(s, it, i + j, opts.key) : `<li class="pp-it pp-empty">empty slot</li>`).join('') + '</ol>';
         }
       });
     });
-    html += `<p class="pp-end">${rtlPaper ? '— ختم شد —' : '— The End —'}</p>`;
+    html += `<p class="pp-end">${lx('end')}</p>`;
     if (bubbleOn()) html += '<div class="sbpe-pb" contenteditable="false">Page break</div>' + bubbleHtml(opts.key);
-    return `<div class="pp" dir="${rtlPaper ? 'rtl' : 'ltr'}" style="${paperStyle()}">${html}</div>`;
+    return `<div class="pp" dir="${rtlPaper ? 'rtl' : 'ltr'}" style="${paperStyle(rtlPaper)}">${html}</div>`;
   }
   // the board's MCQ answer sheet (Section A): roll number bubbles and A–D circles for every MCQ, on its own page
   const bubbleOn = () => S.sections.some(s => tKind(s.type) === 'mcq') && (S.header.bubble != null ? !!S.header.bubble : S.method === 'board');
@@ -718,7 +861,7 @@
     }).join(''));
     const roll = `<table class="bs-roll"><tr>${'<td class="bs-box"></td>'.repeat(6)}</tr>${Array.from({ length: 10 }, (_, d) => `<tr>${Array.from({ length: 6 }, () => `<td><span class="bs-c sm">${d}</span></td>`).join('')}</tr>`).join('')}</table>`;
     return `<div class="pp-bubble">
-      <div class="bs-head"><div class="bs-board">${esc(board)}</div><div class="bs-title">ANSWER SHEET · SECTION A (OBJECTIVE)${key ? ' · KEY' : ''}</div>
+      <div class="bs-head"><div class="bs-board">${esc(board)}</div><div class="bs-title">ANSWER SHEET · SECTION A (OBJECTIVE)${verLabel ? ' · VERSION ' + verLabel : ''}${key ? ' · KEY' : ''}</div>
         <div class="bs-sub">${esc(S.sname)} · ${esc(clsName(S.cls))} · ${esc([h.exam || 'Examination', h.session].filter(Boolean).join(' · '))}${(S.sections.find(s => tKind(s.type) === 'mcq') || {}).time ? ' · Time: ' + esc(S.sections.find(s => tKind(s.type) === 'mcq').time) : ''}</div></div>
       <div class="bs-top"><div class="bs-rollw"><b>Roll No.</b>${roll}</div>
         <div class="bs-info"><p>Candidate's Name: ______________________</p><p>Centre: ______________________</p><p>Signature of Candidate: ____________</p><p>Signature of Supervisor: ____________</p>
@@ -730,11 +873,23 @@
   function setup() {
     const e = CFG.exam || {}, d = Object.assign({}, S.setup || {}, (S.doc && S.doc.setup) || {});
     return Object.assign({ size: e.size || 'A4', orient: e.orient || 'portrait', margin: +e.margin || 15, font: e.font || 'Times New Roman', fontSize: +e.fontSize || 12, lineHeight: +e.lineHeight || 1.35,
-      pageNumbers: e.pageNumbers !== false, header: '', footer: e.footer != null ? e.footer : 'SpaceBook Paper Maker', bw: false }, d);
+      urduFont: '', pageNumbers: e.pageNumbers !== false, header: '', footer: e.footer != null ? e.footer : 'SpaceBook Paper Maker', bw: false }, d);
   }
   const SIZES = { A4: [210, 297], Letter: [215.9, 279.4], Legal: [215.9, 355.6], A5: [148, 210] };
   function pageMm(st) { const s = SIZES[st.size] || SIZES.A4; return st.orient === 'landscape' ? [s[1], s[0]] : s; }
-  function paperStyle() { const st = setup(); return `font-family:'${st.font.replace(/'/g, '')}','Noto Nastaliq Urdu','Jameel Noori Nastaleeq',serif;font-size:${st.fontSize}pt;line-height:${st.lineHeight}`; }
+  // the paper's fonts: English text in the English font, Urdu/Arabic text (any element with dir=rtl, and an Urdu paper as a whole) in the Urdu font.
+  // Times New Roman and Arial carry Arabic letters on Windows, so a single font-family list would never reach the Urdu font: the CSS
+  // rules .pp [dir=rtl] / .pp [dir=ltr] pick --pp-ur / --pp-en instead. A design's own font is used until the teacher picks a font.
+  const qf = f => "'" + String(f || '').replace(/['"<>;\\]/g, '').trim() + "'";
+  function paperFonts(styleFont) {
+    const st = setup();
+    const en = styleFont && !st.fontSet ? String(styleFont).replace(/,\s*(sans-serif|serif)\s*$/, '')
+      : qf(st.font) + (FONT_ALIAS[st.font] ? ',' + qf(FONT_ALIAS[st.font]) : '');
+    const u = st.urduFont || URDU_FONTS[0];
+    const ur = [u, 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu'].filter((f, i, a) => a.indexOf(f) === i).map(qf).join(',');
+    return { en: en + ',' + ur + ',serif', ur: ur + ',' + en + ',serif' };
+  }
+  function paperStyle(rtl, styleFont) { ensureFonts(); const st = setup(), f = paperFonts(styleFont); return `--pp-en:${f.en};--pp-ur:${f.ur};font-family:${rtl ? f.ur : f.en};font-size:${st.fontSize}pt;line-height:${st.lineHeight};--ur-lh:${+st.urduLine || 1.9}`; }
   const MM = 96 / 25.4;
 
   // cuts a flow of blocks into pages of the chosen size; returns {pages:[html], overflow: page no. or 0}
@@ -861,12 +1016,27 @@
     const designs = ['board'].concat(STYLE_IDS).map(id => `<article class="sbpm-design"><button type="button" class="sbpm-design-img" data-usedesign="${id}">${designMock(id === 'board' ? '' : id)}</button>
         <div><b>${id === 'board' ? 'Board Design' : esc(STYLES[id][0])}</b><small>${id === 'board' ? 'The BISE board paper layout' : 'School paper · same header for every design'}</small></div>
         <button type="button" class="sbpm-btn sm" data-usedesign="${id}">✨ Use this design</button></article>`).join('');
+    // Irfan, 2026-11-28: the papers sit in four cards (Class 9, 10, 11, 12) and the designs in a fifth; only the chosen card is opened below
+    const clsOf = p => { const c = (p.classes || []).map(x => +String(x).replace(/\D/g, '')).find(n => n >= 9 && n <= 12) || +((String(p.title).match(/Class\s*(\d+)/i) || [])[1]) || 0; return c >= 9 && c <= 12 ? c : 0; };
+    const byC = { 9: [], 10: [], 11: [], 12: [], 0: [] };
+    list.forEach((p, i) => byC[clsOf(p)].push(i));
+    const tabs = [9, 10, 11, 12].map(n => ({ k: 'c' + n, n: String(n), t: 'Class ' + n, c: byC[n].length, sub: byC[n].length === 1 ? 'paper' : 'papers' }));
+    if (byC[0].length) tabs.push({ k: 'c0', n: '📄', t: 'Other papers', c: byC[0].length, sub: 'papers' });
+    tabs.push({ k: 'designs', n: '🎨', t: 'Paper designs', c: STYLE_IDS.length + 1, sub: 'templates' });
+    if (UI.libTab && !tabs.some(x => x.k === UI.libTab)) UI.libTab = '';   // nothing is open until a card is chosen (Irfan, 2026-11-28)
+    const tabBar = `<div class="sbpm-libtabs" role="tablist">${tabs.map(x => `<button type="button" role="tab" aria-selected="${x.k === UI.libTab}" class="sbpm-libtab lt-${x.k} ${x.k === UI.libTab ? 'on' : ''}" data-libtab="${x.k}"><span class="sbpm-lt-n">${x.n}</span><span class="sbpm-lt-t"><b>${x.t}</b><small>${x.c} ${x.sub}</small></span><i class="sbpm-lt-go" aria-hidden="true">›</i></button>`).join('')}</div>`;
+    const cur = tabs.find(x => x.k === UI.libTab);
+    const cardAt = i => cards.split('</article>')[i] + '</article>';
+    let bodyHtml;
+    if (!UI.libTab) bodyHtml = '';
+    else if (UI.libTab === 'designs') bodyHtml = `<h3 class="sbpm-h3">🎨 Paper designs for Paper Studio <span class="sbpm-pill">${STYLE_IDS.length + 1}</span></h3><div class="sbpm-designs">${designs}</div>`;
+    else {
+      const n = +UI.libTab.slice(1), ids = byC[n];
+      bodyHtml = `<h3 class="sbpm-h3">📚 ${n ? 'Class ' + n : 'Other'} model papers <span class="sbpm-pill">${ids.length}</span>${LIB.offline ? ' <span class="sbpm-pill warn">offline: last list</span>' : ''}</h3><div class="sbpm-mps">${ids.map(cardAt).join('') || '<p class="sbpm-dim">No model paper here yet.</p>'}</div>`;
+    }
     return `<section class="sbpm-lib">
       ${inApp() ? `<div class="sbpm-app-banner"><span class="sbpm-app-banner-art" aria-hidden="true">🎓<i>📜</i></span><p>Explore our ready-to-use model papers for all classes!</p></div>` : ''}
-      <h3 class="sbpm-h3">📚 Model papers <span class="sbpm-pill">${list.length} of ${all.length}</span>${LIB.offline ? ' <span class="sbpm-pill warn">offline: last list</span>' : ''}</h3>
-      <div class="sbpm-mps">${cards || '<p class="sbpm-dim">No model paper matches these filters.</p>'}</div>
-      <h3 class="sbpm-h3">🎨 Paper designs for Paper Studio <span class="sbpm-pill">${STYLE_IDS.length + 1}</span></h3>
-      <div class="sbpm-designs">${designs}</div>
+      ${tabBar}${!UI.libTab && !inApp() ? `<div class="sbpm-feats"><div><i>⚡</i><span><b>Fast &amp; Easy</b><small>Create papers quickly</small></span></div><div><i>🛡️</i><span><b>Trusted Platform</b><small>For Students &amp; Teachers</small></span></div><div><i>🏆</i><span><b>Best Quality</b><small>Professional Templates</small></span></div><div><i>☁️</i><span><b>Cloud Support</b><small>Access Anywhere</small></span></div></div>` : ''}${bodyHtml}
     </section>${LIB.preview ? libPreviewHtml(LIB.preview) : ''}`;
   }
   function libPreviewHtml(id) {
@@ -953,7 +1123,7 @@
   function stepBar() {
     return `<nav class="sbpm-steps" aria-label="Paper steps">${STEPS.map((t, i) => {
       const n = i + 1, st = n === S.step ? 'now' : n <= S.maxStep ? 'done' : '';
-      return `<button type="button" class="${st}" data-go="${n}" ${n > S.maxStep ? 'disabled' : ''} title="Step ${n}: ${t}"><i>${n < S.step && n <= S.maxStep ? '✓' : n}</i><span><small>STEP ${n}</small>${t}</span></button>`;
+      return `<button type="button" class="${st}" data-go="${n}" ${n > S.maxStep ? 'disabled' : ''} title="Step ${n}: ${t}"><i>${n < S.step && n <= S.maxStep ? '✓' : n}</i><span><small>STEP ${n}</small>${STEP_ICON[n - 1]} ${t}</span></button>`;
     }).join('')}</nav>`;
   }
   // Model Paper Library inside the Android app (Irfan's mockup, 2026-11-24): a big header card, the two section pills, the free-download
@@ -966,9 +1136,27 @@
       <div class="sbpm-appfree">${freeBadge()}</div>
       <button type="button" class="sbpm-btn main sbpm-appnew" data-act="new">✨ Create a New Paper</button></div>`;
   }
+  function heroArt() { return `<svg viewBox="0 0 360 200" aria-hidden="true" focusable="false"><defs><linearGradient id="hb1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#2563eb"/></linearGradient><linearGradient id="hb2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#ea580c"/></linearGradient><linearGradient id="hb3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient></defs><ellipse cx="170" cy="182" rx="150" ry="12" fill="#1e3a8a" opacity=".12"/><rect x="40" y="140" width="200" height="30" rx="6" fill="url(#hb1)"/><rect x="40" y="142" width="200" height="4" fill="#fff" opacity=".35"/><rect x="52" y="112" width="180" height="28" rx="6" fill="url(#hb2)"/><rect x="52" y="114" width="180" height="4" fill="#fff" opacity=".35"/><rect x="62" y="86" width="164" height="26" rx="6" fill="url(#hb3)"/><rect x="62" y="88" width="164" height="4" fill="#fff" opacity=".35"/><path d="M144 28l76 26-76 26-76-26z" fill="#1e293b"/><path d="M104 66v22c0 8 18 14 40 14s40-6 40-14V66l-40 14z" fill="#334155"/><path d="M220 54v34" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/><circle cx="220" cy="92" r="5" fill="#fbbf24"/><g transform="rotate(8 292 100)"><rect x="236" y="30" width="112" height="140" rx="8" fill="#fff" stroke="#c7d8f5" stroke-width="2"/><rect x="248" y="44" width="52" height="8" rx="3" fill="#1d4ed8"/><g fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M250 70l5 5 9-10"/><path d="M250 98l5 5 9-10"/><path d="M250 126l5 5 9-10"/></g><g stroke="#94a3b8" stroke-width="4" stroke-linecap="round"><path d="M274 70h60"/><path d="M274 98h60"/><path d="M274 126h46"/></g></g><g transform="rotate(38 330 120)"><rect x="318" y="60" width="12" height="96" rx="5" fill="#2563eb"/><path d="M318 156l6 16 6-16z" fill="#1e293b"/><rect x="318" y="60" width="12" height="14" rx="5" fill="#1e40af"/></g></svg>`; }
+  function hdrSettings() {
+    const v = savedSchool(), board = v.hmode === 'board', f = (k, label, ph) => `<label>${label}<input class="sbpm-in" data-ps="${k}" value="${esc(v[k] || '')}" placeholder="${esc(ph || '')}" ${board && k !== 'board' ? 'disabled' : ''}></label>`;
+    return `<section class="sbpm-hset" aria-label="Paper header settings"><header><b>🏫 Default paper header</b><button type="button" class="sbpm-gm-x" data-act="hdr-set" aria-label="Close">✕</button></header>
+      <p class="sbpm-dim">Set it once: this header comes on every new paper. You can still change it on any paper.</p>
+      <div class="sbpm-hset-modes">
+        <label class="sbpm-hm ${board ? '' : 'on'}"><input type="radio" name="sbpm-hm" data-pshm="own" ${board ? '' : 'checked'}><span><b>My school header</b><small>My school name, address and logo on top of every paper</small></span></label>
+        <label class="sbpm-hm ${board ? 'on' : ''}"><input type="radio" name="sbpm-hm" data-pshm="board" ${board ? 'checked' : ''}><span><b>Board heading</b><small>The board's own heading, without a school name or logo</small></span></label></div>
+      <div class="sbpm-hset-f">${f('school', 'School / College name', 'e.g. Government High School Mingora')}${f('board', 'Board / institution line', 'Board of Intermediate & Secondary Education')}${f('address', 'Address / campus', '')}
+        <label>School logo<span class="sbpm-logo-in">${v.logo && !board ? `<img src="${esc(v.logo)}" alt="">` : ''}<input type="file" accept="image/*" data-pslogo="1" ${board ? 'disabled' : ''}>${v.logo && !board ? '<button type="button" class="sbpm-x" data-act="ps-logo-remove">Remove</button>' : ''}</span></label></div>
+      <p class="sbpm-dim">Saved on this device. Your next paper starts with this header.</p></section>`;
+  }
   function top() {
+    if (!inApp() && UI.screen === 'library' && !UI.history) {
+      return `<div class="sbpm-lhero"><div class="sbpm-lhero-l"><div class="sbpm-lhero-brand"><span class="sbpm-lhero-ic" aria-hidden="true">📚</span>
+          <div><h1>SpaceBook <b>Paper Studio</b></h1><p>Professional examination papers from your books</p><i class="sbpm-swoosh"></i></div></div>
+          <div class="sbpm-lhero-acts"><button type="button" class="sbpm-btn ghost on" data-act="library">📊 Model Papers</button><button type="button" class="sbpm-btn ghost" data-act="history">📁 Paper History</button>${freeBadge()}<button type="button" class="sbpm-btn main sbpm-new" data-act="new">✨ Create a new paper <i class="sbpm-go">›</i></button>${S.sections.length ? '<button type="button" class="sbpm-btn ghost" data-act="save-draft">💾 Save draft</button>' : ''}<button type="button" class="sbpm-btn ghost ${UI.hdrSet ? 'on' : ''}" data-act="hdr-set">🏫 Paper header</button></div></div>
+        <div class="sbpm-lhero-art">${heroArt()}</div></div>${UI.hdrSet ? hdrSettings() : ''}`;
+    }
     if (inApp() && UI.screen === 'library' && !UI.history) return appLibTop();
-    return `<div class="sbpm-top"><div class="sbpm-brand"><span class="sbpm-logo">📝</span><div><b>SpaceBook Paper Studio</b><small>Professional examination papers from your books</small></div></div>
+    return `<div class="sbpm-top"><div class="sbpm-brand"><span class="sbpm-logo">📝</span><div><b>SpaceBook <em>Paper Studio</em></b><small>Professional examination papers from your books</small></div></div><span class="sbpm-motto" aria-hidden="true">Study • Prepare • Excel</span>
       <div class="sbpm-top-acts"><button type="button" class="sbpm-btn ghost ${UI.screen === 'library' ? 'on' : ''}" data-act="library">📚 Model Papers</button><button type="button" class="sbpm-btn ghost" data-act="history">📁 Paper History</button>${UI.screen === 'library' && !UI.history ? freeBadge() : ''}<button type="button" class="sbpm-btn main sbpm-new" data-act="new">✨ Create a new paper</button>${S.sections.length ? '<button type="button" class="sbpm-btn ghost" data-act="save-draft">💾 Save draft</button>' : ''}</div></div>`;
   }
   function nav(canNext, nextLabel) {
@@ -977,24 +1165,26 @@
   }
   function paint() {
     const r = shell(); if (!r) return;
+    { const gpEl = document.getElementById('sbpm-gp'); if (gpEl && gpEl.scrollTop) UI.gpScroll = gpEl.scrollTop; }   // the generated paper keeps its scroll position through a shuffle or a font change
     let body = '';
     try {
       if (UI.history) body = historyView();
       else if (UI.screen === 'library') body = libraryView();
       else body = [null, step1, step2, step3, step4, step5, step6, step7][S.step]();
+      if (UI.copies && !UI.history && UI.screen !== 'library') body += copiesModal();
     } catch (e) { body = `<div class="sbpm-card"><p>Something went wrong on this step: ${esc(e.message)}</p><button class="sbpm-btn" data-act="back">← Back</button></div>`; if (window.console) console.error(e); }
     // the same step drawn again (Add, Remove, a filter): every list and the page stay where the teacher was
     if (S.step !== 5 && UI.bankOpen) UI.bankOpen = false;
     document.documentElement.classList.toggle('sbpm-bank-on', !!(UI.bankOpen && S.step === 5 && !UI.history));
     const same = paint.at === S.step + (UI.history ? 'h' : '') + (UI.screen || '');
-    const keep = same ? ['.sbpm-bqs', '.sbpm-slots', '.sbpm-stabs', '.sbpm-pv'].map(q => { const el = r.querySelector(q); return [q, el ? el.scrollTop : 0, el ? el.scrollLeft : 0]; }) : [];
+    const keep = same ? ['.sbpm-gpv', '.sbpm-genbox .sbpm-gm-b', '.sbpm-bankmodal', '.sbpm-bqs', '.sbpm-slots', '.sbpm-stabs', '.sbpm-pv'].map(q => { const el = r.querySelector(q); return [q, el ? el.scrollTop : 0, el ? el.scrollLeft : 0]; }) : [];
     const outer = []; if (same) { for (let p = r.parentElement; p; p = p.parentElement) if (p.scrollTop) outer.push([p, p.scrollTop]); }
     const winY = window.scrollY;
     r.className = 'sbpm sbpm-s' + S.step + (UI.history ? ' sbpm-hist' : '') + (UI.screen === 'library' && !UI.history ? ' sbpm-libv' : '');
     const appModal = !!window.SBHost && !UI.history && UI.screen !== 'library';   // the Android app: the seven steps open full screen
     if (appModal !== !!paint.modal) { paint.modal = appModal; document.documentElement.classList.toggle('sbpm-appmodal-on', appModal); try { SBHost.onAction('bars', appModal ? 'hide' : 'show'); } catch (x) { /* the app's bars */ } }
     r.classList.toggle('sbpm-appmodal', appModal);
-    r.innerHTML = top() + (UI.history || UI.screen === 'library' ? '' : stepBar() + crumbs()) + `<div class="sbpm-body">${body}</div>`;
+    r.innerHTML = top() + (UI.history || UI.screen === 'library' ? '' : stepBar() + (S.step <= 5 ? '' : crumbs())) + `<div class="sbpm-body">${body}</div>`;
     paint.at = S.step + (UI.history ? 'h' : '') + (UI.screen || '');
     if (appModal && S.step >= 6) {                                   // the paper is made: Download stays in reach
       const ok = !validate(true).err.length;
@@ -1005,7 +1195,7 @@
       outer.forEach(([p, t]) => { p.scrollTop = t; });
       if (window.scrollY !== winY) window.scrollTo(window.scrollX, winY);
     }
-    if (S.step === 5 && !UI.history) { clearTimeout(paint.pv); paint.pv = setTimeout(livePreview, 60); }   // the click answers first, the paper follows
+    if (S.step === 5 && !UI.history) { clearTimeout(paint.pv); paint.pv = setTimeout(() => { livePreview(); if (UI.genPaper) genPaperRender(); }, 60); }   // the click answers first, the paper follows
     keepLocal();
   }
   function paintBusy() { document.querySelectorAll('[data-act="save-draft"],[data-act="save-final"]').forEach(b => { b.disabled = !!UI.busy; }); }
@@ -1013,39 +1203,90 @@
   const head = (n, title, sub) => `<header class="sbpm-head"><span class="sbpm-stepno">${STEP_ICON[n - 1]}</span><div><small>STEP ${n} OF 7</small><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div></header>`;
 
   // ---------------- STEP 1: class, course, subject
+  // the level of step 1 that is being chosen now: cls | course | series | sid | done
+  function s1level() {
+    const ex = UI.exp1 || '', cDone = !!(UI.cDone || S.sid);
+    if (!S.cls || ex === 'cls') return 'cls';
+    if (!cDone || ex === 'course') return 'course';
+    if (S.course === 'private' && (!S.series || ex === 'series')) return 'series';
+    if (!S.sid || ex === 'sid') return 'sid';
+    return 'done';
+  }
+  // one picture per subject for the step-1 tiles (Irfan's mock-up, 2026-11-28)
+  function subjIcon(name) {
+    const n = String(name || '').toLowerCase();
+    const T = [[/math/, '🧮', 'a'], [/physic/, '⚛️', 'b'], [/chem/, '🧪', 'c'], [/bio/, '🍃', 'd'], [/english/, '📕', 'e'], [/urdu/, '🪶', 'f'], [/islam/, '🕌', 'g'], [/comput/, '🖥️', 'b'],
+      [/pakistan|studies|civic/, '🇵🇰', 'd'], [/general sci|science/, '⚗️', 'f'], [/health|physical/, '🏃', 'd'], [/art|draw/, '🎨', 'e'], [/histor/, '🏛️', 'a'], [/geograph/, '🌍', 'b'],
+      [/arab/, '📜', 'g'], [/quran|nazira|tarjuma|mutalia/, '📖', 'c'], [/pashto/, '✒️', 'f'], [/home|domestic/, '🏠', 'e'], [/econom|commerce|account/, '📊', 'a']];
+    const t = T.find(x => x[0].test(n));
+    return `<span class="sbpm-si si-${t ? t[2] : 'a'}" aria-hidden="true">${t ? t[1] : '📘'}</span>`;
+  }
   function step1() {
     if (!INDEX) { loadIndex().then(paint); return card('', '<div class="sbpm-load">Loading the classes…</div>'); }
     const classes = classList();
     const ser = S.cls ? seriesList(S.cls) : [];
     const subs = S.cls ? subjectList() : [];
     let html = head(1, 'Select Class, Course and Subject', 'Every chapter, exercise and question bank after this follows what you choose here.');
-    html += `<h3 class="sbpm-h3">1. Class</h3><div class="sbpm-grid cls">${classes.map(c => `<button type="button" class="sbpm-tile ${S.cls === c.id ? 'on' : ''}" data-cls="${c.id}"><b>${esc(c.name)}</b><small>${INDEX.classes && INDEX.classes[clsNum(c.id)] ? INDEX.classes[clsNum(c.id)].n.toLocaleString() + ' questions' : 'Private books'}</small></button>`).join('')}</div>`;
+    // each level shows only what was picked (with a Change button) once it is chosen; Change opens that level's full list again
+    const pk = (lvl, label, val, icon) => `<div class="sbpm-picked"><span class="sbpm-pk-i">${icon}</span><span class="sbpm-pk-t"><small>${label}</small><b>${esc(val)}</b></span><button type="button" class="sbpm-pk-chg" data-chg1="${lvl}">Change</button></div>`;
+    let L = '', R = '';
+    const ex = UI.exp1 || '', cDone = !!(UI.cDone || S.sid);
+    if (S.cls && ex !== 'cls') L += pk('cls', '1. Class', clsName(S.cls), '🎓');
+    else R += `<h3 class="sbpm-h3">1. Class</h3><div class="sbpm-grid cls">${classes.map(c => `<button type="button" class="sbpm-tile ${S.cls === c.id ? 'on' : ''}" data-cls="${c.id}">${clsNum(c.id) ? `<span class="sbpm-cn">${clsNum(c.id)}</span>` : ''}<b>${esc(c.name)}</b><i class="sbpm-ar" aria-hidden="true">›</i><small>${INDEX.classes && INDEX.classes[clsNum(c.id)] ? INDEX.classes[clsNum(c.id)].n.toLocaleString() + ' questions' : 'Private books'}</small></button>`).join('')}</div>`;
     if (S.cls) {
-      html += `<h3 class="sbpm-h3">2. Course</h3><div class="sbpm-grid g2">
-        <button type="button" class="sbpm-opt ${S.course === 'government' ? 'on' : ''}" data-course="government"><span class="sbpm-ico">🏛️</span><b>Government Course</b><small>KPK Textbook Board books</small></button>
-        <button type="button" class="sbpm-opt ${S.course === 'private' ? 'on' : ''}" data-course="private" ${ser.length ? '' : 'disabled'}><span class="sbpm-ico">🏫</span><b>Private Course</b><small>${ser.length ? ser.length + ' private course' + (ser.length > 1 ? 's' : '') + ' for ' + esc(clsName(S.cls)) : 'No private course for this class yet'}</small></button></div>`;
-      if (S.course === 'private') {
-        html += `<h3 class="sbpm-h3">Private course</h3><div class="sbpm-grid g2">${ser.map(s => `<button type="button" class="sbpm-opt ${S.series === s.id ? 'on' : ''}" data-series="${esc(s.id)}"><span class="sbpm-ico">📚</span><b>${esc(s.name)}</b><small>${esc([s.line, s.publisher].filter(Boolean).join(' · '))}</small></button>`).join('')}</div>`;
+      if (cDone && ex !== 'course') L += pk('course', '2. Course', S.course === 'private' ? 'Private Course' : 'Government Course', S.course === 'private' ? '🏫' : '🏛️');
+      else R += `<h3 class="sbpm-h3">2. Course</h3><div class="sbpm-grid g2">
+        <button type="button" class="sbpm-opt ${cDone && S.course === 'government' ? 'on' : ''}" data-course="government"><span class="sbpm-ico">🏛️</span><b>Government Course</b><small>KPK Textbook Board books</small></button>
+        <button type="button" class="sbpm-opt ${cDone && S.course === 'private' ? 'on' : ''}" data-course="private" ${ser.length ? '' : 'disabled'}><span class="sbpm-ico">🏫</span><b>Private Course</b><small>${ser.length ? ser.length + ' private course' + (ser.length > 1 ? 's' : '') + ' for ' + esc(clsName(S.cls)) : 'No private course for this class yet'}</small></button></div>`;
+      if (cDone && ex !== 'course' && S.course === 'private') {
+        const cur = ser.find(x => x.id === S.series);
+        if (cur && ex !== 'series') L += pk('series', 'Private course', cur.name, '📚');
+        else R += `<h3 class="sbpm-h3">Private course</h3><div class="sbpm-grid g2">${ser.map(x => `<button type="button" class="sbpm-opt ${S.series === x.id ? 'on' : ''}" data-series="${esc(x.id)}"><span class="sbpm-ico">📚</span><b>${esc(x.name)}</b><small>${esc([x.line, x.publisher].filter(Boolean).join(' · '))}</small></button>`).join('')}</div>`;
       }
-      if (S.course === 'government' || S.series) {
-        html += `<h3 class="sbpm-h3">3. Subject</h3>${subs.length ? `<div class="sbpm-grid subj">${subs.map(s => {
-          const n = subjCount(s.id), lang = isLang(s.id, s.name);
-          return `<button type="button" class="sbpm-tile ${S.sid === s.id ? 'on' : ''}" data-sid="${esc(s.id)}"><b>${esc(s.name)}</b><small>${n ? n.toLocaleString() + ' textbook questions' : 'Board SLO questions'}${lang ? ' · language' : ''}</small></button>`;
+      if (cDone && ex !== 'course' && ex !== 'series' && (S.course === 'government' || S.series)) {
+        if (S.sid && ex !== 'sid') L += pk('sid', '3. Subject', S.sname || S.sid, '📘');
+        else R += `<h3 class="sbpm-h3">3. Subject</h3>${subs.length ? `<div class="sbpm-grid subj">${subs.map(x => {
+          const n = subjCount(x.id), lang = isLang(x.id, x.name);
+          return `<button type="button" class="sbpm-tile ${S.sid === x.id ? 'on' : ''}" data-sid="${esc(x.id)}">${subjIcon(x.name)}<span class="sbpm-tt"><b>${esc(x.name)}</b><small>${n ? n.toLocaleString() + ' textbook questions' : 'Board SLO questions'}${lang ? ' · language' : ''}</small></span><i class="sbpm-ar" aria-hidden="true">›</i></button>`;
         }).join('')}</div>` : '<p class="sbpm-dim">No subjects here yet.</p>'}`;
       }
     }
-    return card('', html + nav(!!(S.cls && S.sid)));
+    // the choices made so far as a stepper (left), the choice being made as a clean panel (right)
+    const level = s1level(), curS = ser.find(x => x.id === S.series);
+    const rowsDef = [['cls', 'Class', S.cls ? clsName(S.cls) : '', '🎓', !!S.cls && ex !== 'cls'],
+      ['course', 'Course', cDone && S.cls ? (S.course === 'private' ? 'Private Course' : 'Government Course') : '', S.course === 'private' ? '🏫' : '🏛️', !!S.cls && cDone && ex !== 'course']];
+    if (S.course === 'private' && cDone) rowsDef.push(['series', 'Private course', curS ? curS.name : '', '📚', !!curS && ex !== 'series' && ex !== 'course']);
+    rowsDef.push(['sid', 'Subject', S.sid && cDone ? (S.sname || S.sid) : '', '📘', !!S.sid && cDone && ex !== 'sid' && ex !== 'course' && ex !== 'series' && (S.course === 'government' || !!S.series)]);
+    const stp = rowsDef.map((r, i) => `<div class="sbpm-st ${r[4] ? 'done' : (r[0] === level ? 'cur' : 'lock')}"><span class="sbpm-st-n">${r[4] ? '✓' : i + 1}</span><span class="sbpm-st-i">${r[3]}</span>
+      <span class="sbpm-st-t"><small>${r[1]}</small><b>${r[4] || r[2] ? esc(r[2]) : (r[0] === level ? 'Choosing…' : 'Not chosen yet')}</b></span>${r[4] ? `<button type="button" class="sbpm-pk-chg" data-chg1="${r[0]}">Change</button>` : ''}</div>`).join('');
+    const TT = { cls: ['Choose the class', 'Which class is the paper for?'], course: ['Choose the course', 'Government textbooks, or a private course.'], series: ['Choose the private course', 'Pick the private book series.'], sid: ['Choose the subject', 'The paper is made from this subject’s books and questions.'] };
+    const right = level === 'done'
+      ? '<div class="sbpm-s1ok"><i>✓</i><b>All set</b><span>Class, course and subject are chosen. Press <b>Continue</b> to pick the designing method, or use <b>Change</b> on the left.</span></div>'
+      : `<div class="sbpm-s1h"><i aria-hidden="true">${{ cls: '🎓', course: '🏛️', series: '📚', sid: '📖' }[level] || '📖'}</i><span><b>${TT[level][0]}</b><small>${TT[level][1]}</small></span></div>` + R.replace(/<h3 class="sbpm-h3">[^<]*<\/h3>/g, '');
+    return card('', html + `<div class="sbpm-s1grid"><div class="sbpm-s1l"><div class="sbpm-s1lh"><i aria-hidden="true">👤</i>Your choices</div><div class="sbpm-stp">${stp}</div></div><div class="sbpm-s1r">${right}</div></div>`
+      + `<div class="sbpm-nav"><button type="button" class="sbpm-btn ghost" data-act="back1">← Back</button><button type="button" class="sbpm-btn main" data-act="next" ${S.cls && S.sid ? '' : 'disabled'}>Continue →</button></div>`);
   }
 
+  // "Your choices" panel with Change buttons, shown beside the method cards (Irfan's mock-up, 2026-11-28)
+  function choicesPanel() {
+    const ser = S.cls ? seriesList(S.cls) : [], curS = ser.find(x => x.id === S.series);
+    const rows = [['cls', 'Class', clsName(S.cls), '🎓'], ['course', 'Course', S.course === 'private' ? 'Private Course' : 'Government Course', S.course === 'private' ? '🏫' : '🏛️']];
+    if (S.course === 'private') rows.push(['series', 'Private course', curS ? curS.name : '', '📚']);
+    rows.push(['sid', 'Subject', S.sname || S.sid, '📘']);
+    const mName = S.method === 'board' ? 'Board Design' : S.method === 'own' ? 'My Own Design' : S.method === 'print' ? 'Print Generated Questions' : '';
+    const html = rows.map(r => `<div class="sbpm-st done"><span class="sbpm-st-n">✓</span><span class="sbpm-st-i">${r[3]}</span><span class="sbpm-st-t"><small>${r[1]}</small><b>${esc(r[2])}</b></span><button type="button" class="sbpm-pk-chg" data-chg1="${r[0]}">Change</button></div>`).join('')
+      + `<div class="sbpm-st ${mName ? 'done' : 'cur'}"><span class="sbpm-st-n">${mName ? '✓' : rows.length + 1}</span><span class="sbpm-st-i">🧭</span><span class="sbpm-st-t"><small>Design method</small><b>${mName ? esc(mName) : 'Choosing…'}</b></span></div>`;
+    return `<div class="sbpm-s1l"><div class="sbpm-s1lh"><i aria-hidden="true">👤</i>Your choices</div><div class="sbpm-stp">${html}</div></div>`;
+  }
   // ---------------- STEP 2: method
   function step2() {
     const tpl = templatesFor();
-    const opt = (id, ico, t, d, bullets, extra) => `<button type="button" class="sbpm-method ${S.method === id ? 'on' : ''} m-${id}" data-method="${id}" ${extra || ''}><span class="sbpm-mico">${ico}</span><b>${t}</b><small>${d}</small><ul>${bullets.map(b => `<li>${b}</li>`).join('')}</ul></button>`;
-    return card('', head(2, 'Choose a Paper Designing Method', 'You can come back and change it; your class, course and subject stay.') + `<div class="sbpm-methods">
+    const opt = (id, ico, t, d, bullets, extra) => `<button type="button" class="sbpm-method ${S.method === id ? 'on' : ''} m-${id}" data-method="${id}" ${extra || ''}><span class="sbpm-mico">${ico}</span><span class="sbpm-mt"><b>${t}</b><small>${d}</small><ul>${bullets.map(b => `<li>${b}</li>`).join('')}</ul><span class="sbpm-sel">${S.method === id ? '✓ Selected' : '✓ Select'}</span></span></button>`;
+    return card('', `<div class="sbpm-s1grid sbpm-s2grid">${choicesPanel()}<div class="sbpm-s1r"><div class="sbpm-s1h"><i aria-hidden="true">🧭</i><span><b>Step 2 of 7 · Choose a Paper Designing Method</b><small>You can come back and change it; your class, course and subject stay.</small></span></div><div class="sbpm-methods">
       ${opt('print', '🖨️', 'Print Generated Questions Only', 'A clean standard paper from the questions you pick, in sections, with numbering, marks and instructions.', ['Sections by question type', 'Numbering, marks, total marks', 'Edit, then print or PDF'])}
       ${opt('board', '🏫', 'Board Design', tpl.fit.length ? 'The real ' + esc(tpl.fit[0].board.replace(/^Board of Intermediate & Secondary Education, /, 'BISE ')) + ' paper format: fixed slots, live board-paper preview.' : 'Follows a board examination format with fixed question slots.', [tpl.fit.length ? tpl.fit.length + ' template' + (tpl.fit.length > 1 ? 's' : '') + ' for ' + esc(S.sname) : (tpl.other.length ? tpl.other.length + ' templates for this class' : 'No board template for this class yet'), 'Exactly the board’s question counts', 'Two-panel workspace'], CFG.templates.some(t => t.cls === S.cls) ? '' : 'disabled')}
       ${opt('own', '🎨', 'My Own Design', 'Your own sections in any order, any question types, your marks, headings, school details and logo.', ['Add, rename and reorder sections', 'Any mix of question types', 'Maximum flexibility'])}
-    </div>` + nav(!!S.method));
+    </div></div></div>` + nav(!!S.method));
   }
 
   // ---------------- STEP 3: question types / template
@@ -1053,10 +1294,10 @@
     if (S.method === 'board') {
       const t = templatesFor();
       const row = x => `<button type="button" class="sbpm-tpl ${S.tplId === x.id ? 'on' : ''}" data-tpl="${x.id}"><div class="sbpm-tpl-h"><b>${esc(x.name)}</b><span class="sbpm-pill">${x.total} marks</span></div><small>${esc(x.board)} · ${esc(x.time)}</small>
-        <div class="sbpm-tpl-parts">${x.parts.map(p => `<span><i>${esc(p.sec)}</i>${esc(p.label || tLabel(p.type))}: ${+p.attempt < +p.total ? 'any ' + p.attempt + ' of ' + p.total : p.total} × ${p.marks}</span>`).join('')}</div>${x.notes ? `<small class="sbpm-note">${esc(x.notes)}</small>` : ''}</button>`;
-      return card('', head(3, 'Choose the Board-Paper Template', 'The template fixes how many questions each part has. You fill exactly those slots.') +
-        (t.fit.length ? `<h3 class="sbpm-h3">For ${esc(S.sname)}</h3><div class="sbpm-tpls">${t.fit.map(row).join('')}</div>` : `<p class="sbpm-warnbox">There is no board template for ${esc(S.sname)} yet. You can use a template of another subject of ${esc(clsName(S.cls))} below, or choose My Own Design.</p>`) +
-        (t.other.length ? `<details class="sbpm-more" ${t.fit.length ? '' : 'open'}><summary>Other templates of ${esc(clsName(S.cls))} (${t.other.length})</summary><div class="sbpm-tpls">${t.other.map(row).join('')}</div></details>` : '') + nav(!!S.tplId));
+        <div class="sbpm-tpl-parts">${x.parts.map(p => `<span><i>${esc(p.sec)}</i>${esc(p.label || tLabel(p.type))}: ${+p.attempt < +p.total ? 'any ' + p.attempt + ' of ' + p.total : p.total} × ${p.marks}</span>`).join('')}</div>${x.notes ? `<small class="sbpm-note">${esc(x.notes)}</small>` : ''}<span class="sbpm-sel">${S.tplId === x.id ? '✓ Selected' : '✓ Select'}</span></button>`;
+      return card('', `<div class="sbpm-s1grid sbpm-s3grid">${choicesPanel()}<div class="sbpm-s1r"><div class="sbpm-s1h"><i aria-hidden="true">🧩</i><span><b>Step 3 of 7 · Choose the Board-Paper Template</b><small>The template fixes how many questions each part has. You fill exactly those slots.</small></span></div><div class="sbpm-s3body">` +
+        (t.fit.length ? `<h3 class="sbpm-h3">⭐ For ${esc(S.sname)}</h3><div class="sbpm-tpls">${t.fit.map(row).join('')}</div>` : `<p class="sbpm-warnbox">There is no board template for ${esc(S.sname)} yet. You can use a template of another subject of ${esc(clsName(S.cls))} below, or choose My Own Design.</p>`) +
+        (t.other.length ? `<details class="sbpm-more" ${t.fit.length ? '' : 'open'}><summary>Other templates of ${esc(clsName(S.cls))} (${t.other.length})</summary><div class="sbpm-tpls">${t.other.map(row).join('')}</div></details>` : '') + '</div></div></div>' + nav(!!S.tplId));
     }
     const lang = isLang(S.sid, S.sname);
     const ids = TYPE_ORDER.filter(id => typeOn(id) && (!TYPE_META[id][3] || lang));
@@ -1065,12 +1306,13 @@
       return `<button type="button" class="sbpm-type ${on ? 'on' : ''}" data-type="${id}"><span class="sbpm-tico">${tIcon(id)}</span><b>${esc(tLabel(id))}</b><small>${n ? n + ' in the bank' : 'none in the bank · your own'}</small><i class="sbpm-tick">${on ? '✓' : '+'}</i></button>`;
     };
     const gen = ids.filter(id => !TYPE_META[id][3]), lng = ids.filter(id => TYPE_META[id][3]);
-    return card('', head(3, 'Select Question Types', S.method === 'own' ? 'Pick the kinds of questions you want. In the next step you can add more sections of any type, rename and reorder them.' : 'Pick one or more. Each becomes a section of the paper.') +
+    const sub3 = S.method === 'own' ? 'Pick the kinds of questions you want. In the next step you can add more sections of any type, rename and reorder them.' : 'Pick one or more. Each becomes a section of the paper.';
+    return card('', `<div class="sbpm-s1grid sbpm-s3grid">${choicesPanel()}<div class="sbpm-s1r"><div class="sbpm-s1h"><i aria-hidden="true">🧩</i><span><b>Step 3 of 7 · Select Question Types</b><small>${sub3}</small></span></div><div class="sbpm-s3body">` +
       `<div class="sbpm-selall"><button type="button" class="sbpm-btn sm" data-tall="${esc(ids.join(','))}">${ids.every(id => S.types.includes(id)) ? '✕ Clear all' : '✓ Select all'} (${ids.length})</button><span class="sbpm-dim">${S.types.length} selected</span></div>` +
       `<h3 class="sbpm-h3">General question types <button type="button" class="sbpm-x" data-tall="${esc(gen.join(','))}">${gen.every(id => S.types.includes(id)) ? 'Clear' : 'Select all'}</button></h3><div class="sbpm-grid types">${gen.map(tile).join('')}</div>` +
       (S.types.includes('shapes') ? '<p class="sbpm-dim">🔷 Shapes / Diagram Questions: in Step 5 each question has a 🖼 button that opens the Drawing & Image Library (shapes, drawings, textbook pictures, your own) to put the figure with the question.</p>' : '') +
       (lng.length ? `<h3 class="sbpm-h3">Language question types <span class="sbpm-pill">${esc(S.sname)}</span> <button type="button" class="sbpm-x" data-tall="${esc(lng.join(','))}">${lng.every(id => S.types.includes(id)) ? 'Clear' : 'Select all'}</button></h3><div class="sbpm-grid types">${lng.map(tile).join('')}</div>` : `<p class="sbpm-dim">Word meanings, translation, letters, essays and the other language types are shown only for English, Urdu, Pashto and Arabic.</p>`) +
-      nav(S.types.length > 0));
+      '</div></div></div>' + nav(S.types.length > 0));
   }
 
   // ---------------- STEP 4: configuration
@@ -1087,31 +1329,82 @@
             <span class="sbpm-cfg-tools"><button type="button" data-act="sec-up" ${i ? '' : 'disabled'} title="Move up">↑</button><button type="button" data-act="sec-down" ${i < S.sections.length - 1 ? '' : 'disabled'} title="Move down">↓</button><button type="button" data-act="sec-del" title="Remove section">✕</button></span>` : ''}
         </div>
         <div class="sbpm-cfg-grid">
-          <label>A. Total questions<input type="number" min="1" max="200" data-f="total" value="${s.total}" ${board ? 'disabled' : ''}></label>
-          <label>B. Questions to attempt<input type="number" min="1" max="${s.total}" data-f="attempt" value="${s.attempt}" ${board ? 'disabled' : ''}></label>
-          <label>C. Marks per question<input type="number" min="0" max="100" step="0.5" data-f="marks" value="${s.marks}" ${board ? 'disabled' : ''}></label>
-          <div class="sbpm-cfg-tot"><small>D. Total marks</small><b>${secTotal(s)}</b><small>${s.attempt} × ${s.marks}</small></div>
+          <label>Total questions<input type="number" min="1" max="200" data-f="total" value="${s.total}" ${board ? 'disabled' : ''}></label>
+          <label>To attempt<input type="number" min="1" max="${s.total}" data-f="attempt" value="${s.attempt}" ${board ? 'disabled' : ''}></label>
+          <label>Marks per question<input type="number" min="0" max="100" step="0.5" data-f="marks" value="${s.marks}" ${board ? 'disabled' : ''}></label>
+          <div class="sbpm-cfg-tot"><small>Total marks</small><b>${secTotal(s)}</b><small>${s.attempt} × ${s.marks}</small></div>
         </div>
         <div class="sbpm-cfg-stats"><span>📚 Available <b>${avail}</b></span><span>✅ Selected <b>${f}</b></span><span>✍️ Attempt <b>${s.attempt}</b></span><span>🔢 Each <b>${s.marks}</b></span><span>📦 Remaining in bank <b>${Math.max(0, avail - f)}</b></span>${avail < s.total ? `<span class="warn">Only ${avail} in the bank: add your own questions for the rest</span>` : ''}</div>
         ${board ? '' : `<label class="sbpm-instr">Instructions<input class="sbpm-in" data-f="instr" value="${esc(s.instr)}"></label>`}
-        <div class="sbpm-asp-in"><small>✍️ Answer writing space under each question</small>${aspControls(s.space, 's:' + i, false)}</div>
+        <div class="sbpm-asp-in"><small>Answer writing space</small>${aspControls(s.space, 's:' + i, false)}</div>
         ${err ? `<p class="sbpm-err">${err}</p>` : ''}
       </div>`;
     }).join('');
     const addOwn = own ? `<div class="sbpm-addsec"><b>＋ Add a section</b><div>${TYPE_ORDER.filter(id => typeOn(id) && (!TYPE_META[id][3] || isLang(S.sid, S.sname))).map(id => `<button type="button" class="sbpm-chip" data-addsec="${id}">${tIcon(id)} ${esc(tLabel(id))}</button>`).join('')}</div></div>` : '';
     const v = S.sections.every(s => +s.attempt >= 1 && +s.attempt <= s.total && +s.marks > 0 && s.total > 0);
-    return card('', head(4, 'Configure Questions and Marks', board ? 'These numbers come from the board template and cannot be changed here.' : 'Total marks = questions to attempt × marks per question.') +
-      `<div class="sbpm-totalbar"><span>Overall paper</span><b>${paperTotal()} marks</b><span>${S.sections.reduce((t, s) => t + s.total, 0)} questions printed · ${S.sections.length} section${S.sections.length === 1 ? '' : 's'}</span></div>` +
-      rows + addOwn + (S.sections.length ? '' : '<p class="sbpm-err">Add at least one section.</p>') + nav(v && S.sections.length > 0));
+    const sub4 = board ? 'These numbers come from the board template and cannot be changed here.' : 'Total marks = questions to attempt × marks per question.';
+    const parts = S.sections.map(s => secTotal(s)).join(' + '), atts = S.sections.map(s => +s.attempt || 0);
+    const summary = `<div class="sbpm-sum"><span class="sbpm-sum-t"><i aria-hidden="true">🏆</i>Overall Summary</span><span class="sbpm-sum-c"><small>Total marks</small><b>${paperTotal()}</b>${S.sections.length > 1 ? `<em>(${parts})</em>` : ''}</span><span class="sbpm-sum-c"><small>Questions to attempt</small><b>${atts.reduce((t, n) => t + n, 0)}</b>${S.sections.length > 1 ? `<em>(${atts.join(' + ')})</em>` : ''}</span><span class="sbpm-sum-c"><small>Printed</small><b>${S.sections.reduce((t, x) => t + x.total, 0)}</b><em>${S.sections.length} section${S.sections.length === 1 ? '' : 's'}</em></span></div>`;
+    return card('', `<div class="sbpm-s1grid sbpm-s4grid">${choicesPanel()}<div class="sbpm-s1r"><div class="sbpm-s1h"><i aria-hidden="true">⚖️</i><span><b>Step 4 of 7 · Configure Questions and Marks</b><small>${sub4}</small></span></div><div class="sbpm-s4body">` +
+      rows + addOwn + (S.sections.length ? '' : '<p class="sbpm-err">Add at least one section.</p>') + summary + '</div></div></div>' + nav(v && S.sections.length > 0));
   }
 
   // ---------------- STEP 5: question banks (left) + live paper (right)
+  const figQCount = s => poolOf(s.type).filter(r => FIGQ.test(r.q + ' ' + (r.q2 || ''))).length;
+  const svgUrl = v => 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(v)));
+  const FKINDS = [['all', '🧩', 'All'], ['shape', '📐', 'Shapes'], ['diagram', '🔬', 'Diagrams'], ['chart', '📊', 'Charts'], ['table', '▦', 'Tables'], ['photo', '🖼', 'Pictures']];
+  // the Book figures of the subject (content/book_figures/<sid>.json, tools/build_book_figures.py), chapter by chapter, one tap to add
+  function loadBankFigs() {
+    if (UI.figsSid === S.sid && UI.figs && UI.figs !== 'err') return;
+    UI.figsSid = S.sid; UI.figs = null;
+    fetch('content/book_figures/' + encodeURIComponent(S.sid) + '.json?v=20261125b').then(r => r.status === 404 ? { figs: [] } : r.ok ? r.json() : Promise.reject(new Error('bad')))
+      .then(j => { UI.figs = (j && Array.isArray(j.figs)) ? j.figs : []; }, () => { UI.figs = 'err'; }).then(() => { if (UI.figOpen) paint(); });
+  }
+  const miniTbl = (rows, nr, nc) => `<table class="sbpm-fg-mt">${rows.slice(0, nr).map(r => `<tr>${r.slice(0, nc).map(c => `<td>${esc(String(c).slice(0, 12))}</td>`).join('')}</tr>`).join('')}</table>`;
+  function figsView(s) {
+    if (UI.figs === null) { loadBankFigs(); return '<div class="sbpm-load">Opening the figures of the book…</div>'; }
+    if (UI.figs === 'err') return '<p class="sbpm-dim">The book figures could not be loaded. Check the internet connection.</p><button type="button" class="sbpm-x" data-act="figs-retry">Try again</button>';
+    if (!UI.figs.length) return `<p class="sbpm-dim">🧩 The ${esc(S.sname)} book has no drawn figures, tables or charts in SpaceBook data.</p>`;
+    const kind = tKind(s.type), blocked = kind === 'match', q = norm(UI.q);   // an MCQ section can take a figure too (its four options are written afterwards)
+    const cnt = { all: UI.figs.length }; UI.figs.forEach(f => { cnt[f.k] = (cnt[f.k] || 0) + 1; });
+    const list = UI.figs.filter(f => (UI.figT === 'all' || f.k === UI.figT) && (!q || norm(f.cap + ' ' + f.q + ' ' + f.ch + ' ' + (f.rows ? f.rows.slice(0, 5).map(r => r.join(' ')).join(' ') : '')).includes(q)));
+    const groups = []; const idx = {};
+    list.forEach(f => { const k = f.ch || 'Other'; if (!(k in idx)) { idx[k] = groups.length; groups.push({ k, items: [] }); } groups[idx[k]].items.push(f); });
+    const narrowed = !!q || UI.figT !== 'all';
+    const chips = FKINDS.filter(([id]) => id === 'all' || cnt[id]).map(([id, ic, n]) => `<button type="button" class="sbpm-chip ${UI.figT === id ? 'on' : ''}" data-act="figt" data-ft="${id}">${ic} ${n} · ${cnt[id] || 0}</button>`).join('');
+    const tile = f => {
+      const th = f.rows ? `<span class="sbpm-fg-th tbl">${miniTbl(f.rows, 4, 4)}</span>` : `<span class="sbpm-fg-th"><img src="${f.svg ? svgUrl(f.svg) : esc(f.src)}" alt="" loading="lazy"></span>`;
+      const open = UI.figSel === f.id;
+      const qs = open ? `<div class="sbpm-fg-qs">${(f.qs || []).map((t, k) => `<div><span>${esc(t)}</span><button type="button" class="sbpm-x add" data-act="figadd" data-fid="${f.id}" data-fqi="${k}" ${blocked ? 'disabled' : ''}>+ Add</button></div>`).join('')}</div>` : '';
+      return `<div class="sbpm-fg ${open ? 'open' : ''}"><button type="button" class="sbpm-fg-b" data-act="figsel" data-fid="${f.id}" title="${esc(f.cap)}">${th}<small>${esc(f.cap || f.q || 'Figure')}${f.pg !== '' && f.pg != null ? ' · p.' + esc(f.pg) : ''}</small></button>
+        <button type="button" class="sbpm-x add sbpm-fg-add" data-act="figadd" data-fid="${f.id}" data-fqi="0" ${blocked ? 'disabled' : ''}>+ Add</button>${qs}</div>`;
+    };
+    const body = groups.map((g, gi) => {
+      const open = UI.figCh[g.k] != null ? UI.figCh[g.k] : (narrowed || gi === 0);
+      return `<div class="sbpm-fg-ch"><button type="button" class="sbpm-fg-chh ${open ? 'open' : ''}" data-act="figch" data-fch="${esc(g.k)}"><span>${open ? '▾' : '▸'}</span><b>${esc(g.k)}</b><i>${g.items.length}</i></button>${open ? `<div class="sbpm-fg-grid">${g.items.map(tile).join('')}</div>` : ''}</div>`;
+    }).join('');
+    return `<p class="sbpm-b2-count">${list.length} item${list.length === 1 ? '' : 's'} from the ${esc(S.sname)} book, chapter by chapter · tap + Add to put the figure and its question in this section</p>
+      ${blocked ? `<p class="sbpm-warnbox">A figure question cannot go in a ${esc(tLabel(s.type))} section: switch the section tab above.</p>` : kind === 'mcq' ? '<p class="sbpm-dim">In an MCQ section the figure and its question are added with four empty options: write them in the paper editor (✏️ Edit paper).</p>' : ''}
+      <div class="sbpm-b2-quick">${chips}</div><div class="sbpm-fg-list">${body || '<p class="sbpm-dim">Nothing matches that search or type.</p>'}</div>`;
+  }
+  function figAdd(fid, qi) {
+    const s = curSec(), f = Array.isArray(UI.figs) && UI.figs.find(x => x.id === fid); if (!s || !f) return;
+    const kind = tKind(s.type); if (kind === 'match') { toast('Switch to a Short, Long, Shapes or Fill section first.', 'warn'); return; }
+    const txt = (f.qs && f.qs[qi]) || f.q || 'Study the figure and answer the questions.';
+    const rec = { type: s.type, ref: 'fig:' + f.id + ':' + uid(), q: txt, o: kind === 'mcq' ? ['', '', '', ''] : null, a: null, ans: '', ch: -1, chName: f.ch || 'Book figures', src: 'own', topic: '', imgs: [], tables: [], space: null };
+    if (f.rows) rec.tables = [{ id: uid(), cap: f.cap || '', rows: f.rows, head: f.head ? 1 : 0 }];
+    else rec.imgs = [{ id: uid(), src: f.svg ? svgUrl(f.svg) : f.src, iw: f.w || 4, ih: f.h || 3, w: (f.w || 4) >= (f.h || 3) * 2.2 ? 70 : 50, align: 'center', cap: '', rot: 0, flip: false, border: false }];
+    const r = addToSec(s, rec);
+    if (r === 'full') { toast('All slots are filled. Remove one first.', 'warn'); return; }
+    toast('Added: ' + (f.cap ? f.cap.slice(0, 50) : f.rows ? 'table' : 'figure') + ' with its question.', 'ok');
+  }
   function bankList(s) {
     const q = norm(UI.q);
     const used = new Set(S.sections.flatMap(x => x.items.filter(Boolean).map(it => it.type + '|' + it.ref)));
-    return poolOf(s.type).filter(r => (UI.ch === 'all' || String(r.ch) === UI.ch) && (UI.src === 'all' || r.src === UI.src) && (UI.topic === 'all' || r.topic === UI.topic)
+    return poolOf(s.type).filter(r => (UI.ch === 'all' || String(r.ch) === UI.ch) && (UI.src === 'all' || r.src === UI.src) && (UI.topic === 'all' || r.topic === UI.topic) && (UI.fq !== 'fig' || FIGQ.test(r.q + ' ' + (r.q2 || '')))
       && (!q || norm(r.q + ' ' + (r.q2 || '') + ' ' + (r.o || []).join(' ')).includes(q))).map(r => Object.assign({ used: used.has(r.type + '|' + r.ref) }, r));
   }
+  const FIGQ = /\b(figure|fig\.|diagram|draw|sketch|label the|shape|triangle|rectangle|square|circle|polygon|parallelogram|trapezium|rhombus|angle|graph|map|flow ?chart|cylinder|cone|sphere|cube|picture|table|chart)\b|شکل|خاکہ/i;
   const SRC = { exercise: ['📗', 'Textbook / Exercise'], slo: ['🎯', 'Board SLO-based'], own: ['✍️', 'Your own question'] };
   function bankRow(s, r) {
       const sel = !!UI.picked[r.ref], open = UI.open[r.ref];
@@ -1121,8 +1414,8 @@
           ${open ? `${r.o ? `<ol class="sbpm-bq-o" type="A">${r.o.map((o, j) => `<li class="${j === r.a ? 'ok' : ''}">${fmt(o)}</li>`).join('')}</ol>` : ''}${r.ans && !r.o ? `<div class="sbpm-bq-a"><b>Answer:</b> ${rich(String(r.ans).slice(0, 1500))}</div>` : ''}${r.q2 ? `<div class="sbpm-bq-a" dir="rtl">${esc(r.q2)}</div>` : ''}` : ''}
           <div class="sbpm-bq-m"><span>${esc(r.chName)}</span>${r.topic && r.topic !== 'Board SLO-based' ? `<span>${esc(r.topic.slice(0, 40))}</span>` : ''}<span class="src-${r.src}">${SRC[r.src][0]} ${SRC[r.src][1]}</span><span>${mk(s.marks)}</span>${r.used ? '<span class="in">✓ In the paper</span>' : ''}</div></div>
         <div class="sbpm-bq-acts"><button type="button" class="sbpm-x" data-act="preview-q" data-ref="${esc(r.ref)}">${open ? 'Hide' : 'Preview'}</button>
-          <button type="button" class="sbpm-x img" data-bimg="${esc(r.ref)}" title="Add a shape, diagram or picture to this question (it is added to the paper with it)">🖼 Add shape/picture${(() => { const n = imgCount(s, r.ref); return n ? ` <b class="sbpm-imgn">🖼 ${n}</b>` : ''; })()}</button>
-          ${r.used ? `<button type="button" class="sbpm-x rm" data-act="bank-remove" data-ref="${esc(r.ref)}">Remove</button>` : `<button type="button" class="sbpm-x add" data-act="bank-add" data-ref="${esc(r.ref)}">${UI.replace ? 'Use here' : 'Add'}</button>`}</div></li>`;
+          <button type="button" class="sbpm-x img" data-bimg="${esc(r.ref)}" title="Add a shape, diagram or picture to this question (it is added to the paper with it)">🖼 Picture${(() => { const n = imgCount(s, r.ref); return n ? ` <b class="sbpm-imgn">🖼 ${n}</b>` : ''; })()}</button>
+          ${r.used ? `<button type="button" class="sbpm-x rm" data-act="bank-remove" data-ref="${esc(r.ref)}">Remove</button>` : `<button type="button" class="sbpm-x add" data-act="bank-add" data-ref="${esc(r.ref)}">${UI.replace ? 'Use here' : '＋ Add'}</button>`}</div></li>`;
   }
   function step5() {
     if (!window.SBPaperImg && !imgLib) setTimeout(() => loadImgLib().catch(() => {}), 1500);   // the picture library is ready before the first 🖼 tap
@@ -1203,14 +1496,42 @@
     const bi = left.indexOf('<div class="sbpm-bank">'), si = left.indexOf('<div class="sbpm-secinfo">');
     let bankHtml = '';
     if (bi > 0 && si > bi) {
-      bankHtml = left.slice(bi, si);
+      const nFilt = (UI.ch !== 'all' ? 1 : 0) + (UI.src !== 'all' ? 1 : 0) + (UI.topic !== 'all' ? 1 : 0) + (UI.fq !== 'all' ? 1 : 0), fOpen = UI.fOpen || nFilt > 0;
+      bankHtml = `<div class="sbpm-bank sbpm-bank2">
+        <input type="search" class="sbpm-in sbpm-b2-search" data-ui="q" placeholder="🔍 Search questions…" value="${esc(UI.q)}">
+        <div class="sbpm-b2-quick">
+          <button type="button" class="sbpm-chip ${fOpen ? 'on' : ''}" data-act="b2-filters">⚙️ Filters${nFilt ? ' · ' + nFilt : ''}</button>
+          <button type="button" class="sbpm-chip" data-act="pick-all">☑ Select all</button>
+          <button type="button" class="sbpm-chip" data-act="random">🎲 Pick for me</button>
+          <button type="button" class="sbpm-chip" data-act="clear-sec">🧹 Clear</button>
+          <button type="button" class="sbpm-chip ${UI.ownOpen ? 'on' : ''}" data-act="own-q">✍️ My own</button>
+          <button type="button" class="sbpm-chip ${UI.figOpen ? 'on' : ''}" data-act="figs">🧩 Book figures</button>
+        </div>
+        ${fOpen ? `<div class="sbpm-filters sbpm-b2-f">
+          <select class="sbpm-in" data-ui="ch"><option value="all">All chapters / units</option>${chOpts}</select>
+          <select class="sbpm-in" data-ui="src"><option value="all">All sources</option><option value="exercise" ${UI.src === 'exercise' ? 'selected' : ''}>📗 Textbook / Exercise (${srcCount('exercise')})</option><option value="slo" ${UI.src === 'slo' ? 'selected' : ''}>🎯 Board SLO-based (${srcCount('slo')})</option></select>
+          <select class="sbpm-in" data-ui="topic"><option value="all">All topics / exercises</option>${tpOpts}</select>
+          <select class="sbpm-in" data-ui="fq"><option value="all">All questions</option><option value="fig" ${UI.fq === 'fig' ? 'selected' : ''}>🖼 Only questions about a figure, shape, diagram, table or chart (${figQCount(s)})</option></select></div>` : ''}
+        ${UI.ownOpen ? ownHtml(s) : ''}
+        ${UI.figOpen ? figsView(s) : `<p class="sbpm-b2-count">${list.length} question${list.length === 1 ? '' : 's'}${UI.replace ? ` · choosing the question for place ${UI.replace.idx + 1}` : ' · tick the ones you want, then press Add'}</p>
+        <ul class="sbpm-bqs">${rows || `<li class="sbpm-none">${poolOf(s.type).length ? 'Nothing matches. Clear the search or filters.' : 'The bank has no ' + esc(tLabel(s.type)) + ' for ' + esc(S.sname) + '. Use “My own”.'}</li>`}</ul>`}
+        <div class="sbpm-b2-bar" ${nPicked && !UI.figOpen ? '' : 'hidden'}><span><b>${nPicked}</b> selected</span><button type="button" class="sbpm-btn main" data-act="add-picked">Add to paper ✓</button></div>
+      </div>`;
       left = left.slice(0, bi) + `<button type="button" class="sbpm-bankopen" data-act="bank-open"><span>📚</span><b>Open the question bank</b><small>${poolOf(s.type).length} ${esc(tLabel(s.type))} · filters, Select all, Random fill, Preview and Add</small><i>${filled(s)}/${s.total}</i></button>` + left.slice(si);
     }
-    const bankModal = UI.bankOpen && bankHtml ? `<div class="sbpm-bankmodal" role="dialog" aria-label="Question bank"><div class="sbpm-bankmodal-top"><div><small>SELECT QUESTIONS</small><b>📚 ${esc(s.title)} · ${filled(s)}/${s.total} chosen</b></div>
-        <button type="button" class="sbpm-nb g" data-act="bank-close">✓ Done</button></div><div class="sbpm-stabs">${tabs}</div>${UI.replace ? `<p class="sbpm-warnbox">Replacing question ${UI.replace.idx + 1}: tap “Use here” on the question you want. <button type="button" class="sbpm-x" data-act="cancel-replace">Cancel</button></p>` : ''}${bankHtml}</div>` : '';
+    const bankModal = UI.bankOpen && bankHtml ? `<div class="sbpm-bankmodal" role="dialog" aria-label="Question bank"><div class="sbpm-bankmodal-top"><div class="sbpm-bm-t"><small>CHOOSE QUESTIONS</small><b>${tIcon(s.type)} ${esc(strip(s.title))}</b><div class="sbpm-bm-pg"><i style="width:${Math.round(100 * filled(s) / Math.max(1, s.total))}%"></i></div><span>${filled(s)} of ${s.total} chosen</span></div>
+        <button type="button" class="sbpm-nb g" data-act="bank-close">✓ Done</button></div>${S.sections.length > 1 ? `<div class="sbpm-stabs">${tabs}</div>` : ''}${UI.replace ? `<p class="sbpm-warnbox">Choosing a new question for place ${UI.replace.idx + 1}: tap <b>Use here</b> on the one you want. <button type="button" class="sbpm-x" data-act="cancel-replace">Cancel</button></p>` : ''}${bankHtml}</div>` : '';
     const v = validate(false);
-    return bankModal + `<div class="sbpm-mtabs"><button type="button" class="${UI.view === 'bank' ? 'on' : ''}" data-view="bank">📚 Questions</button><button type="button" class="${UI.view === 'paper' ? 'on' : ''}" data-view="paper">📄 Paper preview</button></div>
-      <div class="sbpm-work v-${UI.view}${UI.fs ? ' fs' : ''}" style="--lw:${UI.lw || 46}%">${UI.fs ? `<div class="sbpm-fsbar"><b>📝 Paper Studio · Select questions</b><span>${esc(S.sname)} · ${esc(clsName(S.cls))} · ${paperTotal()} marks</span><button type="button" class="sbpm-btn sm" data-act="fs-exit">✕ Exit Full Screen</button></div>` : ''}${left}<div class="sbpm-split" title="Drag to resize the two panels"></div>${right}</div>` + card('slim', `${v.err.length ? `<div class="sbpm-val"><b>${v.err.length} thing${v.err.length > 1 ? 's' : ''} to fix</b><ul>${v.err.slice(0, 6).map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : '<div class="sbpm-val ok">✓ Every slot is filled.</div>'}` + nav(S.sections.some(x => filled(x) > 0), 'Review & edit →'));
+    // Irfan's mock-up (2026-11-28): Your choices | section tiles, the slot list, the two ways to fill, one summary bar, Back / Continue
+    const mtabsHtml = `<div class="sbpm-mtabs"><button type="button" class="${UI.view === 'bank' ? 'on' : ''}" data-view="bank">📚 Questions</button><button type="button" class="${UI.view === 'paper' ? 'on' : ''}" data-view="paper">📄 Paper preview</button></div>`;
+    const tiles = S.sections.map((x, i) => `<button type="button" class="sbpm-s5t ${i === UI.sec ? 'on' : ''} ${filled(x) === x.total ? 'full' : ''}" data-sec="${i}"><span class="sbpm-tico">${tIcon(x.type)}</span><span class="sbpm-s5t-t"><b>${esc(strip(x.title).slice(0, 30))}</b><small>${filled(x)} / ${x.total}</small></span></button>`).join('');
+    const sumParts = S.sections.map(x => secTotal(x)).join(' + '), sumAtt = S.sections.map(x => +x.attempt || 0);
+    const chosen = S.sections.reduce((t, x) => t + filled(x), 0), slotsAll = S.sections.reduce((t, x) => t + x.total, 0);
+    const sum5 = `<div class="sbpm-sum"><span class="sbpm-sum-t"><i aria-hidden="true">🧮</i>Total marks</span><span class="sbpm-sum-c"><b>${paperTotal()}</b>${S.sections.length > 1 ? `<em>(${sumParts})</em>` : ''}</span><span class="sbpm-sum-c"><small>Questions to attempt</small><b>${sumAtt.reduce((t, n) => t + n, 0)}</b>${S.sections.length > 1 ? `<em>(${sumAtt.join(' + ')})</em>` : ''}</span><span class="sbpm-sum-c"><small>Chosen</small><b>${chosen}</b><em>of ${slotsAll} slots${v.err.length ? ' · ' + v.err.length + ' to fix' : ' · ✓ ready'}</em></span></div>`;
+    return bankModal + genPaperModal() + genModal() + card('', `<div class="sbpm-s1grid sbpm-s5grid">${choicesPanel()}<div class="sbpm-s1r"><div class="sbpm-s5tiles">${tiles}</div>
+      <div class="sbpm-s5panel"><div class="sbpm-s5ph"><b>✅ Select Questions from Bank</b>${mtabsHtml}</div>
+      <div class="sbpm-work v-${UI.view}${UI.fs ? ' fs' : ''}" style="--lw:${UI.lw || 46}%">${UI.fs ? `<div class="sbpm-fsbar"><b>📝 Paper Studio · Select questions</b><span>${esc(S.sname)} · ${esc(clsName(S.cls))} · ${paperTotal()} marks</span><button type="button" class="sbpm-btn sm" data-act="fs-exit">✕ Exit Full Screen</button></div>` : ''}${left}<div class="sbpm-split" title="Drag to resize the two panels"></div>${right}</div></div>
+      ${genBar()}</div></div>` + sum5 + nav(S.sections.some(x => filled(x) > 0), 'Continue →'));
   }
   function livePreview() {
     const pv = document.getElementById('sbpm-pv'); if (!pv) return;
@@ -1296,7 +1617,6 @@
       <div class="sbpm-s6tbl"><table><thead><tr><th>Section (name and instructions)</th><th>Questions</th><th>Numbers</th><th>Attempt × marks</th><th>Total</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="sbpm-s6opts">
         <label>Question numbering<select class="sbpm-in" data-setup="numbering"><option value="continuous" ${lay.numbering !== 'section' ? 'selected' : ''}>Continuous (Q.1, Q.2 … through the paper)</option><option value="section" ${lay.numbering === 'section' ? 'selected' : ''}>Start again in every section</option></select></label>
-        <label class="sbpm-check"><input type="checkbox" data-setup="secBreak" ${lay.secBreak ? 'checked' : ''}> ⤓ Start every section (A, B, C) on a new page</label>
         <label>Marks check: expected total<input class="sbpm-in" type="number" min="0" max="1000" data-h="target" value="${target || ''}" placeholder="e.g. 75"></label>
         <span class="sbpm-mcheck ${ok ? 'ok' : 'bad'}">${target ? (ok ? '✓ Marks add up to ' + target : '✕ ' + paperTotal() + ' of ' + target + ' marks') : 'Sections add up to ' + paperTotal() + ' marks'}</span>
       </div>
@@ -1304,7 +1624,7 @@
   }
   // the answer key on its own: every answer, numbered as on the paper
   function keyHtml() {
-    const rtlPaper = /urdu|pashto|arabic|ugram/i.test(subjKey(S.sid)) || isRtl(S.sname), lay = setup(), styled = !!curStyle();
+    const rtlPaper = isRtlPaper(), lay = setup(), styled = !!curStyle();
     let q = 0, n = 0, lastSec = null, html = `<header class="pp-hd"><div class="pp-hd-t"><div class="pp-exam">ANSWER KEY</div><div class="pp-school">${esc(strip(S.header.school) || strip(S.header.board) || '')}</div></div>
       <table class="pp-meta"><tr><td><b>Class:</b> ${esc(clsName(S.cls))}</td><td><b>Subject:</b> ${esc(S.sname)}</td><td><b>Total Marks:</b> ${paperTotal()}</td></tr></table></header>`;
     const ans = it => { const k = it.o ? it.o[it.a] : ''; return it.o && it.a != null ? `<b>(${LETTERS[it.a]})</b> ${fmt(k)}` : rich(it.ans || '—'); };
@@ -1314,14 +1634,14 @@
       lastSec = s.sec;
       const k = tKind(s.type), rtl = rtlPaper || isRtl(s.title);
       if (styled || k === 'long') {
-        html += `<h3 class="pp-qh" dir="${rtl ? 'rtl' : 'ltr'}">${esc(s.sec)} · ${esc(s.title)}</h3><ol class="pp-list pp-keyl" style="list-style:none;padding:0">` + items.map(it => { const no = styled ? ++n : ++q; return `<li class="pp-it" dir="${dirOf(it.q)}"><b>${styled ? no + '.' : 'Q.' + no}</b> ${ans(it)}</li>`; }).join('') + '</ol>';
+        html += `<h3 class="pp-qh" dir="${rtl ? 'rtl' : 'ltr'}">${esc(s.sec)} · ${esc(secTitle(s))}</h3><ol class="pp-list pp-keyl" style="list-style:none;padding:0">` + items.map(it => { const no = styled ? ++n : ++q; return `<li class="pp-it" dir="${dirOf(it.q)}"><b>${styled ? no + '.' : 'Q.' + no}</b> ${ans(it)}</li>`; }).join('') + '</ol>';
         return;
       }
       q++;
-      if (k === 'match') { html += `<h3 class="pp-qh"><span class="pp-qn">Q.${q}</span> ${esc(s.title)}</h3><ol class="pp-list">${items.map(it => `<li class="pp-it">${fmt(it.q)} → ${fmt(it.ans)}</li>`).join('')}</ol>`; return; }
-      html += `<h3 class="pp-qh" dir="${rtl ? 'rtl' : 'ltr'}"><span class="pp-qn">Q.${q}</span> ${esc(s.title)}</h3><ol class="pp-list" style="list-style-type:${k === 'mcq' ? 'decimal' : rtl ? 'arabic-indic' : 'lower-roman'}">` + items.map(it => `<li class="pp-it" dir="${dirOf(it.q)}">${ans(it)}</li>`).join('') + '</ol>';
+      if (k === 'match') { html += `<h3 class="pp-qh"><span class="pp-qn">${qTag(q)}</span> ${esc(secTitle(s))}</h3><ol class="pp-list">${items.map(it => `<li class="pp-it">${fmt(it.q)} → ${fmt(it.ans)}</li>`).join('')}</ol>`; return; }
+      html += `<h3 class="pp-qh" dir="${rtl ? 'rtl' : 'ltr'}"><span class="pp-qn">${qTag(q)}</span> ${esc(secTitle(s))}</h3><ol class="pp-list" style="list-style-type:${k === 'mcq' ? 'decimal' : rtl ? 'arabic-indic' : 'lower-roman'}">` + items.map(it => `<li class="pp-it" dir="${dirOf(it.q)}">${ans(it)}</li>`).join('') + '</ol>';
     });
-    return `<div class="pp" dir="${rtlPaper ? 'rtl' : 'ltr'}" style="${paperStyle()}">${html}</div>`;
+    return `<div class="pp" dir="${rtlPaper ? 'rtl' : 'ltr'}" style="${paperStyle(rtlPaper)}">${html}</div>`;
   }
   function sidePreview(id) {
     const pv = document.getElementById(id); if (!pv) return;
@@ -1329,6 +1649,85 @@
     const res = paginate(html, setup());
     pv.innerHTML = `<div class="sbpm-pv-bar"><b>📄 ${id === 'sbpm-final-pv' ? 'Print preview' : 'Full paper'}</b><span>${res.pages.length} page${res.pages.length > 1 ? 's' : ''} · ${paperTotal()} marks${res.overflow ? ' · ⚠ page ' + res.overflow + ' overflows' : ''}</span></div><div class="sbpm-pages" style="zoom:${fitZoom(pv, res.wmm, 1)};width:${res.wmm}mm">${pagesHtml(res)}</div>`;
     pv.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable'));
+  }
+
+  // ---------------- versions: the same paper printed in many versions, the MCQs in another order in each one (and their options, when chosen).
+  // Version A is the paper as made. The mix comes from S.copies.seed, so the same versions (and their answer keys) can be printed again later.
+  const COPY_MAX = 60;
+  const verName = n => n < 26 ? String.fromCharCode(65 + n) : String.fromCharCode(64 + Math.floor(n / 26)) + String.fromCharCode(65 + n % 26);
+  function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const NO_MIX = /all of (the|these)|none of (the|these)|both|above|تمام|دونوں|کوئی نہیں|ان میں سے|مندرجہ بالا/i;   // options that point at other options keep their order
+  const newSeed = () => 1 + Math.floor(Math.random() * 2e9);
+  function copyCfg() { S.copies = Object.assign({ n: 4, opts: true, seed: newSeed() }, S.copies || {}); S.copies.n = clamp(Math.round(+S.copies.n || 4), 2, COPY_MAX); return S.copies; }
+  const mcqList = () => { const l = []; S.sections.forEach(s => { if (tKind(s.type) === 'mcq') s.items.forEach(it => { if (it) l.push(it); }); }); return l; };
+  function versionSections(v, c) {
+    if (!v) return S.sections;
+    const rnd = seeded(c.seed + v * 7919);
+    const mix = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+    return S.sections.map(s => {
+      if (tKind(s.type) !== 'mcq') return s;
+      const filled = s.items.filter(Boolean);
+      let order = mix(filled);
+      if (filled.length > 2 && order.every((it, i) => it === filled[i])) order = mix(filled);   // not the same order as version A
+      const items = order.map(it => {
+        if (!c.opts || !Array.isArray(it.o) || it.o.length < 2 || it.o.some(o => NO_MIX.test(strip(o)))) return it;
+        const ord = mix(it.o.map((_, k) => k));
+        return Object.assign({}, it, { o: ord.map(k => it.o[k]), a: it.a != null && it.a >= 0 ? ord.indexOf(+it.a) : it.a, _src: it });
+      });
+      return Object.assign({}, s, { items: items.concat(s.items.filter(x => !x)) });
+    });
+  }
+  let verLabel = '';
+  function withVersion(v, c, fn) { const keep = S.sections; S.sections = versionSections(v, c); verLabel = verName(v); try { return fn(); } finally { S.sections = keep; verLabel = ''; } }
+  const verBadge = () => `<div class="pp-ver" dir="ltr"><span>Paper version</span><b>${verLabel}</b></div>`;
+  function versionHtml(v, c) { return withVersion(v, c, () => paperHtml().replace(/^(<div class="pp[^>]*>)/, '$1' + verBadge())); }
+  // the MCQ answers of every version on one key (the other questions are the same in every version)
+  function copiesKeyHtml(c) {
+    let html = `<header class="pp-hd"><div class="pp-hd-t"><div class="pp-exam">ANSWER KEY · ${c.n} VERSIONS</div><div class="pp-school">${esc(strip(S.header.school) || strip(S.header.board) || '')}</div></div>
+      <table class="pp-meta"><tr><td><b>Class:</b> ${esc(clsName(S.cls))}</td><td><b>Subject:</b> ${esc(S.sname)}</td><td><b>MCQs:</b> ${mcqList().length}</td></tr></table></header>`;
+    for (let v = 0; v < c.n; v++) withVersion(v, c, () => {
+      const cells = mcqList().map((it, q) => `<span><i>${q + 1}</i><b>${it.a != null && it.a >= 0 ? LETTERS[it.a] : '—'}</b></span>`);
+      html += `<div class="pp-vkey"><h4>Version ${verLabel}</h4><div>${cells.join('')}</div></div>`;
+    });
+    html += '<p class="pp-ins">Only the MCQs change between versions. For the other questions use the normal answer key.</p>';
+    return `<div class="pp" dir="ltr" style="${paperStyle(false)}">${html}</div>`;
+  }
+  function copiesPages(c, keys) {
+    const st = setup(); let html = '', res = null;
+    if (keys) { res = paginate(copiesKeyHtml(c), st); html = pagesHtml(res, 'print'); }
+    else for (let v = 0; v < c.n; v++) { res = paginate(versionHtml(v, c), st); html += pagesHtml(res, 'print'); }
+    return { html, res };
+  }
+  function copiesModal() {
+    if (!UI.copies) return '';
+    const c = copyCfg(), base = mcqList(), m = base.length, edited = S.doc && S.doc.edited;
+    const rows = [];
+    for (let v = 0; v < Math.min(c.n, 6); v++) withVersion(v, c, () => {
+      const l = mcqList().map(it => base.indexOf(it._src || it) + 1);
+      rows.push(`<div><b>${verLabel}</b><span>${l.slice(0, 12).map(n => 'Q' + n).join(', ')}${l.length > 12 ? ' …' : ''}</span></div>`);
+    });
+    return `<div class="sbpm-genmodal sbpm-copies" role="dialog" aria-label="Copies in different versions"><div class="sbpm-genbox">
+      <header class="sbpm-gm-h"><span class="sbpm-gm-ic">📑</span><div><h3>Copies in different versions</h3>
+        <p>Every version has the same questions with the MCQs in a different order, so students sitting together cannot copy answers.</p></div>
+        <button type="button" class="sbpm-gm-x" data-act="cp-close" aria-label="Close">✕</button></header>
+      <div class="sbpm-gm-b">
+        ${m < 2 ? '<p class="sbpm-gm-warn">⚠ This paper has fewer than 2 MCQs, so every version would be the same.</p>' : ''}
+        <section class="sbpm-gm-s"><h4><i>1</i> How many versions</h4>
+          <div class="sbpm-cp-n"><button type="button" data-act="cp-n" data-v="-1" aria-label="Fewer">−</button><input type="number" min="2" max="${COPY_MAX}" data-cp="n" value="${c.n}"><button type="button" data-act="cp-n" data-v="1" aria-label="More">＋</button>
+          <span>Version A to ${verName(c.n - 1)}. Up to ${COPY_MAX} versions.</span></div></section>
+        <section class="sbpm-gm-s"><h4><i>2</i> What changes</h4>
+          <label class="sbpm-cp-ck"><input type="checkbox" checked disabled> <span>The order of the MCQs (${m} MCQs)</span></label>
+          <label class="sbpm-cp-ck"><input type="checkbox" data-cp="opts" ${c.opts ? 'checked' : ''}> <span>The order of the options (A) to (D) in each MCQ<small>Options like “All of the above” keep their place.</small></span></label></section>
+        <section class="sbpm-gm-s"><h4><i>3</i> The versions <button type="button" class="sbpm-x" data-act="cp-mix">🔀 Mix again</button></h4>
+          <div class="sbpm-cp-list">${rows.join('')}${c.n > 6 ? `<div><b>…</b><span>${c.n - 6} more</span></div>` : ''}</div>
+          <p class="sbpm-cp-note">Version A is your paper as it is. Each version prints its letter at the top and on the bubble sheet. The answer key lists the MCQ answers of every version. Your mix is saved with the paper, so you can print the same versions and keys again later.</p>
+          ${edited ? '<p class="sbpm-gm-warn">The versions are made from the chosen questions, so changes you typed in the editor are not in them.</p>' : ''}</section>
+      </div>
+      <footer class="sbpm-gm-f"><span>${c.n} versions · ${m} MCQs</span>
+        <button type="button" class="sbpm-btn ghost" data-act="cp-keys">🔑 Answer keys</button>
+        <button type="button" class="sbpm-btn ghost" data-act="cp-pdf">📄 PDF</button>
+        <button type="button" class="sbpm-btn main" data-act="cp-print" ${m < 2 ? 'disabled' : ''}>🖨 Print all versions</button></footer>
+    </div></div>`;
   }
 
   // ---------------- STEP 7: print, PDF, save
@@ -1340,6 +1739,7 @@
         <button type="button" class="sbpm-big" data-act="pdf" ${v.err.length ? 'disabled' : ''}><span>📄</span><b>Download PDF</b><small>${inApp() ? 'Saved to Downloads' : 'Choose “Save as PDF” in the print window'}</small></button>
         <button type="button" class="sbpm-big" data-act="print-key" ${v.err.length ? 'disabled' : ''}><span>🔑</span><b>Paper with answers</b><small>The paper with the answers marked</small></button>
         <button type="button" class="sbpm-big" data-act="print-keyonly" ${v.err.length ? 'disabled' : ''}><span>🗝️</span><b>Answer key only</b><small>A short list of the answers</small></button>
+        <button type="button" class="sbpm-big" data-act="cp-open" ${v.err.length ? 'disabled' : ''}><span>📑</span><b>Copies in versions</b><small>MCQs in a different order in every copy</small></button>
         <button type="button" class="sbpm-big" data-act="editor"><span>✍️</span><b>Edit again</b><small>Back to the editor</small></button>
         <button type="button" class="sbpm-big" data-act="save-draft"><span>💾</span><b>Save draft</b><small>Keep working later</small></button>
         <button type="button" class="sbpm-big" data-act="save-final" ${v.err.length ? 'disabled' : ''}><span>🏁</span><b>Save as final</b><small>Into Paper History</small></button>
@@ -1399,6 +1799,7 @@
     }
     const copy = { type: rec.type, ref: rec.ref, q: rec.q, q2: rec.q2 || '', o: rec.o ? rec.o.slice() : null, a: rec.a, ans: rec.ans, ch: rec.ch, chName: rec.chName, src: rec.src, topic: rec.topic };
     if (Array.isArray(rec.imgs) && rec.imgs.length) copy.imgs = JSON.parse(JSON.stringify(rec.imgs));
+    if (Array.isArray(rec.tables) && rec.tables.length) copy.tables = JSON.parse(JSON.stringify(rec.tables));
     if (rec.space && rec.space.kind) copy.space = Object.assign({}, rec.space);
     s.items[idx] = copy; changed();
     UI.lastAdded = copy.type + '|' + copy.ref;
@@ -1426,6 +1827,183 @@
     while (added < n && groups.some(g => g.length)) { const g = groups[i++ % groups.length]; if (g.length && addToSec(s, g.shift()) === 'ok') added++; }
     toast(added + ' question' + (added > 1 ? 's' : '') + ' added at random' + (added < n ? ' (the bank had no more)' : '') + '.', added < n ? 'warn' : 'ok');
   }
+  // ------------------------------------------------------------------ random paper + 10 shuffles (the owner, 2026-11-27)
+  // "Generate random paper" fills every slot of the paper from the chapters the teacher chooses (the board template's slots, or the sections of his own
+  // design). "Shuffle all questions" then replaces EVERY question with other ones, up to 10 times per generated paper; a question that was already used in an
+  // earlier round is not used again while the bank still has others (it comes back only when the bank is too small, and the teacher is told).
+  const GEN_ROUNDS = 10;
+  const shuf = (a, r) => { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = x[i]; x[i] = x[j]; x[j] = t; } return x; };
+  function genChapters() {                                     // every chapter / unit the bank has for the question types of this paper, with the number of questions
+    const n = {};
+    S.sections.forEach(s => poolOf(s.type).forEach(r => { n[r.ch] = (n[r.ch] || 0) + 1; }));
+    return Object.keys(n).map(Number).sort((a, b) => (a < 0 ? 1e6 : a) - (b < 0 ? 1e6 : b)).map(c => ({ ch: c, name: (nm => /^\d+$/.test(nm) ? 'Chapter ' + nm : nm.replace(/\s+Pages?\s.*$/i, ''))(bank().chName(c)), n: n[c] }));
+  }
+  const paperKeys = () => S.sections.flatMap(x => x.items.filter(Boolean).map(y => y.type + '|' + y.ref));
+  const genSlots = () => S.sections.reduce((t, s) => t + s.items.length, 0);
+  function randomPaper(o) {
+    const r = rnd((Date.now() ^ (((S.gen && S.gen.round) || 0) + 1) * 2654435761) >>> 0);
+    const chosen = o.ch && o.ch.length ? new Set(o.ch.map(String)) : null, avoid = o.avoid || new Set();
+    S.doc = null;                                                // a new set of questions: an edited copy of the old paper is dropped
+    S.sections.forEach(s => { s.items = s.items.map(() => null); });
+    let filledN = 0, repeats = 0;
+    const short = [];
+    const spread = list => {                                    // one from each chapter in turn, so the paper covers the chosen chapters
+      const byCh = {}; list.forEach(x => (byCh[x.ch] = byCh[x.ch] || []).push(x));
+      const groups = shuf(Object.values(byCh).map(g => shuf(g, r)), r), out = []; let i = 0;
+      while (groups.some(g => g.length)) { const g = groups[i++ % groups.length]; if (g.length) out.push(g.shift()); }
+      return out;
+    };
+    S.sections.forEach(s => {
+      const pool = poolOf(s.type).filter(x => (!chosen || chosen.has(String(x.ch))) && (o.src === 'all' || x.src === o.src));
+      for (const x of spread(pool.filter(y => !avoid.has(y.type + '|' + y.ref)))) { if (!s.items.includes(null)) break; if (addToSec(s, x) === 'ok') filledN++; }
+      if (s.items.includes(null)) for (const x of spread(pool.filter(y => avoid.has(y.type + '|' + y.ref)))) { if (!s.items.includes(null)) break; if (addToSec(s, x) === 'ok') { filledN++; repeats++; } }
+      const miss = s.items.filter(x => !x).length; if (miss) short.push(strip(s.title) + ' (' + miss + ' missing)');
+    });
+    changed(); S.docStale = true;
+    return { slots: genSlots(), filled: filledN, repeats, short };
+  }
+  function genDone(res, what) {
+    const msg = what + ': ' + res.filled + ' of ' + res.slots + ' questions placed' + (res.repeats ? ' · ' + res.repeats + ' came back from an earlier round (the bank for these chapters is small)' : '')
+      + (res.short.length ? ' · the bank is too small for: ' + res.short.join(', ') + '. Choose more chapters, or add your own questions.' : '') + '.';
+    toast(msg, res.short.length || res.repeats ? 'warn' : 'ok');
+  }
+  function genGo() {
+    const g = UI.gen || { ch: {}, src: 'all' }, list = genChapters().filter(c => g.ch[c.ch]).map(c => c.ch);
+    if (!list.length) { toast('Tick at least one chapter first.', 'warn'); return; }
+    S.gen = { ch: list, src: g.src || 'all', left: GEN_ROUNDS, round: 0, seen: [] };
+    const res = randomPaper({ ch: list, src: S.gen.src, avoid: new Set() });
+    S.gen.seen = paperKeys();
+    UI.genOpen = false; UI.sec = 0; UI.genPaper = true; UI.gzoomSet = false; UI.gpScroll = 0; UI.gpFont = false;
+    genDone(res, 'Random paper ready');
+  }
+  function genShuffle() {
+    if (S.gen && S.gen.left > 0 && S.doc && S.doc.edited && !confirm('You edited the paper. A shuffle replaces all questions, so your edits are lost. Shuffle anyway?')) return;
+    if (!S.gen || S.gen.left <= 0) { toast('The 10 shuffles of this paper are used. Press “Generate random paper” for a new set of 10.', 'warn'); return; }
+    const avoid = new Set((S.gen.seen || []).concat(paperKeys()));
+    const res = randomPaper({ ch: S.gen.ch, src: S.gen.src, avoid });
+    S.gen.left--; S.gen.round++;
+    S.gen.seen = Array.from(new Set((S.gen.seen || []).concat(paperKeys()))).slice(-1500);
+    genDone(res, 'Shuffled (' + S.gen.left + ' of ' + GEN_ROUNDS + ' left)');
+  }
+  function genOpenDlg() {
+    const all = genChapters();
+    UI.gen = { ch: {}, src: (S.gen && S.gen.src) || 'all' };
+    all.forEach(c => { UI.gen.ch[c.ch] = !S.gen || S.gen.ch.indexOf(c.ch) >= 0; });
+    UI.genOpen = true;
+  }
+  function genBar() {
+    const g = S.gen, board = S.method === 'board', slots = genSlots();
+    return `<div class="sbpm-genbar"><div class="sbpm-genq"><b>How do you want to fill the paper?</b><small>${board ? 'Board design: ' + slots + ' question slots' : 'Your own design: ' + slots + ' question slots'}</small></div>
+      <div class="sbpm-genopts"><button type="button" class="sbpm-gopt" data-act="gen-manual"><span>✋</span><b>Choose questions myself</b><small>Pick from the bank, section by section</small></button>
+        <button type="button" class="sbpm-gopt on" data-act="gen-open"><span>🎲</span><b>Generate random paper</b><small>Fills every slot from the chapters you choose</small></button></div>
+      ${g ? `<div class="sbpm-genshuf"><button type="button" class="sbpm-btn main" data-act="gen-shuffle" ${g.left > 0 ? '' : 'disabled'}>🔀 Shuffle all questions</button>
+        <span class="sbpm-gcount">${g.left > 0 ? `<b>${g.left}</b> of ${GEN_ROUNDS} shuffles left` : 'All ' + GEN_ROUNDS + ' shuffles used'}</span>
+        <small>Every press replaces ALL questions with other ones from ${g.ch.length === genChapters().length ? 'all chapters' : g.ch.length + ' chosen chapter' + (g.ch.length > 1 ? 's' : '')}${g.src === 'all' ? '' : ' · ' + (g.src === 'exercise' ? 'textbook exercises only' : 'Board SLO-based only')}.</small></div>` : ''}</div>`;
+  }
+  // what the ticked chapters can give this paper: for every section, the slots it needs and the questions available
+  function genNeeds(g) {
+    const chosen = new Set(genChapters().filter(c => g.ch[c.ch]).map(c => String(c.ch)));
+    return S.sections.map(s => {
+      const avail = poolOf(s.type).filter(x => chosen.has(String(x.ch)) && (g.src === 'all' || x.src === g.src)).length;
+      return { title: strip(s.title), icon: tIcon(s.type), need: s.items.length, avail };
+    });
+  }
+  function genModal() {
+    if (!UI.genOpen) return '';
+    const g = UI.gen || { ch: {}, src: 'all' }, all = genChapters(), nOn = all.filter(c => g.ch[c.ch]).length, has = paperKeys().length, needs = genNeeds(g);
+    const short = needs.filter(x => x.avail < x.need).length;
+    return `<div class="sbpm-genmodal" role="dialog" aria-label="Generate random paper"><div class="sbpm-genbox">
+      <header class="sbpm-gm-h"><span class="sbpm-gm-ic">🎲</span><div><h3>Generate random paper</h3>
+        <p>${S.method === 'board' ? 'Board design: every slot of the template is filled, section by section.' : 'Your own design: every section you made is filled with the number of questions you set.'}</p></div>
+        <button type="button" class="sbpm-gm-x" data-act="gen-cancel" aria-label="Close">✕</button></header>
+      <div class="sbpm-gm-b">
+        <section class="sbpm-gm-s"><h4><i>1</i> Question Types</h4>
+          <div class="sbpm-gm-seg">${[['all', '📚 Everything'], ['exercise', '📗 Textbook exercises'], ['slo', '🎯 Board SLO-based']].map(x => `<button type="button" class="${g.src === x[0] ? 'on' : ''}" data-act="gen-src" data-v="${x[0]}">${x[1]}</button>`).join('')}</div></section>
+        <section class="sbpm-gm-s"><h4><i>2</i> Select Chapters <span>${nOn} of ${all.length} ticked</span><button type="button" class="sbpm-x" data-act="gen-all">Tick all</button><button type="button" class="sbpm-x" data-act="gen-none">Clear</button></h4>
+          <div class="sbpm-genchs">${all.map(c => `<button type="button" class="sbpm-gch ${g.ch[c.ch] ? 'on' : ''}" data-act="gen-ch" data-c="${c.ch}"><b>${g.ch[c.ch] ? '☑' : '☐'}</b><span>${esc(c.name.slice(0, 60))}</span><i>${c.n}</i></button>`).join('')}</div></section>
+        <section class="sbpm-gm-s"><h4><i>3</i> Your paper needs</h4>
+          <div class="sbpm-gm-need">${needs.map(x => `<div class="${x.avail < x.need ? 'bad' : ''}"><span>${x.icon} ${esc(x.title.slice(0, 40))}</span><b>${x.need} needed</b><em>${x.avail} available</em></div>`).join('')}</div>
+          ${short ? '<p class="sbpm-gm-warn">⚠ Some sections have fewer questions than slots in the ticked chapters. Tick more chapters, or the empty slots stay for your own questions.</p>' : ''}</section>
+        ${has ? '<p class="sbpm-gm-warn">The questions now in the paper will be replaced.</p>' : ''}
+      </div>
+      <footer class="sbpm-gm-f"><span>ℹ️ ${nOn} chapter${nOn === 1 ? '' : 's'} · ${S.sections.reduce((t, s) => t + s.items.length, 0)} questions to place</span>
+        <button type="button" class="sbpm-btn ghost" data-act="gen-cancel">✕ Cancel</button><button type="button" class="sbpm-btn main" data-act="gen-go" ${nOn ? '' : 'disabled'}>🎲 Generate Paper →</button></footer>
+    </div></div>`;
+  }
+  const URDU_FONTS = ['Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Gulzar', 'Noto Naskh Arabic', 'Amiri', 'Lateef', 'Scheherazade New'];
+  const EN_FONTS = ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Georgia', 'Verdana', 'Courier New'];
+  // free look-alikes with the same letter shapes and widths, so a font that is not installed on the device still looks right (Tinos = Times New Roman, ...)
+  const FONT_ALIAS = { 'Times New Roman': 'Tinos', 'Arial': 'Arimo', 'Calibri': 'Carlito', 'Cambria': 'Caladea', 'Georgia': 'Gelasio', 'Courier New': 'Cousine' };
+  let fontsLinked = false;
+  function ensureFonts() {                                       // web copies of the fonts, loaded once (the page keeps its own look if the device is offline)
+    if (fontsLinked) return; fontsLinked = true;
+    const l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&family=Arimo:ital,wght@0,400;0,700;1,400&family=Carlito:ital,wght@0,400;0,700;1,400&family=Caladea:ital,wght@0,400;0,700;1,400&family=Gelasio:ital,wght@0,400;0,700;1,400&family=Cousine:ital,wght@0,400;0,700&family=Noto+Nastaliq+Urdu:wght@400;700&family=Gulzar&family=Noto+Naskh+Arabic:wght@400;700&family=Amiri:ital,wght@0,400;0,700;1,400&family=Lateef:wght@400;700&family=Scheherazade+New:wght@400;700&display=swap';
+    document.head.appendChild(l);
+  }
+  // the generated paper in its own full-screen window: one line of icon buttons on top, the paper below
+  function genPaperModal() {
+    if (!UI.genPaper || !S.gen) return '';
+    ensureFonts();
+    const g = S.gen, st = setup(), n = allQuestions(), slots = genSlots(), uf = st.urduFont || URDU_FONTS[0];
+    const fontList = (arr, key, cur, sample) => arr.map(f => `<button type="button" class="${f === cur ? 'on' : ''}" data-act="gp-font" data-k="${key}" data-v="${esc(f)}" style="font-family:'${f}'"><i>${f === cur ? '✓' : ''}</i><span>${esc(f)}</span><em>${sample}</em></button>`).join('');
+    const curMed = (S.setup && S.setup.medium) || (S.doc && S.doc.setup && S.doc.setup.medium) || 'auto';
+    const medPop = UI.gpMed ? `<div class="sbpm-fpop sbpm-mpop" role="listbox"><small>Paper medium (headings, instructions, labels)</small>${MEDIA.map(x => `<button type="button" class="${x[0] === curMed ? 'on' : ''}" data-act="gp-med" data-v="${x[0]}"><i>${x[0] === curMed ? '✓' : ''}</i><span>${x[1]}${x[0] === 'auto' ? ' · ' + ({ en: 'English', ur: 'اردو', ps: 'پښتو', ar: 'العربية' })[paperMedium()] : ''}</span></button>`).join('')}</div>` : '';
+    const lh = +st.lineHeight || 1.35, ulh = +st.urduLine || 1.9;
+    const lineList = (arr, key, cur) => arr.map(v => `<button type="button" class="${Math.abs(v - cur) < .001 ? 'on' : ''}" data-act="gp-line" data-k="${key}" data-v="${v}"><i>${Math.abs(v - cur) < .001 ? '✓' : ''}</i><span>${v}</span></button>`).join('');
+    const linePop = UI.gpLine ? `<div class="sbpm-fpop sbpm-lpop" role="listbox"><div><small>English line spacing</small>${lineList([1, 1.15, 1.35, 1.5, 2, 2.5], 'lineHeight', lh)}</div><div><small>Urdu line spacing · اردو</small>${lineList([1.5, 1.9, 2.2, 2.6, 3], 'urduLine', ulh)}</div></div>` : '';
+    const designPop = UI.gpDesign ? `<div class="sbpm-fpop sbpm-dpop" role="listbox"><small>Paper design · template</small><div class="sbpm-tplpick"><button type="button" class="sbpm-style ${curStyle() ? '' : 'on'}" data-style="board"><span class="sbpm-style-mock sec-line fr-single" style="--a:#111827;--b:#9ca3af"><i></i><i></i><i></i></span><small>Board Design</small></button>${styleGallery().replace('<div class="sbpm-styles">', '').replace(/<\/div>$/, '')}</div></div>` : '';
+    const pop = UI.gpFont ? `<div class="sbpm-fpop" role="listbox"><div><small>Urdu · اردو</small>${fontList(URDU_FONTS, 'urduFont', uf, 'اردو نمونہ')}</div><div><small>English</small>${fontList(EN_FONTS, 'font', st.font, 'Aa Bb 123')}</div></div>` : '';
+    const sb = (act, ico, label, extra, cls) => `<button type="button" class="sbpm-ib sbpm-sb ${cls || ''}" data-act="${act}" ${extra || ''}><i aria-hidden="true">${ico}</i><span>${label}</span></button>`;
+    const zoomPct = Math.round((UI.gzoom || 0.8) * 100);
+    return `<div class="sbpm-gpmodal" role="dialog" aria-label="Random paper"><div class="sbpm-gpwin">
+      <div class="sbpm-gp-head"><span class="sbpm-gp-hic" aria-hidden="true">🎲</span><b>Generate Paper</b><span class="sbpm-gp-sp"></span>
+        <span class="sbpm-gp-hz"><button type="button" class="sbpm-hz" data-act="gp-zoom-out" title="Zoom out" aria-label="Zoom out">−</button><span class="sbpm-gp-val">${zoomPct}%</span><button type="button" class="sbpm-hz" data-act="gp-zoom-in" title="Zoom in" aria-label="Zoom in">+</button></span>
+        <span class="sbpm-gp-vl"></span>
+        <button type="button" class="sbpm-hb" data-act="print" title="Print this paper or save it as a PDF">🖨️ Print / PDF</button>
+        <button type="button" class="sbpm-hx" data-act="gen-done" title="Close" aria-label="Close">✕</button></div>
+      <div class="sbpm-gp-top sbpm-gp-side">
+      <div class="sbpm-gp-t"><span class="sbpm-gp-ic">🎲</span><div><b>${esc(S.sname)}</b><small>${esc(clsName(S.cls))} · ${paperTotal()} marks · ${n}/${slots} questions</small></div></div>
+      <div class="sbpm-sb-g"><small>Paper</small>
+        ${sb('gen-manual2', '✋', 'Choose myself', 'title="Choose questions myself"')}
+        ${sb('gen-shuffle', '🔀', `Shuffle <b>${g.left}/${GEN_ROUNDS}</b>`, `${g.left > 0 ? '' : 'disabled'} title="Shuffle all questions (${g.left} of ${GEN_ROUNDS} shuffles left)"`, 'main')}
+        ${sb('gen-open2', '⚙', 'Chapters', 'title="Change the chapters"')}
+        ${sb('gp-edit', '✏️', 'Edit paper', 'title="Edit the whole paper like in Word"')}
+        ${sb('gp-head-open', '🏫', 'School header', 'title="School name, logo and paper header"', UI.gpHead ? 'on' : '')}</div>
+      <div class="sbpm-sb-g"><small>Look</small>
+        <span class="sbpm-fwrap">${sb('gp-med-open', '🌐', 'Language ▾', 'title="Paper medium: the language of headings and instructions"', UI.gpMed ? 'on' : '')}${medPop}</span>
+        <span class="sbpm-fwrap">${sb('gp-design-open', '🎨', 'Design ▾', 'title="Change the design of the paper (Board design or any template)"', UI.gpDesign ? 'on' : '')}${designPop}</span>
+        <span class="sbpm-fwrap">${sb('gp-font-open', 'Aa', 'Fonts ▾', 'title="Fonts"', UI.gpFont ? 'on' : '')}${pop}</span>
+        <span class="sbpm-fwrap">${sb('gp-line-open', '↕', 'Line spacing ▾', 'title="Line spacing"', UI.gpLine ? 'on' : '')}${linePop}</span>
+        <div class="sbpm-sb-row"><small>Text</small><button type="button" class="sbpm-ib" data-act="gp-size-down" title="Smaller text">A−</button><span class="sbpm-gp-val" title="Font size">${st.fontSize}pt</span><button type="button" class="sbpm-ib" data-act="gp-size-up" title="Bigger text">A+</button></div>
+</div>
+      <div class="sbpm-sb-g fin"><small>Finish</small>
+        ${sb('cp-open', '📑', 'Print versions', 'title="Print different versions of the paper (questions in another order in each copy)"', 'act')}
+        ${sb('save-draft', '💾', 'Save', 'title="Save this paper"', 'act')}
+        ${sb('gp-discard', '🗑️', 'Discard', 'title="Throw this paper away and start a new one"', 'discard')}
+</div>
+    </div>${headDrawer()}<div class="sbpm-gpv" id="sbpm-gp"></div></div></div>`;
+  }
+  function rememberSchool() { try { const h = S.header; localStorage.setItem('sbPaper:school', JSON.stringify({ school: h.school || '', board: h.board || '', address: h.address || '', logo: h.logo || '', hmode: savedSchool().hmode || 'own' })); } catch (e) { /* the logo is too big for this device's storage: it is kept for this paper only */ } }
+  // the school name, logo and paper header, beside the paper: the paper changes while you type
+  function headDrawer() {
+    if (!UI.gpHead) return '';
+    const h = S.header, f = (k, label, ph, type) => `<label>${label}<input class="sbpm-in" ${type ? 'type="' + type + '"' : ''} data-gh="${k}" value="${esc(h[k] || '')}" placeholder="${esc(ph || '')}"></label>`;
+    return `<aside class="sbpm-ghd" aria-label="School and paper header"><header><b>🏫 School and paper header</b><button type="button" class="sbpm-gm-x" data-act="gp-head-open" aria-label="Close">✕</button></header>
+      <div class="sbpm-ghd-b">${f('school', 'School / College name', 'e.g. Government High School Mingora')}${f('board', 'Board / institution line', 'Board of Intermediate & Secondary Education')}${f('address', 'Address / campus', '')}
+        ${f('exam', 'Examination name', 'Annual Examination')}${f('session', 'Academic session', '2026-27')}${f('time', 'Time allowed', '3 hours')}${f('date', 'Date', '', 'date')}
+        <label>School logo<span class="sbpm-logo-in">${h.logo ? `<img src="${esc(h.logo)}" alt="">` : ''}<input type="file" accept="image/*" data-glogo="1">${h.logo ? '<button type="button" class="sbpm-x" data-act="gh-logo-remove">Remove</button>' : ''}</span></label>
+        <label class="sbpm-check"><input type="checkbox" data-gh="showStudent" ${h.showStudent !== false ? 'checked' : ''}> Student name, roll number and section boxes</label>
+        <p class="sbpm-dim">Changes show in the paper at once. A logo and name stay for the next papers on this device.</p></div></aside>`;
+  }
+  function genPaperRender() {
+    const pv = document.getElementById('sbpm-gp'); if (!pv) return;
+    if (!UI.gzoomSet) UI.gzoom = fitZoom(pv, pageMm(setup())[0], 1.1);
+    const flow = S.doc && S.doc.edited && S.doc.html ? S.doc.html : paperHtml({ slots: false }), res = paginate(flow), keepTop = pv.scrollTop;
+    pv.innerHTML = `<div class="sbpm-pages" style="zoom:${UI.gzoom};width:${res.wmm}mm">${pagesHtml(res)}</div>`;
+    pv.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable'));
+    pv.scrollTop = UI.gpScroll || keepTop || 0;
+  }
   function ownAdd() {
     const s = curSec(); const qEl = document.getElementById('sbpm-own-q'), aEl = document.getElementById('sbpm-own-a');
     const raw = (qEl && qEl.value || '').trim(); if (!raw) { toast('Type the question first.', 'warn'); return; }
@@ -1436,10 +2014,10 @@
       q = lines[0]; o = lines.slice(1).map(x => x.replace(/^\*\s*/, '').replace(/^\(?[A-Da-d][).]\s*/, ''));
       a = Math.max(0, lines.slice(1).findIndex(x => x.startsWith('*'))); ans = o[a];
     }
-    const rec = { type: s.type, ref: 'own:' + uid(), q, o, a, ans, ch: -1, chName: 'Your own', src: 'own', topic: '', imgs: UI.ownImgs || [], space: UI.ownSpace || null };
+    const rec = { type: s.type, ref: 'own:' + uid(), q, o, a, ans, ch: -1, chName: 'Your own', src: 'own', topic: '', imgs: UI.ownImgs || [], tables: UI.ownTables || [], space: UI.ownSpace || null };
     const r = addToSec(s, rec);
     if (r === 'full') { toast('All slots are filled. Remove one first.', 'warn'); return; }
-    UI.ownOpen = false; UI.ownImgs = []; UI.ownQ = ''; UI.ownA = ''; UI.ownSpace = undefined; toast('Your question was added' + (rec.imgs.length ? ' with its picture' + (rec.imgs.length > 1 ? 's' : '') : '') + '.', 'ok');
+    UI.ownOpen = false; UI.ownImgs = []; UI.ownTables = []; UI.ownQ = ''; UI.ownA = ''; UI.ownSpace = undefined; toast('Your question was added' + (rec.imgs.length ? ' with its picture' + (rec.imgs.length > 1 ? 's' : '') : '') + '.', 'ok');
   }
   function goStep(n) {
     n = clamp(n, 1, 7);
@@ -1488,24 +2066,29 @@
   }
 
   function onClick(e) {
+    if ((UI.gpFont || UI.gpLine || UI.gpDesign || UI.gpMed) && !e.target.closest('.sbpm-fwrap')) { UI.gpFont = false; UI.gpLine = false; UI.gpDesign = false; UI.gpMed = false; paint(); }
     const b = e.target.closest('button,[data-hopen],.sbpm-modal'); if (!b || b.disabled) return;
     const d = b.dataset, s = curSec();
+    if (d.libtab) { UI.libTab = UI.libTab === d.libtab ? '' : d.libtab; return paint(); }
     if (d.go) return goStep(+d.go);
+    if (d.chg1) { UI.exp1 = d.chg1; if (S.step !== 1) return goStep(1); return paint(); }
     if (d.cls) {
-      if (S.cls !== d.cls) { if (S.sections.some(x => filled(x)) && !confirm('Change the class? The questions you selected will be cleared.')) return; S.cls = d.cls; S.sid = ''; S.sname = ''; S.series = ''; S.course = 'government'; S.sections = []; S.types = []; S.tplId = 0; S.maxStep = 1; S.doc = null; }
+      UI.exp1 = null;
+      if (S.cls !== d.cls) { UI.cDone = false; if (S.sections.some(x => filled(x)) && !confirm('Change the class? The questions you selected will be cleared.')) return; S.cls = d.cls; S.sid = ''; S.sname = ''; S.series = ''; S.course = 'government'; S.sections = []; S.types = []; S.tplId = 0; S.maxStep = 1; S.doc = null; }
       loadShard(S.cls); return paint();
     }
-    if (d.course) { if (S.course !== d.course) { S.course = d.course; S.series = ''; S.sid = ''; S.sname = ''; S.sections = []; S.maxStep = 1; } return paint(); }
-    if (d.series) { if (S.series !== d.series) { S.series = d.series; S.sid = ''; S.sname = ''; S.sections = []; S.maxStep = 1; } return paint(); }
+    if (d.course) { UI.exp1 = null; UI.cDone = true; if (S.course !== d.course) { S.course = d.course; S.series = ''; S.sid = ''; S.sname = ''; S.sections = []; S.maxStep = 1; } return paint(); }
+    if (d.series) { UI.exp1 = null; if (S.series !== d.series) { S.series = d.series; S.sid = ''; S.sname = ''; S.sections = []; S.maxStep = 1; } return paint(); }
     if (d.sid) {
+      UI.exp1 = null;
       if (S.sid !== d.sid) {
         if (S.sections.some(x => filled(x)) && !confirm('Change the subject? The questions you selected will be cleared.')) return;
         const sub = subjectList().find(x => x.id === d.sid); S.sid = d.sid; S.sname = sub ? sub.name : d.sid; S.sections = []; S.types = []; S.tplId = 0; S.maxStep = 1; S.doc = null;
       }
       return paint();
     }
-    if (d.method) { if (S.method !== d.method) { if (S.sections.some(x => filled(x)) && !confirm('Change the designing method? The sections and questions of this paper will be cleared.')) return; S.method = d.method; S.sections = []; S.types = []; S.tplId = 0; S.maxStep = 2; S.doc = null; } return paint(); }
-    if (d.tpl) { if (S.tplId !== +d.tpl) { S.tplId = +d.tpl; S.sections = []; S.maxStep = 3; S.doc = null; } return paint(); }
+    if (d.method) { if (S.method !== d.method) { if (S.sections.some(x => filled(x)) && !confirm('Change the designing method? The sections and questions of this paper will be cleared.')) return; S.method = d.method; S.sections = []; S.types = []; S.tplId = 0; S.maxStep = 2; S.doc = null; } return next(); }   // choosing a design goes straight to the next step
+    if (d.tpl) { if (S.tplId !== +d.tpl) { S.tplId = +d.tpl; S.sections = []; S.maxStep = 3; S.doc = null; } return next(); }   // choosing a template goes straight to the next step
     if (d.tall) { const list = d.tall.split(',').filter(Boolean), all = list.every(id => S.types.includes(id)); S.types = all ? S.types.filter(id => !list.includes(id)) : S.types.concat(list.filter(id => !S.types.includes(id))); S.maxStep = 3; return paint(); }
     if (d.type) { const i = S.types.indexOf(d.type); if (i >= 0) S.types.splice(i, 1); else S.types.push(d.type); S.maxStep = 3; return paint(); }
     if (d.addsec) { S.sections.push(newSection(d.addsec)); changed(); return paint(); }
@@ -1513,7 +2096,10 @@
     if (d.view) { UI.view = d.view; return paint(); }
     if (d.gosec != null) { UI.sec = +d.gosec; return goStep(5); }
     if (d.chg != null && b.closest('.sbpm-chg')) { UI.chOpen = UI.chOpen || {}; UI.chOpen[S.cls + S.sid + (curSec() || {}).type + '|' + d.chg] = d.open !== '1'; return paint(); }
-    if (d.style) { S.style = d.style; UI.stylesOpen = false; changed(); if (S.doc && !S.doc.edited) S.doc = null; toast('Template: ' + (d.style === 'board' ? 'Board Design' : STYLES[d.style][0]), 'ok'); return paint(); }
+    if (d.style) {
+      if (S.doc && S.doc.edited && S.style !== d.style && !confirm('A new design rebuilds the paper from its questions, so the edits you typed are lost. Change the design anyway?')) return;
+      if (S.doc && S.doc.edited) S.doc = null;
+      S.style = d.style; UI.stylesOpen = false; UI.gpDesign = false; changed(); if (S.doc && !S.doc.edited) S.doc = null; toast('Template: ' + (d.style === 'board' ? 'Board Design' : STYLES[d.style][0]), 'ok'); return paint(); }
     if (d.hopen || d.hprint || d.hdup || d.hfrom || d.hdel) return historyAct(d);
     if (d.mpview) { LIB.preview = +d.mpview; return paint(); }
     if (d.mpclose && (e.target === b || b.classList.contains('sbpm-modal-x'))) { LIB.preview = null; return paint(); }
@@ -1528,7 +2114,16 @@
     switch (a) {
       case 'next': return next();
       case 'back': return goStep(S.step - 1);
+      case 'back1': {                                                   // one level back inside step 1; from the first level to the Paper Studio home
+        const lv = s1level();
+        if (lv === 'cls') { UI.exp1 = null; UI.history = null; UI.screen = 'library'; window.scrollTo && window.scrollTo(0, 0); loadLibrary(true).then(paint); return paint(); }
+        UI.exp1 = lv === 'course' ? 'cls' : (lv === 'series' || lv === 'sid' ? 'course' : 'sid');
+        if (lv === 'done') UI.exp1 = 'sid';
+        return paint();
+      }
       case 'history': return openHistory();
+      case 'hdr-set': UI.hdrSet = !UI.hdrSet; return paint();
+      case 'ps-logo-remove': setSchool({ logo: '' }); return paint();
       case 'library': UI.history = null; UI.screen = 'library'; window.scrollTo && window.scrollTo(0, 0); loadLibrary(true).then(paint); return paint();
       case 'start-wizard': UI.screen = 'wizard'; if (S.sections.some(x => filled(x))) { saveLocalCopy('draft'); S = fresh(); } return paint();
       case 'continue': UI.screen = 'wizard'; return paint();
@@ -1565,9 +2160,58 @@
         toast(n + ' added' + (full ? ` · ${full} not added: the board template allows only ${s.total}` : '') + '.', full ? 'warn' : 'ok');
         return paint();
       }
+      case 'gen-open': genOpenDlg(); return paint();
+      case 'gen-cancel': UI.genOpen = false; return paint();
+      case 'gen-ch': if (UI.gen) UI.gen.ch[d.c] = !UI.gen.ch[d.c]; return paint();
+      case 'gen-all': if (UI.gen) genChapters().forEach(c => { UI.gen.ch[c.ch] = true; }); return paint();
+      case 'gen-none': if (UI.gen) genChapters().forEach(c => { UI.gen.ch[c.ch] = false; }); return paint();
+      case 'gen-src': if (UI.gen) UI.gen.src = d.v || 'all'; return paint();
+      case 'gen-go': genGo(); return paint();
+      case 'gen-shuffle': genShuffle(); return paint();
+      case 'gen-manual': UI.bankOpen = true; return paint();
+      case 'gen-manual2': UI.genPaper = false; UI.bankOpen = true; return paint();
+      case 'gen-open2': genOpenDlg(); return paint();
+      case 'gen-done': UI.genPaper = false; return paint();
+      case 'gp-discard': {
+        // asked once, then the paper is gone and the teacher is back at "Create a new paper" (step 1)
+        if (!confirm('Discard this paper? The generated paper and its questions will be thrown away. This cannot be undone.')) return;
+        try { lsSet(LS_LIST, localList().filter(x => x.localId !== S.localId)); localStorage.removeItem(LS); } catch (e) { /* storage blocked */ }
+        UI.genPaper = false; UI.genOpen = false; UI.copies = false; UI.gpHead = false; UI.gpFont = false; UI.gpLine = false; UI.gpDesign = false; UI.gpMed = false; UI.bankOpen = false;
+        UI.exp1 = null; UI.cDone = false; UI.screen = 'wizard'; UI.history = null;
+        reset(false); window.scrollTo && window.scrollTo(0, 0);
+        toast('Paper discarded. Start a new one below.', 'ok');
+        setTimeout(() => { const t = document.querySelector('#sbpm [data-cls]'); if (t) t.focus(); }, 60);
+        return;
+      }
+      case 'gp-font-open': UI.gpFont = !UI.gpFont; UI.gpLine = false; UI.gpDesign = false; return paint();
+      case 'gp-design-open': UI.gpDesign = !UI.gpDesign; UI.gpFont = false; UI.gpLine = false; UI.gpMed = false; return paint();
+      case 'gp-med-open': UI.gpMed = !UI.gpMed; UI.gpFont = false; UI.gpLine = false; UI.gpDesign = false; return paint();
+      case 'gp-med': { const v = d.v || 'auto'; S.setup = Object.assign({}, S.setup || {}, { medium: v }); if (S.doc && S.doc.setup) S.doc.setup.medium = v; if (S.doc && !S.doc.edited) S.doc = null; changed(); UI.gpMed = false; keepLocal(); return paint(); }
+      case 'gp-head-open': UI.gpHead = !UI.gpHead; return paint();
+      case 'gh-logo-remove': S.header.logo = ''; changed(); if (S.doc && !S.doc.edited) S.doc = null; keepLocal(); rememberSchool(); return paint();
+      case 'gp-line-open': UI.gpLine = !UI.gpLine; UI.gpFont = false; UI.gpDesign = false; return paint();
+      case 'gp-line': { const v = +d.v; S.setup = Object.assign({}, S.setup || {}, { [d.k]: v }); if (S.doc && S.doc.setup) S.doc.setup[d.k] = v; UI.gpLine = false; keepLocal(); return paint(); }
+      case 'gp-edit': return Editor.open();
+      case 'gp-font': {
+        const fs = d.k === 'font' ? { [d.k]: d.v, fontSet: true } : { [d.k]: d.v };
+        S.setup = Object.assign({}, S.setup || {}, fs); if (S.doc && S.doc.setup) Object.assign(S.doc.setup, fs);
+        UI.gpFont = false; keepLocal(); paint();
+        try { if (document.fonts && document.fonts.ready) document.fonts.load('16px "' + d.v + '"').then(() => { if (UI.genPaper) genPaperRender(); }); } catch (x) { /* the paper is drawn again with the font that loads */ }
+        return;
+      }
+      case 'gp-size-up': case 'gp-size-down': { const v = clamp((+setup().fontSize || 12) + (a === 'gp-size-up' ? 1 : -1), 8, 20); S.setup = Object.assign({}, S.setup || {}, { fontSize: v }); if (S.doc && S.doc.setup) S.doc.setup.fontSize = v; keepLocal(); return paint(); }
+      case 'gp-zoom-in': UI.gzoomSet = true; UI.gzoom = clamp((UI.gzoom || .8) + .1, .3, 1.5); return paint();
+      case 'gp-zoom-out': UI.gzoomSet = true; UI.gzoom = clamp((UI.gzoom || .8) - .1, .3, 1.5); return paint();
       case 'random': randomFill(); return paint();
       case 'clear-sec': if (filled(s) && confirm('Remove every question of this section?')) { s.items = s.items.map(() => null); changed(); } return paint();
       case 'own-q': UI.ownOpen = !UI.ownOpen; return paint();
+      case 'b2-filters': UI.fOpen = !UI.fOpen; return paint();
+      case 'figs': UI.figOpen = !UI.figOpen; UI.ownOpen = false; if (UI.figOpen) loadBankFigs(); return paint();
+      case 'figs-retry': UI.figs = null; return paint();
+      case 'figt': UI.figT = d.ft || 'all'; return paint();
+      case 'figsel': UI.figSel = UI.figSel === d.fid ? '' : d.fid; return paint();
+      case 'figch': UI.figCh[d.fch] = !(UI.figCh[d.fch] != null ? UI.figCh[d.fch] : false); return paint();
+      case 'figadd': figAdd(d.fid, +d.fqi || 0); return paint();
       case 'own-add': ownAdd(); return paint();
       case 'styles-tab': UI.stylesOpen = !UI.stylesOpen; return paint();
       case 'fs': UI.fs = true; document.documentElement.classList.add('sbpm-fs-on'); try { if (window.SBHost && SBHost.onAction) SBHost.onAction('bars', 'hide'); } catch (x) { /* app bars */ } UI.zoomSet = false; return paint();
@@ -1587,10 +2231,20 @@
       case 's6-up': case 's6-down': { const i = +d.i, j = a === 's6-up' ? i - 1 : i + 1; if (j >= 0 && j < S.sections.length) { const t = S.sections[i]; S.sections[i] = S.sections[j]; S.sections[j] = t; UI.s6open = {}; changed(); keepLocal(); } return paint(); }
       case 's6-del': if (confirm('Remove this section and its questions?')) { S.sections.splice(+d.i, 1); UI.s6open = {}; UI.sec = 0; changed(); keepLocal(); } return paint();
       case 'pdf': return printPaper({ pdf: true });
+      case 'cp-open': copyCfg(); UI.copies = true; return paint();
+      case 'cp-close': UI.copies = false; return paint();
+      case 'cp-n': { const c = copyCfg(); c.n = clamp(c.n + (+d.v || 0), 2, COPY_MAX); keepLocal(); return paint(); }
+      case 'cp-mix': copyCfg().seed = newSeed(); keepLocal(); return paint();
+      case 'cp-print': case 'cp-pdf': case 'cp-keys': { const c = copyCfg(); keepLocal(); return printPaper({ copies: c, keys: a === 'cp-keys', pdf: a === 'cp-pdf' }); }
     }
   }
   function onInput(e) {
     const t = e.target, d = t.dataset;
+    if (d.ps) { setSchool({ [d.ps]: t.value }); return; }
+    if (d.gh) {
+      S.header[d.gh] = t.type === 'checkbox' ? t.checked : t.value; S.header.headerId = 0; changed(); if (S.doc && !S.doc.edited) S.doc = null; keepLocal(); rememberSchool();
+      clearTimeout(onInput.gh); onInput.gh = setTimeout(() => { if (UI.genPaper) genPaperRender(); }, 250); return;
+    }
     if (t.id === 'sbpm-own-q' || t.id === 'sbpm-own-a') {   // the composer keeps its text across repaints; its preview follows the typing
       if (t.id === 'sbpm-own-q') UI.ownQ = t.value; else UI.ownA = t.value;
       const pv = document.getElementById('sbpm-own-pv'), s = curSec(); if (pv && s && t.id === 'sbpm-own-q') pv.innerHTML = ownPreview(s);
@@ -1610,9 +2264,12 @@
   }
   function onChange(e) {
     const t = e.target, d = t.dataset;
+    if (d.pshm) { setSchool({ hmode: d.pshm }); return paint(); }
+    if (d.pslogo && t.files && t.files[0]) return readImage(t.files[0], 600, url => { if (!setSchool({ logo: url })) toast('The logo is too big to keep on this device. Try a smaller picture.', 'warn'); paint(); });
     if (d.asp === 'own') return ownAspSet(d.aspf, t.value);
     if (d.asp) return aspSet(d.asp, d.aspf, t.value);
     if (d.ui) { UI[d.ui] = t.value; UI.picked = {}; return paint(); }
+    if (d.cp) { const c = copyCfg(); if (d.cp === 'n') c.n = clamp(Math.round(+t.value || 2), 2, COPY_MAX); else c[d.cp] = t.checked; keepLocal(); return paint(); }
     if (d.setup) {
       const k = d.setup, v = t.type === 'checkbox' ? t.checked : ['margin', 'fontSize'].includes(k) ? clamp(+t.value || 0, k === 'margin' ? 5 : 8, k === 'margin' ? 40 : 20) : t.value;
       S.setup = Object.assign({}, S.setup || {}, { [k]: v }); if (S.doc && S.doc.setup) S.doc.setup[k] = v;
@@ -1621,9 +2278,10 @@
     }
     if (d.s6pb != null) { const x = S.sections[+d.s6pb]; if (x) x.newPage = t.checked; changed(); if (S.doc && !S.doc.edited) S.doc = null; keepLocal(); return paint(); }
     if (d.h === 'target') { S.header.target = t.value; keepLocal(); return paint(); }
-    if (d.pick) { if (t.checked) UI.picked[d.pick] = 1; else delete UI.picked[d.pick]; const b = root.querySelector('[data-act="add-picked"]'); if (b) { const n = Object.keys(UI.picked).length; b.disabled = !n; b.textContent = 'Add selected (' + n + ')'; } return; }
+    if (d.pick) { if (t.checked) UI.picked[d.pick] = 1; else delete UI.picked[d.pick]; const n = Object.keys(UI.picked).length; const bar = root.querySelector('.sbpm-b2-bar'); if (bar) { bar.hidden = !n; const bn = bar.querySelector('b'); if (bn) bn.textContent = n; } const li = t.closest('.sbpm-bq'); if (li) li.classList.toggle('sel', !!t.checked); return; }
     if (d.h) { S.header[d.h] = t.type === 'checkbox' ? t.checked : t.value; changed(); keepLocal(); if (d.h === 'bubble' || d.h === 'showStudent') { paint(); if (S.step === 7) finalPreview(); } else if (S.step === 6) sidePreview('sbpm-s6-pv'); return; }
     if (d.logo && t.files && t.files[0]) return readImage(t.files[0], 600, url => { S.header.logo = url; changed(); paint(); });
+    if (d.glogo && t.files && t.files[0]) return readImage(t.files[0], 600, url => { S.header.logo = url; changed(); if (S.doc && !S.doc.edited) S.doc = null; keepLocal(); rememberSchool(); paint(); });
     if (d.actChange === 'header-tpl') { const h = CFG.headers.find(x => String(x.id) === t.value); if (h) { useHeader(h, false); paint(); } return; }
     const cfg = t.closest('.sbpm-cfg');
     if (cfg && d.f) {
@@ -1785,7 +2443,12 @@
       this.applySetupStyle();
       this.guides();
     },
-    applySetupStyle() { const st = S.doc.setup; if (this.doc) { this.doc.style.fontFamily = `'${st.font}','Noto Nastaliq Urdu',serif`; this.doc.style.fontSize = st.fontSize + 'pt'; this.doc.style.lineHeight = st.lineHeight; } },
+    applySetupStyle() {
+      const st = S.doc.setup; if (!this.doc) return;
+      const f = paperFonts(this.doc.classList.contains('ps') && STYLES[curStyle()] ? STYLES[curStyle()][5] : '');
+      this.doc.style.setProperty('--pp-en', f.en); this.doc.style.setProperty('--pp-ur', f.ur);
+      this.doc.style.fontFamily = this.doc.getAttribute('dir') === 'rtl' ? f.ur : f.en; this.doc.style.fontSize = st.fontSize + 'pt'; this.doc.style.lineHeight = st.lineHeight;
+    },
     store() {
       if (!this.doc || !S.doc) return;
       const clone = this.doc.cloneNode(true); clone.removeAttribute('contenteditable'); clone.removeAttribute('spellcheck');
@@ -1910,6 +2573,8 @@
         <label>Orientation<select class="sbpm-in" data-st="orient"><option value="portrait" ${st.orient === 'portrait' ? 'selected' : ''}>Portrait</option><option value="landscape" ${st.orient === 'landscape' ? 'selected' : ''}>Landscape</option></select></label>
         <label>Margins (mm)<input class="sbpm-in" type="number" min="5" max="40" data-st="margin" value="${st.margin}"></label>
         <label>Base font<select class="sbpm-in" data-st="font">${FONTS.map(f => `<option ${f === st.font ? 'selected' : ''}>${f}</option>`).join('')}</select></label>
+        <label>Paper medium<select class="sbpm-in" data-st="medium">${MEDIA.map(x => `<option value="${x[0]}" ${((st.medium || 'auto') === x[0]) ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label>
+        <label>Urdu font<select class="sbpm-in" data-st="urduFont">${URDU_FONTS.map(f => `<option ${f === (st.urduFont || URDU_FONTS[0]) ? 'selected' : ''} style="font-family:'${f}'">${f}</option>`).join('')}</select></label>
         <label>Base font size (pt)<input class="sbpm-in" type="number" min="8" max="20" data-st="fontSize" value="${st.fontSize}"></label>
         <label>Line spacing<input class="sbpm-in" type="number" step="0.05" min="1" max="3" data-st="lineHeight" value="${st.lineHeight}"></label>
         <label>Header (top of every page)<input class="sbpm-in" data-st="header" value="${esc(st.header || '')}" placeholder="e.g. ${esc(S.header.school || 'School name')}"></label>
@@ -1984,6 +2649,8 @@
         const st = S.doc.setup, k = t.dataset.st;
         st[k] = t.type === 'checkbox' ? t.checked : ['margin', 'fontSize', 'lineHeight'].includes(k) ? +t.value : t.value;
         if (k === 'margin') st.margin = clamp(st.margin || 15, 5, 40);
+        if (k === 'font') st.fontSet = true;
+        if (k === 'font' || k === 'urduFont') S.setup = Object.assign({}, S.setup || {}, { [k]: st[k] }, k === 'font' ? { fontSet: true } : {});
         S.doc.edited = true; this.mount(); keepLocal();
       }
     },
@@ -2022,18 +2689,21 @@
     if (!(await allowed())) return;
     if (!S.doc) Editor.rebuild(true);
     const st = S.doc.setup || setup();
-    const html = opts.keyOnly ? keyHtml() : opts.key ? paperHtml({ key: true }) : (S.doc.html || paperHtml());
-    const res = paginate(html, st);
-    S.doc.overflow = res.overflow;
+    let res, pagesStr;
+    if (opts.copies) { const out = copiesPages(opts.copies, opts.keys); res = out.res; pagesStr = out.html; }   // every version one after another, or their answer keys
+    else {
+      const html = opts.keyOnly ? keyHtml() : opts.key ? paperHtml({ key: true }) : (S.doc.html || paperHtml());
+      res = paginate(html, st); S.doc.overflow = res.overflow; pagesStr = pagesHtml(res, 'print');
+    }
     document.querySelectorAll('#sbpm-print,#sbpm-print-css').forEach(n => n.remove());
     const box = document.createElement('div'); box.id = 'sbpm-print';
-    box.innerHTML = pagesHtml(res, 'print');
+    box.innerHTML = pagesStr;
     box.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable'));
     const css = document.createElement('style'); css.id = 'sbpm-print-css';
     css.textContent = `@page{size:${res.wmm}mm ${res.hmm}mm;margin:0}`;
     document.head.appendChild(css); document.body.appendChild(box); document.body.classList.add('sbpm-printing');
     const oldTitle = document.title;
-    document.title = (S.title || autoTitle()) + (opts.key || opts.keyOnly ? ' — answer key' : '');
+    document.title = (S.title || autoTitle()) + (opts.copies ? ` — ${opts.copies.n} versions${opts.keys ? ' answer keys' : ''}` : '') + (opts.key || opts.keyOnly ? ' — answer key' : '');
     const done = () => { document.body.classList.remove('sbpm-printing'); document.documentElement.classList.remove('sbdl-viewing', 'sbdl-printing'); box.remove(); css.remove(); document.title = oldTitle; window.removeEventListener('afterprint', done); };
     if (window.SBHost && opts.pdf) {                                    // the Android app writes the PDF straight into Downloads (ui/web/PdfSave.kt)
       document.documentElement.classList.add('sbdl-viewing');
@@ -2042,9 +2712,10 @@
     } else if (window.SBHost) setTimeout(done, 60000);
     else window.addEventListener('afterprint', done);
     if (opts.pdf && !window.SBHost) toast('In the print window choose “Save as PDF” as the printer.', 'ok');
-    if (S.status !== 'final' && !opts.key && !opts.keyOnly) keepLocal();
+    if (S.status !== 'final' && !opts.key && !opts.keyOnly && !opts.copies) keepLocal();
     // the question pictures are loaded before the print window (and the app's PDF) takes the pages
     const waitImgs = Array.from(box.querySelectorAll('img')).filter(im => !im.complete).map(im => new Promise(ok => { im.addEventListener('load', ok, { once: true }); im.addEventListener('error', ok, { once: true }); }));
+    if (document.fonts && document.fonts.ready) waitImgs.push(document.fonts.ready);   // the chosen Urdu and English fonts are in before the pages are taken
     Promise.race([Promise.all(waitImgs), new Promise(ok => setTimeout(ok, 15000))]).then(() => setTimeout(() => { try { window.print(); } catch (e) { done(); } }, 60));
   }
 

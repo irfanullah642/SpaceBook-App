@@ -2,15 +2,16 @@
  * bought once behaves the same everywhere. The SERVER decides (api/lib/billing.php through api/v2/entitlements.php and api/billing.php); this file
  * asks, remembers the last answer, and shows the purchase window when a limit is reached.
  *
- *   Demo user (no account):  Chapter 1 of every subject, 10 Test Preparation questions, 10 Study Plan questions, 1 paper.
+ *   No account (free content):  Chapter 1 of every subject, 10 Test Preparation questions, 10 Study Plan questions, 1 paper.
  *   Free account (signed in):  Chapters 1 and 2 of every subject, 50 Test Preparation questions, 50 Study Plan questions, 1 paper.
  *   The server sends the numbers for this person (free.chapters / free.<metric>.limit); the ones here are only the fallback.
- *   Paid, one session (2026-27):  Student plan PKR 500 (all subjects of one class + its Study Plan), Teacher plan PKR 1000 (8 subjects + papers
- *   + all Test Preparation). The older Test Preparation module is no longer sold but keeps working until it ends.
+ *   Paid (2026-11-28): the class level packs (Primary 1-5, Middle 6-8, High 9-10, Secondary 11-12: PKR 500 each) open everything of their classes except the tests;
+ *   the Test Prep Plan (PKR 1000) opens the tests; the Full Prep Plan (PKR 2000) is both; Board Model Papers (PKR 200). The older Test Preparation module is no longer sold
+ *   but keeps working until it ends.
  *
  * Public API (window.SBAccess):
  *   state() / access() / free(metric)        the last answer from the server (or the cache while offline)
- *   canRead(cls, subject, chapterIdx)        Chapters 1 and 2 (index 0 and 1) are always open; later chapters need a plan that covers the class or the subject
+ *   canRead(cls, subject, chapterIdx)        Chapters 1 and 2 (index 0 and 1) are always open; later chapters need a level pack (or the Full Prep Plan) that covers the class
  *   unlimited(metric, ctx)                   metric: prep_q | plan_q | paper;   ctx: {cls, subject}
  *   useQuestion(metric, key, ctx)            Promise<{allowed, unlimited, used, limit}>; spends the free allowance ON THE SERVER; offline it counts here and sends later
  *   paywall(why, ctx)                        opens the purchase window (js/sb_billing.js) and tells the dashboard it was shown
@@ -31,12 +32,12 @@
   'use strict';
   const KEY = 'sb_access_v1', KEY_VID = 'sb_vid', KEY_LOCAL = 'sb_free_local';
   const FREE_CHAPTERS = 2;           // a free account: Chapters 1 and 2 (index 0 and 1) of every subject; config spacebook.free_chapters and the app's AccessRules say the same
-  const DEMO_CHAPTERS = 1;           // a demo user (no account): Chapter 1 only (config spacebook.demo_chapters)
+  const DEMO_CHAPTERS = 1;           // a visitor without an account: Chapter 1 only (config spacebook.demo_chapters)
   const LIMITS = { prep_q: 50, plan_q: 50, paper: 1 }, DEMO_LIMITS = { prep_q: 10, plan_q: 10, paper: 1 };
   const OWNER_VERIFIER = { v: 1, iter: 600000, salt: '85bef773e4252291aa86a488b87dc8a0', hash: '0d13fa780c904a2e2c15b659d7b47d4d33fff9b55dc45aa1917200fd0c899d72' };
 
   function freshState() {
-    return { ok: true, signedIn: false, plan: 'free', access: { readClasses: [], readSubjects: [], planClasses: [], paperSubjects: [], prep: false },
+    return { ok: true, signedIn: false, plan: 'free', access: { readClasses: [], planClasses: [], paperSubjects: [], prep: false },
       free: { chapters: DEMO_CHAPTERS, tier: 'demo', prep_q: { limit: 10, used: 0 }, plan_q: { limit: 10, used: 0 }, paper: { limit: 1, used: 0 } }, subscriptions: [], pendingPayments: 0 };
   }
 
@@ -141,23 +142,17 @@
     // While offline the paid access is worked out again from the saved subscriptions with this device's clock, so a paid answer never outlives its end date.
     function access() {
       if (fresh || !st.subscriptions || !st.subscriptions.length) return st.access;
-      const acc = { readClasses: [], readSubjects: [], planClasses: [], paperSubjects: [], prep: false, readAll: false, studyAll: false, paperAll: false, all: false };
+      const acc = { readClasses: [], planClasses: [], paperSubjects: [], prep: false, readAll: false, studyAll: false, paperAll: false, all: false };
       if (st.access && st.access.deviceBlocked) return st.access;   // this device is not one of the account's (one PC + one mobile)
       const t = now();
       st.subscriptions.forEach(s => {
         if (s.status !== 'active' || Date.parse(s.expiresAt) <= t) return;
-        // what the plan opens (the server sends it with each plan since 2026-11-24; older answers: by plan name)
-        const e = s.ent || (s.planType === 'student' ? { read: 'class', study: 'class', paper: 'none', prep: false } : s.planType === 'teacher' ? { read: 'subjects', study: 'subjects', paper: 'subjects', prep: true }
-          : s.planType === 'ultimate' ? { read: 'all', study: 'all', paper: 'all', prep: true } : s.planType === 'prep' ? { read: 'none', study: 'none', paper: 'none', prep: true } : {});
-        const subs = (s.subjects || []);
-        const put = (scope, cls, list, allKey, asClass) => {
-          if (scope === 'all') acc[allKey] = true;
-          else if (scope === 'class' && s.classId) acc[list].push(s.classId);
-          else if (scope === 'subjects') subs.forEach(x => acc[list].push(asClass ? x.class : x.id));
-        };
-        if (e.read === 'class') put('class', true, 'readClasses', 'readAll'); else put(e.read, false, 'readSubjects', 'readAll', false);
-        put(e.study, true, 'planClasses', 'studyAll', true);
-        put(e.paper === 'class' ? 'none' : e.paper, false, 'paperSubjects', 'paperAll', false);
+        // what the plan opens (the server sends it with each plan): read / study / paper = level (the plan's own classes) | all | none; prep = the tests.
+        // The paper subjects of a level pack come from the server (online); offline the pack still opens its chapters and Study Plan.
+        const e = s.ent || {};
+        if (e.read === 'all') acc.readAll = true; else if (e.read === 'level') (e.classes || []).forEach(c => acc.readClasses.push(c));
+        if (e.study === 'all') acc.studyAll = true; else if (e.study === 'level') (e.classes || []).forEach(c => acc.planClasses.push(c));
+        if (e.paper === 'all') acc.paperAll = true;
         if (e.prep) acc.prep = true;
       });
       acc.all = acc.readAll && acc.studyAll && acc.paperAll && acc.prep;
@@ -174,12 +169,12 @@
     function canRead(cls, subject, idx) {
       if (ownerPass()) return true;
       const a = access();
-      return (idx | 0) < freeChapters() || !!a.readAll || a.readClasses.indexOf(cls) >= 0 || a.readSubjects.indexOf(subject) >= 0;
+      return (idx | 0) < freeChapters() || !!a.readAll || a.readClasses.indexOf(cls) >= 0;
     }
     function unlimited(metric, ctx) {
       if (ownerPass() && (metric === 'prep_q' || metric === 'plan_q' || metric === 'paper')) return true;
       const a = access(); ctx = ctx || {};
-      if (metric === 'prep_q') return !!a.prep;
+      if (metric === 'prep_q') return !!a.prep;   // the Test Prep Plan (and the Full Prep Plan): a class pack does not open the tests (2026-11-28)
       if (metric === 'plan_q') return !!a.studyAll || (!!ctx.cls && a.planClasses.indexOf(ctx.cls) >= 0);
       if (metric === 'paper') return !!a.paperAll || (!!ctx.subject && a.paperSubjects.indexOf(ctx.subject) >= 0);
       return false;
@@ -279,7 +274,7 @@
     return '<div class="sbx-lock" role="region" aria-label="Locked chapter"><div class="sbx-lock-icon" aria-hidden="true">🔒</div>' +
       (demo
         ? '<h2>Chapter ' + (info.idx + 1) + ' needs a free account</h2>' +
-          '<p>As a demo user you can read Chapter 1 of every subject. Create a free account to read Chapter 2 as well, or choose a plan for ' + (info.className || 'this class') + ' to read ' + what + ' and every other chapter.</p>'
+          '<p>Without an account you can read Chapter 1 of every subject. Create a free account to read Chapter 2 as well, or choose a plan for ' + (info.className || 'this class') + ' to read ' + what + ' and every other chapter.</p>'
         : '<h2>Chapter ' + (info.idx + 1) + ' needs a plan</h2>' +
           '<p>Chapters 1 and 2 of every subject are free. To read ' + what + ' and the other chapters, choose a plan for ' + (info.className || 'this class') + '.</p>') +
       '<div class="sbx-lock-actions">' + (demo ? '<button type="button" class="sbx-btn sbx-btn-main" data-sbx="signup">Create free account</button>' : '') +

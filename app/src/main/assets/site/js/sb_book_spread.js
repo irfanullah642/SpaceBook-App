@@ -724,6 +724,8 @@
     if (!modal) return;
     const {el, panel, ph, btn} = modal;
     modal = null;
+    // closing the window ends the explanation: the spoken voice, the typing and the step timer stop with it (they used to run on until the end)
+    try { clearTimeout(panel._t); clearInterval(panel._type); panel._busy = false; panel._playing = false; if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* no speech */ }
     panel.hidden = true;
     try { ph.replaceWith(panel); } catch (e) { /* page was redrawn meanwhile */ }
     if (btn) btn.setAttribute('aria-expanded', 'false');
@@ -753,6 +755,8 @@
     // a maths solution opens the answer window wherever it is (the wide book view, a narrow window, the app); any other answer shows
     // in place (sb_solve.js: .sbs-inline)
     if (t.nodeType === 1 && t.classList.contains('sb-solve') && !t.classList.contains('sbs-inline') && !t.hidden) openModal(t);
+    // any other way of hiding a solution (its Ans button tapped again, the page redrawn) also silences it
+    if (t.nodeType === 1 && t.classList.contains('sb-solve') && t.hidden) { try { clearTimeout(t._t); clearInterval(t._type); t._busy = false; t._playing = false; if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* no speech */ } }
   })).observe(document.documentElement, {attributes: true, attributeFilter: ['hidden'], subtree: true});
   document.addEventListener('sb-fs-change', closeModal);
 

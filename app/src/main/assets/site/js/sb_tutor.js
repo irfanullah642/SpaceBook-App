@@ -326,6 +326,114 @@
     } catch (e) { return null; } finally { if (timer) clearTimeout(timer); }
   }
 
+  // ---------- the book the student has open behind the chat: class, subject, chapter, the pages on screen and their text ----------
+  // Sent with every question (2026-11-24: "the page 2 which i have opened, make 1 long question..." was answered with "which subject?"),
+  // so "this page", "page 2", "this chapter" are answered from the open book without asking. The text comes from the book's own data
+  // (SBSpread6.resolve: every printed page of the chapter), else from the page on screen. In the Android app the reader is another WebView:
+  // it gives its context (SBApp.readingContext -> SBTutor.readingFrom) to the app, which hands it to this chat with SBTutor.setReading.
+  let APP_READING = null, READ = null;   // READ: the open book of the question being answered
+  const RD_LANGS = ['en', 'ur', 'ps', 'ar'];
+  const RD_SKIP = new Set(['t', 'id', 'img', 'image', 'src', 'svg', 'style', 'cls', 'class', 'icon', 'color', 'key', 'url', 'href', 'file', 'audio', 'video', 'lv', 'l', 'type', 'kind', 'pdf', 'printed', 'w', 'h', 'width', 'height', 'anim', 'fig']);
+  const rdPlain = s => String(s == null ? '' : s).replace(/<[^>]+>/g, ' ').replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}]/g, '').replace(/[ \t\r\f\v]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
+  const rdCache = new WeakMap();
+  // page label ("12", or "Scan 40" for a page with no printed number) -> its text, for the pages of the chapter on show
+  function chapterPages(res) {
+    if (rdCache.has(res.ch)) return rdCache.get(res.ch);
+    const first = JSON.stringify((res.ch.sections || [])[0] || {});
+    const lang = res.rtl ? (RD_LANGS.find(l => l !== 'en' && first.indexOf('"' + l + '"') >= 0) || 'ur') : 'en';
+    const walkInto = (out, list) => {
+      let cur = out.cur || '';
+      const add = s => { s = rdPlain(s); if (!cur || s.length < 2 || /^(data:|https?:|\.{0,2}\/|[\w-]+\.(png|jpe?g|svg|webp|gif|mp3|mp4)$)/i.test(s)) return; out.map.get(cur).push(s); };
+      const walk = (n, k) => {
+        if (n == null) return;
+        if (typeof n === 'string') { if (!RD_SKIP.has(k)) add(n); return; }
+        if (typeof n !== 'object') return;
+        if (Array.isArray(n)) { n.forEach(x => walk(x, k)); return; }
+        if (n.t === 'page') { const p = n.printed != null && n.printed !== '' ? String(n.printed) : n.pdf != null ? 'Scan ' + n.pdf : ''; if (p) { cur = p; if (!out.map.has(p)) out.map.set(p, []); } return; }
+        const own = typeof n[lang] === 'string' ? lang : RD_LANGS.find(l => typeof n[l] === 'string');
+        if (own) add(n[own]);
+        Object.keys(n).forEach(key => { if (!RD_LANGS.includes(key) && !RD_SKIP.has(key)) walk(n[key], key); });
+      };
+      walk(list, '');
+      out.cur = cur;
+    };
+    // the chapter's own pages first (which labels it has), then the whole book in order, so a page the chapter shares with the one before it is complete
+    const mine = {map: new Map(), cur: ''};
+    (res.ch.sections || []).forEach(sec => walkInto(mine, sec.blocks || []));
+    const all = {map: new Map(), cur: ''};
+    walkInto(all, res.front || []);
+    (res.units || []).forEach(u => (u.sections || []).forEach(sec => walkInto(all, sec.blocks || [])));
+    walkInto(all, res.back || []);
+    const pages = new Map();
+    mine.map.forEach((v, p) => { const t = (all.map.get(p) || v).join('\n'); if (t) pages.set(p, t.slice(0, 6000)); });
+    rdCache.set(res.ch, pages);
+    return pages;
+  }
+  // el: the page on screen (the app's reader gives it); without it, the reader on this page if it is showing
+  function readingFrom(el) {
+    let st = null; try { st = typeof state !== 'undefined' ? state : null; } catch (e) { st = null; }
+    const shown = x => !!x && x.getClientRects().length > 0;
+    const view = [...document.querySelectorAll('.math-unified-view')].find(shown) || null;
+    if (!st || !(el || view)) return null;
+    const m = /^cls(\d+)/.exec(String(st.selectedClass || '')), cls = m ? +m[1] : 0, key = String(st.activeSubject || '');
+    if (!cls || !key) return null;
+    const root = view || document;
+    const txt = s => { const x = root.querySelector(s); return x ? String(x.innerText || x.textContent || '').trim() : ''; };
+    const pill = txt('.mch-class-pill').split('·');
+    const subject = (pill[1] || '').trim() || (AIDX && AIDX.subjects && (AIDX.subjects['cls' + cls + '-' + key] || {}).name) || key;
+    const unit = [txt('.mch-unit-pill'), txt('.mch-title').split('\n')[0]].filter(Boolean).join(': ');
+    const tabBtn = root.querySelector('.math-top-tab.active, .math-tab-btn.active');
+    const tab = tabBtn ? String(tabBtn.textContent || '').replace(/[^\p{L}\p{N}&,()\s-]/gu, '').replace(/\s+/g, ' ').trim() : '';
+    const noOf = a => { const n = a.querySelector('.bk-no'); return n ? String(n.textContent || '').trim() : ''; };
+    const vh = window.innerHeight || 800;
+    const arts = el ? (el.matches && el.matches('article.bk-page') ? [el] : [...el.querySelectorAll('article.bk-page')])
+      : [...root.querySelectorAll('article.bk-page')].filter(a => { const r = a.getBoundingClientRect(); return r.height > 0 && r.bottom > 80 && r.top < vh - 80; });
+    let open = arts.map(noOf).filter(Boolean);
+    if (!open.length) { const nav = /Pages?\s+(\w+)(?:\s*[–-]\s*(\w+))?/.exec(txt('.bk-nav')); if (nav) open = [nav[1], nav[2]].filter(Boolean); }
+    const pages = {};
+    try {
+      const ch = key === 'math' ? st.selectedMathChapter : st.selectedSubjChapter;
+      const res = window.SBSpread6 && SBSpread6.resolve ? SBSpread6.resolve(key, st.selectedClass, +ch || 0) : null;
+      if (res && res.ch) chapterPages(res).forEach((t, p) => { pages[p] = t; });
+    } catch (e) { /* this book has no page data: the page on screen is used below */ }
+    arts.forEach(a => { const p = noOf(a); if (p && !pages[p]) pages[p] = rdPlain(a.innerText || a.textContent).slice(0, 6000); });
+    let screen = '';
+    // no page numbers to go by (a book without page data, or the app's page on screen is a card): the text on the screen
+    if (!Object.keys(pages).length || (el && !open.length)) {
+      const box = el || root.querySelector('#subjTabContent, #mathTabContent') || view;
+      if (box && el) screen = rdPlain(el.innerText || el.textContent);
+      else if (box) screen = [...box.querySelectorAll('p, li, h1, h2, h3, h4, h5, td, .para-text-box')]
+        .filter(x => { const r = x.getBoundingClientRect(); return r.height > 0 && r.bottom > 0 && r.top < vh; }).map(x => rdPlain(x.innerText || x.textContent)).filter(Boolean).join('\n');
+      screen = screen.slice(0, 7000);
+    }
+    return {cls, subjectId: 'cls' + cls + '-' + key, subject, unit, tab, open, pages, screen};
+  }
+  function readingNow() {
+    if (inApp()) return APP_READING;   // the app's reader is another WebView: its context came with SBTutor.setReading
+    try { return readingFrom(null); } catch (e) { return null; }
+  }
+  // the part of the open book that goes with this question: the pages it names, else the pages on screen (at most 4 pages, about 9,000 letters)
+  function readingFor(rd, q) {
+    if (!rd || !rd.cls) return null;
+    const t = String(q || '').toLowerCase().replace(/[۰-۹٠-٩]/g, d => DIGITS[d]);
+    const asked = [];
+    const rx = /(?:pages?|pg|p\.|safha|safhe|safhat|صفحہ|صفحے|صفحات|صفحه|مخ)\s*(?:no\.?|number|nmbr|nambar|نمبر|#|:)?\s*(\d{1,4})(?:\s*(?:-|–|to|and|&|,|اور|سے)\s*(\d{1,4}))?/g;
+    let m;
+    while ((m = rx.exec(t)) && asked.length < 6) {
+      const a = +m[1], b = m[2] ? +m[2] : a, lo = Math.min(a, b);
+      for (let p = lo; p <= Math.max(a, b) && p - lo < 4; p++) if (!asked.includes(String(p))) asked.push(String(p));
+    }
+    const have = rd.pages || {};
+    const want = asked.filter(p => have[p]).concat((rd.open || []).filter(p => have[p] && !asked.includes(p))).slice(0, 4);
+    let room = 9000;
+    const pages = [];
+    want.forEach(p => { if (room < 200) return; const s = String(have[p]).slice(0, Math.min(4000, room)); room -= s.length; pages.push({p, t: s}); });
+    if (!pages.length && rd.screen) pages.push({p: 'on screen', t: String(rd.screen).slice(0, 7000)});
+    return {cls: rd.cls, subject: rd.subjectId || '', name: rd.subject || '', unit: rd.unit || '', tab: rd.tab || '', open: (rd.open || []).join('–'),
+      asked: asked.join(', '), missing: asked.filter(p => !have[p]).join(', '), pages};
+  }
+  const readingLabel = x => 'Class ' + x.cls + ' ' + x.name + (x.unit ? ' · ' + x.unit : '') + (x.pages.length && x.pages[0].p !== 'on screen' ? ' · ' + (x.pages.length > 1 ? 'pages ' : 'page ') + x.pages.map(p => p.p).join(', ') : '');
+
   // ---------- the AI answer: the best passages found on the device go to api/ask.php, which asks the model to answer only from them ----------
   const sourcesOf = r => {
     const out = [];
@@ -345,13 +453,13 @@
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, timer = ctl ? setTimeout(() => ctl.abort(), 35000) : null;
     try {
       const res = await fetch('api/ask.php', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'}, signal: ctl ? ctl.signal : undefined,
-        body: JSON.stringify({q: entry.r.fixed || entry.q, sources: src, history: hist, image: image || undefined, scope: {cls: S.cls || 0, subject: S.subject || ''}})});
+        body: JSON.stringify({q: entry.r.fixed || entry.q, sources: src, quick: entry.r.quick ? 1 : undefined, history: hist, image: image || undefined, scope: {cls: S.cls || 0, subject: S.subject || ''}, reading: entry.reading || undefined})});
       let j = null; try { j = await res.json(); } catch (e) { j = null; }
       if (j && typeof j.left === 'number') { CFG.left = j.left; paintLeft(); }
       if (j && j.ok && j.answer) return {answer: String(j.answer), offtopic: !!j.offtopic};
       if (j && j.ai === false) { CFG.ai = false; paintLive(); return null; }
       if (j && (j.limit || j.rate)) return {notice: String(j.error || ''), limit: !!j.limit, signedIn: !!j.signedIn, tier: j.tier || CFG.tier};
-      if (j && j.error && res.status === 422) return {notice: String(j.error)};
+      if (j && j.error && (res.status === 422 || res.status === 403)) return {notice: String(j.error)};   // 403 = this class level is not in the person's plan
       return {busy: true};
     } catch (e) { return {busy: true}; } finally { if (timer) clearTimeout(timer); }
   }
@@ -452,6 +560,7 @@
     const toks = contentTokens(r.q);
     let h = '';
     if (r.image) h += '<img class="sbtu-pic" src="' + esc(r.image) + '" alt="Your picture">';
+    if (r.ai && r.reading && !r.offtopic) h += '<div class="sbtu-src" style="margin:0 0 .3rem">📖 From your open book: ' + esc(readingLabel(r.reading)) + '</div>';
     if (r.ai) h += '<div class="sbtu-direct sbtu-ai' + (r.offtopic ? ' off' : '') + '" dir="' + dirOf(r.ai) + '">' + aiHtml(r.ai) + '</div>'
       + '<div style="text-align:end;margin:-.2rem 0 .3rem"><button type="button" class="sbtu-btn alt" data-act="flag" data-a="' + idx + '" style="font-size:.78rem;padding:.2rem .55rem" title="Report a wrong, unsafe or unkind answer">⚑ Report this answer</button></div>';
     if (r.notice) {
@@ -535,7 +644,7 @@
   }
   function suggestions() {
     const base = S.cls && AIDX && AIDX.subjects ? Object.keys(AIDX.subjects).filter(id => AIDX.subjects[id].cls === S.cls) : [];
-    const chips = ['What is photosynthesis?', 'Maths 11 exercise 3.5 question 3', 'How do I buy the Student plan?', 'نمک کیا ہے؟'];
+    const chips = ['What is photosynthesis?', 'Maths 11 exercise 3.5 question 3', 'How do I buy a plan?', 'نمک کیا ہے؟'];
     return chips;
   }
   function build() {
@@ -630,7 +739,9 @@
     if (!text) text = 'Explain the question in this picture.';
     if (ta) { ta.value = ''; ta.style.height = ''; }
     S.image = ''; paintAtt();
-    const entry = {q: text, r: null, progress: ''};
+    let reading = null; try { reading = readingFor(readingNow(), text); } catch (e) { reading = null; }
+    READ = reading;
+    const entry = {q: text, r: null, progress: '', reading};
     S.log.push(entry); S.busy = true; paint();
     const say = msg => { entry.progress = msg; const el = document.querySelector('.sbtu-a:last-of-type .sbtu-prog'); if (el) el.textContent = msg; };
     (async () => {
@@ -648,8 +759,12 @@
       // about SpaceBook itself, off topic, or talk: no search of the books; a follow-up reuses what the last answer was built from
       const noBooks = !ref && (kind === 'platform' || kind === 'offtopic' || kind === 'chat' || (image && !typed) || !!pq || (!live && !!help));
       let ex = null; try { if (!noBooks) ex = await lookupExercise(ref); } catch (e) { /* the book data is not here: the search below still answers */ }
-      const r = noBooks || (kind === 'followup' && !ref) ? {q: fixed, passages: [], questions: [], chapters: [], scope: '', chat: kind === 'chat', followup: kind === 'followup', noBooks: noBooks} : await answer(fixed, say);
-      r.fixed = fixed !== text ? fixed : ''; r.exercise = ex; r.image = image || '';
+      // a plain study question: the AI answers briefly FIRST (no search of the books before it), then the books on this device are searched and what is found
+      // is put under the answer ("See it in the books"). Pictures, exercise questions, page questions and follow-ups keep the earlier order.
+      const quickFirst = live && !image && !ref && !pq && !noBooks && kind !== 'followup' && CFG.left !== 0;
+      const r = quickFirst ? {q: fixed, passages: [], questions: [], chapters: [], scope: '', noBooks: true, quick: true}
+        : noBooks || (kind === 'followup' && !ref) ? {q: fixed, passages: [], questions: [], chapters: [], scope: '', chat: kind === 'chat', followup: kind === 'followup', noBooks: noBooks} : await answer(fixed, say);
+      r.fixed = fixed !== text ? fixed : ''; r.exercise = ex; r.image = image || ''; r.reading = reading;
       entry.r = r;
       if (live) {
         say(image ? 'Looking at the picture…' : 'Thinking…');
@@ -660,6 +775,16 @@
         else if (a && a.offline) r.offline = true;
         else if (a && a.busy) r.busy = true;
       } else r.offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      if (quickFirst && !r.notice) {
+        if (r.ai) { S.busy = false; paint(); }                                           // the short answer is on the screen now
+        try {
+          if (!r.ai) say('Looking in the books…');
+          const found = await answer(fixed, null);
+          ['passages', 'questions', 'chapters', 'definition', 'meaning', 'direct', 'scope'].forEach(k => { r[k] = found[k]; });
+          r.noBooks = false; r.quick = false; r.src = sourcesOf(r);                      // a follow-up question is built from what was found
+          if (r.ai) paint();
+        } catch (e) { r.noBooks = !r.ai; r.quick = false; }
+      } else if (quickFirst) { r.noBooks = false; r.quick = false; }
       if (!r.ai && !r.notice && pq) { say('Looking at the book\'s pages…'); r.help = await pageAnswer(pq === pageQuery(text) ? text : fixed); }
       else if (!r.ai && !r.notice && help) r.help = help;   // no AI answer: the device's own help for a question about SpaceBook
     })()
@@ -681,11 +806,11 @@
     if (!pm && !count) return null;
     const cm = /(?:class|grade|cls|jamat|jamaat|جماعت|کلاس)\s*(?:no\.?\s*)?(\d{1,2})\b/.exec(t) || /\b(\d{1,2})\s*(?:st|nd|rd|th|vi|vin|ویں|wi|wein)?\s*(?:class|grade|jamat|جماعت|کلاس)/.exec(t) || /\b(\d{1,2})(?:st|nd|rd|th)\b/.exec(t);
     let cls = cm ? +cm[1] : /\b(matric|ssc)\b/.test(t) ? 10 : 0;
-    if (!(cls >= 1 && cls <= 12)) cls = S.cls || 0;
+    if (!(cls >= 1 && cls <= 12)) cls = (READ && READ.cls) || S.cls || 0;
     return {t, cls, page: pm ? +pm[1] : 0, count};
   }
   function pickSubject(t, cls) {
-    if (!BIDX || !BIDX.subjects) return S.subject && cls === S.cls ? S.subject : '';
+    if (!BIDX || !BIDX.subjects) return READ && READ.subject && cls === READ.cls ? READ.subject : S.subject && cls === S.cls ? S.subject : '';
     let best = '', score = 0;
     Object.keys(BIDX.subjects).filter(id => BIDX.subjects[id].cls === cls).forEach(id => {
       const key = id.replace(/^cls\d+-/, ''), words = ((BIDX.subjects[id].name || '') + ' ' + (SUBJ_WORDS[key] || '')).toLowerCase().split(/\s+/).filter(w => w.length >= 2);
@@ -693,7 +818,7 @@
       if (/-mun-/.test(id)) sc -= 1;
       if (sc > score) { score = sc; best = id; }
     });
-    return best || (S.subject && cls === S.cls ? S.subject : '');
+    return best || (READ && READ.subject && cls === READ.cls ? READ.subject : '') || (S.subject && cls === S.cls ? S.subject : '');
   }
   async function pageAnswer(text) {
     const pq = pageQuery(text); if (!pq) return null;
@@ -749,7 +874,7 @@
   const HELP = [
     {id: 'hello', rx: /^\s*(hi+|hello|hey|salam|assalam\w*|aoa|slam|السلام\w*|سلام|thanks?|thank you|shukri\w*|شکریہ|مننه|jazak\w*)\b[\s!.?]*$/i},
     {id: 'plans', rx: /\b(plans?|price|prices|fee|fees|cost|subscri\w*|premium|unlock\w*|buy|purchase|kharid\w*|qeemat|qimat|kitne ka|kitna)\b|پلان|قیمت|فیس|خرید|سبسکرپشن/i},
-    {id: 'pay', rx: /\b(pay|payment|paid|tid|transaction|activat\w*|approve\w*|whatsapp)\b|ادائیگی|پیسے/i},
+    {id: 'pay', rx: /\b(pay|payment|paid|easypaisa|easy paisa|jazzcash|tid|transaction|activat\w*|approve\w*|whatsapp)\b|ادائیگی|ایزی ?پیسہ|پیسے/i},
     {id: 'start', rx: /\b(start|begin|open|read)\b.*\b(course|book|chapter|class|subject|lesson|study)\b|\b(how (to|do i|can i) (use|study|read))\b|\b(course|kitab|kitaab)\b.*\b(start|shuru|kaise|kesay|kese)\b|shuru|کورس|کتاب.*(کیسے|شروع)|شروع/i},
     {id: 'account', rx: /\b(account|sign ?up|sign ?in|log ?in|register|password|demo user|demo|profile)\b|اکاؤنٹ|پاسورڈ|لاگ ان/i},
     {id: 'offline', rx: /\b(offline|download|without internet|no internet|internet ke baghair|save (the )?books?)\b|آف ?لائن|ڈاؤن ?لوڈ|انٹرنیٹ/i},
@@ -768,21 +893,27 @@
     switch (hit.id) {
       case 'hello': lines = ['Hello! 👋 Ask me about any lesson, word or exercise of your books, or about using SpaceBook.']; break;
       case 'plans':
-        lines = plans.length ? plans.concat(['Open **Plans** (Me tab, or tap a locked chapter), choose a plan and buy it with **Google Play**.']) : ['Open **Plans** from the account menu, or tap a locked chapter, to see the plans and prices.'];
+        lines = plans.length ? plans.concat([app ? 'Open **Plans** (Me tab, or tap a locked chapter), choose a plan and buy it with **Google Play**.' : 'Open **Plans** (account menu, or tap a locked chapter), choose a plan, pay and submit the receipt\'s Transaction ID.']) : ['Open **Plans** from the account menu, or tap a locked chapter, to see the plans and prices.'];
         if (free && free.chapters) lines.push('Free account: Chapters 1' + (free.chapters > 1 ? ' to ' + free.chapters : '') + ' of every subject.');
         act = 'plans'; break;
       case 'pay':
-        lines = [
-          '1. Open **Plans** and choose the Student or Teacher plan.',
-          '2. Choose your class or subjects and tap **Buy with Google Play**.',
+        lines = app ? [
+          '1. Open **Plans** and choose a level pack (Primary, Middle, High or Secondary), the Test Prep Plan, or the Full Prep Plan.',
+          '2. Tap **Buy with Google Play** on the plan you chose.',
           '3. Your plan starts as soon as Google Play confirms the payment.',
+        ] : [
+          '1. Open **Plans** and choose a level pack (Primary, Middle, High or Secondary), the Test Prep Plan, or the Full Prep Plan.',
+          !pay ? '2. Pay the amount shown there.' : '2. Pay by ' + (pay.method || 'Easypaisa') + ' to **' + pay.number + '**' + (pay.title ? ' (' + pay.title + ')' : '') + '.',
+          '3. Type the Transaction ID (TID) from your receipt and submit.',
+          pay && pay.verifyNote ? '4. ' + pay.verifyNote : '4. Activation takes about 1 hour.',
         ];
+        if (pay && pay.whatsapp && !app) lines.push('Questions before buying? WhatsApp ' + pay.whatsapp + '.');
         act = 'plans'; break;
       case 'start': lines = ['1. Open **' + (app ? 'Library' : 'Subjects') + '** and choose your class.', '2. Choose a subject, then a chapter.', '3. Read the lesson; the chapter also has its exercises with answers, SLOs and MCQs.', 'Tap a word to see its meaning in English, Urdu, Pashto and Arabic.']; break;
       case 'account': lines = ['**Create account**: name, email, WhatsApp and a password; a code is sent to your email to confirm it.', '**Login**: with your email or WhatsApp and password. Forgot it? Use "Forgot password" for an email code.', '**Demo user**: try SpaceBook without an account (fewer free chapters and questions).']; act = 'signin'; break;
       case 'offline': lines = app ? ['Open **Me → Downloads / Offline** and download the books you need. Downloaded books, this assistant\'s book answers and many tests then work without internet.'] : ['Press **⬇ Offline** on the full Ask SpaceBook page, or "Download for offline" in a book, to keep the books on this device. Then reading and book answers work without internet.']; break;
       case 'app': lines = app ? ['You are already using the SpaceBook app. 🙂'] : ['Download the Android app with the **⬇** button in the site\'s header, then install it. Your account and plans work in the app too.']; break;
-      case 'tests': lines = ['**Tests Preps**: subject wise, class wise and past paper tests (MCQs) for jobs and entry tests (comes with the Teacher plan; free users can practise some questions).', '**Create Test**: make your own test from chosen chapters.', '**Study Plan**: a daily MCQ plan with reminders.']; break;
+      case 'tests': lines = ['**Tests Preps**: subject wise, class wise and past paper tests (MCQs) for jobs and entry tests (comes with the Test Prep Plan; free users can practise some questions).', '**Create Test**: make your own test from chosen chapters.', '**Study Plan**: a daily MCQ plan with reminders.']; break;
       case 'report': lines = ['Found a mistake? Press **Report** (the flag button) on the page and describe it; you can add a screenshot. The team checks every report.']; break;
     }
     return {id: hit.id, lines, act};
@@ -894,5 +1025,7 @@
     } catch (e) { say('Could not save now. Try again when online.'); }
     if (btn) btn.disabled = false;
   }
-  window.SBTutor = {savePack, ask: (q, scope) => { if (scope) { S.cls = +scope.cls || 0; S.subject = scope.subject || ''; } return answer(q); }, state: S, submit, mount, focus: focusInput, check: checkLive, config: CFG};
+  // the app: the reader's context (SBApp.readingContext in the reader's WebView) handed to this chat; null when the chat was opened elsewhere
+  function setReading(v) { APP_READING = v && typeof v === 'object' && +v.cls ? v : null; }
+  window.SBTutor = {savePack, readingFrom, setReading, reading: () => readingNow(), ask: (q, scope) => { if (scope) { S.cls = +scope.cls || 0; S.subject = scope.subject || ''; } return answer(q); }, state: S, submit, mount, focus: focusInput, check: checkLive, config: CFG};
 })();

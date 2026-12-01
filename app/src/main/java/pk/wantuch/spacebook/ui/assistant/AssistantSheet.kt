@@ -65,6 +65,8 @@ import pk.wantuch.spacebook.ui.web.FeatureScreen
 object Assistant {
     /** true while the sheet is open; "assistant" anywhere in the app (header tab, Home shortcut) sets it */
     var open by mutableStateOf(false)
+    /** the book open in the reader when Ask AI was pressed there (JSON from SBApp.readingContext), handed to the chat; null elsewhere */
+    var reading: String? = null
 }
 
 private val Gradient = Brush.linearGradient(listOf(Color(0xFF2563EB), Color(0xFF7C3AED)))

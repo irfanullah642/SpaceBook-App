@@ -34,7 +34,9 @@
     const text = from === 'en' ? enText : urText;
     if (!text || quranic(text) || !window.SBTranslate) { body.textContent = text || ''; return; }
     window.SBTranslate.translate(text, from, 'ar', true).then(r => {
-      if (r && r.text) body.textContent = r.text; else p.remove();          // no verified Arabic line: no row
+      // only a checked line (curated store row, the book, or a dictionary word): computer-made Arabic was often wrong, e.g.
+      // "take dictation of the alphabet" came out as "take a share subscription of the alphabet" (owner, 2026-11-29: "i want my project trusted")
+      if (r && r.text && (r.source === 'curated' || r.source === 'book' || r.source === 'dictionary')) body.textContent = r.text; else p.remove();
     }, () => p.remove());
   }
   function scan() {

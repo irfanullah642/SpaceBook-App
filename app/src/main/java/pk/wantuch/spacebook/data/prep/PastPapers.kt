@@ -269,5 +269,18 @@ class PastPrepStore(context: Context) {
         return out
     }
 
+    /** ↺ on a card (2026-11-24): the answer comes back out of the right / wrong counts and out of Restudy */
+    fun unanswer(ok: Boolean, test: String, key: String): PastPrepRecord {
+        val r = read()
+        val t = r.tests[test] ?: TestScore()
+        val out = PastPrepRecord(
+            right = maxOf(0, r.right - if (ok) 1 else 0), wrong = maxOf(0, r.wrong - if (ok) 0 else 1),
+            tests = r.tests + (test to TestScore(maxOf(0, t.right - if (ok) 1 else 0), maxOf(0, t.wrong - if (ok) 0 else 1))),
+            restudy = r.restudy.filter { it.key != key },
+        )
+        prefs.edit().putString(KEY, json.encodeToString(PastPrepRecord.serializer(), out)).apply()
+        return out
+    }
+
     private companion object { const val KEY = "sbPastPrep:v1" }
 }

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delete your account – SpaceBook</title>
+<meta name="description" content="How to delete your SpaceBook account and data, in the Android app or on the website, what is deleted and what is kept.">
+<meta name="theme-color" content="#1554e0">
+<link rel="icon" href="favicon.ico">
+<style>
+:root{--navy:#0b2056;--blue:#1554e0;--ink:#22304f;--muted:#55627d;--line:#e3ebf7;--bg:#eef4fd;--card:#fff;--red:#b91c1c;--redbg:#fdecec;--ok:#15803d;--okbg:#e8f7ee;--field:#fff}
+@media (prefers-color-scheme:dark){:root{--navy:#dbe6ff;--blue:#7aa8ff;--ink:#d5ddee;--muted:#a3afc7;--line:#26324d;--bg:#0d1424;--card:#141d31;--red:#ff8a8a;--redbg:#3a1717;--ok:#7ee2a2;--okbg:#123020;--field:#0f1729}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
+header{background:linear-gradient(135deg,#2f7bff,#1554e0);color:#fff}
+header .in{max-width:860px;margin:0 auto;padding:18px 16px 26px}
+header a.back{color:#fff;text-decoration:none;font-weight:600;font-size:15px;opacity:.95;display:inline-block;margin-bottom:10px}
+header a.back:hover{text-decoration:underline}
+header h1{margin:0;font-size:32px;line-height:1.15}
+header p{margin:6px 0 0;opacity:.92}
+main{max-width:860px;margin:-14px auto 0;padding:0 16px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-bottom:14px}
+h2{margin:0 0 8px;font-size:21px;color:var(--navy)}
+p{margin:8px 0}
+ol,ul{margin:6px 0;padding-left:22px}
+li{margin:4px 0}
+a{color:var(--blue)}
+.small{font-size:14px;color:var(--muted)}
+.btn{display:inline-block;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;min-height:44px}
+.btn-red{background:#b91c1c;color:#fff}
+.btn-plain{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.6;cursor:default}
+#start[hidden],#dlg[hidden]{display:none}
+.dlg{position:fixed;inset:0;background:rgba(5,12,30,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.dlg .box{background:var(--card);color:var(--ink);border-radius:16px;max-width:460px;width:100%;padding:20px;max-height:calc(100vh - 32px);overflow:auto}
+.dlg h2{color:var(--red)}
+.dlg label{display:block;font-weight:600;margin:12px 0 4px}
+.dlg input{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.row .btn{flex:1 1 140px}
+.err{color:var(--red);min-height:1.2em;margin:8px 0 0;font-size:14.5px}
+.done{background:var(--okbg);color:var(--ok);border-radius:12px;padding:12px 14px;font-weight:600}
+@media (max-width:600px){header h1{font-size:26px}.card{padding:16px 15px}}
+</style>
+<script src="sb-ga.js" async></script>
+</head>
+<body>
+<header><div class="in">
+  <a class="back" href="./">← Back to SpaceBook</a>
+  <h1>Delete your account</h1>
+  <p>SpaceBook – KPK Portal (website and Android app)</p>
+</div></header>
+
+<main>
+<div class="card" id="you">
+  <h2>Delete it now</h2>
+  <p id="state" class="small">Checking whether you are signed in…</p>
+  <div id="doneMsg" class="done" hidden>Your SpaceBook account and its data were deleted, and you are signed out.</div>
+  <button type="button" class="btn btn-red" id="start" hidden>Delete my account</button>
+</div>
+
+<section class="card" id="app">
+  <h2>In the Android app</h2>
+  <ol>
+    <li>Open SpaceBook and sign in.</li>
+    <li>Tap <b>Me</b> at the bottom, then <b>Delete my account</b>.</li>
+    <li>Read what will be deleted, enter your password (accounts made with Google type <b>DELETE</b> instead) and tap <b>Delete</b>.</li>
+  </ol>
+  <p>The app signs you out and removes the account from the phone at once.</p>
+</section>
+
+<section class="card" id="web">
+  <h2>On the website</h2>
+  <ol>
+    <li>Sign in at <a href="./">spacebook.pk</a>.</li>
+    <li>Use the button at the top of this page, or tap your picture (top right), then <b>My account</b> → <b>Delete my account</b>.</li>
+    <li>Confirm with your password, or type <b>DELETE</b> if you signed in with Google.</li>
+  </ol>
+</section>
+
+<section class="card" id="what">
+  <h2>What is deleted, and what is kept</h2>
+  <p><b>Deleted at once and for good:</b></p>
+  <ul>
+    <li>Your name, father name, WhatsApp number, email, password and Google sign-in link.</li>
+    <li>Your reading progress, saved items and notes, study plans, test and practice results, and synced data.</li>
+    <li>Your news feed posts, comments, likes and reports, and the reports or feedback you sent us.</li>
+    <li>Your sign-ins on every phone and browser, sign-in codes, notifications, and Ask SpaceBook usage records.</li>
+    <li>Your plans (subscriptions). A plan cannot be moved to another account after it is deleted.</li>
+  </ul>
+  <p><b>Kept, without your name or contact details:</b></p>
+  <ul>
+    <li>Payment records (amount, plan, date, and the transaction ID or Google Play order) are kept for up to 6 years, the record-keeping period of Pakistan's tax law, without your name, number or email.</li>
+    <li>Deleted data is removed from routine server backups when they are replaced, normally within 90 days.</li>
+  </ul>
+  <p class="small">After deletion the same WhatsApp number or email can be used to make a new, empty account. Purchases made with Google Play are managed by Google: deleting your SpaceBook account does not refund them (see Google Play's refund rules).</p>
+</section>
+
+<section class="card" id="email">
+  <h2>Can't sign in?</h2>
+  <p>Email <a href="mailto:info@spacebook.pk?subject=Delete%20my%20SpaceBook%20account">info@spacebook.pk</a> with the subject “Delete my account”, from the email linked to your account, or say the WhatsApp number linked to it. We check that the account is yours and delete it within 30 days, and tell you when it is done.</p>
+  <p class="small">More about your data: <a href="privacy#delete">Privacy Policy</a>.</p>
+</section>
+</main>
+
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+  <form class="box" id="form" novalidate>
+    <h2 id="dlgTitle">Delete your account?</h2>
+    <p>This deletes your account, progress, study plans, results, feed posts and comments for good, and signs you out everywhere. It cannot be undone. Payment records are kept for accounting without your name or number.</p>
+    <div id="pwWrap"><label for="pw">Your password</label><input id="pw" name="password" type="password" autocomplete="current-password"></div>
+    <div id="wordWrap" hidden><label for="word">Type DELETE to confirm</label><input id="word" name="confirm_text" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+    <p class="err" id="err" aria-live="polite"></p>
+    <div class="row">
+      <button type="button" class="btn btn-plain" id="cancel">Cancel</button>
+      <button type="submit" class="btn btn-red" id="go">Delete</button>
+    </div>
+  </form>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var user = null;
+  function api(action, body) {
+    var o = { credentials: 'same-origin', headers: {} };
+    if (body) { o.method = 'POST'; o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
+    return fetch('api/auth.php?action=' + action, o).then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'Cannot reach the server. Check your connection.' }; });
+  }
+  api('me').then(function (r) {
+    user = r && r.ok ? r.user : null;
+    if (user) {
+      $('state').textContent = 'You are signed in as ' + (user.name || 'your account') + '. You can delete this account here.';
+      $('start').hidden = false;
+    } else {
+      $('state').innerHTML = 'You are not signed in. <a href="./?start=login">Sign in</a> and come back to this page, or follow the steps below.';
+    }
+  });
+  function close() { $('dlg').hidden = true; $('start').focus(); }
+  $('start').addEventListener('click', function () {
+    var pw = !user || user.has_password !== false;
+    $('pwWrap').hidden = !pw; $('wordWrap').hidden = pw;
+    $('err').textContent = ''; $('form').reset(); $('dlg').hidden = false;
+    (pw ? $('pw') : $('word')).focus();
+  });
+  $('cancel').addEventListener('click', close);
+  $('dlg').addEventListener('click', function (e) { if (e.target === $('dlg')) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('dlg').hidden) close(); });
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var body = {};
+    if (!$('pwWrap').hidden) {
+      body.password = $('pw').value;
+      if (!body.password) { $('err').textContent = 'Enter your password.'; return; }
+    } else {
+      body.confirm = true; body.confirm_text = $('word').value.trim().toUpperCase();
+      if (body.confirm_text !== 'DELETE') { $('err').textContent = 'Type DELETE to confirm.'; return; }
+    }
+    $('go').disabled = true; $('err').textContent = '';
+    api('delete_account', body).then(function (r) {
+      $('go').disabled = false;
+      if (!r || !r.ok) { $('err').textContent = (r && r.error) || 'Something went wrong. Please try again.'; return; }
+      try { Object.keys(localStorage).forEach(function (k) { if (/^sb[_-]?(sync|device|user|auth)/i.test(k)) localStorage.removeItem(k); }); } catch (x) {}
+      $('dlg').hidden = true; $('start').hidden = true; $('state').hidden = true; $('doneMsg').hidden = false;
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -108,5 +108,82 @@
   wrap('renderLangLessonSubContent',(old,args)=>args[0]==='eng'&&owns(args[1])&&['paragraphs','translations','slos'].includes(args[2])?(args[2]==='slos'?slos(args[1]):lesson(args[1])):old(...args));
   wrap('renderLanguageGrammarTab',(old,args)=>args[0]==='eng'&&owns(args[1])?grammar(args[1]):old(...args));
   wrap('renderSubjectExerciseTab',(old,args)=>args[0]==='eng'&&owns(args[1])?exercises(args[1]):old(...args));
-  root.English10SourceReader={owns,lesson,exercises,grammar,slos};
+  // ---- Class 10 English: one sentence at a time, the same way as the Class 9, 11 and 12 books (owner, 2026-11-29) ----
+  // The old renderer handed every sentence a slice of the paragraph's Urdu/Pashto picked by position. The book's Urdu is a
+  // summary with fewer sentences than the English, so many sentences opened another sentence's meaning, and Pashto was a
+  // placeholder line. Now each sentence is its own m6 sentence (js/math6_reader.js m6Toggle): a click opens English, اردو, پښتو
+  // and العربية just below it, each taken from the hand-checked sentence store (js/sent_data_N.js) for THAT sentence, and a
+  // sentence with no checked translation says so instead of showing a wrong one.
+  const isEng10 = () => typeof state !== 'undefined' && state.selectedClass === 'cls10' && state.activeSubject === 'eng';
+  const SUP = '⁰¹²³⁴-⁹';
+  const CUT = new RegExp('((?<=[.!?][\"\'”’)]?[' + SUP + ']*)\\s+(?=\\S))');
+  const ABBR = /(?:^|\s)(?:Mr|Mrs|Ms|Dr|St|Prof|Jr|Sr|vs|etc|e\.g|i\.e|No|[A-Z])\.$/;
+  function sentencesOf(text) {
+    const bits = String(text).split(CUT), out = [];          // [sentence, gap, sentence, gap, ...]
+    for (let i = 0; i < bits.length; i += 2) {
+      const s = bits[i], gap = bits[i + 1] || '';
+      if (out.length && (ABBR.test(out[out.length - 1].s) || !/[A-Za-z]{2}/.test(s))) { const last = out[out.length - 1]; last.s += last.gap + s; last.gap = gap; }
+      else out.push({s, gap});
+    }
+    return out;
+  }
+  const wordSpans = s => s.split(/(\s+)/).map(t => {
+    if (/^\s+$/.test(t)) return t;
+    const w = t.replace(/[^a-zA-Z0-9'-]/g, '');
+    return w ? `<span class="tts-word dict-clickable-word" data-word="${esc(w)}">${esc(t)}</span>` : esc(t);
+  }).join('');
+  const KEYS = `tabindex="0" onclick="m6Toggle(this,event)" onkeydown="if(event.key==='Enter'||event.key===' '){m6Toggle(this,event)}"`;
+  // book: {ur, ps} that the data pairs with exactly this text (the reviewed chapters' one-sentence questions, options and cells)
+  function eng10Sentences(text, book) {
+    const list = sentencesOf(text);
+    if (book && list.length === 1) {
+      const body = String(text).trim(), line = (l, cls, label, t) => `<p class="${cls}" lang="${l}" dir="${l === 'en' ? 'ltr' : 'rtl'}"${l === 'en' ? ' style="text-align:left"' : ''}><span class="m6-lang">${label}</span>${esc(t)}</p>`;
+      return `<span class="m6-root eng10-sents"><span class="m6-s m6-sent" ${KEYS}>${wordSpans(body)}</span><div class="m6-tr" hidden>${line('en', 'm6-en', 'English', body)}${line('ur', 'm6-ur', 'اردو', book.ur)}${line('ps', 'm6-ps', 'پښتو', book.ps)}</div></span>`;
+    }
+    const u = unitNo(); loadUnit(u);
+    return `<span class="m6-root eng10-sents" data-u="${esc(u)}">${list.map(({s, gap}) => {
+      const lead = s.match(/^\s*/)[0], body = s.slice(lead.length);
+      if (!/[A-Za-z]{2}/.test(body)) return esc(s) + gap;
+      return `${lead}<span class="m6-s m6-auto m6-sent" ${KEYS}>${wordSpans(body)}</span>${gap}`;
+    }).join('')}</span>`;
+  }
+  // The meanings of the open unit come from ONE small file, js/eng10_sent/u<N>.js (built by tools/sentence_fixes/build_eng10_sentences.cjs
+  // from the hand-checked rows of the sentence store), instead of the 16 store files (2 MB each): on a slow connection a click used to
+  // show "…" for minutes. A sentence that file does not have still opens through the store (js/math6_reader.js autoPanel).
+  const unitNo = () => { try { const l = getSubjectChapterList('eng', 'cls10'); const c = l[state.selectedSubjChapter || 0]; return c && c.number; } catch (e) { return null; } };
+  const unitFile = {};
+  function loadUnit(n) {
+    if (!n || unitFile[n]) return;
+    unitFile[n] = 1;
+    const s = document.createElement('script');
+    s.src = 'js/eng10_sent/u' + n + '.js';
+    s.onerror = () => { unitFile[n] = 0; };
+    (document.head || document.documentElement).appendChild(s);
+  }
+  const plainOf = el => { const c = el.cloneNode(true); c.querySelectorAll('button, .m6-tr').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
+  document.addEventListener('click', e => {
+    const el = e.target.closest && e.target.closest('.eng10-sents .m6-auto');
+    if (!el || (el._m6p && el._m6p.isConnected) || !root.SBSentKey) return;
+    const box = el.closest('.eng10-sents'), map = root.ENG10_SENT && root.ENG10_SENT[box && box.dataset.u];
+    const en = plainOf(el), row = map && map[SBSentKey.key(en)];
+    if (!row) return;
+    const [ur, ps, ar] = row.split('\t');
+    const line = (l, cls, label, t) => t ? `<p class="${cls}" lang="${l}" dir="${l === 'en' ? 'ltr' : 'rtl'}"${l === 'en' ? ' style="text-align:left"' : ''}><span class="m6-lang">${label}</span>${esc(t)}</p>` : '';
+    const panel = document.createElement('div');
+    panel.className = 'm6-tr'; panel.hidden = true; panel.dataset.sbAr = '1';          // js/sb_four_lang.js: the Arabic line is already here
+    panel.innerHTML = line('en', 'm6-en', 'English', en) + line('ur', 'm6-ur', 'اردو', ur) + line('ps', 'm6-ps', 'پښتو', ps) + line('ar', 'm6-ar sb-ar-line', 'العربية', ar);
+    el.after(panel); el._m6p = panel;                   // m6Toggle (the sentence's own click) opens it
+  }, true);
+  if (!document.getElementById('eng10-sents-css')) {
+    const st = document.createElement('style'); st.id = 'eng10-sents-css';
+    st.textContent = '.m6-root.eng10-sents{color:inherit;font-size:inherit;line-height:inherit}.eng10-sents .m6-tr{white-space:normal}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+  if (typeof root.renderInteractiveParagraphHtml === 'function') SBHooks.use('renderInteractiveParagraphHtml', original => function (text, urdu, pashto, paraIdx, aligned) {
+    // an ayat keeps its own renderer (js/sb_trilingual.js)
+    if (!text || !isEng10() || typeof root.m6Toggle !== 'function' || (root.SBAyat && /[ً-ٰ]/.test(text))) return original.apply(this, arguments);
+    // only the reviewed chapters (aligned = true) pair a translation with exactly this text; elsewhere the paragraph's Urdu/Pashto is a summary
+    return eng10Sentences(text, aligned && urdu && pashto ? {ur: urdu, ps: pashto} : null);
+  }, {id: 'english_10_reader.js'});
+  root.English10SourceReader={owns,lesson,exercises,grammar,slos,sentencesOf};
 })(window);

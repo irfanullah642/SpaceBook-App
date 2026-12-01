@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Button
@@ -87,6 +88,8 @@ fun FeatureScreen(app: AppViewModel, page: String, title: String, onBack: (() ->
     LaunchedEffect(controller.ready, page) {
         if (controller.ready) {
             controller.setMode(false)
+            // Ask SpaceBook: the book open in the reader behind the sheet, or none (js/sb_tutor.js SBTutor.setReading)
+            if (page == "assistant") controller.run("window.SBTutor&&SBTutor.setReading&&SBTutor.setReading(${pk.wantuch.spacebook.ui.assistant.Assistant.reading ?: "null"})")
             controller.openFeature(page)
         }
     }
@@ -127,7 +130,7 @@ fun FeatureScreen(app: AppViewModel, page: String, title: String, onBack: (() ->
     ) { pad ->
         // embedded = inside the Ask SpaceBook sheet (ui/assistant/AssistantSheet.kt), which is below the status bar already
         Box(Modifier.fillMaxSize().padding(pad).then(if (onBack == null && !embedded) Modifier.statusBarsPadding() else Modifier)) {
-            SbWebView(controller, textZoom = state.fontScale, modifier = Modifier.fillMaxSize())
+            SbWebView(controller, textZoom = state.fontScale, modifier = Modifier.fillMaxSize().then(if (!embedded) Modifier.imePadding() else Modifier))
             if (controller.loading || !controller.ready) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
                     if (controller.error == null && controller.missing == null) {

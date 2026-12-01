@@ -15,14 +15,26 @@ interface ApiService {
     @POST("api/auth.php?action=register")
     suspend fun register(@Body body: RegisterBody): Response<AuthResponse>
 
+    @POST("api/auth.php?action=verify_email_send")
+    suspend fun verifyEmailSend(@Body body: VerifyEmailBody): Response<SendOtpResponse>
+
+    @POST("api/auth.php?action=verify_email_confirm")
+    suspend fun verifyEmailConfirm(@Body body: VerifyEmailBody): Response<OkResponse>
+
     @POST("api/auth.php?action=send_otp")
     suspend fun sendOtp(@Body body: SendOtpBody): Response<SendOtpResponse>
 
     @POST("api/auth.php?action=reset_password")
     suspend fun resetPassword(@Body body: ResetPasswordBody): Response<AuthResponse>
 
+    @POST("api/billing.php?action=ping")
+    suspend fun ping(@Body body: PingBody): Response<OkResponse>
+
     @POST("api/billing.php?action=consume")
     suspend fun consume(@Body body: ConsumeBody): Response<ConsumeResponse>
+
+    @POST("api/auth.php?action=social_login")
+    suspend fun socialLogin(@Body body: SocialLoginBody): Response<AuthResponse>
 
     @POST("api/auth.php?action=login")
     suspend fun login(@Body body: LoginBody): Response<AuthResponse>
@@ -49,6 +61,10 @@ interface ApiService {
 
     @GET("api/v2/sync.php")
     suspend fun pull(@Query("since") since: Long): Response<PullResponse>
+
+    /** Tests Preps: how many papers a free account may download in total ({"free": N}, set at /manage/papers) */
+    @GET("api/v2/paper-downloads.php")
+    suspend fun paperDownloads(): okhttp3.ResponseBody
 
     @GET("api/v2/entitlements.php")
     suspend fun entitlements(): Response<EntitlementsDto>

@@ -47,6 +47,8 @@
     go(btn.classList.contains('bk-next') ? 1 : -1);
   }, true);
   window.addEventListener('keydown', function (e) {
+    // the spread viewer (sb-reader.js, website only) turns pages itself with the arrow keys
+    if (document.documentElement.classList.contains('sbrd-vwon')) return;
     if (!document.querySelector('.bk-nav:not([hidden])') || !wraps().length) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || e.ctrlKey || e.metaKey) return;
     if (e.target && e.target.closest && e.target.closest('[role="tablist"],[role="tab"],[contenteditable="true"],[role="dialog"],.bk-modal,.ut-root')) return;

@@ -257,3 +257,111 @@ html.sb-light .spd .spd-warn { background: #fffbeb; border-color: #fcd34d; color
 
 /* ---------- the theme button itself ---------- */
 html.sb-light body #top-header .sb-theme-btn { color: var(--lt-blue); }
+
+/* ---------- Paper Studio, second pass (2026-11-27): the navy glass cards, tiles and their small texts were drawn for the dark look only ---------- */
+html.sb-light .sbpm :is(.sbpm-card, .sbpm-left, .sbpm-right, .sbpm-hdr, .sbpm-cfg, .sbpm-setup, .sbpm-secs) {
+  background: #ffffff !important; border: 1px solid var(--lt-line2) !important; box-shadow: 0 6px 18px rgba(15, 23, 42, .07) !important; color: var(--lt-ink);
+}
+html.sb-light .sbpm :is(.sbpm-tile, .sbpm-opt, .sbpm-type, .sbpm-method, .sbpm-tpl, .sbpm-big, .sbpm-stab, .sbpm-bq, .sbpm-slot, .sbpm-chg button, .sbpm-design) {
+  background: #f4f8ff !important; border: 1px solid var(--lt-line2) !important; color: var(--lt-ink) !important; box-shadow: none;
+}
+html.sb-light .sbpm :is(.sbpm-tile.on, .sbpm-opt.on, .sbpm-type.on, .sbpm-method.on, .sbpm-tpl.on, .sbpm-bq.sel, .sbpm-chg.open button) {
+  background: #dbeafe !important; border-color: #2563eb !important; box-shadow: 0 0 0 2px rgba(37, 99, 235, .25) !important;
+}
+html.sb-light .sbpm .sbpm-stab.on { background: #2563eb !important; border-color: #1d4ed8 !important; color: #fff !important; }
+html.sb-light .sbpm :is(.sbpm-tile, .sbpm-opt, .sbpm-type, .sbpm-method, .sbpm-tpl, .sbpm-big, .sbpm-design) small, html.sb-light .sbpm .sbpm-slot small { color: var(--lt-mute) !important; }
+html.sb-light .sbpm :is(.sbpm-tile, .sbpm-opt, .sbpm-type, .sbpm-method, .sbpm-tpl, .sbpm-big, .sbpm-design) b { color: var(--lt-ink) !important; }
+html.sb-light .sbpm .sbpm-method ul { color: var(--lt-ink2); }
+html.sb-light .sbpm .sbpm-tpl-parts { color: var(--lt-ink2); }
+html.sb-light .sbpm .sbpm-tpl-parts i { background: #ddd6fe; color: #4c1d95; }
+html.sb-light .sbpm .sbpm-more summary { color: var(--lt-blue); }
+/* the step bar: the open step is white on blue, the others dark */
+html.sb-light .sbpm .sbpm-steps button { color: var(--lt-ink2); }
+html.sb-light .sbpm .sbpm-steps button.now, html.sb-light .sbpm .sbpm-steps button.now * { color: #fff !important; }
+html.sb-light .sbpm .sbpm-steps button.now i { color: #2563eb !important; }
+html.sb-light .sbpm .sbpm-steps button.done { color: var(--lt-ink); }
+html.sb-light .sbpm .sbpm-crumbs span { background: #e0ecff; border-color: var(--lt-line2); color: #0b1d56; box-shadow: none; }
+/* configure marks */
+html.sb-light .sbpm .sbpm-totalbar { background: linear-gradient(90deg, #dcfce7, #e0f2fe); border-color: #86efac; box-shadow: none; }
+html.sb-light .sbpm .sbpm-totalbar b { color: #166534; }
+html.sb-light .sbpm .sbpm-totalbar span { color: #14532d; }
+html.sb-light .sbpm .sbpm-cfg-h b, html.sb-light .sbpm .sbpm-cfg label, html.sb-light .sbpm .sbpm-hdr label, html.sb-light .sbpm .sbpm-setup label, html.sb-light .sbpm .sbpm-setup-grid label,
+html.sb-light .sbpm .sbpm-secs label, html.sb-light .sbpm .sbpm-hdr-grid label { color: var(--lt-ink2) !important; }
+html.sb-light .sbpm :is(.sbpm-cfg-stats span, .sbpm-asp-in small, .sbpm-cfg small, .sbpm-hdr small, .sbpm-setup small, .sbpm-secs small) { color: var(--lt-mute) !important; }
+html.sb-light .sbpm .sbpm-cfg-tot, html.sb-light .sbpm .sbpm-cfg-tot * { color: #fff !important; }
+html.sb-light .sbpm .sbpm-secs th { color: #1e3a8a; }
+html.sb-light .sbpm .sbpm-secs td { border-top-color: var(--lt-line); color: var(--lt-ink); }
+/* messages */
+html.sb-light .sbpm .sbpm-val { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+html.sb-light .sbpm .sbpm-val.ok { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+html.sb-light .sbpm .sbpm-val.warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+html.sb-light .sbpm .sbpm-stab b { background: #fee2e2; color: #b91c1c; }
+html.sb-light .sbpm .sbpm-stab.full b { background: #dcfce7; color: #166534; }
+html.sb-light .sbpm .sbpm-stab.on b { background: rgba(255, 255, 255, .25); color: #fff; }
+html.sb-light .sbpm .sbpm-imgbtn { color: #0e7490 !important; border-color: #67e8f9; background: #ecfeff; }
+html.sb-light .sbpm .sbpm-bankopen i { background: #15803d; color: #fff; }
+html.sb-light .sbpm .sbpm-edit-cta { background: linear-gradient(135deg, #ede9fe, #dbeafe); border-color: #c4b5fd; color: var(--lt-ink); }
+html.sb-light .sbpm .sbpm-edit-cta small { color: var(--lt-ink2); }
+html.sb-light .sbpm .sbpm-x.add { background: #dcfce7; border-color: #86efac; color: #166534; box-shadow: none; }
+html.sb-light .sbpm .sbpm-x.rm { color: #b91c1c; }
+/* step 1 (stepper + panel) */
+html.sb-light .sbpm .sbpm-s1l { background: #f4f8ff; border-color: var(--lt-line2); }
+html.sb-light .sbpm .sbpm-s1lh { color: #1d4ed8; }
+html.sb-light .sbpm .sbpm-st { background: #fff; border-color: var(--lt-line2); }
+html.sb-light .sbpm .sbpm-st-n { background: #cbd5e1; color: #1e293b; }
+html.sb-light .sbpm .sbpm-st-t small { color: var(--lt-mute); }
+html.sb-light .sbpm .sbpm-st-t b { color: var(--lt-ink); }
+html.sb-light .sbpm .sbpm-st.done { background: #ecfdf5; border-color: #6ee7b7; }
+html.sb-light .sbpm .sbpm-st.done .sbpm-st-n { background: #10b981; color: #fff; }
+html.sb-light .sbpm .sbpm-st.cur { background: #dbeafe; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .18); }
+html.sb-light .sbpm .sbpm-st.cur .sbpm-st-n { background: #2563eb; color: #fff; }
+html.sb-light .sbpm .sbpm-st.lock .sbpm-st-t b { color: #64748b; }
+html.sb-light .sbpm .sbpm-s1h b { color: #0b1d56; }
+html.sb-light .sbpm .sbpm-s1h small { color: var(--lt-mute); }
+html.sb-light .sbpm .sbpm-s1ok { background: #ecfdf5; border-color: #6ee7b7; }
+html.sb-light .sbpm .sbpm-s1ok b { color: #047857; }
+html.sb-light .sbpm .sbpm-s1ok span, html.sb-light .sbpm .sbpm-s1ok span b { color: #064e3b; }
+/* the "how do you want to fill the paper" bar (step 5) */
+html.sb-light .sbpm .sbpm-genbar { background: #f4f8ff; border-color: var(--lt-line2); }
+html.sb-light .sbpm .sbpm-genq b { color: #0b1d56; }
+html.sb-light .sbpm .sbpm-genq small, html.sb-light .sbpm .sbpm-genshuf small, html.sb-light .sbpm .sbpm-gopt small { color: var(--lt-mute); }
+html.sb-light .sbpm .sbpm-gopt { background: #fff; border-color: var(--lt-line2); color: var(--lt-ink); }
+html.sb-light .sbpm .sbpm-gopt b { color: var(--lt-ink); }
+html.sb-light .sbpm .sbpm-gopt.on { background: #dbeafe; border-color: #2563eb; }
+html.sb-light .sbpm .sbpm-gcount { color: #92400e; }
+html.sb-light .sbpm .sbpm-genshuf { border-top-color: var(--lt-line2); }
+/* buttons: white on a deeper blue so the letters read */
+html.sb-light .sbpm .sbpm-btn:not(.ghost), html.sb-light .sbpm .sbpm-btn.main { background: linear-gradient(90deg, #0369a1, #1d4ed8 55%, #6d28d9) !important; color: #fff !important; }
+html.sb-light .sbpm .sbpm-cfg-stats b { color: var(--lt-ink); }
+html.sb-light .sbpm .sbpm-cfg .sbpm-cfg-tot small, html.sb-light .sbpm .sbpm-cfg .sbpm-cfg-tot b, html.sb-light .sbpm .sbpm-cfg .sbpm-cfg-tot span { color: #fff !important; }
+html.sb-light .sbpm .sbpm-s6name span { color: #0e7490; }
+
+/* ---------- readable text, whole project (2026-11-27): spots where dark-look colours stayed on light backgrounds ---------- */
+html.sb-light .logo-name { color: #0b1d56; }
+html.sb-light .logo-sub { color: #475569; }
+html.sb-light .breadcrumb .crumb, html.sb-light .breadcrumb .crumb-back-btn { color: #334155; }
+html.sb-light .breadcrumb .crumb.current { color: #0b1d56; }
+html.sb-light .breadcrumb .sep { color: #94a3b8; }
+html.sb-light .breadcrumb .crumb-back-btn { background: #fff; border: 1px solid var(--lt-line2); }
+html.sb-light .sbcls-card .sbcls-num { color: #0b1d56 !important; text-shadow: none; }
+html.sb-light .sbcls-card .sbcls-meta { color: #0f172a; }
+html.sb-light .sbcls-panel.sbcls-p4, html.sb-light .sbtp-fc { background: linear-gradient(135deg, #166534, #14532d) !important; color: #fff; }
+html.sb-light .sbcls-panel.sbcls-p4 small, html.sb-light .sbtp-fc p { color: #dcfce7 !important; }
+html.sb-light .sbcls-btn { background: linear-gradient(135deg, #15803d, #166534) !important; color: #fff !important; }
+/* the news-feed class covers: white letters on amber / green / teal get a soft shadow so they read */
+html.sb-light .sbfh-story .sbfh-cover-title, html.sb-light .sbfh-story .sbfh-cover-lv, html.sb-light .sbfh-story small, html.sb-light .sbfh-story-big { text-shadow: 0 1px 3px rgba(0, 0, 0, .55); }
+html.sb-light .sbfh-art-brand, html.sb-light .sbfh-art-num { color: #b45309; }
+html.sb-light:has(#dashboard-body .spd) #subpage-nav-bar :is(a, span, button, .crumb, .crumb-back-btn) { color: #334155 !important; }
+html.sb-light:has(#dashboard-body .spd) #subpage-nav-bar .crumb.current { color: #0b1d56 !important; }
+html.sb-light:has(#dashboard-body .spd) #subpage-nav-bar .crumb-back-btn { background: #fff !important; border-color: var(--lt-line2) !important; }
+/* Tests Preps, Word Bank and the small buttons: deeper colours behind white letters, darker letters on pale ground */
+html.sb-light .prep-jewel-card .pjc-focus { color: #f0fdf4; text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
+html.sb-light .sbpp-bn b { color: #0b1d56; }
+html.sb-light .sbpp-bn i { color: #b45309; }
+html.sb-light .sbpp-btn:disabled span, html.sb-light .sbpp-btn:disabled { color: #475569; }
+html.sb-light .sbw-b.sbw-know { background: #15803d; color: #fff; }
+html.sb-light .sbw-pos { color: #92400e; }
+html.sb-light .sbw-mode.on, html.sb-light .sbw-next { background: #1d4ed8; color: #fff; }
+html.sb-light .sbpp-stat.sbplan-new { color: #047857; }
+html.sb-light .sbpp-tabs button.on, html.sb-light .sbpp-tabs button[aria-selected="true"], html.sb-light .sbpp-btn.sbpp-dl { background: #047857; color: #fff; }
+html.sb-light .sbpm .sbpm-in:disabled, html.sb-light .sbpm .sbpm-in[readonly] { background: #e2e8f0 !important; color: #0f172a !important; -webkit-text-fill-color: #0f172a; opacity: 1; }
