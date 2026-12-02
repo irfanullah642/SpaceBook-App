@@ -124,6 +124,8 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, tracks: List<TestTra
     var baseRight by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(vm.record.tests[track.id]?.right ?: 0) }
     var baseWrong by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(vm.record.tests[track.id]?.wrong ?: 0) }
     var autoFocus by remember { mutableStateOf(false) }
+    var newSteps by remember { mutableStateOf("") }     // the path steps the last Finish completed
+    var streakNow by remember { mutableIntStateOf(0) }
     var modeTitle by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }   // "Class Wise test · Class 8 · English" when a Class Wise test is one book
     var rngRaw by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }   // one subject, class to class (RangeSel.raw)
     val rng = if (rngRaw.isEmpty()) null else RangeSel.parse(rngRaw)
@@ -153,7 +155,10 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, tracks: List<TestTra
         if (stage == 2 && !ready && sumWhy.isEmpty()) {
             focus = false; sumWhy = why
             val sc = vm.record.tests[track.id]   // the finished test goes to Recent tests on the dashboard
+            val before = pathRuns(TestSessions.all(appCtx).filter { it.test == track.id })
             TestSessions.add(appCtx, track.id, curMode, secs, maxOf(0, (sc?.right ?: 0) - baseRight), maxOf(0, (sc?.wrong ?: 0) - baseWrong))
+            val after = pathRuns(TestSessions.all(appCtx).filter { it.test == track.id })
+            newSteps = pk.wantuch.spacebook.domain.model.TestPath.newlyDone(before, after).joinToString(", ") { it.title }
         }
     }
     // the clock: counts up, or down to the limit (time up ends the test); not before Start, not while paused or after Finish
@@ -200,8 +205,9 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, tracks: List<TestTra
             else { startDirect(StudyPlans.plan(context, track.id)?.last); runCatching { list.scrollToItem(1) } }
         }
     }
+    LaunchedEffect(sumWhy) { if (sumWhy.isNotEmpty()) streakNow = runCatching { vm.streakNow() }.getOrDefault(0) }
     DlBlockedDialog()
-    if (stage == 2 && sumWhy.isNotEmpty()) ResultDialog(track, curMode, sumWhy, secs, (vm.record.tests[track.id]?.right ?: 0) - baseRight, (vm.record.tests[track.id]?.wrong ?: 0) - baseWrong,
+    if (stage == 2 && sumWhy.isNotEmpty()) ResultDialog(track, curMode, sumWhy, secs, (vm.record.tests[track.id]?.right ?: 0) - baseRight, (vm.record.tests[track.id]?.wrong ?: 0) - baseWrong, newSteps, streakNow,
         onKeep = { limitSecs = 0; sumWhy = ""; snapBase(); secs = 0 }, onHub = goHub)
     LaunchedEffect(printing) {
         val all = printing ?: return@LaunchedEffect

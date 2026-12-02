@@ -77,7 +77,7 @@ internal fun ReadyOverlay(modifier: Modifier, name: String, limitSecs: Int, onSt
 
 /** 2026-11-30 the result window at Finish or when time is up */
 @Composable
-internal fun ResultDialog(t: TestTrack, mode: String, why: String, used: Int, right0: Int, wrong0: Int, onKeep: () -> Unit, onHub: () -> Unit) {
+internal fun ResultDialog(t: TestTrack, mode: String, why: String, used: Int, right0: Int, wrong0: Int, newSteps: String = "", streak: Int = 0, onKeep: () -> Unit, onHub: () -> Unit) {
     val right = maxOf(0, right0); val wrong = maxOf(0, wrong0); val n = right + wrong
     AlertDialog(
         onDismissRequest = {},
@@ -98,6 +98,9 @@ internal fun ResultDialog(t: TestTrack, mode: String, why: String, used: Int, ri
                     Cell("$wrong", "Wrong", tx(0xFFF87171), Modifier.weight(1f))
                     Cell("${if (n > 0) Math.round(right * 100f / n) else 0}%", "Accuracy", tx(0xFF7DD3FC), Modifier.weight(1.2f))
                 }
+                Text(pk.wantuch.spacebook.domain.model.resultCheer(right, wrong), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Ink)
+                if (newSteps.isNotEmpty()) Text("🎉 Step done on your ${t.title} path: $newSteps", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = tx(0xFFFFD84D))
+                if (streak > 0 && n > 0) Text("🔥 $streak-day streak", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = tx(0xFFFB923C))
                 Text("Your answers are saved in My Stats" + if (wrong > 0) "; the wrong ones are in Restudy." else ".", fontSize = 12.5.sp, color = Muted)
             }
         },

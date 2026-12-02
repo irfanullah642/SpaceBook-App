@@ -330,6 +330,28 @@ internal fun DashboardPane(vm: PastPrepViewModel, t: TestTrack, pp: Color, onOpe
     if (create) CreatePlanDialog(t, pp, plan, vm.poolN, onDone = { saved -> create = false; if (saved) stats = true })
     if (stats && plan != null) PlanStatsDialog(t, pp, plan, onEdit = { stats = false; create = true }, onContinue = { stats = false; onPlan(plan.last) }, onClose = { stats = false })
 
+    // ---- the path of this test (SpaceBook 2.0): four steps, the next one highlighted ----
+    val allSessions = remember(t.id, vm.dash) { TestSessions.all(context).filter { it.test == t.id } }
+    val stages = remember(allSessions) { pk.wantuch.spacebook.domain.model.TestPath.of(pathRuns(allSessions)) }
+    MiniCard("🗺️ Your ${t.title} path · ${pk.wantuch.spacebook.domain.model.TestPath.doneCount(stages)}/${stages.size}", Modifier.fillMaxWidth()) {
+        stages.forEach { s ->
+            val cur = s.state == pk.wantuch.spacebook.domain.model.NodeState.CURRENT
+            val done = s.state == pk.wantuch.spacebook.domain.model.NodeState.DONE
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (cur) tc(0xFF1D4ED8) else tc(0xFF14246B))
+                    .border(1.dp, if (cur) tc(0xFF60A5FA) else tc(0x4D38BDF8), RoundedCornerShape(14.dp)).clickable { onOpen(s.section) }.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(if (done) "✅" else s.icon, fontSize = 22.sp)
+                Column(Modifier.weight(1f)) {
+                    Text(s.title, color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(s.hint, color = if (cur) tf(0xFFE0F2FE) else Muted, fontSize = 11.5.sp)
+                }
+                Text(if (done) "Done" else if (cur) "Start ›" else "›", color = if (done) tx(0xFF4ADE80) else Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+        }
+    }
+
     // ---- start a test: grouped like the menu ----
     MiniCard("🚀 Start a test", Modifier.fillMaxWidth()) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -514,3 +536,6 @@ internal fun SetupPane(vm: PastPrepViewModel, t: TestTrack, pp: Color, opt: Stri
         }
     }
 }
+
+/** the saved finished tests as the path's input (domain TestPath) */
+internal fun pathRuns(sessions: List<TestSession>) = sessions.map { pk.wantuch.spacebook.domain.model.TestRun(pk.wantuch.spacebook.domain.model.runKindOf(it.mode), it.right, it.wrong) }
