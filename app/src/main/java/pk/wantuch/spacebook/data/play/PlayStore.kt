@@ -24,7 +24,11 @@ private val Context.playDataStore by preferencesDataStore(name = "play")
 
 /** Keeps [PlayState] on this phone (no account needed, nothing is sent anywhere). */
 @Singleton
-class PlayStoreImpl @Inject constructor(@ApplicationContext private val context: Context, private val json: Json) : pk.wantuch.spacebook.domain.repository.PlayStore {
+class PlayStoreImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val json: Json,
+    private val tuning: pk.wantuch.spacebook.domain.repository.AppTuningSource,
+) : pk.wantuch.spacebook.domain.repository.PlayStore {
     private val key = stringPreferencesKey("state")
 
     override val state: Flow<PlayState> = context.playDataStore.data.map { p ->
@@ -38,7 +42,7 @@ class PlayStoreImpl @Inject constructor(@ApplicationContext private val context:
         }
     }
 
-    override suspend fun answer(correct: Boolean) = update { it.recordAnswer(correct, todayNumber()) }
+    override suspend fun answer(correct: Boolean) = update { it.recordAnswer(correct, todayNumber(), tuning.current.answerXpCap) }
     override suspend fun finishQuiz(correct: Int, total: Int) = update { it.finishQuiz(correct, total, todayNumber()) }
     override suspend fun openLesson() = update { it.openLesson(todayNumber()) }
     override suspend fun setGoal(answers: Int) = update { it.withGoal(answers) }

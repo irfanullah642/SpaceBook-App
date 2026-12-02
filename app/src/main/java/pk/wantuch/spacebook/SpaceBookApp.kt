@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -12,12 +13,16 @@ class SpaceBookApp : Application(), Configuration.Provider {
     @Inject lateinit var siteStore: pk.wantuch.spacebook.data.offline.SiteStore
     @Inject lateinit var webPool: pk.wantuch.spacebook.ui.web.WebPool
     @Inject lateinit var playPush: pk.wantuch.spacebook.data.play.PlayProgressPush
+    @Inject lateinit var tuning: pk.wantuch.spacebook.domain.repository.AppTuningSource
 
     override fun onCreate() {
         super.onCreate()
         pk.wantuch.spacebook.telemetry.AnalyticsManager.init(this)
         // the learner's XP and streak follow the account: sent a little after they change (data/play/PlayProgressSync.kt)
-        playPush.start(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default))
+        val appScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+        playPush.start(appScope)
+        // the numbers the server may tune (api/v2/app-config.php): the saved ones are used at once, a fresh answer is asked for in the background
+        appScope.launch { runCatching { tuning.refresh() } }
         pk.wantuch.spacebook.referral.InstallRef.capture(this)   // the affiliate's Play link, once (referral/InstallRef.kt)
         // which phone this is, for one PC + one mobile per paid plan (the server decides; access/DeviceLimit.kt)
         runCatching { pk.wantuch.spacebook.data.remote.Endpoint.deviceId = pk.wantuch.spacebook.access.DeviceId.of(this); pk.wantuch.spacebook.data.remote.Endpoint.deviceName = pk.wantuch.spacebook.access.DeviceId.name() }

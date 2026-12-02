@@ -116,8 +116,8 @@ private fun PlayState.rollDay(today: Int) = if (countDay == today) this else cop
 private fun PlayState.settle(today: Int) =
     if (missionDone(today) == 3 && bonusDay != today) copy(bonusDay = today, xp = xp + XP_MISSION) else this
 
-fun PlayState.recordAnswer(correct: Boolean, today: Int): PlayState = rollDay(today).active(today).let {
-    val gain = if (it.answeredToday >= ANSWER_XP_CAP) 0 else if (correct) XP_CORRECT else XP_TRY
+fun PlayState.recordAnswer(correct: Boolean, today: Int, xpCap: Int = ANSWER_XP_CAP): PlayState = rollDay(today).active(today).let {
+    val gain = if (it.answeredToday >= xpCap) 0 else if (correct) XP_CORRECT else XP_TRY
     it.copy(
         xp = it.xp + gain,
         answeredToday = it.answeredToday + 1, correctToday = it.correctToday + if (correct) 1 else 0,

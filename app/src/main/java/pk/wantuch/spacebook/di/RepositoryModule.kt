@@ -67,6 +67,8 @@ abstract class RepositoryModule {
 
     @Binds abstract fun playStore(impl: PlayStoreImpl): PlayStore
 
+    @Binds abstract fun appTuning(impl: pk.wantuch.spacebook.data.config.AppTuningStore): pk.wantuch.spacebook.domain.repository.AppTuningSource
+
     @Binds abstract fun mcqBanks(impl: McqBankSourceImpl): McqBankSource
 
     @Binds abstract fun reminders(impl: ReminderSchedulerImpl): ReminderScheduler

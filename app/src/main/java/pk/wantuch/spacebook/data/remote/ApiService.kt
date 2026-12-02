@@ -87,6 +87,10 @@ interface ApiService {
     @GET("api/v2/paper-downloads.php")
     suspend fun paperDownloads(): okhttp3.ResponseBody
 
+    /** The numbers the server may tune without a new build (app/Domain/Tuning/AppTuning.php) */
+    @GET("api/v2/app-config.php")
+    suspend fun appConfig(): Response<pk.wantuch.spacebook.data.config.AppTuningDto>
+
     @GET("api/v2/entitlements.php")
     suspend fun entitlements(): Response<EntitlementsDto>
 
