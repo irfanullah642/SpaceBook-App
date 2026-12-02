@@ -60,7 +60,7 @@ class TitlesAndFeedTest {
         assertEquals(4, chapters.size)                       // the empty subject is skipped
         assertTrue(feed.any { it is FeedPost.Practice })
         assertTrue(feed.any { it is FeedPost.Plan })
-        assertTrue(feed.any { it is FeedPost.Games })
+        assertEquals("Games is switched off for now (ui/Features.kt)", pk.wantuch.spacebook.ui.Features.GAMES, feed.any { it is FeedPost.Games })
         assertEquals(feed.size, feed.map { it.id }.toSet().size)   // ids are unique, so likes attach to the right post
     }
 

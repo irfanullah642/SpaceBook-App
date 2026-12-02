@@ -342,11 +342,11 @@ class FeedViewModelTest {
         status = 404; statusIsPage = true
         val vm = feed(); vm.start(7)
         until("the answer") { !vm.state.value.loading }
-        assertEquals("The News Feed is not on the server yet. It starts working when the website is updated.", vm.state.value.error)
+        assertEquals("The News Feed is not available right now. Please try again later.", vm.state.value.error)
         var refused: String? = null
         vm.createPost("text", "a post", null) { refused = it }
         until("the refusal") { refused != null }
-        assertEquals("posting says the same, not \"Something went wrong (404)\"", "The News Feed is not on the server yet. It starts working when the website is updated.", refused)
+        assertEquals("posting says the same, not \"Something went wrong (404)\"", "The News Feed is not available right now. Please try again later.", refused)
     }
 
     @Test fun aServerAnswerOf404FromTheFeedItselfKeepsItsOwnWords() {

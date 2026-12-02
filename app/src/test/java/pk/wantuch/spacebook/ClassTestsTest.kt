@@ -105,14 +105,14 @@ class ClassTestsTest {
         )
         val book = CtBook(cls = 9, s = "phy", qs = qs, alt = alt)
 
-        // Free plan: limited to at most 100 MCQs, even if requested with all = true
+        // Free plan: limited to at most ClassTests.FREE_DL MCQs, even if requested with all = true
         val freeDlAll = ClassTests.downloadIds(book, all = true, paid = false)
-        assertEquals(100, freeDlAll.size)
-        assertEquals((1..100).map { "q$it" }, freeDlAll)
+        assertEquals(ClassTests.FREE_DL, freeDlAll.size)
+        assertEquals((1..ClassTests.FREE_DL).map { "q$it" }, freeDlAll)
 
         val freeDlPaper = ClassTests.downloadIds(book, all = false, paid = false)
-        assertEquals(100, freeDlPaper.size)
-        assertEquals((1..100).map { "q$it" }, freeDlPaper)
+        assertEquals(ClassTests.FREE_DL, freeDlPaper.size)
+        assertEquals((1..ClassTests.FREE_DL).map { "q$it" }, freeDlPaper)
 
         // Paid plan, paper only: gets all 150 questions of the paper without capping
         val paidPaper = ClassTests.downloadIds(book, all = false, paid = true)
@@ -174,7 +174,7 @@ class ClassTestsTest {
         val htmlFree = ClassTests.printableHtml(book, listOf("q1"), paid = false)
         assertTrue(htmlFree.contains("<!doctype html>"))
         assertTrue(htmlFree.contains("Class 9 · Physics · 1 MCQs"))
-        assertTrue(htmlFree.contains("Free plan: up to 100 MCQs per download"))
+        assertTrue(htmlFree.contains("Free plan: up to ${ClassTests.FREE_DL} MCQs per download"))
         assertTrue(htmlFree.contains("What is the unit of force?"))
         assertTrue(htmlFree.contains("Newton"))
         assertTrue(htmlFree.contains("<h2>Answer key</h2>"))
