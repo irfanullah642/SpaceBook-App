@@ -12,7 +12,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.rememberDrawerState
+import kotlinx.coroutines.launch
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -90,11 +94,15 @@ object Routes {
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
+/**
+ * The main screens, which carry the top bar (menu, logo, search, profile) and fill the space under it. The bottom bar has Home, Books, Tests,
+ * Study Plan and Ask AI; everything else is in the drawer (ui/AppDrawer.kt) or behind the profile picture (Me).
+ */
 private val tabs = listOf(
-    // the line icons of the website's header and bottom bar (ui/components/SbIcons.kt = public/sb-icons.js)
     Tab(Routes.HOME, "Home", SbIcons.Home),
     Tab(Routes.LIBRARY, "Library", SbIcons.Library),
     Tab(Routes.PRACTICE, "Tests", SbIcons.TestsPreps),   // was "Practice" (Irfan, 2026-11-22)
+    Tab(Routes.PLAN, "Study Plan", SbIcons.StudyPlan),
     Tab(Routes.ME, "Me", SbIcons.User),
 )
 
@@ -103,8 +111,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
     val profile by app.state.collectAsStateWithLifecycle()
-    val showBar = tabs.any { it.route == route } || route == Routes.FEED || route == Routes.JOBS
-    // The bottom bar (with Ask AI and Report) is on every screen except a book being read (its own bar has both), the sign-in screen,
+    val showBar = tabs.any { it.route == route } || route == Routes.FEED || route == Routes.JOBS    // The bottom bar (with Ask AI and Report) is on every screen except a book being read (its own bar has both), the sign-in screen,
     // the quiz games, the plans/payment and account pages, the legal pages and the assistant's own page.
     val webPage = backStack?.arguments?.getString("page").orEmpty()
     // which screen is open, for the admin dashboard's "What people use" (AppViewModel.trackScreen → api/billing.php?action=ping)
@@ -179,16 +186,59 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
         openPractice = { switchTab(nav, Routes.PRACTICE) },
     )
 
+    // The drawer (menu button of the top bar): what is not a bottom tab. It opens only from the button, not by an edge swipe, so it never
+    // fights the swipes inside the screens; once open, a tap outside, the phone's back button or a swipe closes it.
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val drawerScope = androidx.compose.runtime.rememberCoroutineScope()
+    val closeDrawer: () -> Unit = { drawerScope.launch { drawerState.close() } }
+    val openDrawer: () -> Unit = { drawerScope.launch { drawerState.open() } }
+    androidx.activity.compose.BackHandler(enabled = drawerState.isOpen) { closeDrawer() }
+    val drawerSections = listOf(
+        DrawerSection("Study", listOf(
+            DrawerItem("Jobs", SbIcons.Jobs) { go(Routes.JOBS) },
+            DrawerItem("Saved", SbIcons.Saved) { go(Routes.SAVED) },
+            DrawerItem("Offline books", SbIcons.Download) { go(Routes.OFFLINE) },
+            DrawerItem("Grammar stats", SbIcons.GrammarStats) { go(Routes.web("grammar-stats", "Grammar Stats")) },
+            DrawerItem("My stats", SbIcons.Stats) { pk.wantuch.spacebook.ui.home.HubLinks.openMyStats(); go(Routes.FEED) },
+        )),
+        DrawerSection("Practice", listOfNotNull(
+            if (Features.PAPERS) DrawerItem("Papers", SbIcons.Papers) { go(Routes.web("papers", "Papers")) } else null,
+            if (Features.GAMES) DrawerItem("Games", SbIcons.Games) { go(Routes.web("games", "Games")) } else null,
+        )),
+        DrawerSection("Earn", listOf(DrawerItem("Earn with SpaceBook", SbIcons.Project) { go(Routes.AFFILIATE) })),
+        DrawerSection("Account", listOf(
+            DrawerItem("My account", SbIcons.User) { go(Routes.web("account", "My account")) },
+            DrawerItem("My plans", SbIcons.Terms) { go(Routes.plans()) },
+            DrawerItem("Settings", SbIcons.Settings) { go(Routes.SETTINGS) },
+        )),
+        DrawerSection("Help", listOf(
+            DrawerItem("Report a problem", SbIcons.Report) { pk.wantuch.spacebook.ui.report.ReportRequests.ask() },
+            DrawerItem("Contact us", SbIcons.Contact) { go(Routes.CONTACT) },
+            DrawerItem("About SpaceBook", SbIcons.About) { go(Routes.ABOUT) },
+            DrawerItem("Privacy policy", SbIcons.Privacy) { go(Routes.PRIVACY) },
+            DrawerItem("Terms of service", SbIcons.Terms) { go(Routes.TERMS) },
+        )),
+    )
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = drawerState.isOpen,
+        drawerContent = {
+            AppDrawer(
+                user = profile.user, paid = profile.user?.paid == true || ownerOn, sections = drawerSections,
+                onProfile = { switchTab(nav, Routes.ME) }, onSignIn = { go(Routes.AUTH) }, onPlans = { go(Routes.plans()) },
+                onSignOut = { app.logout() }, close = closeDrawer,
+            )
+        },
+    ) {
     Scaffold(
         topBar = {
-            // Library and Practice carry their own logo header (designs 04 and 14)
-            // Home: the website's header as a social app's top bar, one icon per part of the app (sb-header-menu.js)
-            // the top tab bar is also over Library (Subjects): Home, Library and Tests are no longer in the bottom bar (Irfan, 2026-11-22)
-            if (route == Routes.HOME || route == Routes.FEED || route == Routes.JOBS || route == Routes.LIBRARY) FbTopBar(
-                active = when (route) { Routes.JOBS -> "home"; Routes.LIBRARY -> "subjects"; else -> "hub" },   // My Stats (FEED) is reached from the Home hub
-                onSearch = { go(Routes.SEARCH) }, onSection = { openSection(nav, it) },
+            // The main screens share one top bar: menu button (the drawer), logo, theme, search, profile picture (Me). The tabs that used to
+            // be here are in the bottom bar (Home, Books, Tests, Study Plan, Ask AI) and the drawer (everything else).
+            // Tests (PRACTICE) carries its own header.
+            if (showBar && route != Routes.PRACTICE) pk.wantuch.spacebook.ui.home.AppTopBar(
+                initial = profile.user?.name?.trim(), onMenu = openDrawer, onSearch = { go(Routes.SEARCH) },
+                onProfile = { switchTab(nav, Routes.ME) },
             )
-            else if (showBar && route != Routes.LIBRARY && route != Routes.PRACTICE) ReferenceBrandHeader(onSearch = { go(Routes.SEARCH) })
         },
         bottomBar = {
             // a dark navy bar with glowing cyan icons (Irfan's Paper Studio mockup, 2026-11-24), now on every screen in the dark look
@@ -209,26 +259,44 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 val asking = pk.wantuch.spacebook.ui.assistant.Assistant.open
-                // Only Ask AI, Report and Me (Irfan, 2026-11-22): Home, Library and Tests are tabs of the top bar, not shown twice
+                // Five tabs: Home, Books, Tests, Study Plan, Ask AI. Report, Me, Jobs and the rest are in the drawer / behind the profile picture.
+                // A tab is always a plain step from Home (no saved tab stack comes back), and back from a tab goes to Home.
+                fun tab(r: String) = nav.navigate(r) { popUpTo(nav.graph.findStartDestination().id); launchSingleTop = true }
+                val onTests = route == Routes.TEST_PREP || route == Routes.PRACTICE || (route == Routes.WEB && (webPage == "test-prep" || webPage.startsWith("tests-preps")))
+                val onPlan = route == Routes.PLAN || (route == Routes.WEB && webPage.startsWith("study-plan"))
+                NavigationBarItem(
+                    selected = !asking && (route == Routes.HOME || route == Routes.FEED),
+                    onClick = { tab(Routes.HOME) },
+                    icon = { Icon(SbIcons.Home, null) },
+                    label = { Text("Home", maxLines = 1) },
+                    colors = colors,
+                )
+                NavigationBarItem(
+                    selected = !asking && route == Routes.LIBRARY,
+                    onClick = { tab(Routes.LIBRARY) },
+                    icon = { Icon(SbIcons.Subjects, null) },
+                    label = { Text("Books", maxLines = 1) },
+                    colors = colors,
+                )
+                NavigationBarItem(
+                    selected = !asking && onTests,
+                    onClick = { tab(Routes.TEST_PREP) },
+                    icon = { Icon(SbIcons.TestsPreps, null) },
+                    label = { Text("Tests", maxLines = 1) },
+                    colors = colors,
+                )
+                NavigationBarItem(
+                    selected = !asking && onPlan,
+                    onClick = { tab(Routes.PLAN) },
+                    icon = { Icon(SbIcons.StudyPlan, null) },
+                    label = { Text("Plan", maxLines = 1) },
+                    colors = colors,
+                )
                 NavigationBarItem(
                     selected = asking,
                     onClick = { pk.wantuch.spacebook.ui.assistant.Assistant.open = true },
                     icon = { Icon(SbIcons.Assistant, null) },
                     label = { Text("Ask AI", maxLines = 1) },
-                    colors = colors,
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = { pk.wantuch.spacebook.ui.report.ReportRequests.ask() },
-                    icon = { Icon(SbIcons.Report, null) },
-                    label = { Text("Report", maxLines = 1) },
-                    colors = colors,
-                )
-                NavigationBarItem(
-                    selected = !asking && route == Routes.ME,
-                    onClick = { switchTab(nav, Routes.ME) },
-                    icon = { Icon(SbIcons.User, null) },
-                    label = { Text("Me", maxLines = 1) },
                     colors = colors,
                 )
             }
@@ -239,25 +307,8 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
         // Scaffold's padding already holds the status bar and the bottom bar for the four main tabs
         // other screens with the bar get only its height at the bottom (they draw their own top), and the system bar under it is used up
         val barPad = PaddingValues(bottom = pad.calculateBottomPadding())
-        // Swipe left / right on the app's own main screens = the next / previous top-bar tab (FbHeader.kt SECTION_TABS), in their order.
-        // Not on a book being read, the web pages or any other screen; the page's own carousels and page views keep their swipes (TabSwipe.kt).
-        val swipeKey = when {
-            route == Routes.HOME -> "hub"
-            route == Routes.JOBS -> "home"
-            route == Routes.LIBRARY -> "subjects"
-            route == Routes.TEST_PREP || (route == Routes.WEB && (webPage == "test-prep" || webPage.startsWith("tests-preps"))) -> "tests-preps"
-            else -> null
-        }
-        val onSwipe = androidx.compose.runtime.remember(swipeKey) {
-            { dir: Int ->
-                val tabsTop = pk.wantuch.spacebook.ui.home.SECTION_TABS
-                val i = tabsTop.indexOfFirst { it.key == swipeKey }
-                tabsTop.getOrNull(i + dir)?.let { if (i >= 0) swipeTo(nav, it.key) }
-                Unit
-            }
-        }
-        Box(Modifier.fillMaxSize().then(if (showBar) Modifier.padding(pad) else if (barHere) Modifier.padding(barPad).consumeWindowInsets(barPad) else Modifier)
-            .tabSwipe(swipeKey != null && !pk.wantuch.spacebook.ui.assistant.Assistant.open, onSwipe)) {
+        // (Swiping between the old top tabs is gone with them: the bottom bar and the drawer replace it, and the screens keep their own swipes.)
+        Box(Modifier.fillMaxSize().then(if (showBar) Modifier.padding(pad) else if (barHere) Modifier.padding(barPad).consumeWindowInsets(barPad) else Modifier)) {
             NavHost(nav, startDestination = Routes.HOME) {
                 composable(Routes.HOME) {
                     pk.wantuch.spacebook.ui.home.HubScreen(app, pk.wantuch.spacebook.ui.home.HubActions(
@@ -335,6 +386,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
             }
         }
     }
+    } // ModalNavigationDrawer
     Nudges.Host(app, profile.user, paid = profile.user?.paid == true || ownerOn, browsing = showBar, onPlans = { go(Routes.plans()) })
     if (pk.wantuch.spacebook.ui.assistant.Assistant.open) {
         pk.wantuch.spacebook.ui.assistant.AssistantSheet(
