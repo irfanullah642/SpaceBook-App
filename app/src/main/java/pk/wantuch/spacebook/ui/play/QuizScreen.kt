@@ -49,24 +49,24 @@ import pk.wantuch.spacebook.ui.theme.Sb
 @Composable
 fun QuizScreen(onBack: () -> Unit, onReels: () -> Unit, vm: QuizViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    QuizContent(ui, onPick = vm::pick, onNext = vm::next, onAgain = vm::start, onBack = onBack, onReels = onReels)
+    QuizContent(ui, onPick = vm::pick, onNext = vm::next, onAgain = vm::start, onBack = onBack, onReels = onReels, onMistakes = vm::startMistakes, onReminder = vm::reminderAnswer)
 }
 
 /** The whole Quick Quiz, with no view model (the screenshot tests draw it too). */
 @Composable
-fun QuizContent(ui: QuizUi, onPick: (Int) -> Unit, onNext: () -> Unit, onAgain: () -> Unit, onBack: () -> Unit, onReels: () -> Unit) {
+fun QuizContent(ui: QuizUi, onPick: (Int) -> Unit, onNext: () -> Unit, onAgain: () -> Unit, onBack: () -> Unit, onReels: () -> Unit, onMistakes: () -> Unit = {}, onReminder: (Boolean) -> Unit = {}) {
     val q = ui.questions.getOrNull(ui.index)
     val brush = Brush.verticalGradient(listOf(Color(0xFF241A7A), Color(0xFF4B2BC4)))
     Box(Modifier.fillMaxSize().background(brush)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(SbIcons.Close, "Close quiz", tint = Color.White) }
-                Text("⚡ Quick Quiz", style = MaterialTheme.typography.titleMedium, color = Color.White, modifier = Modifier.weight(1f))
+                Text(ui.title, style = MaterialTheme.typography.titleMedium, color = Color.White, modifier = Modifier.weight(1f))
                 StatPill("⭐", "${ui.xpGained} XP", Color.White.copy(alpha = .18f), Color.White)
             }
             when {
                 ui.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color.White) }
-                ui.finished -> QuizResult(ui, onAgain, onReels, onBack)
+                ui.finished -> QuizResult(ui, onAgain, onReels, onBack, onMistakes, onReminder)
                 q != null -> QuizQuestion(ui, q, onPick, onNext)
             }
         }
@@ -122,10 +122,11 @@ private fun QuizQuestion(ui: QuizUi, q: Mcq, onPick: (Int) -> Unit, onNext: () -
 }
 
 @Composable
-private fun QuizResult(ui: QuizUi, onAgain: () -> Unit, onReels: () -> Unit, onBack: () -> Unit) {
+private fun QuizResult(ui: QuizUi, onAgain: () -> Unit, onReels: () -> Unit, onBack: () -> Unit, onMistakes: () -> Unit, onReminder: (Boolean) -> Unit) {
     val total = ui.questions.size.coerceAtLeast(1)
     val stars = when { ui.correct == total -> 3; ui.correct * 2 >= total -> 2; ui.correct >= 1 -> 1; else -> 0 }
-    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    // scrolls: with the streak line, the mistakes button and the reminder offer the result is taller than a small phone's screen
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text(when (stars) { 3 -> "🏆"; 2 -> "🎉"; else -> "💪" }, fontSize = 72.sp)
         Text(when (stars) { 3 -> "Perfect!"; 2 -> "Well done!"; else -> "Good try!" }, style = MaterialTheme.typography.headlineMedium, color = Color.White)
         Text("You got ${ui.correct} of $total right", style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = .85f), modifier = Modifier.padding(top = 4.dp))
@@ -133,9 +134,17 @@ private fun QuizResult(ui: QuizUi, onAgain: () -> Unit, onReels: () -> Unit, onB
             repeat(3) { Text(if (it < stars) "⭐" else "☆", fontSize = 40.sp, color = Color.White.copy(alpha = if (it < stars) 1f else .5f)) }
         }
         StatPill("⭐", "+${ui.xpGained} XP earned", Sb.Gold, Sb.Ink)
-        Spacer(Modifier.height(28.dp))
-        Button(onClick = onAgain, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.buttonColors(containerColor = Sb.Gold, contentColor = Sb.Ink)) {
-            Text("Play again with new questions", style = MaterialTheme.typography.titleSmall)
+        if (ui.streak > 0) Text("🔥 ${ui.streak}-day streak. Come back tomorrow to keep it.", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = .9f), modifier = Modifier.padding(top = 10.dp), textAlign = TextAlign.Center)
+        Spacer(Modifier.height(22.dp))
+        if (ui.offerReminder) { ReminderOffer(onReminder); Spacer(Modifier.height(12.dp)) }
+        if (ui.dueMistakes > 0 && ui.mode != QuizMode.MISTAKES) {
+            OutlinedButton(onClick = onMistakes, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) {
+                Text("🔁 Practise mistakes (${ui.dueMistakes})", style = MaterialTheme.typography.titleSmall)
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+        Button(onClick = if (ui.mode == QuizMode.MISTAKES) onBack else onAgain, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.buttonColors(containerColor = Sb.Gold, contentColor = Sb.Ink)) {
+            Text(if (ui.mode == QuizMode.MISTAKES) "Done" else "Play again with new questions", style = MaterialTheme.typography.titleSmall)
         }
         Spacer(Modifier.height(10.dp))
         OutlinedButton(onClick = onReels, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) {
@@ -144,6 +153,23 @@ private fun QuizResult(ui: QuizUi, onAgain: () -> Unit, onReels: () -> Unit, onB
         Spacer(Modifier.height(6.dp))
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) {
             Text("Back to Home", style = MaterialTheme.typography.titleSmall)
+        }
+    }
+}
+
+/** Asked once, after a first quiz: a daily reminder at 18:00 when the goal is not reached. Yes asks the phone for the notification permission first. */
+@Composable
+private fun ReminderOffer(onAnswer: (Boolean) -> Unit) {
+    val ask = pk.wantuch.spacebook.ui.components.rememberAskNotificationsThen()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Surface(shape = RoundedCornerShape(18.dp), color = Color.White.copy(alpha = .16f), contentColor = Color.White) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("🔔 Remind me to practise every day?", style = MaterialTheme.typography.titleSmall)
+            Text("One short reminder at 6 pm, only when you have not reached your goal.", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = .85f))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { ask(context) { onAnswer(true) } }, colors = ButtonDefaults.buttonColors(containerColor = Sb.Gold, contentColor = Sb.Ink)) { Text("Yes, remind me") }
+                OutlinedButton(onClick = { onAnswer(false) }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text("Not now") }
+            }
         }
     }
 }

@@ -61,6 +61,14 @@ object Routes {
     /** the old Home (class Stories, News Feed / My Stats / Project Stats), now the "News Feed" tab */
     const val FEED = "feed"
     const val LIBRARY = "library"
+    /** SpaceBook 2.0: the learning path of the learner's class and subject (ui/learn) */
+    const val LEARN = "learn"
+    /** the weekly league (ui/league) */
+    const val LEAGUE = "league"
+    /** the streak screen (ui/streak) */
+    const val STREAK = "streak"
+    /** the WhatsApp message a young learner sends a parent (ui/plans/AskParentScreen) */
+    const val PARENT = "parent"
     const val PRACTICE = "practice"
     const val TEST_PREP = "test-prep"
     const val PLAN = "plan"
@@ -102,6 +110,8 @@ private val tabs = listOf(
     Tab(Routes.LIBRARY, "Library", SbIcons.Library),
     Tab(Routes.PRACTICE, "Tests", SbIcons.TestsPreps),   // was "Practice" (Irfan, 2026-11-22)
     Tab(Routes.PLAN, "Study Plan", SbIcons.StudyPlan),
+    Tab(Routes.LEARN, "Learn", SbIcons.Learn),
+    Tab(Routes.LEAGUE, "League", SbIcons.League),
     Tab(Routes.ME, "Me", SbIcons.User),
 )
 
@@ -120,11 +130,19 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
         !(route == Routes.WEB && (webPage == "assistant" || webPage.startsWith("plans") || webPage == "my-plans" || webPage == "account")))
 
     fun go(r: String) = nav.navigate(r) { launchSingleTop = true }
+    // SpaceBook 2.0: a locked chapter first shows what a plan opens (UnlockDialog); "Earn with SpaceBook" is for adults only (EarnGate)
+    var unlock by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<pk.wantuch.spacebook.ui.plans.UnlockTarget?>(null) }
+    var adultAsk by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    fun openEarn() { if (pk.wantuch.spacebook.ui.affiliate.EarnGate.confirmed(appContext)) go(Routes.AFFILIATE) else adultAsk = true }
     /** Chapter 1 of every subject is free; a later chapter without a plan opens the app's Plans screen (Google Play) instead of the reader. */
     var pendingOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<Any>?>(null) }
     fun openReader(id: String, chapter: Int, page: Int = 0, tab: String = "") {
         if (app.canRead(id, chapter)) go(Routes.reader(id, chapter, page, tab))
-        else { pendingOpen = listOf(id, chapter, page, tab); go(Routes.plans(app.classOf(id), id)) }
+        else {
+            pendingOpen = listOf(id, chapter, page, tab)
+            unlock = pk.wantuch.spacebook.ui.plans.UnlockTarget(id, chapter, app.catalog.value?.subject(id)?.chapters?.getOrNull(chapter)?.t.orEmpty())
+        }
     }
     // the licence key was accepted in the plans window: close it and open the chapter the owner tapped
     val ownerOn by app.ownerPass.collectAsStateWithLifecycle()
@@ -194,6 +212,8 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
     androidx.activity.compose.BackHandler(enabled = drawerState.isOpen) { closeDrawer() }
     val drawerSections = listOf(
         DrawerSection("Study", listOf(
+            DrawerItem("Library", SbIcons.Subjects) { go(Routes.LIBRARY) },
+            DrawerItem("Study plan", SbIcons.StudyPlan) { go(Routes.PLAN) },
             DrawerItem("Jobs", SbIcons.Jobs) { go(Routes.JOBS) },
             DrawerItem("Saved", SbIcons.Saved) { go(Routes.SAVED) },
             DrawerItem("Offline books", SbIcons.Download) { go(Routes.OFFLINE) },
@@ -204,7 +224,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
             if (Features.PAPERS) DrawerItem("Papers", SbIcons.Papers) { go(Routes.web("papers", "Papers")) } else null,
             if (Features.GAMES) DrawerItem("Games", SbIcons.Games) { go(Routes.web("games", "Games")) } else null,
         )),
-        DrawerSection("Earn", listOf(DrawerItem("Earn with SpaceBook", SbIcons.Project) { go(Routes.AFFILIATE) })),
+        DrawerSection("Earn", listOf(DrawerItem("Earn with SpaceBook", SbIcons.Project) { openEarn() })),
         DrawerSection("Account", listOf(
             DrawerItem("My account", SbIcons.User) { go(Routes.web("account", "My account")) },
             DrawerItem("My plans", SbIcons.Terms) { go(Routes.plans()) },
@@ -271,10 +291,10 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                     colors = colors,
                 )
                 NavigationBarItem(
-                    selected = !asking && route == Routes.LIBRARY,
-                    onClick = { tab(Routes.LIBRARY) },
-                    icon = { Icon(SbIcons.Subjects, null) },
-                    label = { Text("Books", maxLines = 1) },
+                    selected = !asking && (route == Routes.LEARN || route == Routes.LIBRARY),
+                    onClick = { tab(Routes.LEARN) },
+                    icon = { Icon(SbIcons.Learn, null) },
+                    label = { Text("Learn", maxLines = 1) },
                     colors = colors,
                 )
                 NavigationBarItem(
@@ -285,10 +305,10 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                     colors = colors,
                 )
                 NavigationBarItem(
-                    selected = !asking && onPlan,
-                    onClick = { tab(Routes.PLAN) },
-                    icon = { Icon(SbIcons.StudyPlan, null) },
-                    label = { Text("Plan", maxLines = 1) },
+                    selected = !asking && route == Routes.LEAGUE,
+                    onClick = { tab(Routes.LEAGUE) },
+                    icon = { Icon(SbIcons.League, null) },
+                    label = { Text("League", maxLines = 1) },
                     colors = colors,
                 )
                 NavigationBarItem(
@@ -308,6 +328,14 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
         val barPad = PaddingValues(bottom = pad.calculateBottomPadding())
         // (Swiping between the old top tabs is gone with them: the bottom bar and the drawer replace it, and the screens keep their own swipes.)
         Box(Modifier.fillMaxSize().then(if (showBar) Modifier.padding(pad) else if (barHere) Modifier.padding(barPad).consumeWindowInsets(barPad) else Modifier)) {
+            unlock?.let { u ->
+                pk.wantuch.spacebook.ui.plans.UnlockDialog(
+                    u, onPlans = { unlock = null; go(Routes.plans(app.classOf(u.subjectId), u.subjectId)) }, onParent = { unlock = null; go(Routes.PARENT) }, onDismiss = { unlock = null; pendingOpen = null },
+                )
+            }
+            if (adultAsk) pk.wantuch.spacebook.ui.affiliate.EarnGateDialog(
+                onYes = { pk.wantuch.spacebook.ui.affiliate.EarnGate.confirm(appContext); adultAsk = false; go(Routes.AFFILIATE) }, onNo = { adultAsk = false },
+            )
             NavHost(nav, startDestination = Routes.HOME) {
                 composable(Routes.HOME) {
                     pk.wantuch.spacebook.ui.home.HubScreen(app, pk.wantuch.spacebook.ui.home.HubActions(
@@ -315,17 +343,24 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                         openTestPrep = { go(Routes.TEST_PREP) },
                         openSection = { openSection(nav, it) },
                         openMyStats = { pk.wantuch.spacebook.ui.home.HubLinks.openMyStats(); go(Routes.FEED) },
-                        openAffiliate = { go(Routes.AFFILIATE) },
+                        openAffiliate = { openEarn() },
                         openSubject = { go(Routes.subject(it)) },
+                        openLearn = { switchTab(nav, Routes.LEARN) },
+                        openStreak = { go(Routes.STREAK) },
+                        openPlans = { go(Routes.plans()) },
                     ))
                 }
                 composable(Routes.FEED) { HomeScreen(app, actions) }
-                composable(Routes.JOBS) { pk.wantuch.spacebook.ui.jobs.JobsScreen(app, onBack = { nav.popBackStack() }) }
+                composable(Routes.JOBS) { pk.wantuch.spacebook.ui.jobs.JobsScreen(app, onBack = { nav.popBackStack() }, onPractise = { go(Routes.TEST_PREP) }) }
                 composable(Routes.LIBRARY) { pk.wantuch.spacebook.ui.library.LibraryTab(app, onOpenSubject = { go(Routes.subject(it)) }, onSearch = { go(Routes.SEARCH) }, onPlans = { go(Routes.plans(cls = it)) }) }
+                composable(Routes.LEARN) { pk.wantuch.spacebook.ui.learn.LearnScreen(app, onOpenChapter = { id, ch -> openReader(id, ch) }, onQuiz = { id -> pk.wantuch.spacebook.ui.play.QuizRequest.subjectId = id; go(Routes.QUIZ) }, onLibrary = { go(Routes.LIBRARY) }) }
+                composable(Routes.STREAK) { pk.wantuch.spacebook.ui.streak.StreakScreen(onBack = { nav.popBackStack() }) }
+                composable(Routes.LEAGUE) { pk.wantuch.spacebook.ui.league.LeagueScreen(app, onSignIn = { go(Routes.AUTH) }) }
                 composable(Routes.PRACTICE) { PracticeScreen(onOpen = { page, title -> if (page == "test-prep" || page == "tests-preps" || page.startsWith("tests-preps")) go(Routes.TEST_PREP) else go(Routes.web(page, title)) }) }
                 composable(Routes.TEST_PREP) { TestPrepMainScreen(onBack = { nav.popBackStack() }, onOpenBook = { s, c -> openReader(s, c) }, wordBank = { FeatureScreen(app, "word-bank", "Word Bank", onBack = null, onSignIn = { go(Routes.AUTH) }, onOpenOffline = { go(Routes.OFFLINE) }, embedded = true) }) }
                 composable(Routes.PLAN) { FeatureScreen(app, "study-plan", "Study Plan", onBack = null, onSignIn = { go(Routes.AUTH) }, onOpenOffline = { go(Routes.OFFLINE) }) }
                 composable(Routes.ME) { MeScreen(app, onSignIn = { go(Routes.AUTH) }, onSaved = { go(Routes.SAVED) }, onSettings = { go(Routes.SETTINGS) }, onOffline = { go(Routes.OFFLINE) }, onAccount = { go(Routes.web("account", "My account")) }, onPlans = { go(Routes.plans()) }, onMyPlans = { go(Routes.plans()) }, onPrivacy = { go(Routes.PRIVACY) }, onTerms = { go(Routes.TERMS) }, onContact = { go(Routes.CONTACT) }, onAbout = { go(Routes.ABOUT) }, onAffiliate = { go(Routes.AFFILIATE) }) }
+                composable(Routes.PARENT) { pk.wantuch.spacebook.ui.plans.AskParentScreen(app, onBack = { nav.popBackStack() }) }
                 composable(Routes.AFFILIATE) { pk.wantuch.spacebook.ui.affiliate.AffiliateScreen(app, onBack = { nav.popBackStack() }) }
                 composable(
                     Routes.PLANS,
@@ -419,6 +454,7 @@ private fun openSection(nav: NavHostController, key: String) {
         "study-plan" -> go(Routes.web("study-plan", "Study Plan"))
         "games" -> go(Routes.web("games", "Games"))
         "grammar-stats" -> go(Routes.web("grammar-stats", "Grammar Stats"))
+        "word-bank" -> go(Routes.web("word-bank", "Word Bank"))
     }
 }
 

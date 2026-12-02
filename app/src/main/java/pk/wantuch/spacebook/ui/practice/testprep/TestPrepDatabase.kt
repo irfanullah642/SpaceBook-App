@@ -69,6 +69,10 @@ interface TestPrepDao {
     @Query("SELECT * FROM tp_question_attempts ORDER BY timestamp DESC")
     suspend fun getAllAttempts(): List<TpQuestionAttempt>
 
+    /** the answers of one test (track, any letter case) given since [since], for the readiness score's weak subjects */
+    @Query("SELECT * FROM tp_question_attempts WHERE LOWER(track) = LOWER(:track) AND timestamp >= :since")
+    suspend fun attemptsSince(track: String, since: Long): List<TpQuestionAttempt>
+
     // Feed
     @Query("SELECT * FROM feed_posts_local ORDER BY id DESC")
     fun observeFeed(): Flow<List<FeedPostEntity>>

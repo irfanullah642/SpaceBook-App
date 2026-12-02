@@ -426,7 +426,7 @@ private fun IntroDialog(onClose: () -> Unit) {
                     Triple("Choose your plan", "Pick the class levels you need, and the Test Prep Plan for the tests.", androidx.compose.ui.graphics.Color(0xFF16A34A)),
                     Triple("Pay with Google Play", "A safe payment in the app, with the account you already use on Google Play.", androidx.compose.ui.graphics.Color(0xFF2563EB)),
                     Triple("Google confirms", "Your plan is checked at once. Nothing to type or send.", androidx.compose.ui.graphics.Color(0xFF7C3AED)),
-                    Triple("Plan activated", "It opens on this phone and on your computer with the same account.", androidx.compose.ui.graphics.Color(0xFFDB2777)),
+                    Triple("Plan activated", "It opens on this phone and on your computer with the same account. Nothing renews by itself: you pay again only if you choose to.", androidx.compose.ui.graphics.Color(0xFFDB2777)),
                 ).forEachIndexed { i, (t, sub, c) ->
                     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Box(Modifier.size(30.dp).clip(CircleShape).background(c), contentAlignment = Alignment.Center) { Text("${i + 1}", color = white, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp) }

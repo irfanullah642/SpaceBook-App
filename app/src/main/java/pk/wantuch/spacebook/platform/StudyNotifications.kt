@@ -21,14 +21,14 @@ object StudyNotifications {
         Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     /** Posts one reminder now (a tap opens the app on the Plan tab). Silent when the phone has not allowed notifications. */
-    fun notify(context: Context, key: String, title: String, body: String) {
+    fun notify(context: Context, key: String, title: String, body: String, open: String = "plan") {
         if (!canNotify(context)) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "Study reminders", NotificationManager.IMPORTANCE_HIGH).apply { description = "It is time for a session of your study plan" })
         }
         val open = PendingIntent.getActivity(
-            context, key.hashCode(), Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN, "plan").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            context, key.hashCode(), Intent(context, MainActivity::class.java).apply { if (open.isNotEmpty()) putExtra(MainActivity.EXTRA_OPEN, open) }.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         nm.notify(key.hashCode(), NotificationCompat.Builder(context, CHANNEL)

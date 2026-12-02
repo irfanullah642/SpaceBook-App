@@ -35,7 +35,8 @@ import pk.wantuch.spacebook.ui.home.HeaderLook
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun JobsScreen(app: AppViewModel, onBack: () -> Unit) {
+fun JobsScreen(app: AppViewModel, onBack: () -> Unit, onPractise: () -> Unit = {}, jobsVm: JobsViewModel = androidx.hilt.navigation.compose.hiltViewModel()) {
+    val readiness by jobsVm.readiness.collectAsState()
     val light by HeaderLook.light.collectAsState()
     val start = remember { app.siteUrl("jobs/app") + if (HeaderLook.light.value) "?theme=light" else "" }
     val host = remember { Uri.parse(start).host }
@@ -71,5 +72,6 @@ fun JobsScreen(app: AppViewModel, onBack: () -> Unit) {
         })
         if (loading) LinearProgressIndicator(Modifier.align(Alignment.TopCenter))
         if (failed) Text("Jobs could not be loaded. Check your internet and try again.", Modifier.align(Alignment.Center).padding(24.dp))
+        readiness?.let { r -> pk.wantuch.spacebook.ui.home.ReadinessBanner(r, onPractise, Modifier.align(Alignment.BottomCenter).padding(12.dp)) }
     }
 }

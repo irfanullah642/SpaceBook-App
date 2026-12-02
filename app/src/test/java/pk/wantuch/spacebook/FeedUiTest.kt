@@ -18,6 +18,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,6 +54,11 @@ import java.io.File
 @Config(sdk = [35], qualifiers = "w411dp-h2100dp-xxhdpi")
 class FeedUiTest {
     @get:Rule val rule = createComposeRule()
+
+    /** the rules for posting (ui/feed/UgcTerms.kt) were already accepted: the tests below are about the feed itself */
+    @Before fun postingRulesAccepted() {
+        pk.wantuch.spacebook.ui.feed.UgcTerms.accept(androidx.test.core.app.ApplicationProvider.getApplicationContext())
+    }
 
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
     private val catalog: Catalog = json.decodeFromString(File("src/main/assets/app_catalog.json").readText())
@@ -272,6 +278,19 @@ class FeedUiTest {
         rule.onNodeWithText("Create post").assertIsDisplayed()
         rule.onNodeWithText("Say something about your stats (optional)").assertIsDisplayed()
         rule.onAllNodesWithText("📊 My Stats", substring = true).assertCountAtLeast(2)           // the chip and the card that will be posted
+    }
+
+    @Test fun theRulesAreAskedOnceBeforeTheFirstPostAndTheComposerWaitsForThem() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        context.getSharedPreferences("sb_permissions", android.content.Context.MODE_PRIVATE).edit().remove("ugc_terms_accepted").commit()
+        showFeed()
+        rule.onNodeWithText("My Stats").performClick()
+        rule.onNodeWithText("Before you post").assertIsDisplayed()
+        assertTrue(rule.onAllNodesWithText("Create post").fetchSemanticsNodes().isEmpty())                     // the composer is not open yet
+        rule.onNodeWithText("I agree").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Create post").assertIsDisplayed()
+        assertTrue(pk.wantuch.spacebook.ui.feed.UgcTerms.accepted(context))             // kept: it is not asked again
     }
 
     @Test fun aPostIsSentWithItsKindAndItsCard() {

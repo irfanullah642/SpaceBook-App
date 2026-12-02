@@ -18,6 +18,8 @@ object SbIcons {
     /** web: home */
     val Home: ImageVector by lazy { icon("home", stroke = "M3 10.5 12 3l9 7.5 M5 9v11h5v-6h4v6h5V9") }
     /** web: subjects */
+    val Learn: ImageVector by lazy { icon("learn", stroke = "M2 9l10 -5 10 5 -10 5Z M6 11v5c0 1.5 3 3 6 3s6 -1.5 6 -3v-5 M22 9v6") }
+    val League: ImageVector by lazy { icon("league", stroke = "M8 21h8 M12 17v4 M7 4h10v5a5 5 0 0 1 -10 0Z M7 6H4v2a3 3 0 0 0 3 3 M17 6h3v2a3 3 0 0 1 -3 3") }
     val Subjects: ImageVector by lazy { icon("subjects", stroke = "M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5Z M12 6.5v13") }
     /** web: tests-preps */
     val TestsPreps: ImageVector by lazy { icon("tests-preps", stroke = "M7 4h10a2 2 0 0 1 2 2v13a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-13a2 2 0 0 1 2 -2Z M9 4V3h6v1 M9 12l2 2 4-4 M9 17h6") }

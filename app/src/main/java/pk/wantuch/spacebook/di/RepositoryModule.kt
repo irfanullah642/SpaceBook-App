@@ -67,6 +67,10 @@ abstract class RepositoryModule {
 
     @Binds abstract fun playStore(impl: PlayStoreImpl): PlayStore
 
+    @Binds abstract fun league(impl: pk.wantuch.spacebook.data.repo.LeagueRepositoryImpl): pk.wantuch.spacebook.domain.repository.LeagueRepository
+
+    @Binds abstract fun mistakes(impl: pk.wantuch.spacebook.data.play.MistakeStoreImpl): pk.wantuch.spacebook.domain.repository.MistakeStore
+
     @Binds abstract fun appTuning(impl: pk.wantuch.spacebook.data.config.AppTuningStore): pk.wantuch.spacebook.domain.repository.AppTuningSource
 
     @Binds abstract fun mcqBanks(impl: McqBankSourceImpl): McqBankSource

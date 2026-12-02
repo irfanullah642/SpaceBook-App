@@ -83,6 +83,9 @@ fun CommentsSheet(
     onBlock: (FeedCommentDto) -> Unit = {},
 ) {
     val post = state.post ?: return
+    val ugcContext = androidx.compose.ui.platform.LocalContext.current
+    var ugcOk by remember { mutableStateOf(UgcTerms.accepted(ugcContext)) }
+    if (!ugcOk) { UgcTermsDialog(onAccept = { UgcTerms.accept(ugcContext); ugcOk = true }, onDecline = onDismiss); return }
     var text by remember(post.id) { mutableStateOf("") }
     val list = rememberLazyListState()
     ModalBottomSheet(

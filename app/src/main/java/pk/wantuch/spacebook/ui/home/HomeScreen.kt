@@ -90,7 +90,6 @@ fun HomeScreen(app: AppViewModel, actions: HomeActions, vm: HomeViewModel = hilt
     val state by app.state.collectAsStateWithLifecycle()
     val entitlements by app.entitlements.collectAsStateWithLifecycle()
     val prep by vm.prep.collectAsStateWithLifecycle()
-    pk.wantuch.spacebook.ui.components.AskNotificationsOnce()
     val statsRefreshing by vm.refreshing.collectAsStateWithLifecycle()
     val feedVm: FeedViewModel = hiltViewModel()
     val feed by feedVm.state.collectAsStateWithLifecycle()

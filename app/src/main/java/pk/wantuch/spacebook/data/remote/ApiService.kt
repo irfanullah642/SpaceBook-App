@@ -91,6 +91,10 @@ interface ApiService {
     @GET("api/v2/app-config.php")
     suspend fun appConfig(): Response<pk.wantuch.spacebook.data.config.AppTuningDto>
 
+    /** This week's league group of the signed-in learner (app/Domain/League/League.php) */
+    @GET("api/v2/league.php")
+    suspend fun league(): Response<LeagueDto>
+
     @GET("api/v2/entitlements.php")
     suspend fun entitlements(): Response<EntitlementsDto>
 

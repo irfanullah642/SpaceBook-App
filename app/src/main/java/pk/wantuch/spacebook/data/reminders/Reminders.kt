@@ -68,6 +68,8 @@ class ReminderSchedulerImpl @Inject constructor(
         val wm = WorkManager.getInstance(context)
         if (!prefs.state.first().remindersOn) { cancel(); return 0 }
         wm.enqueueUniquePeriodicWork(DAILY, ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<ReminderRefreshWorker>(1, TimeUnit.DAYS).build())
+        // SpaceBook 2.0: one gentle reminder a day (18:00) while today's goal is not reached (GoalReminderWorker); at most what the server allows
+        wm.enqueueUniquePeriodicWork(GOAL, ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<GoalReminderWorker>(1, TimeUnit.DAYS).setInitialDelay(delayToNext(REMIND_HOUR), TimeUnit.MILLISECONDS).build())
         val list = reader.read() ?: return -1
         wm.cancelAllWorkByTag(TAG)
         val now = System.currentTimeMillis()
@@ -86,17 +88,45 @@ class ReminderSchedulerImpl @Inject constructor(
         val wm = WorkManager.getInstance(context)
         wm.cancelAllWorkByTag(TAG)
         wm.cancelUniqueWork(DAILY)
+        wm.cancelUniqueWork(GOAL)
     }
 
     companion object {
         const val TAG = "study-reminder"
         const val DAILY = "study-reminder-refresh"
+        const val GOAL = "goal-reminder"
+        /** the hour (local time) of the daily goal reminder: after school, well before bedtime */
+        const val REMIND_HOUR = 18
+
+        /** milliseconds from [now] to the next [hour]:00 in the phone's time zone (today if it has not passed, otherwise tomorrow) */
+        fun delayToNext(hour: Int, now: Long = System.currentTimeMillis()): Long {
+            val c = java.util.Calendar.getInstance().apply { timeInMillis = now; set(java.util.Calendar.HOUR_OF_DAY, hour); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }
+            if (c.timeInMillis <= now) c.add(java.util.Calendar.DAY_OF_YEAR, 1)
+            return c.timeInMillis - now
+        }
         const val CHANNEL = pk.wantuch.spacebook.platform.StudyNotifications.CHANNEL
 
         fun canNotify(context: Context): Boolean = pk.wantuch.spacebook.platform.StudyNotifications.canNotify(context)
 
         /** Posts one reminder now (a tap opens the app on the Plan tab). Silent when the phone has not allowed notifications. */
         fun notify(context: Context, key: String, title: String, body: String) = pk.wantuch.spacebook.platform.StudyNotifications.notify(context, key, title, body)
+    }
+}
+
+/** The daily goal reminder: nothing is posted when reminders are off, the server allows none, or today's goal is already reached. */
+@HiltWorker
+class GoalReminderWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val play: pk.wantuch.spacebook.domain.repository.PlayStore,
+    private val prefs: Prefs,
+    private val tuning: pk.wantuch.spacebook.domain.repository.AppTuningSource,
+) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        if (!prefs.state.first().remindersOn || tuning.current.maxRemindersPerDay < 1) return Result.success()
+        val text = pk.wantuch.spacebook.domain.model.goalReminderText(play.state.first(), pk.wantuch.spacebook.domain.model.todayNumber()) ?: return Result.success()
+        pk.wantuch.spacebook.platform.StudyNotifications.notify(applicationContext, "goal-reminder", "Time for your daily goal", text, open = "")
+        return Result.success()
     }
 }
 

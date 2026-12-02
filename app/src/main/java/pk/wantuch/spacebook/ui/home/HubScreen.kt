@@ -48,6 +48,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import pk.wantuch.spacebook.domain.model.todayNumber
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,6 +97,12 @@ class HubActions(
     val openAffiliate: (() -> Unit)? = null,
     /** a book saved for offline reading (the "My Offline Books" grid): opens that book by its subject id */
     val openSubject: (String) -> Unit = {},
+    /** the Learn tab: the learning path of the learner's class (SpaceBook 2.0) */
+    val openLearn: () -> Unit = {},
+    /** the streak screen (SpaceBook 2.0) */
+    val openStreak: () -> Unit = {},
+    /** the plans screen (Google Play) */
+    val openPlans: () -> Unit = {},
 )
 
 private val HubNavy: Color get() = ti(0xFF0B2056)
@@ -122,11 +131,32 @@ fun HubScreen(app: AppViewModel, actions: HubActions, vm: HomeViewModel = hiltVi
             entitlements.subscriptions.filter { it.status == "active" }.flatMap { it.ent?.classes.orEmpty() }.distinct().mapNotNull { names[it] }
         }
     }
+    // SpaceBook 2.0: the learner's level, streak, goal and quests, and the one next step (PlayHome.kt)
+    val play by vm.playState.collectAsStateWithLifecycle()
+    var goalOpen by remember { mutableStateOf(false) }
+    var chestXp by remember { mutableStateOf<Int?>(null) }
+    val scope = rememberCoroutineScope()
+    if (goalOpen) GoalDialog(play.dailyGoal, onPick = { vm.setGoal(it); goalOpen = false }, onDismiss = { goalOpen = false })
+    chestXp?.let { xp -> ChestDialog(xp) { chestXp = null } }
+    val className = remember(state.classId, catalog) { catalog?.cls(state.classId)?.name.orEmpty() }
+    val playSection: @Composable () -> Unit = {
+        PlayHomeSection(
+            play, todayNumber(), state.user?.name.orEmpty(), state.coins, continueSub = if (className.isNotEmpty()) "Your next lesson · $className" else "Choose your class and start",
+            onContinue = actions.openLearn, onChest = { scope.launch { chestXp = vm.openChest() } }, onGoal = { goalOpen = true }, onStreak = actions.openStreak,
+            wordsToday = prep?.words?.today ?: 0, onWords = { actions.openSection("word-bank") },
+        )
+    }
+    val readiness by vm.readiness.collectAsStateWithLifecycle()
+    val readinessNow = readiness
+    val readinessSection: (@Composable () -> Unit)? = if (readinessNow == null) null else {
+        val section: @Composable () -> Unit = { ReadinessCard(readinessNow, paid = entitlements.access.prep, onPractise = actions.openTestPrep, onUnlock = actions.openPlans) }
+        section
+    }
     var showOffline by remember { mutableStateOf(false) }
     if (showOffline) pk.wantuch.spacebook.ui.offline.OfflineBooksDialog(onOpen = { actions.openSubject(it.id) }, onClose = { showOffline = false })
     HubContent(numbers, papers, actions, mine, showEarn = state.user != null, offlineSection = {
         pk.wantuch.spacebook.ui.offline.HomeOfflineBooks(onOpen = { actions.openSubject(it.id) }, onSeeAll = { showOffline = true })
-    })
+    }, playSection = playSection, readinessSection = readinessSection)
 }
 
 /**
@@ -135,7 +165,7 @@ fun HubScreen(app: AppViewModel, actions: HubActions, vm: HomeViewModel = hiltVi
  * own artwork; on a phone the same photos with live text, so the words stay readable.
  */
 @Composable
-internal fun HubContent(numbers: MyNumbers?, papers: List<Pair<String, PastPaperRef>>?, actions: HubActions, myClasses: List<String> = emptyList(), showEarn: Boolean = false, offlineSection: @Composable () -> Unit = {}) {
+internal fun HubContent(numbers: MyNumbers?, papers: List<Pair<String, PastPaperRef>>?, actions: HubActions, myClasses: List<String> = emptyList(), showEarn: Boolean = false, offlineSection: @Composable () -> Unit = {}, playSection: (@Composable () -> Unit)? = null, readinessSection: (@Composable () -> Unit)? = null) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(ti(0xFFEEF4FD), ti(0xFFF6F9FF))))) {
         val wide = maxWidth >= 700.dp
         val twoCards = maxWidth >= 1000.dp
@@ -148,6 +178,8 @@ internal fun HubContent(numbers: MyNumbers?, papers: List<Pair<String, PastPaper
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 1460.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                playSection?.invoke()
+                readinessSection?.invoke()
                 if (myClasses.isNotEmpty()) ContinueCard(myClasses, actions.openStudents)
                 if (wide) Banner(wide)   // on a phone the banner only used up room (the owner, 2026-11-29)
                 val stu: @Composable (Modifier) -> Unit = { m ->
@@ -173,7 +205,7 @@ internal fun HubContent(numbers: MyNumbers?, papers: List<Pair<String, PastPaper
                     test(Modifier.weight(720f)); stu(Modifier.weight(684f))
                 } else { test(Modifier.fillMaxWidth()); stu(Modifier.fillMaxWidth()) }
                 if (showEarn) actions.openAffiliate?.let { EarnCard(it) }
-                Progress(numbers, wide)
+                if (playSection == null) Progress(numbers, wide)   // the new section above shows the learner's progress, from the one progress engine
                 offlineSection()
                 Stories(wide)
                 Footer(wide)

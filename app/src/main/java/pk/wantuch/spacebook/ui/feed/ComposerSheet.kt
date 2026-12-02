@@ -95,6 +95,9 @@ fun ComposerSheet(
     onDismiss: () -> Unit,
     onPost: (kind: String, body: String, card: JsonObject?, done: (String?) -> Unit) -> Unit,
 ) {
+    val ugcContext = androidx.compose.ui.platform.LocalContext.current
+    var ugcOk by remember { mutableStateOf(UgcTerms.accepted(ugcContext)) }
+    if (!ugcOk) { UgcTermsDialog(onAccept = { UgcTerms.accept(ugcContext); ugcOk = true }, onDecline = onDismiss); return }
     var kind by remember { mutableStateOf(startKind) }
     var text by remember { mutableStateOf("") }
     var planId by remember { mutableStateOf(prep?.plans?.firstOrNull()?.id.orEmpty()) }
