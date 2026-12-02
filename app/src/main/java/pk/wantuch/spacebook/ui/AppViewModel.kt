@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 import pk.wantuch.spacebook.domain.model.AppState
 import pk.wantuch.spacebook.domain.repository.PreferencesRepository
 import pk.wantuch.spacebook.domain.model.Catalog
-import pk.wantuch.spacebook.data.remote.Endpoint
+import pk.wantuch.spacebook.domain.repository.SiteAddress
 import pk.wantuch.spacebook.domain.model.Access
 import pk.wantuch.spacebook.domain.model.Entitlements
 import pk.wantuch.spacebook.domain.repository.ReminderScheduler
@@ -28,7 +28,7 @@ import javax.inject.Inject
 @HiltViewModel
 class AppViewModel @Inject constructor(
     private val prefs: PreferencesRepository,
-    private val endpoint: Endpoint,
+    private val endpoint: SiteAddress,
     private val catalogRepo: CatalogRepository,
     private val entitlementsRepo: EntitlementsRepository,
     private val sync: SyncRepository,
@@ -134,7 +134,7 @@ class AppViewModel @Inject constructor(
 
     /** @return false when [raw] is not an address the app may use (https, or http to this PC only) */
     fun setBaseUrl(raw: String): Boolean {
-        val ok = raw.isBlank() || Endpoint().override(raw)
+        val ok = raw.isBlank() || endpoint.isUsable(raw)
         if (ok) viewModelScope.launch { prefs.setBaseUrl(raw.trim()) }
         return ok
     }

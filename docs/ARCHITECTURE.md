@@ -291,8 +291,9 @@ ui  ->  platform ->  domain       (platform = small Android helpers: asset reade
 * `platform/`: Android helpers that both ui and data may use: `StudyNotifications`, `PrepAssets` (`ProjectWords.load`, `GrammarSummary.load`), `PrepText` (Compose text),
   and the asset readers `PastPapers`, `ClassTests`, `PastPrepStore`. It imports the domain only.
 * `ui/` has screens and ViewModels. A ViewModel asks for domain interfaces or use-cases, never for Room, Retrofit or Prefs.
-* `ArchitectureTest` checks all of this from the source files. The only screens that still import `data` are the WebView / HTTP adapters (SbWebView, WebPool, ReaderViewModel,
-  ReportRepository, AppViewModel's device token): they are listed, with the reason, in `app/src/test/resources/architecture/ui-imports-data.txt`, a list that may only shrink.
+* `ArchitectureTest` checks all of this from the source files; **no screen imports `data`**. The WebView / HTTP parts ask for `SiteAddress` (domain: the site's address, device token,
+  visitor id) and `WebSiteServer` (platform: the phone's copy of the site served to the WebView; it has Android WebView types), both bound to `Endpoint` / `SiteStore` in `di/RepositoryModule`.
+  The Report upload is `ReportRepository` (domain) with `ReportRepositoryImpl` (data) and `ReportWorker` (work/).
 
 **Adding a feature:** model -> interface (domain) -> implementation (data) -> binding (di/RepositoryModule) -> ViewModel -> tests (a fake implementation in the test, no Android).
 A DTO of the server stays in `data/remote` unless a screen needs it, then it is a domain model; a screen over ~500 lines is split into state, ViewModel and small composables

@@ -8,6 +8,7 @@ import pk.wantuch.spacebook.data.Prefs
 import pk.wantuch.spacebook.data.offline.OfflineRepositoryImpl
 import pk.wantuch.spacebook.data.play.McqBankSourceImpl
 import pk.wantuch.spacebook.data.play.PlayStoreImpl
+import pk.wantuch.spacebook.data.offline.SiteStore
 import pk.wantuch.spacebook.data.prep.PrepReaderImpl
 import pk.wantuch.spacebook.data.reminders.ReminderSchedulerImpl
 import pk.wantuch.spacebook.data.repo.AuthRepositoryImpl
@@ -15,7 +16,9 @@ import pk.wantuch.spacebook.data.repo.CatalogRepositoryImpl
 import pk.wantuch.spacebook.data.repo.EntitlementsRepositoryImpl
 import pk.wantuch.spacebook.data.repo.FeedRepositoryImpl
 import pk.wantuch.spacebook.data.repo.LibraryRepositoryImpl
+import pk.wantuch.spacebook.data.remote.Endpoint
 import pk.wantuch.spacebook.data.repo.PrefsSessionRepository
+import pk.wantuch.spacebook.data.repo.ReportRepositoryImpl
 import pk.wantuch.spacebook.data.repo.SalePlansRepositoryImpl
 import pk.wantuch.spacebook.data.repo.SyncRepositoryImpl
 import pk.wantuch.spacebook.domain.repository.AuthRepository
@@ -29,9 +32,12 @@ import pk.wantuch.spacebook.domain.repository.PlayStore
 import pk.wantuch.spacebook.domain.repository.PreferencesRepository
 import pk.wantuch.spacebook.domain.repository.PrepReader
 import pk.wantuch.spacebook.domain.repository.ReminderScheduler
+import pk.wantuch.spacebook.domain.repository.ReportRepository
 import pk.wantuch.spacebook.domain.repository.SalePlansRepository
 import pk.wantuch.spacebook.domain.repository.SessionRepository
+import pk.wantuch.spacebook.domain.repository.SiteAddress
 import pk.wantuch.spacebook.domain.repository.SyncRepository
+import pk.wantuch.spacebook.platform.WebSiteServer
 
 /**
  * Where the domain's interfaces get their implementation (the data layer). Screens and use-cases ask for the interface; only this module
@@ -68,4 +74,10 @@ abstract class RepositoryModule {
     @Binds abstract fun prep(impl: PrepReaderImpl): PrepReader
 
     @Binds abstract fun salePlans(impl: SalePlansRepositoryImpl): SalePlansRepository
+
+    @Binds abstract fun siteAddress(impl: Endpoint): SiteAddress
+
+    @Binds abstract fun webSite(impl: SiteStore): WebSiteServer
+
+    @Binds abstract fun reports(impl: ReportRepositoryImpl): ReportRepository
 }

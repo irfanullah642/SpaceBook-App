@@ -62,7 +62,7 @@ class SiteStore @Inject constructor(
     http: OkHttpClient,
     private val json: Json,
     private val vault: SiteVault,
-) {
+) : pk.wantuch.spacebook.platform.WebSiteServer {
     init { instance = this }
 
     private val root = File(context.filesDir, "site")
@@ -125,7 +125,7 @@ class SiteStore @Inject constructor(
     }
 
     /** Called (on a WebView thread) when a file the page asked for is not on the phone and could not be fetched. */
-    @Volatile var onMissing: (path: String) -> Unit = {}
+    @Volatile override var onMissing: (path: String) -> Unit = {}
 
     private fun diskFile(path: String, v: String?) = File(root, "${v?.takeIf { it.isNotEmpty() } ?: "-"}/$path")
 
@@ -301,7 +301,7 @@ class SiteStore @Inject constructor(
     /**
      * Answers a WebView request from the phone's store, or returns null to let the WebView do it itself (the API, ranged media, other sites).
      */
-    fun intercept(request: WebResourceRequest): WebResourceResponse? {
+    override fun intercept(request: WebResourceRequest): WebResourceResponse? {
         val t = if (pk.wantuch.spacebook.BuildConfig.DEBUG) android.os.SystemClock.elapsedRealtime() else 0L
         val r = interceptInner(request)
         if (t > 0) {

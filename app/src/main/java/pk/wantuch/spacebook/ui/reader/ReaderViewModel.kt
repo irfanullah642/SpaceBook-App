@@ -13,9 +13,9 @@ import pk.wantuch.spacebook.domain.model.Bookmark
 import pk.wantuch.spacebook.domain.model.Note
 import pk.wantuch.spacebook.domain.model.ReadingPosition
 import pk.wantuch.spacebook.domain.repository.OfflineRepository
-import pk.wantuch.spacebook.data.offline.SiteStore
+import pk.wantuch.spacebook.platform.WebSiteServer
 import pk.wantuch.spacebook.domain.repository.PlayStore
-import pk.wantuch.spacebook.data.remote.Endpoint
+import pk.wantuch.spacebook.domain.repository.SiteAddress
 import pk.wantuch.spacebook.domain.repository.LibraryRepository
 import pk.wantuch.spacebook.domain.repository.SyncRepository
 import pk.wantuch.spacebook.ui.games.GameKeys
@@ -27,11 +27,11 @@ import javax.inject.Inject
 @HiltViewModel
 class ReaderViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val endpoint: Endpoint,
+    private val endpoint: SiteAddress,
     private val json: Json,
     private val library: LibraryRepository,
     private val sync: SyncRepository,
-    private val store: SiteStore,
+    private val store: WebSiteServer,
     val offline: OfflineRepository,
     private val play: PlayStore,
     private val ownerPass: pk.wantuch.spacebook.access.OwnerPass,

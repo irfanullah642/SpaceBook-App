@@ -13,9 +13,7 @@ import java.io.File
  *  - domain (pure Kotlin: models, repository interfaces, use-cases) imports nothing from ui, data, platform, di or Android.
  *  - platform (Android adapters such as the asset readers and notifications) imports the domain only.
  *  - data and domain never import ui.
- *  - ui must not reach into data. The few screens that still do are the WebView / HTTP adapters (SbWebView, WebPool, ReaderViewModel,
- *    ReportRepository, AppViewModel's session token): they are listed, with the reason, in test/resources/architecture/ui-imports-data.txt.
- *    The list may only shrink: a new file in ui that imports data fails this test.
+ *  - ui must not import data at all: a screen asks for a domain interface (SiteAddress, WebSiteServer, ReportRepository ...) and di binds it.
  */
 class ArchitectureTest {
     private val root = File("src/main/java/pk/wantuch/spacebook")
@@ -52,13 +50,11 @@ class ArchitectureTest {
         assertTrue("data and domain must not import ui:\n" + bad.joinToString("\n"), bad.isEmpty())
     }
 
-    @Test fun noNewScreenReachesIntoTheDataLayer() {
-        val allowed = File("src/test/resources/architecture/ui-imports-data.txt").readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
-        val now = kotlinFiles("ui").filter { f -> imports(f).any { it.startsWith("pk.wantuch.spacebook.data.") } }.map { rel(it) }.toSet()
-        val added = (now - allowed).sorted()
+    @Test fun noScreenReachesIntoTheDataLayer() {
+        val bad = kotlinFiles("ui").filter { f -> imports(f).any { it.startsWith("pk.wantuch.spacebook.data.") } }.map { rel(it) }.sorted()
         assertTrue(
-            "These screens import the data layer directly. Use a domain interface / use-case instead (docs/ARCHITECTURE.md):\n" + added.joinToString("\n"),
-            added.isEmpty(),
+            "These screens import the data layer directly. Use a domain interface / use-case instead (docs/ARCHITECTURE.md):\n" + bad.joinToString("\n"),
+            bad.isEmpty(),
         )
     }
 }

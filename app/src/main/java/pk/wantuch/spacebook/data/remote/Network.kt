@@ -24,16 +24,16 @@ import javax.inject.Singleton
  * The token is the only secret the app holds; no database credential is ever in the app.
  */
 @Singleton
-class Endpoint @Inject constructor() {
+class Endpoint @Inject constructor() : pk.wantuch.spacebook.domain.repository.SiteAddress {
     @Volatile var url: HttpUrl = DEFAULT
         private set
-    @Volatile var token: String = ""
+    @Volatile override var token: String = ""
 
     /** this install's random id (32 hex), sent as X-SB-Visitor: the server counts the free allowance of a person who has no account by it (api/lib/billing.php) */
-    @Volatile var visitor: String = ""
+    @Volatile override var visitor: String = ""
 
     /** @return false (and keeps the current address) when [raw] is not a usable address. */
-    fun override(raw: String): Boolean {
+    override fun override(raw: String): Boolean {
         if (raw.isBlank()) { url = DEFAULT; return true }
         val fixed = (if (raw.endsWith("/")) raw else "$raw/")
         val parsed = fixed.toHttpUrlOrNull() ?: return false
@@ -44,7 +44,12 @@ class Endpoint @Inject constructor() {
     }
 
     /** Absolute address of a file on the site, for the WebView and for images. */
-    fun absolute(path: String): String = url.resolve(path.trimStart('/'))?.toString() ?: (url.toString() + path.trimStart('/'))
+    override fun absolute(path: String): String = url.resolve(path.trimStart('/'))?.toString() ?: (url.toString() + path.trimStart('/'))
+
+    override val host: String get() = url.host
+
+    /** a fresh Endpoint decides, so the live address is not touched */
+    override fun isUsable(raw: String): Boolean = Endpoint().override(raw)
 
     companion object {
         val DEFAULT: HttpUrl = BuildConfig.SITE_URL.toHttpUrl()

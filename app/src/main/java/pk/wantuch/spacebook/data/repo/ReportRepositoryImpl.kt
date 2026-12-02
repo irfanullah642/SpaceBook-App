@@ -1,16 +1,11 @@
-package pk.wantuch.spacebook.ui.report
+package pk.wantuch.spacebook.data.repo
 
 import android.content.Context
-import androidx.hilt.work.HiltWorker
 import androidx.work.Constraints
-import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
-import androidx.work.WorkerParameters
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -21,16 +16,13 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.asRequestBody
 import org.json.JSONObject
 import pk.wantuch.spacebook.data.remote.Endpoint
-import pk.wantuch.spacebook.expiry.ExpiryGate
-import pk.wantuch.spacebook.expiry.LockState
+import pk.wantuch.spacebook.domain.model.ReportOutcome
+import pk.wantuch.spacebook.work.ReportWorker
 import java.io.File
 import java.io.IOException
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
-
-/** What happened to a report the student sent. */
-enum class ReportOutcome { SENT, QUEUED, RATE_LIMITED, REJECTED }
 
 /**
  * The Report button's upload (server: api/v2/reports.php, stored with the feedback reports, shown in manage.php).
@@ -38,10 +30,10 @@ enum class ReportOutcome { SENT, QUEUED, RATE_LIMITED, REJECTED }
  * Offline, it stays there and [ReportWorker] sends it when the phone is online. At most [MAX_PER_HOUR] reports an hour.
  */
 @Singleton
-class ReportRepository @Inject constructor(
+class ReportRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val client: OkHttpClient,
-) {
+) : pk.wantuch.spacebook.domain.repository.ReportRepository {
     private val dir: File get() = File(context.filesDir, "reports").also { it.mkdirs() }
     private val limits = context.getSharedPreferences("report_limits", Context.MODE_PRIVATE)
 
@@ -49,14 +41,14 @@ class ReportRepository @Inject constructor(
 
     /** true when the student may send one more now (5 an hour on this phone) */
     @Synchronized
-    fun allowed(now: Long = System.currentTimeMillis()): Boolean = recent(now).size < MAX_PER_HOUR
+    override fun allowed(now: Long): Boolean = recent(now).size < MAX_PER_HOUR
 
     private fun recent(now: Long): List<Long> =
         (limits.getString("sent", "") ?: "").split(',').mapNotNull { it.toLongOrNull() }.filter { now - it < HOUR_MS && it <= now }
 
-    suspend fun submit(jpeg: ByteArray, category: String, message: String, context: Map<String, String>): ReportOutcome = withContext(Dispatchers.IO) {
+    override suspend fun submit(jpeg: ByteArray, category: String, message: String, context: Map<String, String>): ReportOutcome = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
-        synchronized(this@ReportRepository) {
+        synchronized(this@ReportRepositoryImpl) {
             val r = recent(now)
             if (r.size >= MAX_PER_HOUR) return@withContext ReportOutcome.RATE_LIMITED
             limits.edit().putString("sent", (r + now).joinToString(",")).apply()
@@ -73,7 +65,7 @@ class ReportRepository @Inject constructor(
     }
 
     /** sends everything waiting; false when something must be tried again later */
-    suspend fun flush(): Boolean = withContext(Dispatchers.IO) {
+    override suspend fun flush(): Boolean = withContext(Dispatchers.IO) {
         var allDone = true
         dir.listFiles { f -> f.extension == "json" }?.forEach { f ->
             if (post(f.nameWithoutExtension) == Post.RETRY) allDone = false
@@ -117,16 +109,4 @@ class ReportRepository @Inject constructor(
         const val MAX_PER_HOUR = 5
         private const val HOUR_MS = 3_600_000L
     }
-}
-
-/** Sends reports that were saved while the phone was offline. */
-@HiltWorker
-class ReportWorker @AssistedInject constructor(
-    @Assisted context: Context,
-    @Assisted params: WorkerParameters,
-    private val repo: ReportRepository,
-) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result =
-        if (ExpiryGate.forApp(applicationContext).check() is LockState.Locked) Result.success()
-        else if (repo.flush()) Result.success() else if (runAttemptCount < 8) Result.retry() else Result.failure()
 }

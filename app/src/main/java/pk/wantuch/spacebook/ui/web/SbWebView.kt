@@ -32,9 +32,9 @@ import kotlinx.serialization.json.Json
 import org.json.JSONObject
 import pk.wantuch.spacebook.BuildConfig
 import kotlinx.coroutines.launch
-import pk.wantuch.spacebook.data.offline.SiteStore
+import pk.wantuch.spacebook.platform.WebSiteServer
 import pk.wantuch.spacebook.domain.model.DeviceDto
-import pk.wantuch.spacebook.data.remote.Endpoint
+import pk.wantuch.spacebook.domain.repository.SiteAddress
 import pk.wantuch.spacebook.domain.model.UserDto
 import pk.wantuch.spacebook.ui.reader.Lang
 
@@ -73,9 +73,9 @@ data class WebPart(val label: String = "", val t: Int = 0, val s: Int = -1, val 
  */
 class WebController(
     private val appContext: Context,
-    private val endpoint: Endpoint,
+    private val endpoint: SiteAddress,
     private val json: Json,
-    private val store: SiteStore,
+    private val store: WebSiteServer,
     private val owner: pk.wantuch.spacebook.access.OwnerPass,
 ) {
     var webView: WebView? = null
@@ -656,7 +656,7 @@ class WebController(
 
     private fun isSite(url: String): Boolean {
         val u = Uri.parse(url)
-        return u.host == endpoint.url.host
+        return u.host == endpoint.host
     }
 }
 

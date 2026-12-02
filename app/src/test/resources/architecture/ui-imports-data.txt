@@ -1,7 +1,0 @@
-# Screens that still import the data layer. All of them are the WebView / HTTP adapters, which are tied to Android's WebView and OkHttp types
-# (Endpoint = the site's address and device token, SiteStore = the offline copy of the site served to the WebView). This list may only shrink.
-ui/AppViewModel.kt
-ui/reader/ReaderViewModel.kt
-ui/report/ReportRepository.kt
-ui/web/SbWebView.kt
-ui/web/WebPool.kt

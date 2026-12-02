@@ -7,8 +7,8 @@ import android.os.Looper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.serialization.json.Json
 import pk.wantuch.spacebook.access.OwnerPass
-import pk.wantuch.spacebook.data.offline.SiteStore
-import pk.wantuch.spacebook.data.remote.Endpoint
+import pk.wantuch.spacebook.platform.WebSiteServer
+import pk.wantuch.spacebook.domain.repository.SiteAddress
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -21,9 +21,9 @@ import javax.inject.Singleton
 @Singleton
 class WebPool @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val endpoint: Endpoint,
+    private val endpoint: SiteAddress,
     private val json: Json,
-    private val store: SiteStore,
+    private val store: WebSiteServer,
     private val owner: OwnerPass,
 ) {
     private val main = Handler(Looper.getMainLooper())

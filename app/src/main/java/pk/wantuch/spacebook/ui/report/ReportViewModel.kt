@@ -1,5 +1,7 @@
 package pk.wantuch.spacebook.ui.report
 
+import pk.wantuch.spacebook.domain.model.ReportOutcome
+import pk.wantuch.spacebook.domain.repository.ReportRepository
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint

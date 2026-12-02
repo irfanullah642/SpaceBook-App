@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.report
 
+import pk.wantuch.spacebook.domain.model.ReportOutcome
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.asPaddingValues
