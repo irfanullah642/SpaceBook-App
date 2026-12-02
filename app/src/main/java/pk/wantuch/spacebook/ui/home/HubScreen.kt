@@ -590,6 +590,7 @@ private val STORY_KIND = listOf(
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun Stories(wide: Boolean) {
+    if (STORIES.none { !it.demo }) return   // written examples are not shown in the app (Google Play: no made-up testimonials); real ones appear when they exist
     val pager = androidx.compose.foundation.pager.rememberPagerState { STORIES.size }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     // moves on by itself every few seconds, and waits while a finger is on it

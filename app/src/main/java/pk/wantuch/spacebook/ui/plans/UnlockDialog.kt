@@ -35,7 +35,7 @@ fun UnlockDialog(target: UnlockTarget, onPlans: () -> Unit, onParent: () -> Unit
         title = { Text(if (target.title.isNotBlank()) "🔒 ${target.title}" else "🔒 This chapter is locked", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("You have finished the free chapters. A plan opens:", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("This chapter is part of a plan. A plan opens:", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("✓ every chapter of your class\n✓ unlimited practice questions\n✓ your streak keeps growing", fontSize = 14.sp, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onSurface)
                 Button(
                     onClick = onPlans, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp),

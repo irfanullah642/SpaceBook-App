@@ -102,7 +102,7 @@ fun LearnScreen(
         }
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(cat.classes, key = { it.id }) { c -> Chip(c.name, c.id == cls.id) { classId = c.id } }
+                items(cat.classes, key = { it.id }) { c -> Chip(c.name, c.id == cls.id) { classId = c.id; app.setClass(c.id) } }
             }
         }
         item {

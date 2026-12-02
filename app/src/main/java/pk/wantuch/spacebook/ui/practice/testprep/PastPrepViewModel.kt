@@ -270,6 +270,9 @@ class PastPrepViewModel @Inject constructor(
     fun cwReset(n: Int) { val pk = cwPick(n) ?: return; unanswer(ClassTests.cwKey(cls, n, pk.ref), pk.ref.item.a) }
 
     /** a first answer in the Tests Preps pays XP and keeps the streak (domain.model.PlayState); the screens call it for answers that do not pass [log] */
+    /** the learner's progress (streak, answers today), so the test dashboard says what Home says */
+    val playState get() = play.state
+
     /** the learner's streak today, for the result window */
     suspend fun streakNow(): Int = play.state.first().streakAt(pk.wantuch.spacebook.domain.model.todayNumber())
 

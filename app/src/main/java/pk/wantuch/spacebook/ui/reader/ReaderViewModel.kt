@@ -39,7 +39,7 @@ class ReaderViewModel @Inject constructor(
 ) : ViewModel() {
 
     // opening a book counts for today's mission on Home
-    init { viewModelScope.launch { play.openLesson() } }
+    init { viewModelScope.launch { kotlinx.coroutines.delay(20_000); play.openLesson() } }   // a lesson counts after 20 s in the book, not at the first tap
 
     fun newController() = pool.take()
     fun recycleController(c: WebController) = pool.recycle(c)

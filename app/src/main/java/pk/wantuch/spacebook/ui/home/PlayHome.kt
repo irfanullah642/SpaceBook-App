@@ -120,8 +120,8 @@ fun PlayHomeSection(
         Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Daily quests", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                QuestRow("🎯", "Answer ${play.dailyGoal} questions", if (play.answersDone(today)) "Done" else "${play.answeredAt(today)}/${play.dailyGoal}", play.answersDone(today), null)
-                QuestRow("📖", "Finish 1 lesson", if (play.lessonDone(today)) "Done" else "0/1", play.lessonDone(today), null)
+                QuestRow("🎯", "Answer ${play.dailyGoal} questions", if (play.answersDone(today)) "Done" else "${play.answeredAt(today)}/${play.dailyGoal}", play.answersDone(today), if (play.answersDone(today)) null else onContinue)
+                QuestRow("📖", "Finish 1 lesson", if (play.lessonDone(today)) "Done" else "0/1", play.lessonDone(today), if (play.lessonDone(today)) null else onContinue)
                 if (onWords != null) QuestRow("📝", "Learn new words", if (wordsToday > 0) "$wordsToday today" else "Open", wordsToday > 0, onWords)
                 QuestRow("🎁", "Open the daily chest", if (play.chestDone(today)) "Done" else "Ready", play.chestDone(today), if (play.chestReady(today)) onChest else null)
             }

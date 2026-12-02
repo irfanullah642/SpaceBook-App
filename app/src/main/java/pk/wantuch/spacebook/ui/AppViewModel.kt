@@ -145,7 +145,7 @@ class AppViewModel @Inject constructor(
     fun deleteAccount(password: String?, confirmWord: String?, done: (String?) -> Unit) = viewModelScope.launch {
         when (val r = auth.deleteAccount(password, confirmWord)) {
             is pk.wantuch.spacebook.domain.model.ApiResult.Success -> if (r.value.ok) { refresh(); done(null) } else done(r.value.error ?: "The account could not be deleted.")
-            is pk.wantuch.spacebook.domain.model.ApiResult.Failure -> done(if (r.offline) "No internet. Connect and try again." else r.message)
+            is pk.wantuch.spacebook.domain.model.ApiResult.Failure -> done(if (r.offline) "Cannot reach SpaceBook right now. Check your internet and try again." else r.message)
         }
     }
 

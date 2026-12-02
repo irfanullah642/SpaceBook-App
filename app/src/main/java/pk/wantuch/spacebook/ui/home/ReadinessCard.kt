@@ -114,7 +114,7 @@ fun ReadinessBanner(r: ReadinessUi, onPractise: () -> Unit, modifier: Modifier =
 
 /** "N days to PST" with a way to set or clear the date. The date is the learner's own, kept on the phone. */
 @Composable
-private fun ExamRow(test: String, examDay: Int?, onChange: (Int?) -> Unit) {
+internal fun ExamRow(test: String, examDay: Int?, onChange: (Int?) -> Unit) {
     val context = LocalContext.current
     val today = todayNumber()
     val line = ExamCountdown.text(examDay, today, test)

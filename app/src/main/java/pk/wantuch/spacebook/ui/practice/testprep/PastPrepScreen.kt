@@ -165,7 +165,9 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, tracks: List<TestTra
     LaunchedEffect(stage, ready, paused, sumWhy) {
         if (stage != 2) return@LaunchedEffect
         while (!ready && !paused && sumWhy.isEmpty()) {
-            delay(1000); secs++
+            delay(1000)
+            if (vm.loading || vm.failed) continue   // the clock waits while the test is loading or could not be opened
+            secs++
             if (limitSecs > 0 && secs >= limitSecs) { finish("time"); break }
         }
     }

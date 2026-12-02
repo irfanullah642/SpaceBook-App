@@ -47,14 +47,14 @@ import pk.wantuch.spacebook.domain.model.Mcq
 import pk.wantuch.spacebook.ui.theme.Sb
 
 @Composable
-fun QuizScreen(onBack: () -> Unit, onReels: () -> Unit, vm: QuizViewModel = hiltViewModel()) {
+fun QuizScreen(onBack: () -> Unit, onReels: () -> Unit, onHome: () -> Unit = onBack, vm: QuizViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    QuizContent(ui, onPick = vm::pick, onNext = vm::next, onAgain = vm::start, onBack = onBack, onReels = onReels, onMistakes = vm::startMistakes, onReminder = vm::reminderAnswer)
+    QuizContent(ui, onPick = vm::pick, onNext = vm::next, onAgain = vm::start, onBack = onBack, onHome = onHome, onReels = onReels, onMistakes = vm::startMistakes, onReminder = vm::reminderAnswer)
 }
 
 /** The whole Quick Quiz, with no view model (the screenshot tests draw it too). */
 @Composable
-fun QuizContent(ui: QuizUi, onPick: (Int) -> Unit, onNext: () -> Unit, onAgain: () -> Unit, onBack: () -> Unit, onReels: () -> Unit, onMistakes: () -> Unit = {}, onReminder: (Boolean) -> Unit = {}) {
+fun QuizContent(ui: QuizUi, onPick: (Int) -> Unit, onNext: () -> Unit, onAgain: () -> Unit, onBack: () -> Unit, onReels: () -> Unit, onMistakes: () -> Unit = {}, onReminder: (Boolean) -> Unit = {}, onHome: () -> Unit = onBack) {
     val q = ui.questions.getOrNull(ui.index)
     val brush = Brush.verticalGradient(listOf(Color(0xFF241A7A), Color(0xFF4B2BC4)))
     Box(Modifier.fillMaxSize().background(brush)) {
@@ -66,7 +66,7 @@ fun QuizContent(ui: QuizUi, onPick: (Int) -> Unit, onNext: () -> Unit, onAgain: 
             }
             when {
                 ui.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color.White) }
-                ui.finished -> QuizResult(ui, onAgain, onReels, onBack, onMistakes, onReminder)
+                ui.finished -> QuizResult(ui, onAgain, onReels, onBack, onMistakes, onReminder, onHome)
                 q != null -> QuizQuestion(ui, q, onPick, onNext)
             }
         }
@@ -122,7 +122,7 @@ private fun QuizQuestion(ui: QuizUi, q: Mcq, onPick: (Int) -> Unit, onNext: () -
 }
 
 @Composable
-private fun QuizResult(ui: QuizUi, onAgain: () -> Unit, onReels: () -> Unit, onBack: () -> Unit, onMistakes: () -> Unit, onReminder: (Boolean) -> Unit) {
+private fun QuizResult(ui: QuizUi, onAgain: () -> Unit, onReels: () -> Unit, onBack: () -> Unit, onMistakes: () -> Unit, onReminder: (Boolean) -> Unit, onHome: () -> Unit = onBack) {
     val total = ui.questions.size.coerceAtLeast(1)
     val stars = when { ui.correct == total -> 3; ui.correct * 2 >= total -> 2; ui.correct >= 1 -> 1; else -> 0 }
     // scrolls: with the streak line, the mistakes button and the reminder offer the result is taller than a small phone's screen
@@ -151,7 +151,7 @@ private fun QuizResult(ui: QuizUi, onAgain: () -> Unit, onReels: () -> Unit, onB
             Text("🎬 Swipe & Learn more", style = MaterialTheme.typography.titleSmall)
         }
         Spacer(Modifier.height(6.dp))
-        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) {
+        OutlinedButton(onClick = onHome, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) {
             Text("Back to Home", style = MaterialTheme.typography.titleSmall)
         }
     }

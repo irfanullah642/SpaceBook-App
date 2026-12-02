@@ -59,12 +59,14 @@ internal class DrawerSection(val title: String, val items: List<DrawerItem>)
 @Composable
 internal fun AppDrawer(
     user: UserDto?, paid: Boolean, sections: List<DrawerSection>,
-    onProfile: () -> Unit, onSignIn: () -> Unit, onPlans: () -> Unit, onSignOut: () -> Unit, close: () -> Unit,
+    onProfile: () -> Unit, onSignIn: () -> Unit, onPlans: () -> Unit, onSignOut: () -> Unit, close: () -> Unit, isOpen: Boolean = true,
 ) {
     val p = rememberHdr()
+    val scroll = rememberScrollState()
+    androidx.compose.runtime.LaunchedEffect(isOpen) { if (!isOpen) scroll.scrollTo(0) }   // it opens at the top, not where it was left
     var confirmOut by remember { mutableStateOf(false) }
     ModalDrawerSheet(drawerContainerColor = p.mid, drawerContentColor = p.text, modifier = Modifier.widthIn(max = 320.dp)) {
-        Column(Modifier.verticalScroll(rememberScrollState()).statusBarsPadding().navigationBarsPadding().padding(bottom = 12.dp)) {
+        Column(Modifier.verticalScroll(scroll).statusBarsPadding().navigationBarsPadding().padding(bottom = 12.dp)) {
             NavyBrand(Modifier.padding(start = 18.dp, top = 14.dp, end = 18.dp), p)
 
             // who is signed in, and the plan

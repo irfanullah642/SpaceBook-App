@@ -93,7 +93,7 @@ class PlansViewModel @Inject constructor(private val salePlans: pk.wantuch.space
                     _plans.value = r.value
                     whatsapp.value = runCatching { (r.value.payment as? kotlinx.serialization.json.JsonObject)?.get("whatsapp")?.let { (it as kotlinx.serialization.json.JsonPrimitive).content } }.getOrNull().orEmpty()
                 }
-                is ApiResult.Failure -> _error.value = if (r.offline) "No internet. Connect to see the plans." else r.message
+                is ApiResult.Failure -> _error.value = if (r.offline) "Cannot reach SpaceBook right now. Check your internet, or try again in a little while." else r.message
             }
         }
     }

@@ -245,7 +245,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
             AppDrawer(
                 user = profile.user, paid = profile.user?.paid == true || ownerOn, sections = drawerSections,
                 onProfile = { switchTab(nav, Routes.ME) }, onSignIn = { go(Routes.AUTH) }, onPlans = { go(Routes.plans()) },
-                onSignOut = { app.logout() }, close = closeDrawer,
+                onSignOut = { app.logout() }, close = closeDrawer, isOpen = drawerState.isOpen,
             )
         },
     ) {
@@ -381,7 +381,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                 composable(Routes.CONTACT) { pk.wantuch.spacebook.ui.legal.ContactScreen(onBack = { nav.popBackStack() }) }
                 composable(Routes.TERMS) { pk.wantuch.spacebook.ui.legal.TermsScreen(onBack = { nav.popBackStack() }) }
                 composable(Routes.ABOUT) { pk.wantuch.spacebook.ui.legal.AboutScreen(onBack = { nav.popBackStack() }) }
-                composable(Routes.QUIZ) { QuizScreen(onBack = { nav.popBackStack() }, onReels = { nav.popBackStack(); go(Routes.REELS) }) }
+                composable(Routes.QUIZ) { QuizScreen(onBack = { nav.popBackStack() }, onReels = { nav.popBackStack(); go(Routes.REELS) }, onHome = { switchTab(nav, Routes.HOME) }) }
                 composable(Routes.REELS) { ReelsScreen(onBack = { nav.popBackStack() }) }
                 composable(Routes.OFFLINE) { OfflineScreen(onBack = { nav.popBackStack() }, canDownload = { sid -> app.canRead(sid, 9999) }, onBuy = { go(Routes.plans()) }) }
                 composable(Routes.SUBJECT, listOf(navArgument("id") { type = NavType.StringType })) { e ->

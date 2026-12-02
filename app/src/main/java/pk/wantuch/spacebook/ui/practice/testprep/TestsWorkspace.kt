@@ -33,6 +33,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -289,47 +290,6 @@ internal fun DashboardPane(vm: PastPrepViewModel, t: TestTrack, pp: Color, onOpe
     val right = sc?.right ?: 0; val wrong = sc?.wrong ?: 0; val n = right + wrong
     val paperN = vm.paper?.qs?.size ?: 0
 
-    // ---- the four cards ----
-    val plan1: @Composable (Modifier) -> Unit = { m ->
-        MiniCard("📅 Today's plan", m) {
-            if (plan == null) {
-                Text("No plan yet", fontSize = 13.sp, color = Muted)
-            } else {
-                StudyPlans.ensureTracks(plan)
-                val c = StudyPlans.calc(plan)
-                Text("${StudyPlans.fmt(c.todayN)} / ${StudyPlans.fmt(c.todayTarget)}", fontWeight = FontWeight.Black, fontSize = 20.sp, color = Ink)
-                BarLine(if (c.todayTarget > 0) c.todayN.toFloat() / c.todayTarget else 0f, tc(0xFF16A34A))
-                Text(if (c.state == "behind") "${StudyPlans.fmt(c.pending)} pending" else if (c.state == "soon") "Plan starts soon" else if (c.state == "done") "Plan done 🎉" else "on track", fontSize = 11.sp, color = Muted)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (plan != null) SmallButton("▶ Start Study", tc(0xFF16A34A)) { stats = true }
-                SmallButton(if (plan == null) "Create plan" else "Edit plan", tc(0xFF7C3AED)) { create = true }
-            }
-        }
-    }
-    val snap = vm.dash
-    val tot = snap?.tests?.totals
-    val nums1: @Composable (Modifier) -> Unit = { m ->
-        MiniCard("📊 Your numbers", m) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("${tot?.streak ?: 0}" to "🔥 streak", "${tot?.todayQuestions ?: 0}" to "today", (if (n > 0) "${Math.round(right * 100f / n)}%" else "—") to "accuracy").forEach { (big, lb) ->
-                    Column(Modifier.weight(1f)) {
-                        Text(big, fontWeight = FontWeight.Black, fontSize = 20.sp, color = Ink)
-                        Text(lb, fontSize = 11.sp, color = Muted, maxLines = 1)
-                    }
-                }
-            }
-            SmallButton("Progress & stats ›", tc(0xFF7C3AED)) { onOpen("STATS") }
-        }
-    }
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth >= 640.dp) Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            plan1(Modifier.weight(1.2f).fillMaxHeight()); nums1(Modifier.weight(1f).fillMaxHeight())
-        } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { plan1(Modifier.fillMaxWidth()); nums1(Modifier.fillMaxWidth()) }
-    }
-    if (create) CreatePlanDialog(t, pp, plan, vm.poolN, onDone = { saved -> create = false; if (saved) stats = true })
-    if (stats && plan != null) PlanStatsDialog(t, pp, plan, onEdit = { stats = false; create = true }, onContinue = { stats = false; onPlan(plan.last) }, onClose = { stats = false })
-
     // ---- the path of this test (SpaceBook 2.0): four steps, the next one highlighted ----
     val allSessions = remember(t.id, vm.dash) { TestSessions.all(context).filter { it.test == t.id } }
     val stages = remember(allSessions) { pk.wantuch.spacebook.domain.model.TestPath.of(pathRuns(allSessions)) }
@@ -350,7 +310,52 @@ internal fun DashboardPane(vm: PastPrepViewModel, t: TestTrack, pp: Color, onOpe
                 Text(if (done) "Done" else if (cur) "Start ›" else "›", color = if (done) tx(0xFF4ADE80) else Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
         }
+        var examDay by remember(t.id) { mutableStateOf(pk.wantuch.spacebook.ui.home.ExamDates.get(context, t.id)) }
+        pk.wantuch.spacebook.ui.home.ExamRow(t.title, examDay) { examDay = it; pk.wantuch.spacebook.ui.home.ExamDates.set(context, t.id, it) }
     }
+
+    // ---- the four cards ----
+    val plan1: @Composable (Modifier) -> Unit = { m ->
+        MiniCard("📅 Today's plan", m) {
+            if (plan == null) {
+                Text("No plan yet", fontSize = 13.sp, color = Muted)
+            } else {
+                StudyPlans.ensureTracks(plan)
+                val c = StudyPlans.calc(plan)
+                Text("${StudyPlans.fmt(c.todayN)} / ${StudyPlans.fmt(c.todayTarget)}", fontWeight = FontWeight.Black, fontSize = 20.sp, color = Ink)
+                BarLine(if (c.todayTarget > 0) c.todayN.toFloat() / c.todayTarget else 0f, tc(0xFF16A34A))
+                Text(if (c.state == "behind") "${StudyPlans.fmt(c.pending)} pending" else if (c.state == "soon") "Plan starts soon" else if (c.state == "done") "Plan done 🎉" else "on track", fontSize = 11.sp, color = Muted)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (plan != null) SmallButton("▶ Start Study", tc(0xFF16A34A)) { stats = true }
+                SmallButton(if (plan == null) "Create plan" else "Edit plan", tc(0xFF7C3AED)) { create = true }
+            }
+        }
+    }
+    val snap = vm.dash
+    val play by vm.playState.collectAsState(initial = pk.wantuch.spacebook.domain.model.PlayState())
+    val todayN = pk.wantuch.spacebook.domain.model.todayNumber()
+    val tot = snap?.tests?.totals
+    val nums1: @Composable (Modifier) -> Unit = { m ->
+        MiniCard("📊 Your numbers", m) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("${maxOf(tot?.streak ?: 0, play.streakAt(todayN))}" to "🔥 streak", "${maxOf(tot?.todayQuestions ?: 0, play.answeredAt(todayN))}" to "today", (if (n > 0) "${Math.round(right * 100f / n)}%" else "—") to "accuracy").forEach { (big, lb) ->
+                    Column(Modifier.weight(1f)) {
+                        Text(big, fontWeight = FontWeight.Black, fontSize = 20.sp, color = Ink)
+                        Text(lb, fontSize = 11.sp, color = Muted, maxLines = 1)
+                    }
+                }
+            }
+            SmallButton("Progress & stats ›", tc(0xFF7C3AED)) { onOpen("STATS") }
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth >= 640.dp) Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            plan1(Modifier.weight(1.2f).fillMaxHeight()); nums1(Modifier.weight(1f).fillMaxHeight())
+        } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { plan1(Modifier.fillMaxWidth()); nums1(Modifier.fillMaxWidth()) }
+    }
+    if (create) CreatePlanDialog(t, pp, plan, vm.poolN, onDone = { saved -> create = false; if (saved) stats = true })
+    if (stats && plan != null) PlanStatsDialog(t, pp, plan, onEdit = { stats = false; create = true }, onContinue = { stats = false; onPlan(plan.last) }, onClose = { stats = false })
 
     // ---- start a test: grouped like the menu ----
     MiniCard("🚀 Start a test", Modifier.fillMaxWidth()) {
