@@ -52,7 +52,7 @@ class FbHomeScreenshotTest {
         rule.setContent {
             SpaceBookTheme(themeMode = 1, fontScalePercent = 100) {
                 Column(Modifier.fillMaxSize()) {
-                    FbTopBar("home", "Ayesha Khan", {}, {}, {})
+                    FbTopBar("home", {}, {})
                     HomeContent(tab, {}, sample, project, catalog, student, HomeActions(), nowMillis = now, feedContent = { slot ->
                         FeedContent(FeedState(), CommentsState(), null, sample, 1280, catalog, "cls6", SnackbarHostState(), FeedCallbacks(), nowMillis = now, home = slot)
                     })

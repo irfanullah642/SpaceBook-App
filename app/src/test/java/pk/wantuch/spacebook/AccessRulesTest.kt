@@ -51,7 +51,6 @@ class AccessRulesTest {
             // what the server lists, and what this phone works out from the saved plans, are the same
             val worked = AccessRules.fromSubscriptions(dto, now)
             assertEquals("$name: classes", expected.readClasses.sorted(), worked.readClasses.sorted())
-            assertEquals("$name: subjects", expected.readSubjects.sorted(), worked.readSubjects.sorted())
             assertEquals("$name: study plan classes", expected.planClasses.sorted(), worked.planClasses.sorted())
             assertEquals("$name: paper subjects", expected.paperSubjects.sorted(), worked.paperSubjects.sorted())
             assertEquals("$name: test preparation", expected.prep, worked.prep)
@@ -98,7 +97,7 @@ class AccessRulesTest {
     }
 
     @Test fun thePlanKeptOnThePhoneEndsOnItsEndDateEvenOffline() {
-        val dto = EntitlementsDto(subscriptions = listOf(SubscriptionDto(planType = "student", classId = "cls9", status = "active", expiresAt = "2026-10-30T00:00:00Z")))
+        val dto = EntitlementsDto(subscriptions = listOf(SubscriptionDto(planType = "student", status = "active", expiresAt = "2026-10-30T00:00:00Z", ent = pk.wantuch.spacebook.data.remote.PlanEntDto(read = "level", classes = listOf("cls9")))))
         val before = Instant.parse("2026-10-29T23:59:59Z").toEpochMilli()
         val after = Instant.parse("2026-10-30T00:00:01Z").toEpochMilli()
         assertTrue(AccessRules.canRead(AccessRules.fromSubscriptions(dto, before), "cls9", "cls9-eng", 4))

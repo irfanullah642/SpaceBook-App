@@ -25,7 +25,7 @@ import java.io.File
 class ClassGalleryScreenshotTest {
     @get:Rule val rule = createComposeRule()
     private val catalog: Catalog = Json { ignoreUnknownKeys = true }.decodeFromString(File("src/main/assets/app_catalog.json").readText())
-    private val access = GalleryAccess(AccessDto(readClasses = listOf("cls9"), readSubjects = listOf("cls10-phy")), owner = false, free = 2, entitlements = EntitlementsDto(), signedIn = true)
+    private val access = GalleryAccess(AccessDto(readClasses = listOf("cls9")), owner = false, free = 2, entitlements = EntitlementsDto(), signedIn = true)
 
     private fun shot(name: String) {
         rule.setContent { SpaceBookTheme(themeMode = 1, fontScalePercent = 100) { ClassGallery(catalog.classes, access, onOpen = {}, onBuy = {}) } }

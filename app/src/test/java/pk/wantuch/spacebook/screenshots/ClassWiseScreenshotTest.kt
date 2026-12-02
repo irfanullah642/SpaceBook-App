@@ -38,7 +38,7 @@ class ClassWiseScreenshotTest {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val prefs = Prefs(ctx, json)
         val api = Retrofit.Builder().baseUrl(Endpoint.DEFAULT).build().create(ApiService::class.java)
-        return PastPrepViewModel(ctx, PrepReader(ctx, Endpoint(), json), prefs, EntitlementsRepository(ctx, api, prefs, json), OwnerPass(ctx))
+        return PastPrepViewModel(ctx, PrepReader(ctx, Endpoint(), json), prefs, EntitlementsRepository(ctx, api, prefs, json), OwnerPass(ctx), api, json)
     }
 
     private fun idle() = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
@@ -46,7 +46,7 @@ class ClassWiseScreenshotTest {
     private fun shoot(test: String, cls: Int, tab: PastPrepViewModel.Tab, name: String, act: (PastPrepViewModel) -> Unit = {}) {
         val vm = vm()
         val track = tracks.first { it.id == test }
-        rule.setContent { SpaceBookTheme(themeMode = 1, fontScalePercent = 100) { PastPrepScreen(vm, track, {}, { _, _ -> }) } }
+        rule.setContent { SpaceBookTheme(themeMode = 1, fontScalePercent = 100) { PastPrepScreen(vm, track, onBack = {}, onOpenBook = { _, _ -> }) } }
         rule.waitUntil(20_000) { idle(); vm.testId != null }
         vm.selectClass(cls)
         vm.selectTab(tab)
