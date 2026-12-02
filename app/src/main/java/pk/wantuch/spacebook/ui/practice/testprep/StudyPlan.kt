@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.practice.testprep
 
+import pk.wantuch.spacebook.platform.StudyNotifications
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -20,7 +21,7 @@ import androidx.work.workDataOf
 import org.json.JSONObject
 import pk.wantuch.spacebook.MainActivity
 import pk.wantuch.spacebook.R
-import pk.wantuch.spacebook.data.reminders.ReminderScheduler
+import pk.wantuch.spacebook.domain.repository.ReminderScheduler
 import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -385,16 +386,16 @@ object StudyPlans {
     }
 
     private fun notify(c: Context, key: String, title: String, body: String, test: String) {
-        if (!ReminderScheduler.canNotify(c)) return
+        if (!StudyNotifications.canNotify(c)) return
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(ReminderScheduler.CHANNEL) == null) {
-            nm.createNotificationChannel(NotificationChannel(ReminderScheduler.CHANNEL, "Study reminders", NotificationManager.IMPORTANCE_HIGH).apply { description = "It is time for a session of your study plan" })
+        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(StudyNotifications.CHANNEL) == null) {
+            nm.createNotificationChannel(NotificationChannel(StudyNotifications.CHANNEL, "Study reminders", NotificationManager.IMPORTANCE_HIGH).apply { description = "It is time for a session of your study plan" })
         }
         val open = PendingIntent.getActivity(
             c, key.hashCode(), Intent(c, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN, "sbplan:$test").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        nm.notify(key.hashCode(), NotificationCompat.Builder(c, ReminderScheduler.CHANNEL)
+        nm.notify(key.hashCode(), NotificationCompat.Builder(c, StudyNotifications.CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher).setContentTitle(title).setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body)).setContentIntent(open).setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER).setPriority(NotificationCompat.PRIORITY_HIGH).build())

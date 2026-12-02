@@ -1,4 +1,4 @@
-package pk.wantuch.spacebook.data.feed
+package pk.wantuch.spacebook.domain.model
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -8,8 +8,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
-import pk.wantuch.spacebook.data.prep.PlanDto
-import pk.wantuch.spacebook.data.prep.PrepSnapshot
 
 /**
  * The structured attachment of a feed post. The server stores it as a small JSON object that it rebuilds from a whitelist of fields

@@ -1,7 +1,7 @@
 package pk.wantuch.spacebook.ui.feed
 
-import pk.wantuch.spacebook.data.remote.FeedAuthorDto
-import pk.wantuch.spacebook.data.remote.UserDto
+import pk.wantuch.spacebook.domain.model.FeedAuthorDto
+import pk.wantuch.spacebook.domain.model.UserDto
 import java.util.Locale
 import java.util.zip.CRC32
 

@@ -47,7 +47,7 @@ class LibraryRepositoryImpl @Inject constructor(
     private val json: Json,
 ) : LibraryRepository {
     /** What to do after a change so it is sent soon (WorkManager runs the sync); a test replaces it. */
-    var onChanged: () -> Unit = { SyncRepository.schedule(context) }
+    var onChanged: () -> Unit = { SyncRepositoryImpl.schedule(context) }
 
     private val me: Flow<Int> = prefs.state.map { it.user?.id ?: 0 }.distinctUntilChanged()
     private var lastAt = 0L

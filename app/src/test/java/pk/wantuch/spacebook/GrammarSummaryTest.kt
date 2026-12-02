@@ -5,7 +5,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import pk.wantuch.spacebook.data.prep.GrammarSummary
+import pk.wantuch.spacebook.domain.model.GrammarSummary
 import java.io.File
 
 /** Home's "Grammar Stats" card reads the website's content/grammar/index.json (bundled as assets/site/content/grammar/index.json). */

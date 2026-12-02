@@ -1,4 +1,5 @@
-package pk.wantuch.spacebook.data
+package pk.wantuch.spacebook.domain.model
+
 
 /** A chapter title in the catalog looks like "2 My Family and I میرا خاندان اور میں": number, English, then Urdu/Pashto. */
 data class ChapterTitle(val number: String, val english: String, val local: String) {

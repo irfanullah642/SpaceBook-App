@@ -5,11 +5,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import pk.wantuch.spacebook.data.prep.PrepSnapshot
-import pk.wantuch.spacebook.data.prep.ProjectWords
-import pk.wantuch.spacebook.data.prep.TestMeta
-import pk.wantuch.spacebook.data.remote.Catalog
-import pk.wantuch.spacebook.data.remote.UserDto
+import pk.wantuch.spacebook.domain.model.PrepSnapshot
+import pk.wantuch.spacebook.domain.model.ProjectWords
+import pk.wantuch.spacebook.domain.model.TestMeta
+import pk.wantuch.spacebook.domain.model.Catalog
+import pk.wantuch.spacebook.domain.model.UserDto
 import pk.wantuch.spacebook.expiry.LockState
 import pk.wantuch.spacebook.ui.home.accountInfo
 import pk.wantuch.spacebook.ui.home.ago
@@ -84,11 +84,11 @@ class PrepModelsTest {
 
     @Test fun aPlanIsNamedLikeTheWebsiteNamesIt() {
         val six = catalog.cls("cls6")!!
-        val allSubjects = snap.plans[1].copy(classId = "cls6", subjects = six.subjects.map { pk.wantuch.spacebook.data.prep.PlanSubject(it.id, it.chapters.size) })
+        val allSubjects = snap.plans[1].copy(classId = "cls6", subjects = six.subjects.map { pk.wantuch.spacebook.domain.model.PlanSubject(it.id, it.chapters.size) })
         assertEquals("Class 6 · all subjects", planLabel(allSubjects, catalog))
         val math = six.subjects.first { it.id == "cls6-math" }
-        assertEquals("Class 6 · Mathematics", planLabel(allSubjects.copy(subjects = listOf(pk.wantuch.spacebook.data.prep.PlanSubject(math.id, math.chapters.size))), catalog))
-        assertEquals("Class 6 · Mathematics · 3 chapters", planLabel(allSubjects.copy(subjects = listOf(pk.wantuch.spacebook.data.prep.PlanSubject(math.id, 3))), catalog))
+        assertEquals("Class 6 · Mathematics", planLabel(allSubjects.copy(subjects = listOf(pk.wantuch.spacebook.domain.model.PlanSubject(math.id, math.chapters.size))), catalog))
+        assertEquals("Class 6 · Mathematics · 3 chapters", planLabel(allSubjects.copy(subjects = listOf(pk.wantuch.spacebook.domain.model.PlanSubject(math.id, 3))), catalog))
         assertEquals("Class 6 · 2 subjects", planLabel(allSubjects.copy(subjects = allSubjects.subjects.take(2)), catalog))
     }
 

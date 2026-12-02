@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
-import pk.wantuch.spacebook.data.prep.PastPapers
+import pk.wantuch.spacebook.platform.PastPapers
 import pk.wantuch.spacebook.ui.practice.testprep.PastPrepViewModel.Tab
 import pk.wantuch.spacebook.ui.theme.tc
 import pk.wantuch.spacebook.ui.theme.tf
@@ -409,9 +409,9 @@ internal fun SetupPane(vm: PastPrepViewModel, t: TestTrack, pp: Color, opt: Stri
     var paperIdx by remember(opt, t.id) { mutableStateOf(0) }
     var cls by remember(opt, t.id) { mutableStateOf(vm.cls) }
     val ctx = LocalContext.current
-    var idx by remember { mutableStateOf<pk.wantuch.spacebook.data.prep.CtIndex?>(null) }
-    LaunchedEffect(opt) { if (opt == "SUBJECT" || opt == "RANGE") idx = runCatching { pk.wantuch.spacebook.data.prep.ClassTests.index(ctx) }.getOrNull() }
-    fun booksOf(c: Int) = idx?.let { pk.wantuch.spacebook.data.prep.ClassTests.books(it, c) }.orEmpty()
+    var idx by remember { mutableStateOf<pk.wantuch.spacebook.domain.model.CtIndex?>(null) }
+    LaunchedEffect(opt) { if (opt == "SUBJECT" || opt == "RANGE") idx = runCatching { pk.wantuch.spacebook.platform.ClassTests.index(ctx) }.getOrNull() }
+    fun booksOf(c: Int) = idx?.let { pk.wantuch.spacebook.platform.ClassTests.books(it, c) }.orEmpty()
     // Subject Wise: the books of the chosen class
     val books = if (opt == "SUBJECT") booksOf(cls) else emptyList()
     var bookIdx by remember(opt, t.id, cls) { mutableStateOf(0) }

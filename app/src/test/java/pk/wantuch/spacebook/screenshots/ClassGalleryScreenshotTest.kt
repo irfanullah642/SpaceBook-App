@@ -11,7 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import pk.wantuch.spacebook.domain.model.Access
-import pk.wantuch.spacebook.data.remote.Catalog
+import pk.wantuch.spacebook.domain.model.Catalog
 import pk.wantuch.spacebook.domain.model.Entitlements
 import pk.wantuch.spacebook.ui.library.ClassGallery
 import pk.wantuch.spacebook.ui.library.GalleryAccess

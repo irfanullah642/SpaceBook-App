@@ -1,4 +1,5 @@
-package pk.wantuch.spacebook.data.prep
+package pk.wantuch.spacebook.domain.model
+
 
 /**
  * "How to solve" on Tests Preps (Irfan, 2026-11-22), the same rules as the website (public/sb-pastprep.js, hs* functions):
@@ -276,7 +277,7 @@ object HowToSolve {
     fun steps(x: SolveItem): SolveResult {
         val ans = x.o.getOrNull(x.a).orEmpty()
         val letter = ('A' + x.a).toString()
-        val q = PrepText.stem(x.q)
+        val q = QuestionText.stem(x.q)
         val steps = mutableListOf<SolveStep>()
         var w = runCatching { percent(q) ?: arith(q) }.getOrNull()
         if (w != null && !same(w.value, optVal(ans))) w = null   // never a worked sum that misses the answer key

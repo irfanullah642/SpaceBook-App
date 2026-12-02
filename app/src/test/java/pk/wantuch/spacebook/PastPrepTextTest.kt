@@ -4,13 +4,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import pk.wantuch.spacebook.data.prep.CourseMcq
-import pk.wantuch.spacebook.data.prep.PastPaper
-import pk.wantuch.spacebook.data.prep.PastPapers
-import pk.wantuch.spacebook.data.prep.PastQuestion
-import pk.wantuch.spacebook.data.prep.PoolMcq
-import pk.wantuch.spacebook.data.prep.PrepText
-import pk.wantuch.spacebook.data.prep.SentKey
+import pk.wantuch.spacebook.domain.model.CourseMcq
+import pk.wantuch.spacebook.domain.model.PastPaper
+import pk.wantuch.spacebook.platform.PastPapers
+import pk.wantuch.spacebook.domain.model.PastQuestion
+import pk.wantuch.spacebook.domain.model.PoolMcq
+import pk.wantuch.spacebook.platform.PrepText
+import pk.wantuch.spacebook.domain.model.SentKey
 
 /** The past-paper page's text helpers: the sentence key must equal the website's SBSentKey.key (keys taken from public/content/pastpapers/ur.json). */
 class PastPrepTextTest {

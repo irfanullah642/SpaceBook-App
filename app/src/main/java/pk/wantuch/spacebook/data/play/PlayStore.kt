@@ -1,5 +1,11 @@
 package pk.wantuch.spacebook.data.play
 
+import pk.wantuch.spacebook.domain.model.PlayState
+import pk.wantuch.spacebook.domain.model.finishQuiz
+import pk.wantuch.spacebook.domain.model.openChest
+import pk.wantuch.spacebook.domain.model.openLesson
+import pk.wantuch.spacebook.domain.model.recordAnswer
+import pk.wantuch.spacebook.domain.model.todayNumber
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -16,26 +22,26 @@ private val Context.playDataStore by preferencesDataStore(name = "play")
 
 /** Keeps [PlayState] on this phone (no account needed, nothing is sent anywhere). */
 @Singleton
-class PlayStore @Inject constructor(@ApplicationContext private val context: Context, private val json: Json) {
+class PlayStoreImpl @Inject constructor(@ApplicationContext private val context: Context, private val json: Json) : pk.wantuch.spacebook.domain.repository.PlayStore {
     private val key = stringPreferencesKey("state")
 
-    val state: Flow<PlayState> = context.playDataStore.data.map { p ->
+    override val state: Flow<PlayState> = context.playDataStore.data.map { p ->
         p[key]?.let { runCatching { json.decodeFromString<PlayState>(it) }.getOrNull() } ?: PlayState()
     }
 
-    suspend fun update(change: (PlayState) -> PlayState) {
+    override suspend fun update(change: (PlayState) -> PlayState) {
         context.playDataStore.edit { p ->
             val now = p[key]?.let { runCatching { json.decodeFromString<PlayState>(it) }.getOrNull() } ?: PlayState()
             p[key] = json.encodeToString(change(now))
         }
     }
 
-    suspend fun answer(correct: Boolean) = update { it.recordAnswer(correct, todayNumber()) }
-    suspend fun finishQuiz(correct: Int, total: Int) = update { it.finishQuiz(correct, total, todayNumber()) }
-    suspend fun openLesson() = update { it.openLesson(todayNumber()) }
+    override suspend fun answer(correct: Boolean) = update { it.recordAnswer(correct, todayNumber()) }
+    override suspend fun finishQuiz(correct: Int, total: Int) = update { it.finishQuiz(correct, total, todayNumber()) }
+    override suspend fun openLesson() = update { it.openLesson(todayNumber()) }
 
     /** @return the XP the chest held (0 when it was already open today) */
-    suspend fun openChest(): Int {
+    override suspend fun openChest(): Int {
         var reward = 0
         update { val (s, r) = it.openChest(todayNumber()); reward = r; s }
         return reward

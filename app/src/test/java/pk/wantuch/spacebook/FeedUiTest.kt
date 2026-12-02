@@ -24,14 +24,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import pk.wantuch.spacebook.data.prep.PrepSnapshot
-import pk.wantuch.spacebook.data.prep.ProjectWords
-import pk.wantuch.spacebook.data.remote.Catalog
-import pk.wantuch.spacebook.data.remote.FeedAuthorDto
-import pk.wantuch.spacebook.data.remote.FeedPostDto
-import pk.wantuch.spacebook.data.remote.FeedSharedDto
-import pk.wantuch.spacebook.data.remote.UserDto
-import pk.wantuch.spacebook.data.repo.FeedFilter
+import pk.wantuch.spacebook.domain.model.PrepSnapshot
+import pk.wantuch.spacebook.domain.model.ProjectWords
+import pk.wantuch.spacebook.domain.model.Catalog
+import pk.wantuch.spacebook.domain.model.FeedAuthorDto
+import pk.wantuch.spacebook.domain.model.FeedPostDto
+import pk.wantuch.spacebook.domain.model.FeedSharedDto
+import pk.wantuch.spacebook.domain.model.UserDto
+import pk.wantuch.spacebook.domain.model.FeedFilter
 import pk.wantuch.spacebook.ui.feed.CommentsState
 import pk.wantuch.spacebook.ui.feed.FeedCallbacks
 import pk.wantuch.spacebook.ui.feed.FeedContent
@@ -302,7 +302,7 @@ class FeedUiTest {
     }
 
     @Test fun commentsOpenInASheetWithTheirReplies() {
-        val replies = contract["comment"]!!.let { json.decodeFromJsonElement(pk.wantuch.spacebook.data.remote.FeedCommentDto.serializer(), it) }
+        val replies = contract["comment"]!!.let { json.decodeFromJsonElement(pk.wantuch.spacebook.domain.model.FeedCommentDto.serializer(), it) }
         showFeed(
             FeedState(posts = listOf(posts[0].copy(comments = 2)), loading = false, end = true),
             comments = CommentsState(post = posts[0].copy(comments = 2), comments = listOf(replies)),

@@ -30,7 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import pk.wantuch.spacebook.data.remote.FeedAuthorDto
+import pk.wantuch.spacebook.domain.model.FeedAuthorDto
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar

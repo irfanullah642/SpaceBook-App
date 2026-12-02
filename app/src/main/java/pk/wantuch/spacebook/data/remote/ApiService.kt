@@ -1,5 +1,26 @@
 package pk.wantuch.spacebook.data.remote
 
+import pk.wantuch.spacebook.domain.model.Catalog
+import pk.wantuch.spacebook.domain.model.FeedBlockBody
+import pk.wantuch.spacebook.domain.model.FeedBlockResponse
+import pk.wantuch.spacebook.domain.model.FeedBlocksResponse
+import pk.wantuch.spacebook.domain.model.FeedCommentBody
+import pk.wantuch.spacebook.domain.model.FeedCommentResponse
+import pk.wantuch.spacebook.domain.model.FeedCommentsResponse
+import pk.wantuch.spacebook.domain.model.FeedCountResponse
+import pk.wantuch.spacebook.domain.model.FeedCreateBody
+import pk.wantuch.spacebook.domain.model.FeedIdBody
+import pk.wantuch.spacebook.domain.model.FeedLikeBody
+import pk.wantuch.spacebook.domain.model.FeedLikeResponse
+import pk.wantuch.spacebook.domain.model.FeedListResponse
+import pk.wantuch.spacebook.domain.model.FeedPostResponse
+import pk.wantuch.spacebook.domain.model.FeedReportBody
+import pk.wantuch.spacebook.domain.model.FeedShareBody
+import pk.wantuch.spacebook.domain.model.OkResponse
+import pk.wantuch.spacebook.domain.model.SalePlansDto
+import pk.wantuch.spacebook.domain.model.SendOtpResponse
+import pk.wantuch.spacebook.domain.model.SolveBody
+import pk.wantuch.spacebook.domain.model.SolveDto
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET

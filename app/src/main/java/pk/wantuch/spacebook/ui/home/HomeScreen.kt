@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.home
 
+import pk.wantuch.spacebook.platform.load
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -41,12 +42,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import pk.wantuch.spacebook.data.prep.GrammarSummary
-import pk.wantuch.spacebook.data.prep.PlanDto
-import pk.wantuch.spacebook.data.prep.PrepSnapshot
-import pk.wantuch.spacebook.data.prep.ProjectWords
-import pk.wantuch.spacebook.data.remote.Catalog
-import pk.wantuch.spacebook.data.remote.UserDto
+import pk.wantuch.spacebook.domain.model.GrammarSummary
+import pk.wantuch.spacebook.domain.model.PlanDto
+import pk.wantuch.spacebook.domain.model.PrepSnapshot
+import pk.wantuch.spacebook.domain.model.ProjectWords
+import pk.wantuch.spacebook.domain.model.Catalog
+import pk.wantuch.spacebook.domain.model.UserDto
 import pk.wantuch.spacebook.expiry.ExpiryGate
 import pk.wantuch.spacebook.expiry.LockState
 import pk.wantuch.spacebook.ui.AppViewModel
@@ -257,9 +258,9 @@ private fun LazyListScope.myStatsDetails(
 }
 
 /** "Class 6 · all subjects" / "Class 6 · Mathematics · 3 chapters" / "Class 9 · 2 subjects", like the website's own label. */
-internal fun planLabel(p: pk.wantuch.spacebook.data.prep.PlanDto, catalog: Catalog?): String {
+internal fun planLabel(p: pk.wantuch.spacebook.domain.model.PlanDto, catalog: Catalog?): String {
     val cls = catalog?.cls(p.classId)
-    val className = cls?.name ?: pk.wantuch.spacebook.data.prettyClass(p.classId)
+    val className = cls?.name ?: pk.wantuch.spacebook.domain.model.prettyClass(p.classId)
     if (p.subjects.isEmpty()) return className
     val allSubjects = cls != null && p.subjects.size == cls.subjects.size &&
         p.subjects.all { sc -> cls.subjects.firstOrNull { it.id == sc.id }?.let { it.chapters.size == sc.chapters } == true }

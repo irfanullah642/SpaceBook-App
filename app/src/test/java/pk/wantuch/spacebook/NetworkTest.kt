@@ -11,7 +11,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import pk.wantuch.spacebook.data.remote.ApiResult
+import pk.wantuch.spacebook.domain.model.ApiResult
 import pk.wantuch.spacebook.data.remote.ApiService
 import pk.wantuch.spacebook.data.remote.Endpoint
 import pk.wantuch.spacebook.data.remote.LoginBody

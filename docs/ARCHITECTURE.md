@@ -274,28 +274,26 @@ random, made on first start and kept only wrapped by a non-exportable Android Ke
 (`SpaceBookApp`). The device token in the DataStore is sealed with the same key. `security/Integrity.kt` and `FLAG_SECURE` (release builds). What this does and does not do:
 `SpaceBook Web/docs/PHASE8_SECURITY.md` (2026-10-24 section): it protects the copy on the phone, not the public files of the website.
 
-## Clean architecture (migration in progress)
+## Clean architecture
 
 ```
 ui  ->  domain  <-  data          (di wires them: di/RepositoryModule.kt)
+ui  ->  platform ->  domain       (platform = small Android helpers: asset readers, notifications, text styling)
 ```
 
-* `domain/` is pure Kotlin: `model/` (what the app talks about), `repository/` (interfaces the app needs), `usecase/` (one thing the app does).
-  It imports nothing from `ui`, `data`, `di` or Android (only `javax.inject.Inject`). `ArchitectureTest` fails if it does.
-* `data/` implements the domain's interfaces (`LibraryRepositoryImpl`, `PrefsSessionRepository`) with Room, Retrofit and DataStore. Its
-  extra methods (the sync's `sendPending` / `merge`) stay on the implementation; the domain never sees them.
-* `ui/` has screens and ViewModels. A ViewModel asks for use-cases or domain interfaces, never for Room, Retrofit or Prefs.
-  `ArchitectureTest.noNewScreenReachesIntoTheDataLayer` keeps the list in `app/src/test/resources/architecture/ui-imports-data.txt` from growing;
-  when a screen is moved over, delete its line.
+* `domain/` is pure Kotlin and imports nothing from ui, data, platform, di or Android (only javax.inject.Inject):
+  * `model/`: the app's value types (UserDto, Catalog, PrepSnapshot, FeedPostDto, Mcq, PlayState, AppState, ApiResult, Entitlements ...), the question text rules
+    (SentKey, QuestionText), HowToSolve, FeedCardBuilder. The server's JSON envelopes that only the data layer needs (LoginBody, AuthResponse, EntitlementsDto ...) stay in `data/remote`.
+  * `repository/`: one interface per service the screens use (PreferencesRepository, LibraryRepository, EntitlementsRepository, CatalogRepository, AuthRepository,
+    SyncRepository, FeedRepository, OfflineRepository, PlayStore, McqBankSource, ReminderScheduler, PrepReader, SalePlansRepository, SessionRepository).
+  * `access/AccessRules` and `usecase/`: the rules and the things the app does.
+* `data/` implements those interfaces (`...Impl`; Room, Retrofit, DataStore, assets). Its extra methods (the sync's `sendPending` / `merge`) stay on the implementation.
+* `platform/`: Android helpers that both ui and data may use: `StudyNotifications`, `PrepAssets` (`ProjectWords.load`, `GrammarSummary.load`), `PrepText` (Compose text),
+  and the asset readers `PastPapers`, `ClassTests`, `PastPrepStore`. It imports the domain only.
+* `ui/` has screens and ViewModels. A ViewModel asks for domain interfaces or use-cases, never for Room, Retrofit or Prefs.
+* `ArchitectureTest` checks all of this from the source files. The only screens that still import `data` are the WebView / HTTP adapters (SbWebView, WebPool, ReaderViewModel,
+  ReportRepository, AppViewModel's device token): they are listed, with the reason, in `app/src/test/resources/architecture/ui-imports-data.txt`, a list that may only shrink.
 
-**Done:** Library (bookmarks, notes, reading position, my class) and Saved: `domain/model/Library.kt`, `domain/repository/LibraryRepository.kt`,
-`domain/usecase/SavedUseCases.kt`, `ui/me/SavedViewModel.kt`; unit tests with a fake repository in `SavedUseCasesTest`.
-
-**Done (2):** Entitlements / access: `domain/model/Entitlements.kt` (Access, Subscription, FreeAllowance, Entitlements), `domain/access/AccessRules.kt` (the rules, pure Kotlin;
-it moved from the `access` package), `domain/repository/EntitlementsRepository.kt`; `data/repo/EntitlementsRepositoryImpl` keeps the server JSON (`EntitlementsDto`, flags,
-app lock, device limit) and maps it with `data/remote/EntitlementsMapper.kt` (`toDomain()`); `AccessRulesDomainTest` runs the rules on domain models, `AccessRulesTest` on the server's real answers.
-
-**Next, one feature at a time** (each: model -> interface -> implementation -> binding -> ViewModel -> tests, then a build and a phone check):
-Tests Prep (`data/prep`, `PastPrep*`: 1500+ line screen to split),
-Offline books, Feed, Sign-in / profile (`Prefs`, `UserDto`). Rules of thumb: a DTO of the server stays in `data/remote`; the domain gets its own model
-and the data layer maps (`toDomain()`); a screen over ~500 lines is split into state, ViewModel and small composables.
+**Adding a feature:** model -> interface (domain) -> implementation (data) -> binding (di/RepositoryModule) -> ViewModel -> tests (a fake implementation in the test, no Android).
+A DTO of the server stays in `data/remote` unless a screen needs it, then it is a domain model; a screen over ~500 lines is split into state, ViewModel and small composables
+(PastPrepScreen.kt, 1500+ lines, is still to be split).

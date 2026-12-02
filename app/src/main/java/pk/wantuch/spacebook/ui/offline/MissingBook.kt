@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import pk.wantuch.spacebook.data.offline.DownloadProgress
+import pk.wantuch.spacebook.domain.model.DownloadProgress
 
 /**
  * Shown instead of a blank page when the book's files are not on the phone and there is no way to fetch them right now.

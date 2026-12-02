@@ -8,14 +8,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import pk.wantuch.spacebook.data.Prefs
-import pk.wantuch.spacebook.data.play.McqBankSource
-import pk.wantuch.spacebook.data.play.Mcq
-import pk.wantuch.spacebook.data.play.PlayStore
-import pk.wantuch.spacebook.data.play.XP_CORRECT
-import pk.wantuch.spacebook.data.play.XP_STAR
-import pk.wantuch.spacebook.data.play.XP_TRY
-import pk.wantuch.spacebook.data.play.classNumber
+import pk.wantuch.spacebook.domain.repository.PreferencesRepository
+import pk.wantuch.spacebook.domain.repository.McqBankSource
+import pk.wantuch.spacebook.domain.model.Mcq
+import pk.wantuch.spacebook.domain.repository.PlayStore
+import pk.wantuch.spacebook.domain.model.XP_CORRECT
+import pk.wantuch.spacebook.domain.model.XP_STAR
+import pk.wantuch.spacebook.domain.model.XP_TRY
+import pk.wantuch.spacebook.domain.model.classNumber
 import javax.inject.Inject
 import kotlin.random.Random
 
@@ -38,7 +38,7 @@ const val QUIZ_LENGTH = 5
 class QuizViewModel @Inject constructor(
     private val source: McqBankSource,
     private val play: PlayStore,
-    private val prefs: Prefs,
+    private val prefs: PreferencesRepository,
 ) : ViewModel() {
 
     private val _ui = MutableStateFlow(QuizUi())

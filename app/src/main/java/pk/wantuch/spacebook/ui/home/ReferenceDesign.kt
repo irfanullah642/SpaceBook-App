@@ -30,7 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import pk.wantuch.spacebook.data.prep.PrepSnapshot
+import pk.wantuch.spacebook.domain.model.PrepSnapshot
 
 private val Blue = Color(0xFF0785FF)
 private val Green = Color(0xFF079F51)

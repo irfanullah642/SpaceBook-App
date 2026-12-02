@@ -1,8 +1,7 @@
-package pk.wantuch.spacebook.data.prep
+package pk.wantuch.spacebook.domain.model
 
-import android.content.Context
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.Serializable
 
 /** What the books hold of one language's grammar: topics, lessons (teaching text) and practice questions. */
 @Serializable
@@ -28,8 +27,5 @@ data class GrammarSummary(val langs: Map<String, GrammarLang> = emptyMap()) {
         private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
         fun parse(text: String): GrammarSummary? = runCatching { json.decodeFromString<GrammarSummary>(text) }.getOrNull()
-
-        fun load(context: Context): GrammarSummary? =
-            runCatching { context.assets.open("site/content/grammar/index.json").bufferedReader().use { it.readText() } }.getOrNull()?.let(::parse)
     }
 }

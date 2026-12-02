@@ -12,12 +12,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
-import pk.wantuch.spacebook.data.remote.ApiResult
-import pk.wantuch.spacebook.data.remote.FeedBlockDto
-import pk.wantuch.spacebook.data.remote.FeedCommentDto
-import pk.wantuch.spacebook.data.remote.FeedPostDto
-import pk.wantuch.spacebook.data.repo.FeedFilter
-import pk.wantuch.spacebook.data.repo.FeedRepository
+import pk.wantuch.spacebook.domain.model.ApiResult
+import pk.wantuch.spacebook.domain.model.FeedBlockDto
+import pk.wantuch.spacebook.domain.model.FeedCommentDto
+import pk.wantuch.spacebook.domain.model.FeedPostDto
+import pk.wantuch.spacebook.domain.model.FeedFilter
+import pk.wantuch.spacebook.domain.repository.FeedRepository
 import javax.inject.Inject
 
 data class FeedState(
@@ -384,7 +384,7 @@ class FeedViewModel @Inject constructor(
         f.code == 401 -> "Please sign in to use the News Feed."
         f.code == 429 -> f.message
         // a missing file answers 404 with a web page, not with the feed's own JSON, so the message is the generic one: the server has no News Feed yet
-        f.code == 404 && f.message == pk.wantuch.spacebook.data.remote.FRIENDLY_ERROR -> "The News Feed is not available right now. Please try again later."
+        f.code == 404 && f.message == pk.wantuch.spacebook.domain.model.FRIENDLY_ERROR -> "The News Feed is not available right now. Please try again later."
         else -> f.message
     }
 

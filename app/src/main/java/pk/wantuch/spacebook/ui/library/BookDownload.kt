@@ -33,7 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import pk.wantuch.spacebook.data.offline.OfflineRepository
+import pk.wantuch.spacebook.domain.repository.OfflineRepository
 import pk.wantuch.spacebook.ui.offline.formatBytes
 
 /** The book page's "Download all chapters": every chapter of the book onto the phone, so each one opens at once from the phone. */

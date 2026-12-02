@@ -90,10 +90,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import pk.wantuch.spacebook.domain.model.Bookmark
-import pk.wantuch.spacebook.data.local.ItemCodec
+import pk.wantuch.spacebook.domain.model.cleanTab
 import pk.wantuch.spacebook.domain.model.Note
 import pk.wantuch.spacebook.domain.model.ReadingPosition
-import pk.wantuch.spacebook.data.splitTitle
+import pk.wantuch.spacebook.domain.model.splitTitle
 import pk.wantuch.spacebook.ui.AppViewModel
 import pk.wantuch.spacebook.ui.components.EmptyState
 import pk.wantuch.spacebook.ui.components.LoadingPanel
@@ -252,7 +252,7 @@ fun ReaderScreen(
         if (d != null && d.finished && d.failed == 0 && d.label == subject?.name && (controller.missing != null || splitBook)) controller.reload()
     }
     // remember where the student is
-    val tabName = ItemCodec.cleanTab(web.tab)           // "Lessons", "Exercises" ...: the same text the website stores
+    val tabName = cleanTab(web.tab)           // "Lessons", "Exercises" ...: the same text the website stores
     LaunchedEffect(web.page, web.pages, web.tab, chapter, controller.loading) {
         if (subject != null && classDto != null && chapterDto != null && web.ready && !controller.loading) {
             vm.savePosition(ReadingPosition(subject.id, classDto.id, chapter, chapterDto.t, web.page, web.pages, System.currentTimeMillis(), tabName))

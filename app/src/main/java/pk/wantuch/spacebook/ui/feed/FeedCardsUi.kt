@@ -35,7 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import pk.wantuch.spacebook.data.feed.FeedCard
+import pk.wantuch.spacebook.domain.model.FeedCard
 import pk.wantuch.spacebook.ui.theme.Sb
 
 private val Orange = Color(0xFFF59E0B)

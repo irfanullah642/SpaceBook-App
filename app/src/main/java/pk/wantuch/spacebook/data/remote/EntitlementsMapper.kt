@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.data.remote
 
+import pk.wantuch.spacebook.domain.model.PlanEntDto
 import pk.wantuch.spacebook.domain.model.Access
 import pk.wantuch.spacebook.domain.model.Entitlements
 import pk.wantuch.spacebook.domain.model.FreeAllowance

@@ -1,5 +1,7 @@
 package pk.wantuch.spacebook.ui.library
 
+import pk.wantuch.spacebook.domain.model.ProjectWords
+import pk.wantuch.spacebook.platform.load
 import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.compose.foundation.background
 import pk.wantuch.spacebook.R
@@ -79,11 +81,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import pk.wantuch.spacebook.domain.model.ReadingPosition
-import pk.wantuch.spacebook.data.remote.Catalog
+import pk.wantuch.spacebook.domain.model.Catalog
 import pk.wantuch.spacebook.domain.repository.LibraryRepository
-import pk.wantuch.spacebook.data.remote.ClassDto
-import pk.wantuch.spacebook.data.remote.SubjectDto
-import pk.wantuch.spacebook.data.splitTitle
+import pk.wantuch.spacebook.domain.model.ClassDto
+import pk.wantuch.spacebook.domain.model.SubjectDto
+import pk.wantuch.spacebook.domain.model.splitTitle
 import pk.wantuch.spacebook.ui.AppViewModel
 import pk.wantuch.spacebook.ui.components.BookCover
 import pk.wantuch.spacebook.ui.components.ClassStrip
@@ -115,7 +117,7 @@ fun LibraryScreen(app: AppViewModel, onOpenSubject: (String) -> Unit, onSearch: 
     val entitlements by app.entitlements.collectAsStateWithLifecycle()
     val owner by app.ownerPass.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
-    val words = remember { pk.wantuch.spacebook.data.prep.ProjectWords.load(context) }
+    val words = remember { pk.wantuch.spacebook.domain.model.ProjectWords.load(context) }
     val classes = catalog?.classes.orEmpty()
     var picked by remember(classes.size, startClass) {   // startClass: the class tapped on the class selection page (ClassGallery.kt)
         mutableStateOf(classes.firstOrNull { it.id == startClass.ifBlank { state.classId } }?.id ?: classes.firstOrNull()?.id.orEmpty())
@@ -155,7 +157,7 @@ internal fun LibraryContent(
     fullAccess: (String) -> Boolean = { true },
     freeChapters: Int = 1,
     onUnlock: () -> Unit = {},
-    words: pk.wantuch.spacebook.data.prep.WordCounts? = null,
+    words: pk.wantuch.spacebook.domain.model.WordCounts? = null,
 ) {
     val cls = classes.firstOrNull { it.id == pickedId }
     val navy = Color(0xFF0B2056)
@@ -309,7 +311,7 @@ private fun search(catalog: Catalog?, q: String): List<Hit> {
 @HiltViewModel
 class SearchViewModel @javax.inject.Inject constructor(
     private val books: pk.wantuch.spacebook.data.search.BookSearch,
-    private val offline: pk.wantuch.spacebook.data.offline.OfflineRepository,
+    private val offline: pk.wantuch.spacebook.domain.repository.OfflineRepository,
 ) : ViewModel() {
     var inBooks by mutableStateOf<List<pk.wantuch.spacebook.data.search.BookHit>>(emptyList())
         private set

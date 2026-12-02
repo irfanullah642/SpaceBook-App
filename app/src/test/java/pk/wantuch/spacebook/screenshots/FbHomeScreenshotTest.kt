@@ -14,9 +14,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import pk.wantuch.spacebook.data.prep.PrepSnapshot
-import pk.wantuch.spacebook.data.prep.ProjectWords
-import pk.wantuch.spacebook.data.remote.Catalog
+import pk.wantuch.spacebook.domain.model.PrepSnapshot
+import pk.wantuch.spacebook.domain.model.ProjectWords
+import pk.wantuch.spacebook.domain.model.Catalog
 import pk.wantuch.spacebook.ui.feed.CommentsState
 import pk.wantuch.spacebook.ui.feed.FeedCallbacks
 import pk.wantuch.spacebook.ui.feed.FeedContent

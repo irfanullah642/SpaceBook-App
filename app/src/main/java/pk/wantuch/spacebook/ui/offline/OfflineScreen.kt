@@ -84,10 +84,10 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import pk.wantuch.spacebook.data.offline.DownloadProgress
-import pk.wantuch.spacebook.data.offline.OfflineRepository
-import pk.wantuch.spacebook.data.offline.OfflineStat
-import pk.wantuch.spacebook.data.repo.CatalogRepository
+import pk.wantuch.spacebook.domain.model.DownloadProgress
+import pk.wantuch.spacebook.domain.repository.OfflineRepository
+import pk.wantuch.spacebook.domain.model.OfflineStat
+import pk.wantuch.spacebook.domain.repository.CatalogRepository
 import javax.inject.Inject
 
 data class OfflineClassRow(val classId: String, val name: String, val subjectIds: List<String>, val stat: OfflineStat)

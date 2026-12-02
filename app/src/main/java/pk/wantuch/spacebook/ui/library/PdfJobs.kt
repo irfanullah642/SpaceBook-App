@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import pk.wantuch.spacebook.data.Prefs
+import pk.wantuch.spacebook.domain.repository.PreferencesRepository
 import pk.wantuch.spacebook.ui.web.WebController
 import pk.wantuch.spacebook.ui.web.WebPool
 import javax.inject.Inject
@@ -45,7 +45,7 @@ private data class PdfStatusDto(val text: String = "", val err: Boolean = false,
 class PdfJobs @Inject constructor(
     @ApplicationContext private val ctx: Context,
     private val pool: WebPool,
-    private val prefs: Prefs,
+    private val prefs: PreferencesRepository,
     private val json: Json,
 ) {
     data class Job(val id: Int, val key: String, val mode: String, val label: String, val text: String, val busy: Boolean, val ok: Boolean = false, val err: Boolean = false)

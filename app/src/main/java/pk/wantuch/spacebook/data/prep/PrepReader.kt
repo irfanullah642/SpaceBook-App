@@ -1,5 +1,7 @@
 package pk.wantuch.spacebook.data.prep
 
+import pk.wantuch.spacebook.domain.model.PrepSnapshot
+import pk.wantuch.spacebook.domain.model.TestMeta
 import android.annotation.SuppressLint
 import android.content.Context
 import android.webkit.WebResourceRequest
@@ -29,21 +31,21 @@ import kotlin.coroutines.resume
  * runs in it and returns the summary, and the WebView is thrown away. Takes a fraction of a second.
  */
 @Singleton
-class PrepReader @Inject constructor(
+class PrepReaderImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val endpoint: Endpoint,
     private val json: Json,
-) {
+) : pk.wantuch.spacebook.domain.repository.PrepReader {
     private val summaryJs by lazy { context.assets.open("prep_summary.js").bufferedReader().use { it.readText() } }
     private val testsJson by lazy { context.assets.open("prep_tests.json").bufferedReader().use { it.readText() } }
 
     /** the tests PST, CT, SST ... (also used to name a test the student started) */
-    val tests: List<TestMeta> by lazy { runCatching { json.decodeFromString<List<TestMeta>>(testsJson) }.getOrDefault(emptyList()) }
+    override val tests: List<TestMeta> by lazy { runCatching { json.decodeFromString<List<TestMeta>>(testsJson) }.getOrDefault(emptyList()) }
 
     /** @param hints how the student may be named in the test record (id, name), most likely first
      *  @return null when the page could not be read (the caller keeps what it showed before) */
     @SuppressLint("SetJavaScriptEnabled")
-    suspend fun read(hints: List<String>): PrepSnapshot? = withContext(Dispatchers.Main) {
+    override suspend fun read(hints: List<String>): PrepSnapshot? = withContext(Dispatchers.Main) {
         withTimeoutOrNull(10_000) {
             suspendCancellableCoroutine { cont ->
                 val wv = WebView(context)
@@ -87,7 +89,7 @@ class PrepReader @Inject constructor(
      * Counts answers from the Tests Preps practice page in the website's own study records, so My Stats (here and on the website) shows them:
      * sbStudyLog:v1 (the website's study log, per day) and the Tests Preps record sbTP:v1:<student> (per test and in total, per day).
      */
-    fun logAnswer(hints: List<String>, testId: String, ok: Boolean, ms: Long = 0) {
+    override fun logAnswer(hints: List<String>, testId: String, ok: Boolean, ms: Long) {
         synchronized(pending) {
             val a = pending.getOrPut(testId) { IntArray(3) }
             if (ok) a[0]++ else a[1]++
@@ -97,7 +99,7 @@ class PrepReader @Inject constructor(
     }
 
     /** study time on the page without an answer (added to today's minutes) */
-    fun logTime(hints: List<String>, testId: String, ms: Long) {
+    override fun logTime(hints: List<String>, testId: String, ms: Long) {
         if (ms <= 0) return
         synchronized(pending) { pending.getOrPut(testId) { IntArray(3) }[2] += ms.coerceAtMost(60 * 60_000).toInt() }
         logScope.launch { flush(hints) }

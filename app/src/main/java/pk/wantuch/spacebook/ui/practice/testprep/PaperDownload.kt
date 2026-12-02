@@ -42,9 +42,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
-import pk.wantuch.spacebook.data.prep.PastPaper
-import pk.wantuch.spacebook.data.prep.PastPapers
-import pk.wantuch.spacebook.data.prep.PrepText
+import pk.wantuch.spacebook.domain.model.PastPaper
+import pk.wantuch.spacebook.platform.PastPapers
+import pk.wantuch.spacebook.platform.PrepText
 import pk.wantuch.spacebook.ui.web.PdfSave
 
 /*

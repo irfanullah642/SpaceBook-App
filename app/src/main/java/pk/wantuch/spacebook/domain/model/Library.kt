@@ -42,3 +42,6 @@ data class ReadingPosition(
 data class SavedItems(val bookmarks: List<Bookmark>, val notes: List<Note>) {
     val isEmpty: Boolean get() = bookmarks.isEmpty() && notes.isEmpty()
 }
+
+/** The text of a tab as the website stores it: letters, digits, space, _ and - only (emojis go), at most 30 characters. */
+fun cleanTab(raw: String): String = raw.filter { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == ' ' || it == '_' || it == '-' }.trim().take(30)

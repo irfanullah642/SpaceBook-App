@@ -58,13 +58,13 @@ data class Reminder(val key: String, val at: Long, val title: String, val body: 
  * sent anywhere. Android may delay a job by a few minutes when the phone is dozing; a daily refresh also covers a phone that was switched off.
  */
 @Singleton
-class ReminderScheduler @Inject constructor(
+class ReminderSchedulerImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val reader: ReminderReader,
     private val prefs: Prefs,
-) {
+) : pk.wantuch.spacebook.domain.repository.ReminderScheduler {
     /** Reads the plans and replaces what is scheduled. Off: everything scheduled is cancelled. A page that could not be read leaves things as they were. */
-    suspend fun refresh(): Int {
+    override suspend fun refresh(): Int {
         val wm = WorkManager.getInstance(context)
         if (!prefs.state.first().remindersOn) { cancel(); return 0 }
         wm.enqueueUniquePeriodicWork(DAILY, ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<ReminderRefreshWorker>(1, TimeUnit.DAYS).build())
@@ -82,7 +82,7 @@ class ReminderScheduler @Inject constructor(
         return list.size
     }
 
-    fun cancel() {
+    override fun cancel() {
         val wm = WorkManager.getInstance(context)
         wm.cancelAllWorkByTag(TAG)
         wm.cancelUniqueWork(DAILY)
@@ -91,41 +91,26 @@ class ReminderScheduler @Inject constructor(
     companion object {
         const val TAG = "study-reminder"
         const val DAILY = "study-reminder-refresh"
-        const val CHANNEL = "study_reminders"
+        const val CHANNEL = pk.wantuch.spacebook.platform.StudyNotifications.CHANNEL
 
-        fun canNotify(context: Context): Boolean =
-            Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        fun canNotify(context: Context): Boolean = pk.wantuch.spacebook.platform.StudyNotifications.canNotify(context)
 
         /** Posts one reminder now (a tap opens the app on the Plan tab). Silent when the phone has not allowed notifications. */
-        fun notify(context: Context, key: String, title: String, body: String) {
-            if (!canNotify(context)) return
-            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
-                nm.createNotificationChannel(NotificationChannel(CHANNEL, "Study reminders", NotificationManager.IMPORTANCE_HIGH).apply { description = "It is time for a session of your study plan" })
-            }
-            val open = PendingIntent.getActivity(
-                context, key.hashCode(), Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN, "plan").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
-            nm.notify(key.hashCode(), NotificationCompat.Builder(context, CHANNEL)
-                .setSmallIcon(R.mipmap.ic_launcher).setContentTitle(title).setContentText(body.lineSequence().firstOrNull().orEmpty())
-                .setStyle(NotificationCompat.BigTextStyle().bigText(body)).setContentIntent(open).setAutoCancel(true)
-                .setCategory(NotificationCompat.CATEGORY_REMINDER).setPriority(NotificationCompat.PRIORITY_HIGH).build())
-        }
+        fun notify(context: Context, key: String, title: String, body: String) = pk.wantuch.spacebook.platform.StudyNotifications.notify(context, key, title, body)
     }
 }
 
 @HiltWorker
 class ReminderWorker @AssistedInject constructor(@Assisted context: Context, @Assisted params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        ReminderScheduler.notify(applicationContext, inputData.getString("key").orEmpty(), inputData.getString("title").orEmpty(), inputData.getString("body").orEmpty())
+        ReminderSchedulerImpl.notify(applicationContext, inputData.getString("key").orEmpty(), inputData.getString("title").orEmpty(), inputData.getString("body").orEmpty())
         return Result.success()
     }
 }
 
 /** Once a day: read the plans again (plans change, the phone may have been off) and schedule the coming week. */
 @HiltWorker
-class ReminderRefreshWorker @AssistedInject constructor(@Assisted context: Context, @Assisted params: WorkerParameters, private val scheduler: ReminderScheduler) : CoroutineWorker(context, params) {
+class ReminderRefreshWorker @AssistedInject constructor(@Assisted context: Context, @Assisted params: WorkerParameters, private val scheduler: ReminderSchedulerImpl) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result { scheduler.refresh(); return Result.success() }
 }
 

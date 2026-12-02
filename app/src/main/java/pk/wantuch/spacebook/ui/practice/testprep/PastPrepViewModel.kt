@@ -13,22 +13,22 @@ import kotlinx.coroutines.Job
 import kotlinx.serialization.encodeToString
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import pk.wantuch.spacebook.data.Prefs
+import pk.wantuch.spacebook.domain.repository.PreferencesRepository
 import pk.wantuch.spacebook.domain.access.AccessRules
-import pk.wantuch.spacebook.data.prep.ClassMcqs
-import pk.wantuch.spacebook.data.prep.ClassTests
-import pk.wantuch.spacebook.data.prep.CtBook
-import pk.wantuch.spacebook.data.prep.CtBookRef
-import pk.wantuch.spacebook.data.prep.CtItem
-import pk.wantuch.spacebook.data.prep.CourseMcq
-import pk.wantuch.spacebook.data.prep.PastPaper
-import pk.wantuch.spacebook.data.prep.PastPaperRef
-import pk.wantuch.spacebook.data.prep.PastPapers
-import pk.wantuch.spacebook.data.prep.PastPrepRecord
-import pk.wantuch.spacebook.data.prep.PastPrepStore
-import pk.wantuch.spacebook.data.prep.PastQuestion
-import pk.wantuch.spacebook.data.prep.PrepReader
-import pk.wantuch.spacebook.data.prep.RestudyItem
+import pk.wantuch.spacebook.domain.model.ClassMcqs
+import pk.wantuch.spacebook.platform.ClassTests
+import pk.wantuch.spacebook.domain.model.CtBook
+import pk.wantuch.spacebook.domain.model.CtBookRef
+import pk.wantuch.spacebook.domain.model.CtItem
+import pk.wantuch.spacebook.domain.model.CourseMcq
+import pk.wantuch.spacebook.domain.model.PastPaper
+import pk.wantuch.spacebook.domain.model.PastPaperRef
+import pk.wantuch.spacebook.platform.PastPapers
+import pk.wantuch.spacebook.domain.model.PastPrepRecord
+import pk.wantuch.spacebook.platform.PastPrepStore
+import pk.wantuch.spacebook.domain.model.PastQuestion
+import pk.wantuch.spacebook.domain.repository.PrepReader
+import pk.wantuch.spacebook.domain.model.RestudyItem
 import javax.inject.Inject
 
 /**
@@ -40,7 +40,7 @@ import javax.inject.Inject
 class PastPrepViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val reader: PrepReader,
-    private val prefs: Prefs,
+    private val prefs: PreferencesRepository,
     private val entitlements: pk.wantuch.spacebook.domain.repository.EntitlementsRepository,
     private val owner: pk.wantuch.spacebook.access.OwnerPass,
     private val api: pk.wantuch.spacebook.data.remote.ApiService,
@@ -156,7 +156,7 @@ class PastPrepViewModel @Inject constructor(
     }
 
     /** the dashboard's study log numbers (streak, today, the last days), read from the study log like the Home page does */
-    var dash by mutableStateOf<pk.wantuch.spacebook.data.prep.PrepSnapshot?>(null); private set
+    var dash by mutableStateOf<pk.wantuch.spacebook.domain.model.PrepSnapshot?>(null); private set
     fun loadDash() { viewModelScope.launch { reader.read(hints)?.let { dash = it } } }
 
     /** the page is on screen / left: the time in between counts as study time */
@@ -448,7 +448,7 @@ class PastPrepViewModel @Inject constructor(
     suspend fun paidPrep(): Boolean {
         val dto = entitlements.current.first()
         // a free download holds this person's free MCQs: demo user 10, free account 50 (the server's numbers)
-        pk.wantuch.spacebook.data.prep.ClassTests.FREE_DL = dto.free.prepQ.limit.takeIf { it > 0 } ?: if (dto.signedIn) 50 else 10
+        pk.wantuch.spacebook.platform.ClassTests.FREE_DL = dto.free.prepQ.limit.takeIf { it > 0 } ?: if (dto.signedIn) 50 else 10
         return AccessRules.unlimited(AccessRules.fromSubscriptions(dto, System.currentTimeMillis()), "prep_q", cls.toString(), ctBook?.s.orEmpty(), owner.on.value)
     }
 
@@ -456,7 +456,7 @@ class PastPrepViewModel @Inject constructor(
     // Class N: N x 100 MCQs; each question can be changed N-1 times.
 
     /** the open class's test, and that class's books (the MCQs) */
-    var cw by mutableStateOf<pk.wantuch.spacebook.data.prep.CwClass?>(null); private set
+    var cw by mutableStateOf<pk.wantuch.spacebook.domain.model.CwClass?>(null); private set
     private var cwBooks: Map<String, CtBook> = emptyMap()
     private val cwPos = mutableStateMapOf<Int, Int>()
 
@@ -478,7 +478,7 @@ class PastPrepViewModel @Inject constructor(
     }
 
     /** the MCQ shown for question [n] (1-based): its place among the question and its changes, and the MCQ */
-    class CwPick(val n: Int, val pos: Int, val total: Int, val ref: pk.wantuch.spacebook.data.prep.CwRef)
+    class CwPick(val n: Int, val pos: Int, val total: Int, val ref: pk.wantuch.spacebook.domain.model.CwRef)
 
     fun cwPick(n: Int): CwPick? {
         val c = cw ?: return null
@@ -527,33 +527,33 @@ class PastPrepViewModel @Inject constructor(
     // ---------- "How to solve" (2026-11-22): the window with a maths question's working (HowToSolve.kt; the website's openSolve) ----------
 
     /** the question whose working is shown (null = the window is closed) */
-    var solving by mutableStateOf<pk.wantuch.spacebook.data.prep.SolveItem?>(null); private set
+    var solving by mutableStateOf<pk.wantuch.spacebook.domain.model.SolveItem?>(null); private set
     /** SpaceBook AI's detailed solution: null while it loads; hidden when the AI is off */
-    var aiSolution by mutableStateOf<pk.wantuch.spacebook.data.remote.SolveDto?>(null); private set
+    var aiSolution by mutableStateOf<pk.wantuch.spacebook.domain.model.SolveDto?>(null); private set
     var aiLoading by mutableStateOf(false); private set
-    private val aiMemo = HashMap<pk.wantuch.spacebook.data.prep.SolveItem, pk.wantuch.spacebook.data.remote.SolveDto>()
+    private val aiMemo = HashMap<pk.wantuch.spacebook.domain.model.SolveItem, pk.wantuch.spacebook.domain.model.SolveDto>()
     private var aiJob: Job? = null
 
-    fun openSolve(item: pk.wantuch.spacebook.data.prep.SolveItem?) {
+    fun openSolve(item: pk.wantuch.spacebook.domain.model.SolveItem?) {
         if (item == null || item.a !in item.o.indices) return
         solving = item
         loadSolution(item)
     }
     fun closeSolve() { aiJob?.cancel(); solving = null; aiSolution = null; aiLoading = false }
     fun retrySolve() { solving?.let { loadSolution(it) } }
-    private fun loadSolution(item: pk.wantuch.spacebook.data.prep.SolveItem) {
+    private fun loadSolution(item: pk.wantuch.spacebook.domain.model.SolveItem) {
         aiJob?.cancel()
         aiMemo[item]?.let { aiSolution = it; aiLoading = false; return }
         aiSolution = null
         aiLoading = true
         aiJob = viewModelScope.launch {
             val r = pk.wantuch.spacebook.data.remote.apiCall(json) {
-                api.solve(pk.wantuch.spacebook.data.remote.SolveBody(pk.wantuch.spacebook.data.prep.PrepText.stem(item.q), item.o, item.a, item.e))
+                api.solve(pk.wantuch.spacebook.domain.model.SolveBody(pk.wantuch.spacebook.platform.PrepText.stem(item.q), item.o, item.a, item.e))
             }
             if (solving != item) return@launch
             aiSolution = when (r) {
-                is pk.wantuch.spacebook.data.remote.ApiResult.Success -> r.value.also { if (it.ok || it.ai == false) aiMemo[item] = it }
-                is pk.wantuch.spacebook.data.remote.ApiResult.Failure -> pk.wantuch.spacebook.data.remote.SolveDto(
+                is pk.wantuch.spacebook.domain.model.ApiResult.Success -> r.value.also { if (it.ok || it.ai == false) aiMemo[item] = it }
+                is pk.wantuch.spacebook.domain.model.ApiResult.Failure -> pk.wantuch.spacebook.domain.model.SolveDto(
                     ok = false, error = if (r.offline) "You are offline: the steps above are from the book." else r.message, limit = r.code == 429)
             }
             aiLoading = false

@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
-import pk.wantuch.spacebook.data.remote.ApiResult
+import pk.wantuch.spacebook.domain.model.ApiResult
 import pk.wantuch.spacebook.data.remote.ApiService
 import pk.wantuch.spacebook.data.remote.ConsumeBody
 import pk.wantuch.spacebook.domain.model.Entitlements

@@ -50,8 +50,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
-import pk.wantuch.spacebook.data.remote.SubjectDto
-import pk.wantuch.spacebook.data.splitTitle
+import pk.wantuch.spacebook.domain.model.SubjectDto
+import pk.wantuch.spacebook.domain.model.splitTitle
 
 /** One of the website's four chapter PDFs (js/sb_chapter_tools.js EDITIONS). */
 private data class Edition(val mode: String, val name: String, val tag: String, val desc: String, val color: Color)

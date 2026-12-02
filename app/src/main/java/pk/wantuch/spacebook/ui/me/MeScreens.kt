@@ -88,7 +88,7 @@ import pk.wantuch.spacebook.BuildConfig
 import pk.wantuch.spacebook.domain.model.Bookmark
 import pk.wantuch.spacebook.domain.model.Note
 import pk.wantuch.spacebook.domain.repository.LibraryRepository
-import pk.wantuch.spacebook.data.splitTitle
+import pk.wantuch.spacebook.domain.model.splitTitle
 import pk.wantuch.spacebook.ui.AppViewModel
 import pk.wantuch.spacebook.ui.components.EmptyState
 import pk.wantuch.spacebook.ui.components.SubjectAvatar
@@ -202,9 +202,9 @@ internal fun PlansCard(plans: List<pk.wantuch.spacebook.domain.model.Subscriptio
 
 @Composable
 internal fun MeContent(
-    user: pk.wantuch.spacebook.data.remote.UserDto?,
+    user: pk.wantuch.spacebook.domain.model.UserDto?,
     coins: Int,
-    classes: List<pk.wantuch.spacebook.data.remote.ClassDto>,
+    classes: List<pk.wantuch.spacebook.domain.model.ClassDto>,
     classId: String,
     onPickClass: (String) -> Unit,
     onSignIn: () -> Unit,
@@ -395,7 +395,7 @@ fun SettingsScreen(app: AppViewModel, onBack: () -> Unit) {
                     Text("A notification when a session of your study plan starts, with what to study.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 androidx.compose.material3.Switch(checked = state.remindersOn, onCheckedChange = { on ->
-                    if (on && !pk.wantuch.spacebook.data.reminders.ReminderScheduler.canNotify(ctx)) askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    if (on && !pk.wantuch.spacebook.platform.StudyNotifications.canNotify(ctx)) askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                     else app.setReminders(on)
                 })
             }

@@ -33,8 +33,8 @@ import org.robolectric.annotation.Config
 import pk.wantuch.spacebook.data.remote.ApiService
 import pk.wantuch.spacebook.data.remote.Endpoint
 import pk.wantuch.spacebook.data.remote.SiteInterceptor
-import pk.wantuch.spacebook.data.repo.FeedFilter
-import pk.wantuch.spacebook.data.repo.FeedRepository
+import pk.wantuch.spacebook.domain.model.FeedFilter
+import pk.wantuch.spacebook.data.repo.FeedRepositoryImpl
 import pk.wantuch.spacebook.ui.feed.FeedViewModel
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -51,7 +51,7 @@ import java.io.File
 class FeedViewModelTest {
     private lateinit var server: MockWebServer
     private lateinit var context: Context
-    private lateinit var repo: FeedRepository
+    private lateinit var repo: FeedRepositoryImpl
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; explicitNulls = false; encodeDefaults = true }
     private val seen = mutableListOf<RecordedRequest>()
 
@@ -109,7 +109,7 @@ class FeedViewModelTest {
         assertTrue(endpoint.override(server.url("/").toString()))
         val client = OkHttpClient.Builder().addInterceptor(SiteInterceptor(endpoint)).build()
         val api = Retrofit.Builder().baseUrl(Endpoint.DEFAULT).client(client).addConverterFactory(json.asConverterFactory("application/json".toMediaType())).build().create(ApiService::class.java)
-        repo = FeedRepository(context, api, json)
+        repo = FeedRepositoryImpl(context, api, json)
     }
 
     @After fun tearDown() {

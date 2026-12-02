@@ -89,7 +89,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CoroutineScope
-import pk.wantuch.spacebook.data.prep.ClassTests
+import pk.wantuch.spacebook.platform.ClassTests
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -124,13 +124,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.launch
-import pk.wantuch.spacebook.data.prep.CourseMcq
-import pk.wantuch.spacebook.data.prep.PastPapers
-import pk.wantuch.spacebook.data.prep.PrepText
-import pk.wantuch.spacebook.data.prep.PastQuestion
-import pk.wantuch.spacebook.data.prep.RestudyItem
-import pk.wantuch.spacebook.data.prep.HowToSolve
-import pk.wantuch.spacebook.data.prep.SolveItem
+import pk.wantuch.spacebook.domain.model.CourseMcq
+import pk.wantuch.spacebook.platform.PastPapers
+import pk.wantuch.spacebook.platform.PrepText
+import pk.wantuch.spacebook.domain.model.PastQuestion
+import pk.wantuch.spacebook.domain.model.RestudyItem
+import pk.wantuch.spacebook.domain.model.HowToSolve
+import pk.wantuch.spacebook.domain.model.SolveItem
 import pk.wantuch.spacebook.ui.practice.testprep.PastPrepViewModel.Tab
 
 /*

@@ -64,7 +64,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import pk.wantuch.spacebook.data.offline.OfflineRepository
+import pk.wantuch.spacebook.domain.repository.OfflineRepository
 import pk.wantuch.spacebook.ui.components.SbIcons
 
 /*

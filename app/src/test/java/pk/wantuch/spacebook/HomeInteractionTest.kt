@@ -18,9 +18,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import pk.wantuch.spacebook.data.prep.PrepSnapshot
-import pk.wantuch.spacebook.data.prep.ProjectWords
-import pk.wantuch.spacebook.data.remote.Catalog
+import pk.wantuch.spacebook.domain.model.PrepSnapshot
+import pk.wantuch.spacebook.domain.model.ProjectWords
+import pk.wantuch.spacebook.domain.model.Catalog
 import pk.wantuch.spacebook.ui.home.AccountInfo
 import pk.wantuch.spacebook.ui.home.HomeActions
 import pk.wantuch.spacebook.ui.home.HomeContent
@@ -88,7 +88,7 @@ class HomeInteractionTest {
     }
 
     @Test fun noMarkedWordsMeansNothingToReset() {
-        show(HomeActions(), prep = sample.copy(words = pk.wantuch.spacebook.data.prep.WordsDto()))
+        show(HomeActions(), prep = sample.copy(words = pk.wantuch.spacebook.domain.model.WordsDto()))
         assertTrue(rule.onAllNodesWithText("↺ Reset").fetchSemanticsNodes().isEmpty())
     }
 

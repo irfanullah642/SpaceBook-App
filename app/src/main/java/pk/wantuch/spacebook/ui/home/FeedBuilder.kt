@@ -2,9 +2,9 @@ package pk.wantuch.spacebook.ui.home
 
 import pk.wantuch.spacebook.ui.Features
 import pk.wantuch.spacebook.domain.model.ReadingPosition
-import pk.wantuch.spacebook.data.remote.Catalog
-import pk.wantuch.spacebook.data.remote.ChapterDto
-import pk.wantuch.spacebook.data.remote.SubjectDto
+import pk.wantuch.spacebook.domain.model.Catalog
+import pk.wantuch.spacebook.domain.model.ChapterDto
+import pk.wantuch.spacebook.domain.model.SubjectDto
 
 /** One post of the Home feed. [id] is stable so a like on it survives a refresh. */
 sealed interface FeedPost {

@@ -29,7 +29,7 @@ object ItemCodec {
     val KINDS = setOf(BM, NOTE, POS, PREF)
 
     /** The text of a tab as the website stores it: letters, digits, space, _ and - only (emojis go), at most 30 characters. */
-    fun cleanTab(raw: String): String = raw.filter { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == ' ' || it == '_' || it == '-' }.trim().take(30)
+    fun cleanTab(raw: String): String = pk.wantuch.spacebook.domain.model.cleanTab(raw)
 
     fun bookmarkKey(subject: String, chapter: Int, tab: String, page: Int) = "$subject|$chapter|${cleanTab(tab)}|$page"
 

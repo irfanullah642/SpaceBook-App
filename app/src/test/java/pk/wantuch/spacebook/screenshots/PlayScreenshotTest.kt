@@ -10,7 +10,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import pk.wantuch.spacebook.data.play.McqBank
+import pk.wantuch.spacebook.domain.model.McqBank
 import pk.wantuch.spacebook.expiry.UnlockResult
 import pk.wantuch.spacebook.ui.lock.LockScreen
 import pk.wantuch.spacebook.ui.play.QuizContent

@@ -7,16 +7,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import pk.wantuch.spacebook.data.Prefs
-import pk.wantuch.spacebook.data.prep.PrepReader
-import pk.wantuch.spacebook.data.prep.PrepSnapshot
+import pk.wantuch.spacebook.domain.repository.PreferencesRepository
+import pk.wantuch.spacebook.domain.repository.PrepReader
+import pk.wantuch.spacebook.domain.model.PrepSnapshot
 import javax.inject.Inject
 
 /** Practice tab state: whether test preps or study plans have been started. */
 @HiltViewModel
 class PracticeViewModel @Inject constructor(
     private val reader: PrepReader,
-    private val prefs: Prefs,
+    private val prefs: PreferencesRepository,
 ) : ViewModel() {
 
     private val _prep = MutableStateFlow<PrepSnapshot?>(null)

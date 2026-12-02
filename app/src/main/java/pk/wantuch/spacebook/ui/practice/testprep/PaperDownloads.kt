@@ -40,9 +40,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import pk.wantuch.spacebook.data.prep.ClassTests
-import pk.wantuch.spacebook.data.prep.CtItem
-import pk.wantuch.spacebook.data.prep.PastPapers
+import pk.wantuch.spacebook.platform.ClassTests
+import pk.wantuch.spacebook.domain.model.CtItem
+import pk.wantuch.spacebook.platform.PastPapers
 import pk.wantuch.spacebook.ui.theme.tc
 import pk.wantuch.spacebook.ui.theme.tf
 import pk.wantuch.spacebook.ui.theme.tx
@@ -224,7 +224,7 @@ internal fun DownloadsSection(vm: PastPrepViewModel, t: TestTrack, pp: Color) {
     var q by remember { mutableStateOf("") }
     var filt by remember { mutableIntStateOf(0) }
     var pool by remember(t.id) { mutableStateOf<PaperLib.Pool?>(null) }
-    var idx by remember { mutableStateOf<pk.wantuch.spacebook.data.prep.CtIndex?>(null) }
+    var idx by remember { mutableStateOf<pk.wantuch.spacebook.domain.model.CtIndex?>(null) }
     var failed by remember(t.id) { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
     LaunchedEffect(t.id, retry) {
@@ -336,7 +336,7 @@ private fun matches(s: PaperList, words: List<String>, filt: Int, used: Set<Stri
     }
 }
 
-private fun libGroups(tab: String, t: TestTrack, pool: PaperLib.Pool, idx: pk.wantuch.spacebook.data.prep.CtIndex?, vm: PastPrepViewModel): List<PaperGroup> {
+private fun libGroups(tab: String, t: TestTrack, pool: PaperLib.Pool, idx: pk.wantuch.spacebook.domain.model.CtIndex?, vm: PastPrepViewModel): List<PaperGroup> {
     val out = ArrayList<PaperGroup>()
     val size = PaperLib.SIZE
     when (tab) {
@@ -378,7 +378,7 @@ private fun libGroups(tab: String, t: TestTrack, pool: PaperLib.Pool, idx: pk.wa
 
 /** one library paper: its PDF is made from the seed and the bank (nothing is stored) */
 private fun startPaper(
-    ctx: Context, scope: CoroutineScope, vm: PastPrepViewModel, t: TestTrack, id: String, idx: pk.wantuch.spacebook.data.prep.CtIndex?, pool: PaperLib.Pool?,
+    ctx: Context, scope: CoroutineScope, vm: PastPrepViewModel, t: TestTrack, id: String, idx: pk.wantuch.spacebook.domain.model.CtIndex?, pool: PaperLib.Pool?,
 ) {
     val p = id.split(':')
     when (p[0]) {
@@ -410,7 +410,7 @@ private fun startPaper(
             PaperDl.run(ctx, scope, vm, t, id, "${t.title} · Mixed · Paper $k", "lib", "practice", "Mixed · all classes · Paper $k",
                 "Mixed paper $k · Classes 1–12 in proportion · ${t.title}", "SpaceBook ${t.title} Mixed Paper $k") {
                 val picks = PaperLib.strataPaper(mix, "mx:${t.id}", k, PaperLib.CAP_MIXED)
-                val files = HashMap<String, Map<String, pk.wantuch.spacebook.data.prep.CtBook>>()
+                val files = HashMap<String, Map<String, pk.wantuch.spacebook.domain.model.CtBook>>()
                 picks.map { it.first }.distinct().forEach { c -> files[c] = ClassTests.classFile(ctx, "cls$c.json").books }
                 picks.mapNotNull { (c, ref) -> files[c]?.get(ref.substringBefore('/'))?.items?.get(ref.substringAfter('/')) }.map { toItem(it) }
             }

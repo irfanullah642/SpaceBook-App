@@ -70,15 +70,13 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import pk.wantuch.spacebook.billing.PlanChoice
 import pk.wantuch.spacebook.billing.PlayBilling
-import pk.wantuch.spacebook.data.remote.ApiResult
-import pk.wantuch.spacebook.data.remote.ApiService
-import pk.wantuch.spacebook.data.remote.SalePlansDto
-import pk.wantuch.spacebook.data.remote.apiCall
+import pk.wantuch.spacebook.domain.model.ApiResult
+import pk.wantuch.spacebook.domain.model.SalePlansDto
 import pk.wantuch.spacebook.ui.AppViewModel
 import javax.inject.Inject
 
 @HiltViewModel
-class PlansViewModel @Inject constructor(private val api: ApiService, private val json: Json, val billing: PlayBilling) : ViewModel() {
+class PlansViewModel @Inject constructor(private val salePlans: pk.wantuch.spacebook.domain.repository.SalePlansRepository, val billing: PlayBilling) : ViewModel() {
     private val _plans = MutableStateFlow<SalePlansDto?>(null)
     val plans: StateFlow<SalePlansDto?> = _plans.asStateFlow()
     /** the support WhatsApp number (digits, 92…) the server sends with the plans */
@@ -90,7 +88,7 @@ class PlansViewModel @Inject constructor(private val api: ApiService, private va
         _error.value = null
         billing.loadProducts()
         viewModelScope.launch {
-            when (val r = apiCall(json) { api.salePlans() }) {
+            when (val r = salePlans.load()) {
                 is ApiResult.Success -> {
                     _plans.value = r.value
                     whatsapp.value = runCatching { (r.value.payment as? kotlinx.serialization.json.JsonObject)?.get("whatsapp")?.let { (it as kotlinx.serialization.json.JsonPrimitive).content } }.getOrNull().orEmpty()
@@ -276,8 +274,8 @@ fun PlansScreen(app: AppViewModel, startClass: String, startSubject: String, sta
                 Glass {
                     Text("Compare the plans", color = white, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Ur("تینوں پلانز کا موازنہ")
-                    fun scope(s: String, p: pk.wantuch.spacebook.data.remote.SalePlanDto) = when (s) { "all" -> "✓ All"; "level" -> "✓ ${p.classes.size} classes"; else -> "✗" }
-                    val rows = listOf<Pair<String, (pk.wantuch.spacebook.data.remote.SalePlanDto) -> String>>(
+                    fun scope(s: String, p: pk.wantuch.spacebook.domain.model.SalePlanDto) = when (s) { "all" -> "✓ All"; "level" -> "✓ ${p.classes.size} classes"; else -> "✗" }
+                    val rows = listOf<Pair<String, (pk.wantuch.spacebook.domain.model.SalePlanDto) -> String>>(
                         "Chapters" to { p -> scope(p.ent.read, p) },
                         "Study Plan" to { p -> scope(p.ent.study, p) },
                         "Past papers & testing" to { p -> if (p.ent.prep) "✓" else "✗" },

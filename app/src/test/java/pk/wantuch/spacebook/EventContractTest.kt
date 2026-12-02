@@ -28,8 +28,8 @@ import pk.wantuch.spacebook.data.local.ItemCodec
 import pk.wantuch.spacebook.domain.model.Note
 import pk.wantuch.spacebook.domain.model.ReadingPosition
 import pk.wantuch.spacebook.data.local.SpaceBookDb
-import pk.wantuch.spacebook.data.remote.DeviceDto
-import pk.wantuch.spacebook.data.remote.UserDto
+import pk.wantuch.spacebook.domain.model.DeviceDto
+import pk.wantuch.spacebook.domain.model.UserDto
 import pk.wantuch.spacebook.data.repo.LibraryRepositoryImpl
 
 /**

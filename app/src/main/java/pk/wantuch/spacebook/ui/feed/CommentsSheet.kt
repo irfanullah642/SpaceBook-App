@@ -62,8 +62,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
-import pk.wantuch.spacebook.data.remote.FeedAuthorDto
-import pk.wantuch.spacebook.data.remote.FeedCommentDto
+import pk.wantuch.spacebook.domain.model.FeedAuthorDto
+import pk.wantuch.spacebook.domain.model.FeedCommentDto
 import pk.wantuch.spacebook.ui.theme.Sb
 
 /** The comments of one post in a sheet that comes up from the bottom, with the box to write one at its foot. */

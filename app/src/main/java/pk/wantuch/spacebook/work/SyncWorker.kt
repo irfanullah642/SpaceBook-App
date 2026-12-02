@@ -6,7 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import pk.wantuch.spacebook.data.repo.SyncRepository
+import pk.wantuch.spacebook.data.repo.SyncRepositoryImpl
 import pk.wantuch.spacebook.expiry.ExpiryGate
 import pk.wantuch.spacebook.expiry.LockState
 
@@ -15,7 +15,7 @@ import pk.wantuch.spacebook.expiry.LockState
 class SyncWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val sync: SyncRepository,
+    private val sync: SyncRepositoryImpl,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result =
         if (ExpiryGate.forApp(applicationContext).check() is LockState.Locked) Result.success()   // an expired preview does nothing in the background

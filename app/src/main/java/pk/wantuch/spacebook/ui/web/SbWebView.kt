@@ -33,9 +33,9 @@ import org.json.JSONObject
 import pk.wantuch.spacebook.BuildConfig
 import kotlinx.coroutines.launch
 import pk.wantuch.spacebook.data.offline.SiteStore
-import pk.wantuch.spacebook.data.remote.DeviceDto
+import pk.wantuch.spacebook.domain.model.DeviceDto
 import pk.wantuch.spacebook.data.remote.Endpoint
-import pk.wantuch.spacebook.data.remote.UserDto
+import pk.wantuch.spacebook.domain.model.UserDto
 import pk.wantuch.spacebook.ui.reader.Lang
 
 /** A file the page asked the app to save (SBDownload in reader_bridge.js). */

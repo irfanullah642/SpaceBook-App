@@ -82,7 +82,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pk.wantuch.spacebook.R
 import pk.wantuch.spacebook.domain.model.Access
-import pk.wantuch.spacebook.data.remote.ClassDto
+import pk.wantuch.spacebook.domain.model.ClassDto
 import pk.wantuch.spacebook.domain.model.Entitlements
 import pk.wantuch.spacebook.ui.home.AssetImage
 import pk.wantuch.spacebook.ui.home.coverFile

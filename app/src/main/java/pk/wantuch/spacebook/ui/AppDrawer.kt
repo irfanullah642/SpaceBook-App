@@ -39,7 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import pk.wantuch.spacebook.data.remote.UserDto
+import pk.wantuch.spacebook.domain.model.UserDto
 import pk.wantuch.spacebook.ui.components.SbIcons
 import pk.wantuch.spacebook.ui.home.HdrBlueLight
 import pk.wantuch.spacebook.ui.home.NavyBrand

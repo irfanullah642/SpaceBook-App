@@ -64,13 +64,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
-import pk.wantuch.spacebook.data.prep.PrepSnapshot
+import pk.wantuch.spacebook.domain.model.PrepSnapshot
 import kotlinx.serialization.json.JsonObject
-import pk.wantuch.spacebook.data.remote.Catalog
-import pk.wantuch.spacebook.data.remote.FeedCommentDto
-import pk.wantuch.spacebook.data.remote.FeedPostDto
-import pk.wantuch.spacebook.data.remote.UserDto
-import pk.wantuch.spacebook.data.repo.FeedFilter
+import pk.wantuch.spacebook.domain.model.Catalog
+import pk.wantuch.spacebook.domain.model.FeedCommentDto
+import pk.wantuch.spacebook.domain.model.FeedPostDto
+import pk.wantuch.spacebook.domain.model.UserDto
+import pk.wantuch.spacebook.domain.model.FeedFilter
 import pk.wantuch.spacebook.ui.theme.Sb
 
 /** The page every post can be seen at, for "Send in another app". */
@@ -126,7 +126,7 @@ class FeedCallbacks(
     /** (type "post" | "comment", id, display name) */
     val block: (String, Long, String) -> Unit = { _, _, _ -> },
     val loadBlocked: () -> Unit = {},
-    val unblock: (pk.wantuch.spacebook.data.remote.FeedBlockDto) -> Unit = {},
+    val unblock: (pk.wantuch.spacebook.domain.model.FeedBlockDto) -> Unit = {},
     val signIn: () -> Unit = {},
 )
 
@@ -314,7 +314,7 @@ private fun sendOut(context: Context, text: String) {
 
 /** "What's on your mind?" with the student's picture, and the things a post can be. */
 @Composable
-private fun ComposerCard(me: pk.wantuch.spacebook.data.remote.FeedAuthorDto, signedIn: Boolean, onStart: (ComposeKind) -> Unit) {
+private fun ComposerCard(me: pk.wantuch.spacebook.domain.model.FeedAuthorDto, signedIn: Boolean, onStart: (ComposeKind) -> Unit) {
     Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
         Column {
             Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -361,7 +361,7 @@ private fun FilterRow(current: FeedFilter, onPick: (FeedFilter) -> Unit, onBlock
 
 /** The people this student blocked, each with Unblock. [list] is null while it loads. */
 @Composable
-internal fun BlockedDialog(list: List<pk.wantuch.spacebook.data.remote.FeedBlockDto>?, onUnblock: (pk.wantuch.spacebook.data.remote.FeedBlockDto) -> Unit, onDismiss: () -> Unit) {
+internal fun BlockedDialog(list: List<pk.wantuch.spacebook.domain.model.FeedBlockDto>?, onUnblock: (pk.wantuch.spacebook.domain.model.FeedBlockDto) -> Unit, onDismiss: () -> Unit) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("People you blocked") },

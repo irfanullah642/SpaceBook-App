@@ -100,7 +100,7 @@ class AccessRulesTest {
     }
 
     @Test fun thePlanKeptOnThePhoneEndsOnItsEndDateEvenOffline() {
-        val dto = EntitlementsDto(subscriptions = listOf(SubscriptionDto(planType = "student", status = "active", expiresAt = "2026-10-30T00:00:00Z", ent = pk.wantuch.spacebook.data.remote.PlanEntDto(read = "level", classes = listOf("cls9")))))
+        val dto = EntitlementsDto(subscriptions = listOf(SubscriptionDto(planType = "student", status = "active", expiresAt = "2026-10-30T00:00:00Z", ent = pk.wantuch.spacebook.domain.model.PlanEntDto(read = "level", classes = listOf("cls9")))))
         val before = Instant.parse("2026-10-29T23:59:59Z").toEpochMilli()
         val after = Instant.parse("2026-10-30T00:00:01Z").toEpochMilli()
         assertTrue(AccessRules.canRead(AccessRules.fromSubscriptions(dto.toDomain(), before), "cls9", "cls9-eng", 4))

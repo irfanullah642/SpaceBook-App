@@ -135,7 +135,7 @@ class SiteStore @Inject constructor(
         safe(path) && (runCatching { context.assets.open("site/$path").close(); true }.getOrDefault(false) ||
                        runCatching { context.assets.open("books/$path").close(); true }.getOrDefault(false) ||
                        diskFile(path, v).let { it.isFile && !dropIfWebPage(path, it) } ||
-                       // a script asked for with no version (the shared files of OfflineRepository): a copy of any version will do
+                       // a script asked for with no version (the shared files of OfflineRepositoryImpl): a copy of any version will do
                        (v.isNullOrEmpty() && path.startsWith("js/") && anyCopy(path) != null))
 
     /**
@@ -153,7 +153,7 @@ class SiteStore @Inject constructor(
 
     /**
      * The page the reader shows is the app's own copy of the site (no newer lazy.html was downloaded). The book list that goes with it
-     * ([OfflineRepository.map]) is then the app's own too: a list from the website names other versions of the book files (older or newer
+     * ([OfflineRepositoryImpl.map]) is then the app's own too: a list from the website names other versions of the book files (older or newer
      * than the page asks for), and the reader then offered the wrong download and opened chapters whose files it never fetched.
      */
     fun entryIsBundled(): Boolean = !diskFile("lazy.html", null).isFile
@@ -343,7 +343,7 @@ class SiteStore @Inject constructor(
             if (fresh) diskFile(rel, null).takeIf { it.isFile }?.let { f -> runCatching { vault.open(f) }.getOrNull()?.let { return respond(rel, it) } }
         }
         open(rel, v)?.let { return respond(rel, it, !v.isNullOrEmpty()) }
-        // A shared file that a book's download keeps with no version (OfflineRepository.addShared: js/bise_swat_data.js, 600 KB, loaded over
+        // A shared file that a book's download keeps with no version (OfflineRepositoryImpl.addShared: js/bise_swat_data.js, 600 KB, loaded over
         // every Class 9-12 chapter): served at once whatever ?v= the page asks, the asked version is fetched in the background for next time.
         // Before (2026-11-24) it got one 8-second try, which failed on a slow line or offline, and the reader then asked to download the book
         // again on every open.

@@ -74,10 +74,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import pk.wantuch.spacebook.data.remote.ApiResult
-import pk.wantuch.spacebook.data.remote.UserDto
-import pk.wantuch.spacebook.data.repo.AuthRepository
-import pk.wantuch.spacebook.data.repo.SyncRepository
+import pk.wantuch.spacebook.domain.model.ApiResult
+import pk.wantuch.spacebook.domain.model.UserDto
+import pk.wantuch.spacebook.domain.repository.AuthRepository
+import pk.wantuch.spacebook.domain.repository.SyncRepository
 import pk.wantuch.spacebook.ui.theme.Sb
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -177,7 +177,7 @@ class AuthViewModel @Inject constructor(
                 is ApiResult.Success -> {
                     val guest = auth.guestEventCount()
                     _ui.value = AuthUi(signedIn = r.value, guestEvents = guest)
-                    if (guest == 0) SyncRepository.schedule(context)
+                    if (guest == 0) sync.scheduleSync()
                 }
             }
         }
@@ -185,7 +185,7 @@ class AuthViewModel @Inject constructor(
 
     /** The student chose whether this phone's progress from before signing in joins the account. */
     fun resolveGuest(add: Boolean, userId: Int) = viewModelScope.launch {
-        if (add) { auth.adoptGuestEvents(userId); SyncRepository.schedule(context) }
+        if (add) { auth.adoptGuestEvents(userId); sync.scheduleSync() }
         _ui.value = _ui.value.copy(guestEvents = 0)
     }
 

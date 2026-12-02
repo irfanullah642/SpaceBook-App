@@ -12,12 +12,12 @@ import kotlinx.serialization.json.Json
 import pk.wantuch.spacebook.domain.model.Bookmark
 import pk.wantuch.spacebook.domain.model.Note
 import pk.wantuch.spacebook.domain.model.ReadingPosition
-import pk.wantuch.spacebook.data.offline.OfflineRepository
+import pk.wantuch.spacebook.domain.repository.OfflineRepository
 import pk.wantuch.spacebook.data.offline.SiteStore
-import pk.wantuch.spacebook.data.play.PlayStore
+import pk.wantuch.spacebook.domain.repository.PlayStore
 import pk.wantuch.spacebook.data.remote.Endpoint
 import pk.wantuch.spacebook.domain.repository.LibraryRepository
-import pk.wantuch.spacebook.data.repo.SyncRepository
+import pk.wantuch.spacebook.domain.repository.SyncRepository
 import pk.wantuch.spacebook.ui.games.GameKeys
 import pk.wantuch.spacebook.ui.games.GamePage
 import pk.wantuch.spacebook.ui.games.PageGame

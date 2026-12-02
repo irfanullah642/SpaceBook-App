@@ -1,6 +1,6 @@
 package pk.wantuch.spacebook.ui.practice.testprep
 
-import pk.wantuch.spacebook.data.prep.CwFile
+import pk.wantuch.spacebook.domain.model.CwFile
 
 /*
  * The Papers library of Tests Preps (Irfan, 2026-11-30): which unique papers every test can honestly give from the MCQs SpaceBook really has, and which MCQs

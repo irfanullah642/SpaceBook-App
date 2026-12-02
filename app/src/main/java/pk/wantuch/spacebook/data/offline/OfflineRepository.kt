@@ -1,5 +1,10 @@
 package pk.wantuch.spacebook.data.offline
 
+import pk.wantuch.spacebook.domain.model.DownloadItem
+import pk.wantuch.spacebook.domain.model.DownloadProgress
+import pk.wantuch.spacebook.domain.model.OffSubject
+import pk.wantuch.spacebook.domain.model.OfflineMap
+import pk.wantuch.spacebook.domain.model.OfflineStat
 import android.content.Context
 import androidx.work.Constraints
 import androidx.work.Data
@@ -19,71 +24,26 @@ import pk.wantuch.spacebook.work.DownloadWorker
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** content/offline_map.json (built by tools/build/make_offline.js): every file a book needs, with its hash and size. */
-@Serializable
-data class OfflineMap(
-    val schema: String = "",
-    val files: Map<String, OffFile> = emptyMap(),
-    val assets: Map<String, OffAsset> = emptyMap(),
-    val subjects: Map<String, OffSubject> = emptyMap(),
-)
-
-@Serializable
-data class OffFile(val v: String = "", val bytes: Long = 0, val sha256: String = "")
-
-@Serializable
-data class OffAsset(val bytes: Long = 0)
-
-@Serializable
-data class OffSubject(
-    val classId: String = "",
-    val name: String = "",
-    val files: List<String> = emptyList(),
-    val assets: List<String> = emptyList(),
-    val bytes: Long = 0,
-    /** the chapter files of the book (tools/build/split_chapters.cjs): chapters[i] = what chapter i needs on top of [files]; empty = not split */
-    val chapters: List<List<String>> = emptyList(),
-)
-
-/** One file to have on the phone. */
-data class DownloadItem(val path: String, val v: String?, val sha256: String?, val bytes: Long)
-
-/** What a class or a book needs, and how much of it is already here. */
-data class OfflineStat(val totalBytes: Long, val doneBytes: Long, val files: Int, val missingFiles: Int) {
-    val complete get() = files > 0 && missingFiles == 0
-    val fraction get() = if (totalBytes <= 0) 0f else (doneBytes.toFloat() / totalBytes).coerceIn(0f, 1f)
-}
-
-data class DownloadProgress(
-    val label: String,
-    val doneBytes: Long,
-    val totalBytes: Long,
-    val failed: Int = 0,
-    val finished: Boolean = false,
-    /** the books this download is for (comma separated ids), so a book card can tell its own progress from another's */
-    val subjects: String = "",
-)
-
 @Singleton
-class OfflineRepository @Inject constructor(
+class OfflineRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val store: SiteStore,
     private val json: Json,
-) {
+) : pk.wantuch.spacebook.domain.repository.OfflineRepository {
     @Volatile private var cached: OfflineMap? = null
 
     private val _progress = MutableStateFlow<DownloadProgress?>(null)
     /** the running (or just finished) download; null when none has run since the app started */
-    val progress: StateFlow<DownloadProgress?> = _progress.asStateFlow()
-    fun report(p: DownloadProgress?) { _progress.value = p }
+    override val progress: StateFlow<DownloadProgress?> = _progress.asStateFlow()
+    override fun report(p: DownloadProgress?) { _progress.value = p }
 
     private val _revision = MutableStateFlow(0)
     /** bumps whenever files were added or removed, so screens re-count what is on the phone */
-    val revision: StateFlow<Int> = _revision.asStateFlow()
-    fun touch() { _revision.value += 1 }
+    override val revision: StateFlow<Int> = _revision.asStateFlow()
+    override fun touch() { _revision.value += 1 }
 
     /** The map of books: the site's current one when it can be reached, else the copy on the phone (shipped in the app at first). */
-    suspend fun map(refresh: Boolean = false): OfflineMap = withContext(Dispatchers.IO) {
+    override suspend fun map(refresh: Boolean): OfflineMap = withContext(Dispatchers.IO) {
         if (refresh) store.download("content/offline_map.json", null, quickTimeout = true, force = true)
         cached?.takeIf { !refresh } ?: run {
             // the list that matches the page the reader shows (SiteStore.entryIsBundled)
@@ -95,7 +55,7 @@ class OfflineRepository @Inject constructor(
     }
 
     /** Everything the given books need (their files and pictures), once each, in a stable order. */
-    fun items(map: OfflineMap, subjectIds: Collection<String>): List<DownloadItem> {
+    override fun items(map: OfflineMap, subjectIds: Collection<String>): List<DownloadItem> {
         val out = LinkedHashMap<String, DownloadItem>()
         for (id in subjectIds) {
             val s = map.subjects[id] ?: continue
@@ -120,7 +80,7 @@ class OfflineRepository @Inject constructor(
      * What one chapter needs: the book's own files (the light book files, its chapter list and code) and that chapter's files only.
      * A book that is not split into chapters gives the whole book.
      */
-    fun chapterItems(map: OfflineMap, subjectId: String, chapter: Int): List<DownloadItem> {
+    override fun chapterItems(map: OfflineMap, subjectId: String, chapter: Int): List<DownloadItem> {
         val s = map.subjects[subjectId] ?: return emptyList()
         if (s.chapters.isEmpty()) return items(map, listOf(subjectId))
         val out = LinkedHashMap<String, DownloadItem>()
@@ -136,16 +96,16 @@ class OfflineRepository @Inject constructor(
     }
 
     /** bytes still to download for one chapter (0 = it can be read now) */
-    fun chapterMissingBytes(map: OfflineMap, subjectId: String, chapter: Int): Long =
+    override fun chapterMissingBytes(map: OfflineMap, subjectId: String, chapter: Int): Long =
         chapterItems(map, subjectId, chapter).filter { !store.has(it.path, it.v) }.sumOf { it.bytes }
 
-    fun subjectIdsOfClass(map: OfflineMap, classId: String): List<String> =
+    override fun subjectIdsOfClass(map: OfflineMap, classId: String): List<String> =
         map.subjects.filter { it.value.classId == classId && (it.value.files.isNotEmpty()) }.keys.toList()
 
-    fun allSubjectIds(map: OfflineMap): List<String> = map.subjects.filter { it.value.files.isNotEmpty() }.keys.toList()
+    override fun allSubjectIds(map: OfflineMap): List<String> = map.subjects.filter { it.value.files.isNotEmpty() }.keys.toList()
 
     /** [known]: files already checked in this count (path@v -> on the phone), so a file shared by many books is checked once */
-    fun stat(map: OfflineMap, subjectIds: Collection<String>, known: MutableMap<String, Boolean>? = null): OfflineStat {
+    override fun stat(map: OfflineMap, subjectIds: Collection<String>, known: MutableMap<String, Boolean>?): OfflineStat {
         val items = items(map, subjectIds)
         var total = 0L; var done = 0L; var missing = 0
         for (i in items) {
@@ -157,7 +117,7 @@ class OfflineRepository @Inject constructor(
     }
 
     /** Removes the books of [subjectIds] from the phone (not the shell, and not files another book still needs). */
-    suspend fun remove(map: OfflineMap, subjectIds: Collection<String>) = withContext(Dispatchers.IO) {
+    override suspend fun remove(map: OfflineMap, subjectIds: Collection<String>) = withContext(Dispatchers.IO) {
         val keep = map.subjects.filterKeys { it !in subjectIds }.keys
         val stillNeeded = items(map, keep).map { it.path }.toHashSet()
         items(map, subjectIds).filter { it.path !in stillNeeded }.forEach { store.delete(it.path, it.v) }
@@ -165,7 +125,7 @@ class OfflineRepository @Inject constructor(
     }
 
     /** Starts (or joins) the background download of [subjectIds]; progress shows in [progress] (inside the app, no notification). */
-    fun start(subjectIds: Collection<String>, label: String, chapter: Int = -1) {
+    override fun start(subjectIds: Collection<String>, label: String, chapter: Int) {
         val data = Data.Builder()
             .putString(DownloadWorker.KEY_SUBJECTS, subjectIds.joinToString(","))
             .putString(DownloadWorker.KEY_LABEL, label)
@@ -179,12 +139,12 @@ class OfflineRepository @Inject constructor(
         WorkManager.getInstance(context).enqueueUniqueWork("offline-download", ExistingWorkPolicy.KEEP, req)
     }
 
-    fun cancel() {
+    override fun cancel() {
         WorkManager.getInstance(context).cancelUniqueWork("offline-download")
         _progress.value = null
     }
 
-    fun usedBytes(): Long = store.usedBytes()
+    override fun usedBytes(): Long = store.usedBytes()
 
     private companion object {
         const val BISE_DATA = "js/bise_swat_data.js"

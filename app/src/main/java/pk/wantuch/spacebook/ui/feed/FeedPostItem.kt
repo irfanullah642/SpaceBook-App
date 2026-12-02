@@ -59,9 +59,9 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import pk.wantuch.spacebook.data.feed.FeedCard
-import pk.wantuch.spacebook.data.remote.FeedPostDto
-import pk.wantuch.spacebook.data.remote.FeedSharedDto
+import pk.wantuch.spacebook.domain.model.FeedCard
+import pk.wantuch.spacebook.domain.model.FeedPostDto
+import pk.wantuch.spacebook.domain.model.FeedSharedDto
 import pk.wantuch.spacebook.ui.theme.Sb
 
 /** What the student can do with one post. The screen shows the dialogs; the post only says what was asked. */

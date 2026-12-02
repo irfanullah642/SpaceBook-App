@@ -1,4 +1,4 @@
-package pk.wantuch.spacebook.data.remote
+package pk.wantuch.spacebook.domain.model
 
 import kotlinx.serialization.Serializable
 

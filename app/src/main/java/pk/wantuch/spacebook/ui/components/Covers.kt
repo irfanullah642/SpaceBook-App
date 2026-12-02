@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import pk.wantuch.spacebook.data.remote.ClassDto
+import pk.wantuch.spacebook.domain.model.ClassDto
 import pk.wantuch.spacebook.ui.theme.Sb
 
 /** The cover pictures ship inside the app (assets/covers/, made by tools/app/make_app_covers.py), so they show with no network. */

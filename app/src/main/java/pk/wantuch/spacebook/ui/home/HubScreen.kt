@@ -69,8 +69,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pk.wantuch.spacebook.R
-import pk.wantuch.spacebook.data.prep.PastPaperRef
-import pk.wantuch.spacebook.data.prep.PastPapers
+import pk.wantuch.spacebook.domain.model.PastPaperRef
+import pk.wantuch.spacebook.platform.PastPapers
 import pk.wantuch.spacebook.ui.AppViewModel
 import pk.wantuch.spacebook.ui.Features
 import pk.wantuch.spacebook.ui.components.SbIcons

@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import pk.wantuch.spacebook.data.play.Mcq
+import pk.wantuch.spacebook.domain.model.Mcq
 import pk.wantuch.spacebook.ui.theme.Sb
 
 @Composable

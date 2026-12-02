@@ -39,8 +39,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import pk.wantuch.spacebook.data.remote.ApiResult
-import pk.wantuch.spacebook.data.remote.UserDto
+import pk.wantuch.spacebook.domain.model.ApiResult
+import pk.wantuch.spacebook.domain.model.UserDto
 
 /**
  * The same gentle prompts as the website (public/sb-nudges.js):

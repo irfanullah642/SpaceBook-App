@@ -11,19 +11,19 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import pk.wantuch.spacebook.data.feed.FeedCard
-import pk.wantuch.spacebook.data.feed.FeedCardBuilder
-import pk.wantuch.spacebook.data.prep.PrepSnapshot
-import pk.wantuch.spacebook.data.remote.FeedAuthorDto
-import pk.wantuch.spacebook.data.remote.FeedCommentDto
-import pk.wantuch.spacebook.data.remote.FeedCountResponse
-import pk.wantuch.spacebook.data.remote.FeedLikeResponse
-import pk.wantuch.spacebook.data.remote.FeedListResponse
-import pk.wantuch.spacebook.data.remote.FeedPostDto
-import pk.wantuch.spacebook.data.remote.FeedPostResponse
-import pk.wantuch.spacebook.data.remote.FeedCommentResponse
-import pk.wantuch.spacebook.data.remote.FeedCommentsResponse
-import pk.wantuch.spacebook.data.remote.UserDto
+import pk.wantuch.spacebook.domain.model.FeedCard
+import pk.wantuch.spacebook.domain.model.FeedCardBuilder
+import pk.wantuch.spacebook.domain.model.PrepSnapshot
+import pk.wantuch.spacebook.domain.model.FeedAuthorDto
+import pk.wantuch.spacebook.domain.model.FeedCommentDto
+import pk.wantuch.spacebook.domain.model.FeedCountResponse
+import pk.wantuch.spacebook.domain.model.FeedLikeResponse
+import pk.wantuch.spacebook.domain.model.FeedListResponse
+import pk.wantuch.spacebook.domain.model.FeedPostDto
+import pk.wantuch.spacebook.domain.model.FeedPostResponse
+import pk.wantuch.spacebook.domain.model.FeedCommentResponse
+import pk.wantuch.spacebook.domain.model.FeedCommentsResponse
+import pk.wantuch.spacebook.domain.model.UserDto
 import pk.wantuch.spacebook.ui.feed.countText
 import pk.wantuch.spacebook.ui.feed.feedAuthorOf
 import pk.wantuch.spacebook.ui.feed.feedDisplayName
@@ -168,7 +168,7 @@ class FeedLogicTest {
         assertEquals(contract["cards"]!!.jsonObject["question"]!!.jsonObject.keys, q.keys)
         val limits = contract["limits"]!!.jsonObject
         assertEquals(20, limits["page"]!!.jsonPrimitive.int)
-        assertEquals(20, pk.wantuch.spacebook.data.repo.FeedRepository.PAGE)
+        assertEquals(20, pk.wantuch.spacebook.data.repo.FeedRepositoryImpl.PAGE)
         assertEquals(1500, limits["post"]!!.jsonPrimitive.int)
         assertEquals(1500, pk.wantuch.spacebook.ui.feed.POST_MAX)
         val reasons = contract["reasons"]!!.toString().replace("\"", "").trim('[', ']').split(",")
@@ -245,7 +245,7 @@ class FeedLogicTest {
         assertEquals("Ali K. on SpaceBook: Which chapter is the hardest?\nhttps://spacebook.pk/", text)
         val card = shareText(FeedPostDto(id = 2, kind = "stats", author = a, body = ""))
         assertTrue(card, card.startsWith("Ali K. on SpaceBook: my study statistics"))
-        val shared = shareText(FeedPostDto(id = 3, kind = "share", author = FeedAuthorDto("Sara Y.", "student", "S", 2), body = "Very true!", shared = pk.wantuch.spacebook.data.remote.FeedSharedDto(id = 1, author = a, body = "Original words")))
+        val shared = shareText(FeedPostDto(id = 3, kind = "share", author = FeedAuthorDto("Sara Y.", "student", "S", 2), body = "Very true!", shared = pk.wantuch.spacebook.domain.model.FeedSharedDto(id = 1, author = a, body = "Original words")))
         assertTrue("a share sends the original, by its own author: $shared", shared.startsWith("Ali K. on SpaceBook: Original words"))
         assertTrue("never longer than a short message", shareText(FeedPostDto(id = 4, author = a, body = "w".repeat(2000))).length < 300)
     }

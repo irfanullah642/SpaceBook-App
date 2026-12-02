@@ -13,8 +13,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import pk.wantuch.spacebook.data.offline.DownloadProgress
-import pk.wantuch.spacebook.data.offline.OfflineRepository
+import pk.wantuch.spacebook.domain.model.DownloadProgress
+import pk.wantuch.spacebook.data.offline.OfflineRepositoryImpl
 import pk.wantuch.spacebook.data.offline.SiteStore
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicLong
 class DownloadWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val offline: OfflineRepository,
+    private val offline: OfflineRepositoryImpl,
     private val store: SiteStore,
 ) : CoroutineWorker(context, params) {
 

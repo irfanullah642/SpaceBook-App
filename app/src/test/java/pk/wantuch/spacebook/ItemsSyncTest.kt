@@ -28,12 +28,12 @@ import pk.wantuch.spacebook.data.Prefs
 import pk.wantuch.spacebook.domain.model.Bookmark
 import pk.wantuch.spacebook.data.local.SpaceBookDb
 import pk.wantuch.spacebook.data.remote.ApiService
-import pk.wantuch.spacebook.data.remote.DeviceDto
+import pk.wantuch.spacebook.domain.model.DeviceDto
 import pk.wantuch.spacebook.data.remote.Endpoint
 import pk.wantuch.spacebook.data.remote.SiteInterceptor
-import pk.wantuch.spacebook.data.remote.UserDto
+import pk.wantuch.spacebook.domain.model.UserDto
 import pk.wantuch.spacebook.data.repo.LibraryRepositoryImpl
-import pk.wantuch.spacebook.data.repo.SyncRepository
+import pk.wantuch.spacebook.data.repo.SyncRepositoryImpl
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
@@ -49,7 +49,7 @@ class ItemsSyncTest {
     private lateinit var db: SpaceBookDb
     private lateinit var prefs: Prefs
     private lateinit var lib: LibraryRepositoryImpl
-    private lateinit var sync: SyncRepository
+    private lateinit var sync: SyncRepositoryImpl
     private val posted = mutableListOf<JsonObject>()
     private var pullBody = """{"ok":true,"cursor":9,"more":false,"coins":4,"progress":{},"plans":[],"plansDeleted":[],"tp":{"q":{},"days":{},"sessions":[]},"items":[],"itemsDeleted":[]}"""
     private val gets = mutableListOf<String>()
@@ -81,7 +81,7 @@ class ItemsSyncTest {
         prefs.setSession(UserDto(id = 7, name = "Ayesha"), DeviceDto("11111111-2222-4333-8444-555555555555", "t".repeat(64)))
         prefs.setSyncOn(true); prefs.setCursor(0); prefs.setClass("")
         lib = LibraryRepositoryImpl(ctx, db.items(), db.outbox(), prefs, json).also { it.onChanged = {} }
-        sync = SyncRepository(ctx, api, db.outbox(), lib, prefs, json)
+        sync = SyncRepositoryImpl(ctx, api, db.outbox(), lib, prefs, json)
     }
 
     @After fun tearDown() { db.close(); server.shutdown() }

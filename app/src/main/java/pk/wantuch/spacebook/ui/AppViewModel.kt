@@ -10,24 +10,24 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import pk.wantuch.spacebook.data.AppState
-import pk.wantuch.spacebook.data.Prefs
-import pk.wantuch.spacebook.data.remote.Catalog
+import pk.wantuch.spacebook.domain.model.AppState
+import pk.wantuch.spacebook.domain.repository.PreferencesRepository
+import pk.wantuch.spacebook.domain.model.Catalog
 import pk.wantuch.spacebook.data.remote.Endpoint
 import pk.wantuch.spacebook.domain.model.Access
 import pk.wantuch.spacebook.domain.model.Entitlements
-import pk.wantuch.spacebook.data.reminders.ReminderScheduler
-import pk.wantuch.spacebook.data.repo.AuthRepository
-import pk.wantuch.spacebook.data.repo.CatalogRepository
+import pk.wantuch.spacebook.domain.repository.ReminderScheduler
+import pk.wantuch.spacebook.domain.repository.AuthRepository
+import pk.wantuch.spacebook.domain.repository.CatalogRepository
 import pk.wantuch.spacebook.domain.repository.EntitlementsRepository
 import pk.wantuch.spacebook.domain.repository.LibraryRepository
-import pk.wantuch.spacebook.data.repo.SyncRepository
+import pk.wantuch.spacebook.domain.repository.SyncRepository
 import javax.inject.Inject
 
 /** App-wide state shared by every screen: who is signed in, settings, the catalog, what the plan allows. */
 @HiltViewModel
 class AppViewModel @Inject constructor(
-    private val prefs: Prefs,
+    private val prefs: PreferencesRepository,
     private val endpoint: Endpoint,
     private val catalogRepo: CatalogRepository,
     private val entitlementsRepo: EntitlementsRepository,
@@ -144,8 +144,8 @@ class AppViewModel @Inject constructor(
     /** Deletes the account on the server and forgets it on this phone; [done] gets null on success, otherwise the reason. */
     fun deleteAccount(password: String?, confirmWord: String?, done: (String?) -> Unit) = viewModelScope.launch {
         when (val r = auth.deleteAccount(password, confirmWord)) {
-            is pk.wantuch.spacebook.data.remote.ApiResult.Success -> if (r.value.ok) { refresh(); done(null) } else done(r.value.error ?: "The account could not be deleted.")
-            is pk.wantuch.spacebook.data.remote.ApiResult.Failure -> done(if (r.offline) "No internet. Connect and try again." else r.message)
+            is pk.wantuch.spacebook.domain.model.ApiResult.Success -> if (r.value.ok) { refresh(); done(null) } else done(r.value.error ?: "The account could not be deleted.")
+            is pk.wantuch.spacebook.domain.model.ApiResult.Failure -> done(if (r.offline) "No internet. Connect and try again." else r.message)
         }
     }
 

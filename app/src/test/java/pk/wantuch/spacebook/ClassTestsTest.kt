@@ -4,11 +4,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import pk.wantuch.spacebook.data.prep.ClassTests
-import pk.wantuch.spacebook.data.prep.CtBook
-import pk.wantuch.spacebook.data.prep.CtBookRef
-import pk.wantuch.spacebook.data.prep.CtIndex
-import pk.wantuch.spacebook.data.prep.CtItem
+import pk.wantuch.spacebook.platform.ClassTests
+import pk.wantuch.spacebook.domain.model.CtBook
+import pk.wantuch.spacebook.domain.model.CtBookRef
+import pk.wantuch.spacebook.domain.model.CtIndex
+import pk.wantuch.spacebook.domain.model.CtItem
 
 class ClassTestsTest {
 

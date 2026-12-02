@@ -5,12 +5,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import pk.wantuch.spacebook.data.prep.ClassTests
-import pk.wantuch.spacebook.data.prep.CtBook
-import pk.wantuch.spacebook.data.prep.CtClassFile
-import pk.wantuch.spacebook.data.prep.CtItem
-import pk.wantuch.spacebook.data.prep.CwClass
-import pk.wantuch.spacebook.data.prep.CwFile
+import pk.wantuch.spacebook.platform.ClassTests
+import pk.wantuch.spacebook.domain.model.CtBook
+import pk.wantuch.spacebook.domain.model.CtClassFile
+import pk.wantuch.spacebook.domain.model.CtItem
+import pk.wantuch.spacebook.domain.model.CwClass
+import pk.wantuch.spacebook.domain.model.CwFile
 import java.io.File
 
 /** The Class wise Test (one paper per class, fitted to the test): sizes, change limits, slots, answers, downloads, and the bundled data. */

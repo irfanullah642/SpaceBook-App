@@ -59,12 +59,12 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonObject
-import pk.wantuch.spacebook.data.feed.FeedCard
-import pk.wantuch.spacebook.data.feed.FeedCardBuilder
-import pk.wantuch.spacebook.data.prep.PlanDto
-import pk.wantuch.spacebook.data.prep.PrepSnapshot
-import pk.wantuch.spacebook.data.remote.Catalog
-import pk.wantuch.spacebook.data.remote.FeedAuthorDto
+import pk.wantuch.spacebook.domain.model.FeedCard
+import pk.wantuch.spacebook.domain.model.FeedCardBuilder
+import pk.wantuch.spacebook.domain.model.PlanDto
+import pk.wantuch.spacebook.domain.model.PrepSnapshot
+import pk.wantuch.spacebook.domain.model.Catalog
+import pk.wantuch.spacebook.domain.model.FeedAuthorDto
 import pk.wantuch.spacebook.ui.home.planLabel
 import pk.wantuch.spacebook.ui.theme.Sb
 

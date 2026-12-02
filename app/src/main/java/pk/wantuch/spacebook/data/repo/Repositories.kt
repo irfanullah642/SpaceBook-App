@@ -23,13 +23,13 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import pk.wantuch.spacebook.data.AppState
+import pk.wantuch.spacebook.domain.model.AppState
 import pk.wantuch.spacebook.data.Prefs
 import pk.wantuch.spacebook.data.local.OutboxDao
 import pk.wantuch.spacebook.data.local.OutboxEvent
-import pk.wantuch.spacebook.data.remote.ApiResult
+import pk.wantuch.spacebook.domain.model.ApiResult
 import pk.wantuch.spacebook.data.remote.ApiService
-import pk.wantuch.spacebook.data.remote.Catalog
+import pk.wantuch.spacebook.domain.model.Catalog
 import pk.wantuch.spacebook.data.remote.EmptyBody
 import pk.wantuch.spacebook.data.remote.Endpoint
 import pk.wantuch.spacebook.data.remote.EntitlementsDto
@@ -38,7 +38,7 @@ import pk.wantuch.spacebook.data.remote.RegisterBody
 import pk.wantuch.spacebook.data.remote.SyncEventDto
 import pk.wantuch.spacebook.data.remote.SyncPushBody
 import pk.wantuch.spacebook.data.remote.toDomain
-import pk.wantuch.spacebook.data.remote.UserDto
+import pk.wantuch.spacebook.domain.model.UserDto
 import pk.wantuch.spacebook.data.remote.apiCall
 import pk.wantuch.spacebook.work.SyncWorker
 import java.io.File
@@ -48,16 +48,16 @@ import javax.inject.Singleton
 
 /** Classes, subjects and chapters. The copy shipped in the APK shows at once; the site's newer copy replaces it. */
 @Singleton
-class CatalogRepository @Inject constructor(
+class CatalogRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val api: ApiService,
     private val json: Json,
-) {
+) : pk.wantuch.spacebook.domain.repository.CatalogRepository {
     private val _catalog = MutableStateFlow<Catalog?>(null)
-    val catalog: StateFlow<Catalog?> = _catalog.asStateFlow()
+    override val catalog: StateFlow<Catalog?> = _catalog.asStateFlow()
     private val cacheFile get() = File(context.filesDir, "app_catalog.json")
 
-    suspend fun load() {
+    override suspend fun load() {
         if (_catalog.value == null) {
             _catalog.value = withContext(Dispatchers.Default) {
                 readCache() ?: readAsset()
@@ -66,7 +66,7 @@ class CatalogRepository @Inject constructor(
         refresh()
     }
 
-    suspend fun refresh(): Boolean {
+    override suspend fun refresh(): Boolean {
         val r = apiCall(json) { api.catalog() }
         if (r !is ApiResult.Success || r.value.classes.isEmpty()) return false
         _catalog.value = r.value
@@ -89,26 +89,26 @@ class CatalogRepository @Inject constructor(
 
 /** Sign-in, registration and sign-out. The device token is the app's only credential. */
 @Singleton
-class AuthRepository @Inject constructor(
+class AuthRepositoryImpl @Inject constructor(
     private val api: ApiService,
     private val prefs: Prefs,
     private val endpoint: Endpoint,
     private val outbox: OutboxDao,
     private val library: LibraryRepositoryImpl,
     private val json: Json,
-) {
-    suspend fun login(whatsapp: String, password: String): ApiResult<UserDto> {
+) : pk.wantuch.spacebook.domain.repository.AuthRepository {
+    override suspend fun login(whatsapp: String, password: String): ApiResult<UserDto> {
         val name = deviceName()
         return finish(apiCall(json) { api.login(LoginBody(whatsapp.trim(), password, deviceName = name)) })
     }
 
-    suspend fun googleLogin(idToken: String, name: String?, ref: String? = null): ApiResult<UserDto> {
+    override suspend fun googleLogin(idToken: String, name: String?, ref: String?): ApiResult<UserDto> {
         val device = deviceName()
         return finish(apiCall(json) { api.socialLogin(pk.wantuch.spacebook.data.remote.SocialLoginBody(accessToken = idToken, name = name, deviceName = device, ref = ref?.takeIf { it.isNotBlank() })) })
     }
 
     /** Step 1 of a new account: the server emails a 6-digit code to [email]. */
-    suspend fun sendSignupCode(email: String, name: String): ApiResult<pk.wantuch.spacebook.data.remote.SendOtpResponse> {
+    override suspend fun sendSignupCode(email: String, name: String): ApiResult<pk.wantuch.spacebook.domain.model.SendOtpResponse> {
         deviceName()
         val r = apiCall(json) { api.sendOtp(pk.wantuch.spacebook.data.remote.SendOtpBody("email", email.trim().lowercase(), "signup", name.trim())) }
         if (r is ApiResult.Success && !r.value.ok) return ApiResult.Failure(r.value.error ?: "Could not send the code")
@@ -116,7 +116,7 @@ class AuthRepository @Inject constructor(
     }
 
     /** Forgot password, step 1: a 6-digit code to the account's email (the server answers the same when no account has that email). */
-    suspend fun sendResetCode(email: String): ApiResult<pk.wantuch.spacebook.data.remote.SendOtpResponse> {
+    override suspend fun sendResetCode(email: String): ApiResult<pk.wantuch.spacebook.domain.model.SendOtpResponse> {
         deviceName()
         val r = apiCall(json) { api.sendOtp(pk.wantuch.spacebook.data.remote.SendOtpBody("email", email.trim().lowercase(), "reset")) }
         if (r is ApiResult.Success && !r.value.ok) return ApiResult.Failure(r.value.error ?: "Could not send the code")
@@ -124,22 +124,22 @@ class AuthRepository @Inject constructor(
     }
 
     /** Forgot password, step 2: the code and the new password; on success this phone is signed in. */
-    suspend fun resetPassword(email: String, code: String, password: String): ApiResult<UserDto> {
+    override suspend fun resetPassword(email: String, code: String, password: String): ApiResult<UserDto> {
         val device = deviceName()
         return finish(apiCall(json) { api.resetPassword(pk.wantuch.spacebook.data.remote.ResetPasswordBody(email.trim().lowercase(), code.trim(), password, deviceName = device)) })
     }
 
     /** Step 2: one general account with name, email (checked with the emailed [code]), WhatsApp number and password. The plan is chosen when buying. */
-    suspend fun register(name: String, email: String, whatsapp: String, password: String, code: String, ref: String = ""): ApiResult<UserDto> {
+    override suspend fun register(name: String, email: String, whatsapp: String, password: String, code: String, ref: String): ApiResult<UserDto> {
         val device = deviceName()
         return finish(apiCall(json) { api.register(RegisterBody(name.trim(), email.trim().lowercase(), whatsapp.trim(), password, code.trim(), deviceName = device, ref = ref.trim())) })
     }
 
     /** A signed-in person confirms (or adds) their email: a 6-digit code goes to it. */
-    suspend fun sendEmailVerify(email: String): ApiResult<pk.wantuch.spacebook.data.remote.SendOtpResponse> =
+    override suspend fun sendEmailVerify(email: String): ApiResult<pk.wantuch.spacebook.domain.model.SendOtpResponse> =
         apiCall(json) { api.verifyEmailSend(pk.wantuch.spacebook.data.remote.VerifyEmailBody(email = email.trim())) }
 
-    suspend fun confirmEmailVerify(email: String, code: String): ApiResult<pk.wantuch.spacebook.data.remote.OkResponse> {
+    override suspend fun confirmEmailVerify(email: String, code: String): ApiResult<pk.wantuch.spacebook.domain.model.OkResponse> {
         val r = apiCall(json) { api.verifyEmailConfirm(pk.wantuch.spacebook.data.remote.VerifyEmailBody(email = email.trim(), code = code.trim())) }
         if (r is ApiResult.Success) refreshUser()
         return r
@@ -164,7 +164,7 @@ class AuthRepository @Inject constructor(
     }
 
     /** Updates the stored name and number from the server. A sign-in that no longer exists (account deleted, device revoked) signs out here too. */
-    suspend fun refreshUser() {
+    override suspend fun refreshUser() {
         val state = prefs.state.first()
         val device = state.device ?: return
         when (val r = apiCall(json) { api.me() }) {
@@ -181,7 +181,7 @@ class AuthRepository @Inject constructor(
      * Deletes the account on the server (password, or [confirmWord] "DELETE" for an account made with Google / Facebook), then forgets it
      * on this phone: the sign-in, the device token, cookies, the saved items and unsent events of that account.
      */
-    suspend fun deleteAccount(password: String?, confirmWord: String?): ApiResult<pk.wantuch.spacebook.data.remote.OkResponse> {
+    override suspend fun deleteAccount(password: String?, confirmWord: String?): ApiResult<pk.wantuch.spacebook.domain.model.OkResponse> {
         val uid = prefs.state.first().user?.id
         val body = if (!password.isNullOrEmpty()) pk.wantuch.spacebook.data.remote.DeleteAccountBody(password = password)
             else pk.wantuch.spacebook.data.remote.DeleteAccountBody(confirm = true, confirmText = confirmWord?.trim()?.uppercase())
@@ -203,7 +203,7 @@ class AuthRepository @Inject constructor(
         }
     }
 
-    suspend fun logout() {
+    override suspend fun logout() {
         runCatching { apiCall(json) { api.logout(EmptyBody()) } }
         endpoint.token = ""
         prefs.setSession(null, null)
@@ -215,24 +215,24 @@ class AuthRepository @Inject constructor(
     }
 
     /** Study steps, bookmarks, notes and positions saved while nobody was signed in: the student is asked before they join the account. */
-    suspend fun guestEventCount(): Int = outbox.guestCount() + library.guestCount()
+    override suspend fun guestEventCount(): Int = outbox.guestCount() + library.guestCount()
 
-    suspend fun adoptGuestEvents(userId: Int) { outbox.adoptGuest(userId); library.adoptGuest(userId) }
+    override suspend fun adoptGuestEvents(userId: Int) { outbox.adoptGuest(userId); library.adoptGuest(userId) }
 
-    suspend fun keepGuestEventsOnDevice() = Unit
+    override suspend fun keepGuestEventsOnDevice() = Unit
 }
 
 /** Events the app makes (a game step, a finished test...) are stored first and sent when there is a network. */
 @Singleton
-class SyncRepository @Inject constructor(
+class SyncRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val api: ApiService,
     private val outbox: OutboxDao,
     private val library: LibraryRepositoryImpl,
     private val prefs: Prefs,
     private val json: Json,
-) {
-    suspend fun emit(type: String, payload: JsonObject) {
+) : pk.wantuch.spacebook.domain.repository.SyncRepository {
+    override suspend fun emit(type: String, payload: JsonObject) {
         val state = prefs.state.first()
         outbox.add(
             OutboxEvent(
@@ -247,7 +247,7 @@ class SyncRepository @Inject constructor(
     }
 
     /** One reward step, in the shape api/lib/rewards.php accepts: class|subject|u<unit>|count|<hash>|<n>. */
-    suspend fun rewardStep(key: String, title: String, total: Int, step: Int) {
+    override suspend fun rewardStep(key: String, title: String, total: Int, step: Int) {
         emit("step", buildJsonObject {
             put("key", key)
             put("title", title.take(120))
@@ -258,7 +258,7 @@ class SyncRepository @Inject constructor(
     }
 
     /** @return true when nothing is left to send (or there is nobody to send for). */
-    suspend fun flush(): Boolean {
+    override suspend fun flush(): Boolean {
         val state = prefs.state.first()
         val uid = state.user?.id ?: return true
         if (state.device == null) return true
@@ -284,7 +284,7 @@ class SyncRepository @Inject constructor(
     }
 
     /** Brings the coin total, the saved items (bookmarks, notes, positions, my class) and the cursor up to date from other devices and the website. */
-    suspend fun pull() {
+    override suspend fun pull() {
         val state = prefs.state.first()
         if (!state.signedIn) return
         var cursor = state.syncCursor
@@ -299,7 +299,10 @@ class SyncRepository @Inject constructor(
         }
     }
 
-    fun pendingCount(userId: Int): Flow<Int> = outbox.count(userId)
+    override fun pendingCount(userId: Int): Flow<Int> = outbox.count(userId)
+
+    /** Run a sync soon (WorkManager, when there is a connection). */
+    override fun scheduleSync() = schedule(context)
 
     companion object {
         const val BATCH = 200

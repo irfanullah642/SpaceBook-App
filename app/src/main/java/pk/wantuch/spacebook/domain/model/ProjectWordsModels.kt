@@ -1,8 +1,7 @@
-package pk.wantuch.spacebook.data.prep
+package pk.wantuch.spacebook.domain.model
 
-import android.content.Context
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.Serializable
 
 /** Distinct words in the book text, per language: en | ur | ps | ar, and all four together. */
 @Serializable
@@ -81,8 +80,5 @@ data class ProjectWords(
             if (from < 0 || to <= from) return null
             return runCatching { json.decodeFromString<ProjectWords>(script.substring(from, to + 1)) }.getOrNull()
         }
-
-        fun load(context: Context): ProjectWords? =
-            runCatching { context.assets.open("site/js/word_stats_summary.js").bufferedReader().use { it.readText() } }.getOrNull()?.let(::parse)
     }
 }

@@ -28,7 +28,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import pk.wantuch.spacebook.data.Prefs
-import pk.wantuch.spacebook.data.remote.ApiResult
+import pk.wantuch.spacebook.domain.model.ApiResult
 import pk.wantuch.spacebook.data.remote.ApiService
 import pk.wantuch.spacebook.data.remote.PlayVerifyBody
 import pk.wantuch.spacebook.data.remote.apiCall

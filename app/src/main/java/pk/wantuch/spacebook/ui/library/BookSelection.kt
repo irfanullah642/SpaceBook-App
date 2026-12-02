@@ -59,9 +59,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pk.wantuch.spacebook.R
 import pk.wantuch.spacebook.domain.model.ReadingPosition
-import pk.wantuch.spacebook.data.prep.WordCounts
-import pk.wantuch.spacebook.data.remote.ClassDto
-import pk.wantuch.spacebook.data.remote.SubjectDto
+import pk.wantuch.spacebook.domain.model.WordCounts
+import pk.wantuch.spacebook.domain.model.ClassDto
+import pk.wantuch.spacebook.domain.model.SubjectDto
 
 /*
  * The Book Selection page (a class's books) in the dark navy SpaceBook look, the same as the website's (public/sb-books.js / .css),

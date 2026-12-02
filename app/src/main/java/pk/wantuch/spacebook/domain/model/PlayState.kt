@@ -1,4 +1,4 @@
-package pk.wantuch.spacebook.data.play
+package pk.wantuch.spacebook.domain.model
 
 import kotlinx.serialization.Serializable
 

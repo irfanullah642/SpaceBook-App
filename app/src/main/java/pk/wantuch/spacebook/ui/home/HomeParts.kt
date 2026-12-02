@@ -39,10 +39,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import pk.wantuch.spacebook.data.prep.PlanDto
-import pk.wantuch.spacebook.data.prep.PrepSnapshot
-import pk.wantuch.spacebook.data.prep.RecentDto
-import pk.wantuch.spacebook.data.prep.TestDto
+import pk.wantuch.spacebook.domain.model.PlanDto
+import pk.wantuch.spacebook.domain.model.PrepSnapshot
+import pk.wantuch.spacebook.domain.model.RecentDto
+import pk.wantuch.spacebook.domain.model.TestDto
 import pk.wantuch.spacebook.ui.components.SectionTitle
 import pk.wantuch.spacebook.ui.play.ProgressRing
 import pk.wantuch.spacebook.ui.theme.Sb

@@ -1,5 +1,6 @@
 ﻿package pk.wantuch.spacebook.ui.practice.testprep
 
+import pk.wantuch.spacebook.platform.StudyNotifications
 import pk.wantuch.spacebook.ui.theme.tc
 import pk.wantuch.spacebook.ui.theme.tf
 import pk.wantuch.spacebook.ui.theme.tx
@@ -57,7 +58,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import pk.wantuch.spacebook.data.reminders.ReminderScheduler
+import pk.wantuch.spacebook.domain.repository.ReminderScheduler
 import pk.wantuch.spacebook.ui.practice.testprep.PastPrepViewModel.Tab
 import pk.wantuch.spacebook.ui.practice.testprep.StudyPlans.fmt
 import pk.wantuch.spacebook.ui.practice.testprep.StudyPlans.one
@@ -410,9 +411,9 @@ internal fun CreatePlanDialog(t: TestTrack, pp: Color, old: StudyPlan?, poolN: I
     var clsClass by remember { mutableStateOf(trOf("class")?.cls?.takeIf { it > 0 } ?: 9) }
     var clsSubj by remember { mutableStateOf(trOf("subject")?.cls?.takeIf { it > 0 } ?: 9) }
     var bookSubj by remember { mutableStateOf(trOf("subject")?.bookKey.orEmpty()) }
-    var ctIdx by remember { mutableStateOf<pk.wantuch.spacebook.data.prep.CtIndex?>(null) }
-    LaunchedEffect(Unit) { ctIdx = runCatching { pk.wantuch.spacebook.data.prep.ClassTests.index(context) }.getOrNull() }
-    val subjBooks = ctIdx?.let { pk.wantuch.spacebook.data.prep.ClassTests.books(it, clsSubj) }.orEmpty()
+    var ctIdx by remember { mutableStateOf<pk.wantuch.spacebook.domain.model.CtIndex?>(null) }
+    LaunchedEffect(Unit) { ctIdx = runCatching { pk.wantuch.spacebook.platform.ClassTests.index(context) }.getOrNull() }
+    val subjBooks = ctIdx?.let { pk.wantuch.spacebook.platform.ClassTests.books(it, clsSubj) }.orEmpty()
     fun nice(n: String) = n.replace(Regex("\\s*[·\\uFFFD].*$"), "")
     val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -521,7 +522,7 @@ internal fun CreatePlanDialog(t: TestTrack, pp: Color, old: StudyPlan?, poolN: I
                 if (onWords) tl.add(keep(PlanTrack("words:$tid", "words", "Words", "Word Bank Vocabulary", 0xFF7C3AEDL, nWords.toIntOrNull()?.coerceIn(1, 200) ?: 10, totalPlan = share)))
                 p.tracks.clear(); p.tracks.addAll(tl)
                 StudyPlans.save(context, p)
-                if (notify && Build.VERSION.SDK_INT >= 33 && !ReminderScheduler.canNotify(context)) askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                if (notify && Build.VERSION.SDK_INT >= 33 && !StudyNotifications.canNotify(context)) askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 onDone(true)
             }
         },
@@ -587,7 +588,7 @@ internal fun PlanStatsDialog(t: TestTrack, pp: Color, p: StudyPlan, onEdit: () -
                     Tile(w, "🔥", fmt(c.streak), "day streak")
                     Tile(w, "🏁", c.finish?.let { StudyPlans.niceShort(it) } ?: "–", if (c.finish == null) "finish date (after your first answers)" else if (c.late) "finish at this pace: after your end date" else "finish at this pace", c.late)
                 }
-                if (p.notify) Text(if (ReminderScheduler.canNotify(context)) "🔔 Reminders at ${StudyPlans.niceTime(p.from)}, and an hour before ${StudyPlans.niceTime(p.to)} if today's work is not done."
+                if (p.notify) Text(if (StudyNotifications.canNotify(context)) "🔔 Reminders at ${StudyPlans.niceTime(p.from)}, and an hour before ${StudyPlans.niceTime(p.to)} if today's work is not done."
                     else "🔕 Notifications are off for SpaceBook. Turn them on in the phone's settings to get study reminders.", fontSize = 12.sp, color = tf(0xFF475569))
             }
         },

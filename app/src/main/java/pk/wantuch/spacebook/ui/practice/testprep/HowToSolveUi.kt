@@ -39,11 +39,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import pk.wantuch.spacebook.data.prep.HowToSolve
-import pk.wantuch.spacebook.data.prep.PastPapers
-import pk.wantuch.spacebook.data.prep.PrepText
-import pk.wantuch.spacebook.data.prep.SolveItem
-import pk.wantuch.spacebook.data.prep.SolveStep
+import pk.wantuch.spacebook.domain.model.HowToSolve
+import pk.wantuch.spacebook.platform.PastPapers
+import pk.wantuch.spacebook.platform.PrepText
+import pk.wantuch.spacebook.domain.model.SolveItem
+import pk.wantuch.spacebook.domain.model.SolveStep
 
 /*
  * "How to solve" (Irfan, 2026-11-22): the window a maths question's button opens, like "View in Book" on the website (public/sb-pastprep.js

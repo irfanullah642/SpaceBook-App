@@ -13,9 +13,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import pk.wantuch.spacebook.data.prep.PastPaperIndex
-import pk.wantuch.spacebook.data.prep.PrepSnapshot
-import pk.wantuch.spacebook.data.remote.Catalog
+import pk.wantuch.spacebook.domain.model.PastPaperIndex
+import pk.wantuch.spacebook.domain.model.PrepSnapshot
+import pk.wantuch.spacebook.domain.model.Catalog
 import pk.wantuch.spacebook.ui.home.FbTopBar
 import pk.wantuch.spacebook.ui.home.HubActions
 import pk.wantuch.spacebook.ui.home.HubContent
