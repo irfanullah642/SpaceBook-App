@@ -14,16 +14,17 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import pk.wantuch.spacebook.data.Prefs
-import pk.wantuch.spacebook.data.local.Bookmark
+import pk.wantuch.spacebook.domain.model.Bookmark
 import pk.wantuch.spacebook.data.local.ItemCodec
 import pk.wantuch.spacebook.data.local.ItemDao
 import pk.wantuch.spacebook.data.local.ItemRow
-import pk.wantuch.spacebook.data.local.Note
+import pk.wantuch.spacebook.domain.model.Note
 import pk.wantuch.spacebook.data.local.OutboxDao
 import pk.wantuch.spacebook.data.local.OutboxEvent
-import pk.wantuch.spacebook.data.local.ReadingPosition
+import pk.wantuch.spacebook.domain.model.ReadingPosition
 import pk.wantuch.spacebook.data.remote.ItemDto
 import pk.wantuch.spacebook.data.remote.ItemGoneDto
+import pk.wantuch.spacebook.domain.repository.LibraryRepository
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -38,13 +39,13 @@ import javax.inject.Singleton
  * answer "no" leaves it on the phone, as on the website.
  */
 @Singleton
-class LibraryRepository @Inject constructor(
+class LibraryRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val dao: ItemDao,
     private val outbox: OutboxDao,
     private val prefs: Prefs,
     private val json: Json,
-) {
+) : LibraryRepository {
     /** What to do after a change so it is sent soon (WorkManager runs the sync); a test replaces it. */
     var onChanged: () -> Unit = { SyncRepository.schedule(context) }
 
@@ -59,46 +60,46 @@ class LibraryRepository @Inject constructor(
 
     // ---- bookmarks
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun bookmarks(): Flow<List<Bookmark>> =
+    override fun bookmarks(): Flow<List<Bookmark>> =
         me.flatMapLatest { dao.observe(it, ItemCodec.BM) }.map { rows -> rows.mapNotNull { ItemCodec.toBookmark(json, it) } }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun isBookmarked(subject: String, chapter: Int, tab: String, page: Int): Flow<Boolean> =
+    override fun isBookmarked(subject: String, chapter: Int, tab: String, page: Int): Flow<Boolean> =
         me.flatMapLatest { dao.observeOne(it, ItemCodec.BM, ItemCodec.bookmarkKey(subject, chapter, tab, page)) }.map { it != null && !it.deleted }
 
-    suspend fun setBookmark(on: Boolean, b: Bookmark) {
+    override suspend fun setBookmark(on: Boolean, b: Bookmark) {
         val key = ItemCodec.bookmarkKey(b.subjectId, b.chapterIndex, b.tab, b.page)
         if (on) put(ItemCodec.BM, key, ItemCodec.bookmarkValue(b)) else delete(ItemCodec.BM, key)
     }
 
     // ---- notes and highlights
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun notes(): Flow<List<Note>> =
+    override fun notes(): Flow<List<Note>> =
         me.flatMapLatest { dao.observe(it, ItemCodec.NOTE) }.map { rows -> rows.mapNotNull { ItemCodec.toNote(json, it) } }
 
-    fun notesFor(subject: String, chapter: Int, tab: String, page: Int): Flow<List<Note>> {
+    override fun notesFor(subject: String, chapter: Int, tab: String, page: Int): Flow<List<Note>> {
         val t = ItemCodec.cleanTab(tab)
         return notes().map { list -> list.filter { it.subjectId == subject && it.chapterIndex == chapter && it.page == page && ItemCodec.cleanTab(it.tab) == t } }
     }
 
     /** @return the id of the saved note */
-    suspend fun saveNote(n: Note): String {
+    override suspend fun saveNote(n: Note): String {
         val id = n.id.ifBlank { UUID.randomUUID().toString() }
         put(ItemCodec.NOTE, id, ItemCodec.noteValue(n.copy(id = id)))
         return id
     }
 
-    suspend fun deleteNote(id: String) = delete(ItemCodec.NOTE, id)
+    override suspend fun deleteNote(id: String) = delete(ItemCodec.NOTE, id)
 
     // ---- where the student stopped
-    suspend fun position(subjectId: String): ReadingPosition? =
+    override suspend fun position(subjectId: String): ReadingPosition? =
         dao.get(uid(), ItemCodec.POS, subjectId)?.takeIf { !it.deleted }?.let { ItemCodec.toPosition(json, it) }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun recentPositions(limit: Int): Flow<List<ReadingPosition>> =
+    override fun recentPositions(limit: Int): Flow<List<ReadingPosition>> =
         me.flatMapLatest { dao.observeRecent(it, ItemCodec.POS, limit) }.map { rows -> rows.mapNotNull { ItemCodec.toPosition(json, it) } }
 
-    suspend fun savePosition(p: ReadingPosition) {
+    override suspend fun savePosition(p: ReadingPosition) {
         val value = ItemCodec.positionValue(p)
         val old = dao.get(uid(), ItemCodec.POS, p.subjectId)
         if (old != null && !old.deleted && old.valueJson == enc(value)) return          // the same place again: nothing to send
@@ -106,7 +107,7 @@ class LibraryRepository @Inject constructor(
     }
 
     // ---- "my class"
-    suspend fun setClass(id: String) {
+    override suspend fun setClass(id: String) {
         prefs.setClass(id)
         if (id.isNotBlank()) put(ItemCodec.PREF, ItemCodec.CLASS_KEY, buildJsonObject { put("id", id) })
     }
@@ -177,13 +178,13 @@ class LibraryRepository @Inject constructor(
     }
 
     // ---- the guest rule
-    suspend fun guestCount(): Int = dao.guestCount()
+    override suspend fun guestCount(): Int = dao.guestCount()
 
     /** The account was deleted on the server: its saved items and unsent events leave the phone. */
     suspend fun forgetUser(userId: Int) { dao.forgetUser(userId); outbox.forgetUser(userId) }
 
     /** The student said yes: what was saved while signed out becomes the account's (and is sent). */
-    suspend fun adoptGuest(userId: Int) {
+    override suspend fun adoptGuest(userId: Int) {
         for (g in dao.guestRows()) {
             val mine = dao.get(userId, g.kind, g.itemKey)
             if (mine == null || g.at > mine.at) dao.upsert(g.copy(userId = userId, sent = false))

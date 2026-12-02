@@ -58,7 +58,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pk.wantuch.spacebook.R
-import pk.wantuch.spacebook.data.local.ReadingPosition
+import pk.wantuch.spacebook.domain.model.ReadingPosition
 import pk.wantuch.spacebook.data.prep.WordCounts
 import pk.wantuch.spacebook.data.remote.ClassDto
 import pk.wantuch.spacebook.data.remote.SubjectDto

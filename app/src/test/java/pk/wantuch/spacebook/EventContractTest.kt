@@ -23,14 +23,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import pk.wantuch.spacebook.data.Prefs
-import pk.wantuch.spacebook.data.local.Bookmark
+import pk.wantuch.spacebook.domain.model.Bookmark
 import pk.wantuch.spacebook.data.local.ItemCodec
-import pk.wantuch.spacebook.data.local.Note
-import pk.wantuch.spacebook.data.local.ReadingPosition
+import pk.wantuch.spacebook.domain.model.Note
+import pk.wantuch.spacebook.domain.model.ReadingPosition
 import pk.wantuch.spacebook.data.local.SpaceBookDb
 import pk.wantuch.spacebook.data.remote.DeviceDto
 import pk.wantuch.spacebook.data.remote.UserDto
-import pk.wantuch.spacebook.data.repo.LibraryRepository
+import pk.wantuch.spacebook.data.repo.LibraryRepositoryImpl
 
 /**
  * The website's contract (tests/parity/events_contract.json and locator_golden.json, copied here by tools/app/sync_app.js): what the app sends to
@@ -45,7 +45,7 @@ class EventContractTest {
     private val golden: JsonObject = json.parseToJsonElement(javaClass.getResource("/parity/locator_golden.json")!!.readText()).jsonObject
     private lateinit var db: SpaceBookDb
     private lateinit var prefs: Prefs
-    private lateinit var lib: LibraryRepository
+    private lateinit var lib: LibraryRepositoryImpl
 
     @Before fun setUp() = runBlocking {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
@@ -53,7 +53,7 @@ class EventContractTest {
         prefs = Prefs(ctx, json)
         prefs.setSession(UserDto(id = 7, name = "Ayesha"), DeviceDto("11111111-2222-4333-8444-555555555555", "t".repeat(64)))
         prefs.setSyncOn(true)
-        lib = LibraryRepository(ctx, db.items(), db.outbox(), prefs, json).also { it.onChanged = {} }
+        lib = LibraryRepositoryImpl(ctx, db.items(), db.outbox(), prefs, json).also { it.onChanged = {} }
     }
 
     @After fun tearDown() = db.close()

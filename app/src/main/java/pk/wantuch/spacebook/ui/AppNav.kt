@@ -21,7 +21,6 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pk.wantuch.spacebook.ui.home.ReferenceBrandHeader
-import pk.wantuch.spacebook.ui.home.FbTopBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -402,16 +401,6 @@ private fun switchTab(nav: NavHostController, route: String) {
         launchSingleTop = true
         restoreState = true
     }
-}
-
-/**
- * A swipe between the top-bar tabs: always a plain step from Home (no saved tab stack is restored, so Tests Preps opened earlier on top of
- * Library cannot come back in its place). The web pages (Create Test, Study Plan) open as from the tab bar.
- */
-private fun swipeTo(nav: NavHostController, key: String) {
-    val r = when (key) { "hub" -> Routes.HOME; "home" -> Routes.JOBS; "subjects" -> Routes.LIBRARY; "tests-preps" -> Routes.TEST_PREP; else -> null }
-    if (r == null) { openSection(nav, key); return }
-    nav.navigate(r) { popUpTo(nav.graph.findStartDestination().id); launchSingleTop = true }
 }
 
 /** A part of the app by the website's page name (the header's tabs and Home's shortcuts); each opens the app's own screen for it. */

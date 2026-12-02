@@ -7,44 +7,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
-
-/** A bookmarked page. [tab] is the web page's tab ("Lessons", "Exercises" ...) without its emoji, the same text the website stores. */
-data class Bookmark(
-    val subjectId: String,
-    val classId: String,
-    val chapterIndex: Int,
-    val tab: String,
-    val page: Int,
-    val title: String,
-    val createdAt: Long,
-)
-
-/** A note, or (isHighlight) a highlighted sentence with an optional note. [id] is a uuid, the key the server stores it under. */
-data class Note(
-    val id: String,
-    val subjectId: String,
-    val classId: String,
-    val chapterIndex: Int,
-    val tab: String,
-    val page: Int,
-    val title: String,
-    val text: String,
-    val quote: String,
-    val isHighlight: Boolean,
-    val createdAt: Long,
-)
-
-/** Where the student stopped in a book: one per subject. */
-data class ReadingPosition(
-    val subjectId: String,
-    val classId: String,
-    val chapterIndex: Int,
-    val chapterTitle: String,
-    val page: Int,
-    val pageCount: Int,
-    val updatedAt: Long,
-    val tab: String = "",
-)
+import pk.wantuch.spacebook.domain.model.Bookmark
+import pk.wantuch.spacebook.domain.model.Note
+import pk.wantuch.spacebook.domain.model.ReadingPosition
 
 /**
  * Items <-> the values of api/lib/items.php. Field names and limits are the server's and the website's (js/sb_library.js):

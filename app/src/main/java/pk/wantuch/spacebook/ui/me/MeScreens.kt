@@ -85,9 +85,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import pk.wantuch.spacebook.BuildConfig
-import pk.wantuch.spacebook.data.local.Bookmark
-import pk.wantuch.spacebook.data.local.Note
-import pk.wantuch.spacebook.data.repo.LibraryRepository
+import pk.wantuch.spacebook.domain.model.Bookmark
+import pk.wantuch.spacebook.domain.model.Note
+import pk.wantuch.spacebook.domain.repository.LibraryRepository
 import pk.wantuch.spacebook.data.splitTitle
 import pk.wantuch.spacebook.ui.AppViewModel
 import pk.wantuch.spacebook.ui.components.EmptyState
@@ -95,22 +95,7 @@ import pk.wantuch.spacebook.ui.components.SubjectAvatar
 import pk.wantuch.spacebook.ui.theme.Sb
 import javax.inject.Inject
 
-@HiltViewModel
-class SavedViewModel @Inject constructor(private val library: LibraryRepository, private val prefs: pk.wantuch.spacebook.data.Prefs) : ViewModel() {
-    val bookmarkList: StateFlow<List<Bookmark>> = library.bookmarks().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    val noteList: StateFlow<List<Note>> = library.notes().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    /** bookmarks, notes and positions made on this phone before anybody signed in (shown only to a signed-in student) */
-    val guestCount = kotlinx.coroutines.flow.MutableStateFlow(0)
-
-    init { viewModelScope.launch { refreshGuest() } }
-
-    private suspend fun refreshGuest() { guestCount.value = if (prefs.state.first().user != null) library.guestCount() else 0 }
-
-    fun removeBookmark(b: Bookmark) = viewModelScope.launch { library.setBookmark(false, b) }
-    fun removeNote(n: Note) = viewModelScope.launch { library.deleteNote(n.id) }
-    fun addGuestItems() = viewModelScope.launch { prefs.state.first().user?.let { library.adoptGuest(it.id) }; refreshGuest() }
-}
+// SavedViewModel now lives in SavedViewModel.kt and depends on the domain's use-cases only.
 
 @Composable
 fun MeScreen(app: AppViewModel, onSignIn: () -> Unit, onSaved: () -> Unit, onSettings: () -> Unit, onOffline: () -> Unit, onAccount: () -> Unit = {}, onPlans: () -> Unit = {}, onMyPlans: () -> Unit = {}, onPrivacy: () -> Unit = {}, onTerms: () -> Unit = {}, onContact: () -> Unit = {}, onAbout: () -> Unit = {}, onAffiliate: () -> Unit = {}) {
@@ -319,8 +304,9 @@ private fun MenuRow(icon: ImageVector, title: String, tint: Color, onClick: () -
 @Composable
 fun SavedScreen(app: AppViewModel, onBack: () -> Unit, onOpen: (subjectId: String, chapter: Int, page: Int, tab: String) -> Unit, vm: SavedViewModel = hiltViewModel()) {
     val catalog by app.catalog.collectAsStateWithLifecycle()
-    val marks by vm.bookmarkList.collectAsStateWithLifecycle()
-    val notes by vm.noteList.collectAsStateWithLifecycle()
+    val saved by vm.saved.collectAsStateWithLifecycle()
+    val marks = saved.bookmarks
+    val notes = saved.notes
     val guest by vm.guestCount.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {

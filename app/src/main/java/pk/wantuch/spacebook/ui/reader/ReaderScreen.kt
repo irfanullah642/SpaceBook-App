@@ -89,10 +89,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
-import pk.wantuch.spacebook.data.local.Bookmark
+import pk.wantuch.spacebook.domain.model.Bookmark
 import pk.wantuch.spacebook.data.local.ItemCodec
-import pk.wantuch.spacebook.data.local.Note
-import pk.wantuch.spacebook.data.local.ReadingPosition
+import pk.wantuch.spacebook.domain.model.Note
+import pk.wantuch.spacebook.domain.model.ReadingPosition
 import pk.wantuch.spacebook.data.splitTitle
 import pk.wantuch.spacebook.ui.AppViewModel
 import pk.wantuch.spacebook.ui.components.EmptyState

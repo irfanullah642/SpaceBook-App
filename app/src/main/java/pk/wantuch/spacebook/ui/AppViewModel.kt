@@ -19,7 +19,7 @@ import pk.wantuch.spacebook.data.reminders.ReminderScheduler
 import pk.wantuch.spacebook.data.repo.AuthRepository
 import pk.wantuch.spacebook.data.repo.CatalogRepository
 import pk.wantuch.spacebook.data.repo.EntitlementsRepository
-import pk.wantuch.spacebook.data.repo.LibraryRepository
+import pk.wantuch.spacebook.domain.repository.LibraryRepository
 import pk.wantuch.spacebook.data.repo.SyncRepository
 import javax.inject.Inject
 

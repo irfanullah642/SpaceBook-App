@@ -78,9 +78,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import pk.wantuch.spacebook.data.local.ReadingPosition
+import pk.wantuch.spacebook.domain.model.ReadingPosition
 import pk.wantuch.spacebook.data.remote.Catalog
-import pk.wantuch.spacebook.data.repo.LibraryRepository
+import pk.wantuch.spacebook.domain.repository.LibraryRepository
 import pk.wantuch.spacebook.data.remote.ClassDto
 import pk.wantuch.spacebook.data.remote.SubjectDto
 import pk.wantuch.spacebook.data.splitTitle

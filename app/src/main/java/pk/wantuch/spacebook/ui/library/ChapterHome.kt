@@ -55,7 +55,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import pk.wantuch.spacebook.data.local.ReadingPosition
+import pk.wantuch.spacebook.domain.model.ReadingPosition
 import pk.wantuch.spacebook.data.prep.WordCounts
 import pk.wantuch.spacebook.data.remote.ClassDto
 import pk.wantuch.spacebook.data.remote.SubjectDto

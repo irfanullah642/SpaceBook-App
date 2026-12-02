@@ -3,7 +3,7 @@ package pk.wantuch.spacebook
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import pk.wantuch.spacebook.data.local.ReadingPosition
+import pk.wantuch.spacebook.domain.model.ReadingPosition
 import pk.wantuch.spacebook.data.remote.Catalog
 import pk.wantuch.spacebook.data.remote.ChapterDto
 import pk.wantuch.spacebook.data.remote.ClassDto

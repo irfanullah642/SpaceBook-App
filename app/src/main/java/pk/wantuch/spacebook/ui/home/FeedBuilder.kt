@@ -1,7 +1,7 @@
 package pk.wantuch.spacebook.ui.home
 
 import pk.wantuch.spacebook.ui.Features
-import pk.wantuch.spacebook.data.local.ReadingPosition
+import pk.wantuch.spacebook.domain.model.ReadingPosition
 import pk.wantuch.spacebook.data.remote.Catalog
 import pk.wantuch.spacebook.data.remote.ChapterDto
 import pk.wantuch.spacebook.data.remote.SubjectDto

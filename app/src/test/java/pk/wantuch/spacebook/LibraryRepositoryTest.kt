@@ -24,20 +24,20 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import pk.wantuch.spacebook.data.Prefs
-import pk.wantuch.spacebook.data.local.Bookmark
+import pk.wantuch.spacebook.domain.model.Bookmark
 import pk.wantuch.spacebook.data.local.ItemCodec
 import pk.wantuch.spacebook.data.local.MIGRATION_1_2
-import pk.wantuch.spacebook.data.local.Note
-import pk.wantuch.spacebook.data.local.ReadingPosition
+import pk.wantuch.spacebook.domain.model.Note
+import pk.wantuch.spacebook.domain.model.ReadingPosition
 import pk.wantuch.spacebook.data.local.SpaceBookDb
 import pk.wantuch.spacebook.data.remote.DeviceDto
 import pk.wantuch.spacebook.data.remote.ItemDto
 import pk.wantuch.spacebook.data.remote.ItemGoneDto
 import pk.wantuch.spacebook.data.remote.UserDto
-import pk.wantuch.spacebook.data.repo.LibraryRepository
+import pk.wantuch.spacebook.data.repo.LibraryRepositoryImpl
 
 /**
- * The phone's bookmarks, notes, highlights, reading position and chosen class (data/repo/LibraryRepository.kt) against a real Room database
+ * The phone's bookmarks, notes, highlights, reading position and chosen class (data/repo/LibraryRepositoryImpl.kt) against a real Room database
  * on the PC: the rules are the website's (js/core/items.js) and the server's (api/lib/items.php). The request shapes it queues are the ones
  * tests/php/items_tests.php and tests/sync/items.js send to the real server.
  */
@@ -47,7 +47,7 @@ class LibraryRepositoryTest {
     private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; explicitNulls = false; encodeDefaults = true }
     private lateinit var db: SpaceBookDb
     private lateinit var prefs: Prefs
-    private lateinit var lib: LibraryRepository
+    private lateinit var lib: LibraryRepositoryImpl
     private var changes = 0
 
     private val student = UserDto(id = 7, name = "Ayesha", whatsapp = "923001234567")
@@ -58,7 +58,7 @@ class LibraryRepositoryTest {
         db = Room.inMemoryDatabaseBuilder(ctx, SpaceBookDb::class.java).allowMainThreadQueries().build()
         prefs = Prefs(ctx, json)
         prefs.setSession(null, null); prefs.setSyncOn(false); prefs.setClass("")
-        lib = LibraryRepository(ctx, db.items(), db.outbox(), prefs, json)
+        lib = LibraryRepositoryImpl(ctx, db.items(), db.outbox(), prefs, json)
         lib.onChanged = { changes++ }
         changes = 0
     }
@@ -254,7 +254,7 @@ class LibraryRepositoryTest {
 
         val upgraded = Room.databaseBuilder(ctx, SpaceBookDb::class.java, name).addMigrations(MIGRATION_1_2).allowMainThreadQueries().build()
         try {
-            val l = LibraryRepository(ctx, upgraded.items(), upgraded.outbox(), prefs, json)
+            val l = LibraryRepositoryImpl(ctx, upgraded.items(), upgraded.outbox(), prefs, json)
             runBlocking {
                 prefs.setSession(null, null)
                 assertEquals(3, l.guestCount())

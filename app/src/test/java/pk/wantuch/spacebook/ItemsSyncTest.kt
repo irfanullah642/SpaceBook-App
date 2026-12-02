@@ -25,14 +25,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import pk.wantuch.spacebook.data.Prefs
-import pk.wantuch.spacebook.data.local.Bookmark
+import pk.wantuch.spacebook.domain.model.Bookmark
 import pk.wantuch.spacebook.data.local.SpaceBookDb
 import pk.wantuch.spacebook.data.remote.ApiService
 import pk.wantuch.spacebook.data.remote.DeviceDto
 import pk.wantuch.spacebook.data.remote.Endpoint
 import pk.wantuch.spacebook.data.remote.SiteInterceptor
 import pk.wantuch.spacebook.data.remote.UserDto
-import pk.wantuch.spacebook.data.repo.LibraryRepository
+import pk.wantuch.spacebook.data.repo.LibraryRepositoryImpl
 import pk.wantuch.spacebook.data.repo.SyncRepository
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -48,7 +48,7 @@ class ItemsSyncTest {
     private lateinit var server: MockWebServer
     private lateinit var db: SpaceBookDb
     private lateinit var prefs: Prefs
-    private lateinit var lib: LibraryRepository
+    private lateinit var lib: LibraryRepositoryImpl
     private lateinit var sync: SyncRepository
     private val posted = mutableListOf<JsonObject>()
     private var pullBody = """{"ok":true,"cursor":9,"more":false,"coins":4,"progress":{},"plans":[],"plansDeleted":[],"tp":{"q":{},"days":{},"sessions":[]},"items":[],"itemsDeleted":[]}"""
@@ -80,7 +80,7 @@ class ItemsSyncTest {
         prefs = Prefs(ctx, json)
         prefs.setSession(UserDto(id = 7, name = "Ayesha"), DeviceDto("11111111-2222-4333-8444-555555555555", "t".repeat(64)))
         prefs.setSyncOn(true); prefs.setCursor(0); prefs.setClass("")
-        lib = LibraryRepository(ctx, db.items(), db.outbox(), prefs, json).also { it.onChanged = {} }
+        lib = LibraryRepositoryImpl(ctx, db.items(), db.outbox(), prefs, json).also { it.onChanged = {} }
         sync = SyncRepository(ctx, api, db.outbox(), lib, prefs, json)
     }
 
@@ -88,7 +88,7 @@ class ItemsSyncTest {
 
     @Test fun aBookmarkAndAPositionLeaveThePhoneAsItemEvents() = runBlocking {
         lib.setBookmark(true, Bookmark("cls5-math", "cls5", 2, "Lessons", 3, "3 Fractions", 1))
-        lib.savePosition(pk.wantuch.spacebook.data.local.ReadingPosition("cls5-math", "cls5", 2, "3 Fractions", 4, 12, 1, "Lessons"))
+        lib.savePosition(pk.wantuch.spacebook.domain.model.ReadingPosition("cls5-math", "cls5", 2, "3 Fractions", 4, 12, 1, "Lessons"))
         assertTrue(sync.flush())
         assertEquals(1, posted.size)
         val events = posted.single()["events"]!!.jsonArray

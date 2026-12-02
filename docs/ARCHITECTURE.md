@@ -273,3 +273,25 @@ screen shows its percent. The website has the same idea in `js/sb_loading.js` (t
 random, made on first start and kept only wrapped by a non-exportable Android Keystore key. Plain copies from an older version are served and then encrypted in the background
 (`SpaceBookApp`). The device token in the DataStore is sealed with the same key. `security/Integrity.kt` and `FLAG_SECURE` (release builds). What this does and does not do:
 `SpaceBook Web/docs/PHASE8_SECURITY.md` (2026-10-24 section): it protects the copy on the phone, not the public files of the website.
+
+## Clean architecture (migration in progress)
+
+```
+ui  ->  domain  <-  data          (di wires them: di/RepositoryModule.kt)
+```
+
+* `domain/` is pure Kotlin: `model/` (what the app talks about), `repository/` (interfaces the app needs), `usecase/` (one thing the app does).
+  It imports nothing from `ui`, `data`, `di` or Android (only `javax.inject.Inject`). `ArchitectureTest` fails if it does.
+* `data/` implements the domain's interfaces (`LibraryRepositoryImpl`, `PrefsSessionRepository`) with Room, Retrofit and DataStore. Its
+  extra methods (the sync's `sendPending` / `merge`) stay on the implementation; the domain never sees them.
+* `ui/` has screens and ViewModels. A ViewModel asks for use-cases or domain interfaces, never for Room, Retrofit or Prefs.
+  `ArchitectureTest.noNewScreenReachesIntoTheDataLayer` keeps the list in `app/src/test/resources/architecture/ui-imports-data.txt` from growing;
+  when a screen is moved over, delete its line.
+
+**Done:** Library (bookmarks, notes, reading position, my class) and Saved: `domain/model/Library.kt`, `domain/repository/LibraryRepository.kt`,
+`domain/usecase/SavedUseCases.kt`, `ui/me/SavedViewModel.kt`; unit tests with a fake repository in `SavedUseCasesTest`.
+
+**Next, one feature at a time** (each: model -> interface -> implementation -> binding -> ViewModel -> tests, then a build and a phone check):
+Entitlements / access (`access/AccessRules`, `EntitlementsRepository`), Tests Prep (`data/prep`, `PastPrep*`: 1500+ line screen to split),
+Offline books, Feed, Sign-in / profile (`Prefs`, `UserDto`). Rules of thumb: a DTO of the server stays in `data/remote`; the domain gets its own model
+and the data layer maps (`toDomain()`); a screen over ~500 lines is split into state, ViewModel and small composables.

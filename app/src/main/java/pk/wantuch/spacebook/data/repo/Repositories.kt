@@ -93,7 +93,7 @@ class AuthRepository @Inject constructor(
     private val prefs: Prefs,
     private val endpoint: Endpoint,
     private val outbox: OutboxDao,
-    private val library: LibraryRepository,
+    private val library: LibraryRepositoryImpl,
     private val json: Json,
 ) {
     suspend fun login(whatsapp: String, password: String): ApiResult<UserDto> {
@@ -227,7 +227,7 @@ class SyncRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val api: ApiService,
     private val outbox: OutboxDao,
-    private val library: LibraryRepository,
+    private val library: LibraryRepositoryImpl,
     private val prefs: Prefs,
     private val json: Json,
 ) {
