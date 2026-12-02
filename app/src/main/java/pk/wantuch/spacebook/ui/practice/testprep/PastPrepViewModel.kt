@@ -14,7 +14,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import pk.wantuch.spacebook.data.Prefs
-import pk.wantuch.spacebook.access.AccessRules
+import pk.wantuch.spacebook.domain.access.AccessRules
 import pk.wantuch.spacebook.data.prep.ClassMcqs
 import pk.wantuch.spacebook.data.prep.ClassTests
 import pk.wantuch.spacebook.data.prep.CtBook
@@ -41,7 +41,7 @@ class PastPrepViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val reader: PrepReader,
     private val prefs: Prefs,
-    private val entitlements: pk.wantuch.spacebook.data.repo.EntitlementsRepository,
+    private val entitlements: pk.wantuch.spacebook.domain.repository.EntitlementsRepository,
     private val owner: pk.wantuch.spacebook.access.OwnerPass,
     private val api: pk.wantuch.spacebook.data.remote.ApiService,
     private val json: kotlinx.serialization.json.Json,

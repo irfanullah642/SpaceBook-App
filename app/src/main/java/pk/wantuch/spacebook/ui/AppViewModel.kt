@@ -14,11 +14,12 @@ import pk.wantuch.spacebook.data.AppState
 import pk.wantuch.spacebook.data.Prefs
 import pk.wantuch.spacebook.data.remote.Catalog
 import pk.wantuch.spacebook.data.remote.Endpoint
-import pk.wantuch.spacebook.data.remote.EntitlementsDto
+import pk.wantuch.spacebook.domain.model.Access
+import pk.wantuch.spacebook.domain.model.Entitlements
 import pk.wantuch.spacebook.data.reminders.ReminderScheduler
 import pk.wantuch.spacebook.data.repo.AuthRepository
 import pk.wantuch.spacebook.data.repo.CatalogRepository
-import pk.wantuch.spacebook.data.repo.EntitlementsRepository
+import pk.wantuch.spacebook.domain.repository.EntitlementsRepository
 import pk.wantuch.spacebook.domain.repository.LibraryRepository
 import pk.wantuch.spacebook.data.repo.SyncRepository
 import javax.inject.Inject
@@ -45,20 +46,20 @@ class AppViewModel @Inject constructor(
 
     val state: StateFlow<AppState> = prefs.state.stateIn(viewModelScope, SharingStarted.Eagerly, AppState())
     val catalog: StateFlow<Catalog?> = catalogRepo.catalog
-    val entitlements: StateFlow<EntitlementsDto> =
-        entitlementsRepo.current.stateIn(viewModelScope, SharingStarted.Eagerly, EntitlementsDto())
+    val entitlements: StateFlow<Entitlements> =
+        entitlementsRepo.current.stateIn(viewModelScope, SharingStarted.Eagerly, Entitlements())
 
     /** What the paid plans open now, worked out from the saved answer with this phone's clock (an expired plan opens nothing even offline). */
-    fun access(): pk.wantuch.spacebook.data.remote.AccessDto =
-        pk.wantuch.spacebook.access.AccessRules.fromSubscriptions(entitlements.value, System.currentTimeMillis())
+    fun access(): Access =
+        pk.wantuch.spacebook.domain.access.AccessRules.fromSubscriptions(entitlements.value, System.currentTimeMillis())
 
     /** Chapter 1 is free; later chapters need a plan for the class or the subject (api/lib/billing.php, js/sb_access.js). [chapter] is 0-based. */
     fun canRead(subjectId: String, chapter: Int): Boolean {
         val cls = catalog.value?.classOf(subjectId)?.id.orEmpty()
         val e = entitlements.value
         // the server's number for this person (demo user 1, free account 2); signed in on this phone but no fresh answer yet: a free account's 2
-        val free = if (state.value.user != null) maxOf(e.free.chapters, pk.wantuch.spacebook.access.AccessRules.FREE_CHAPTERS) else e.free.chapters
-        return pk.wantuch.spacebook.access.AccessRules.canRead(access(), cls, subjectId, chapter, owner.on.value, free)
+        val free = pk.wantuch.spacebook.domain.access.AccessRules.effectiveFreeChapters(state.value.user != null, e.free.chapters)
+        return pk.wantuch.spacebook.domain.access.AccessRules.canRead(access(), cls, subjectId, chapter, owner.on.value, free)
     }
 
     /** the class a subject belongs to, for the purchase window */

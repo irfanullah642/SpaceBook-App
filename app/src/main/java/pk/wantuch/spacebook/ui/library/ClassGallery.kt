@@ -81,9 +81,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pk.wantuch.spacebook.R
-import pk.wantuch.spacebook.data.remote.AccessDto
+import pk.wantuch.spacebook.domain.model.Access
 import pk.wantuch.spacebook.data.remote.ClassDto
-import pk.wantuch.spacebook.data.remote.EntitlementsDto
+import pk.wantuch.spacebook.domain.model.Entitlements
 import pk.wantuch.spacebook.ui.home.AssetImage
 import pk.wantuch.spacebook.ui.home.coverFile
 
@@ -93,12 +93,12 @@ import pk.wantuch.spacebook.ui.home.coverFile
  * picture right, arrow) and an access badge per class. The app has no banner or information panels (Irfan, 2026-11-24).
  *
  * Classes come from the catalog; pictures are the class covers the website uses. The badge follows the same rule as the chapter locks
- * ([pk.wantuch.spacebook.access.AccessRules]): "Unlocked" only when a plan (or the owner's pass) really opens the class; otherwise the free
+ * ([pk.wantuch.spacebook.domain.access.AccessRules]): "Unlocked" only when a plan (or the owner's pass) really opens the class; otherwise the free
  * chapters and "Buy Plan", which opens the app's Google Play plans screen. A tile always opens its class (the free chapters stay free).
  */
 
 /** Who may read what, for the badges. [free]: free chapters for this person (demo 1, account 2). */
-internal data class GalleryAccess(val access: AccessDto, val owner: Boolean, val free: Int, val entitlements: EntitlementsDto, val signedIn: Boolean)
+internal data class GalleryAccess(val access: Access, val owner: Boolean, val free: Int, val entitlements: Entitlements, val signedIn: Boolean)
 
 private val TILES = listOf(
     Triple(0xFFFFD07A, 0xFFFF7AA8, 0xFFE8243C), Triple(0xFFFFC2E2, 0xFFF472B6, 0xFFDB2777), Triple(0xFFC6F36D, 0xFF34D399, 0xFF16A34A),
@@ -133,7 +133,7 @@ internal fun planLine(g: GalleryAccess, classes: List<ClassDto>): Pair<String, B
 }
 
 /** Plans that are active right now (not ended), for the "active plan" card and for listing the class they open first. */
-internal fun activePlans(g: GalleryAccess): List<pk.wantuch.spacebook.data.remote.SubscriptionDto> {
+internal fun activePlans(g: GalleryAccess): List<pk.wantuch.spacebook.domain.model.Subscription> {
     if (g.owner) return emptyList()
     val now = System.currentTimeMillis()
     return g.entitlements.subscriptions.filter { s ->
@@ -141,7 +141,7 @@ internal fun activePlans(g: GalleryAccess): List<pk.wantuch.spacebook.data.remot
     }
 }
 
-internal fun openedClassIds(g: GalleryAccess, subs: List<pk.wantuch.spacebook.data.remote.SubscriptionDto>): Set<String> =
+internal fun openedClassIds(g: GalleryAccess, subs: List<pk.wantuch.spacebook.domain.model.Subscription>): Set<String> =
     (g.access.readClasses + subs.flatMap { it.ent?.classes.orEmpty() }).toSet()
 
 @Composable
@@ -188,7 +188,7 @@ internal fun ClassGallery(classes: List<ClassDto>, access: GalleryAccess, onOpen
 
 /** The active plan: what it is, what it opens and until when, with a button into the class (the website's "Your active plan" panel). */
 @Composable
-private fun ActivePlanCard(sub: pk.wantuch.spacebook.data.remote.SubscriptionDto, className: String?, onOpen: () -> Unit) {
+private fun ActivePlanCard(sub: pk.wantuch.spacebook.domain.model.Subscription, className: String?, onOpen: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     val e = sub.ent
     val opens = when {
@@ -313,7 +313,7 @@ fun LibraryTab(
     BackHandler(enabled = !gallery) { gallery = true }
     if (gallery) {
         val signedIn = state.user != null
-        val free = if (signedIn) maxOf(entitlements.free.chapters, pk.wantuch.spacebook.access.AccessRules.FREE_CHAPTERS) else entitlements.free.chapters
+        val free = pk.wantuch.spacebook.domain.access.AccessRules.effectiveFreeChapters(signedIn, entitlements.free.chapters)
         val access = remember(entitlements, owner) { app.access() }
         ClassGallery(
             classes, GalleryAccess(access, owner, free, entitlements, signedIn),

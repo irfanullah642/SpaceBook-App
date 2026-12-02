@@ -10,9 +10,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import pk.wantuch.spacebook.data.remote.AccessDto
+import pk.wantuch.spacebook.domain.model.Access
 import pk.wantuch.spacebook.data.remote.Catalog
-import pk.wantuch.spacebook.data.remote.EntitlementsDto
+import pk.wantuch.spacebook.domain.model.Entitlements
 import pk.wantuch.spacebook.ui.library.ClassGallery
 import pk.wantuch.spacebook.ui.library.GalleryAccess
 import pk.wantuch.spacebook.ui.theme.SpaceBookTheme
@@ -25,7 +25,7 @@ import java.io.File
 class ClassGalleryScreenshotTest {
     @get:Rule val rule = createComposeRule()
     private val catalog: Catalog = Json { ignoreUnknownKeys = true }.decodeFromString(File("src/main/assets/app_catalog.json").readText())
-    private val access = GalleryAccess(AccessDto(readClasses = listOf("cls9")), owner = false, free = 2, entitlements = EntitlementsDto(), signedIn = true)
+    private val access = GalleryAccess(Access(readClasses = listOf("cls9")), owner = false, free = 2, entitlements = Entitlements(), signedIn = true)
 
     private fun shot(name: String) {
         rule.setContent { SpaceBookTheme(themeMode = 1, fontScalePercent = 100) { ClassGallery(catalog.classes, access, onOpen = {}, onBuy = {}) } }

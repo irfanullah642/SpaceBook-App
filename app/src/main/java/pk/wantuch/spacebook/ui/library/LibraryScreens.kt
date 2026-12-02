@@ -120,7 +120,7 @@ fun LibraryScreen(app: AppViewModel, onOpenSubject: (String) -> Unit, onSearch: 
     var picked by remember(classes.size, startClass) {   // startClass: the class tapped on the class selection page (ClassGallery.kt)
         mutableStateOf(classes.firstOrNull { it.id == startClass.ifBlank { state.classId } }?.id ?: classes.firstOrNull()?.id.orEmpty())
     }
-    val free = if (state.user != null) maxOf(entitlements.free.chapters, pk.wantuch.spacebook.access.AccessRules.FREE_CHAPTERS) else entitlements.free.chapters
+    val free = pk.wantuch.spacebook.domain.access.AccessRules.effectiveFreeChapters(state.user != null, entitlements.free.chapters)
     LibraryContent(
         classes, picked, reading, onPick = { picked = it }, onOpenSubject = onOpenSubject, onSearch = onSearch, tab = state.libTab, onTab = { app.setLibTab(it) },
         myClassId = state.classId,

@@ -14,7 +14,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import pk.wantuch.spacebook.access.AccessRules
+import pk.wantuch.spacebook.domain.access.AccessRules
+import pk.wantuch.spacebook.data.remote.toDomain
 import pk.wantuch.spacebook.data.remote.AccessDto
 import pk.wantuch.spacebook.data.remote.EntitlementsDto
 import pk.wantuch.spacebook.data.remote.RegisterBody
@@ -49,7 +50,7 @@ class AccessRulesTest {
             val dto = dtoOf(sc["subscriptions"]!!.jsonArray, sc["access"]!!.jsonObject)
             val expected = json.decodeFromString(AccessDto.serializer(), sc["access"]!!.toString())
             // what the server lists, and what this phone works out from the saved plans, are the same
-            val worked = AccessRules.fromSubscriptions(dto, now)
+            val worked = AccessRules.fromSubscriptions(dto.toDomain(), now)
             assertEquals("$name: classes", expected.readClasses.sorted(), worked.readClasses.sorted())
             assertEquals("$name: study plan classes", expected.planClasses.sorted(), worked.planClasses.sorted())
             assertEquals("$name: paper subjects", expected.paperSubjects.sorted(), worked.paperSubjects.sorted())
@@ -70,7 +71,7 @@ class AccessRulesTest {
     @Test fun aFirstRunWithNoAnswerIsTheFreeTierNotEverythingOpen() {
         val dto = EntitlementsDto()
         assertFalse(dto.unlocked)
-        val a = AccessRules.fromSubscriptions(dto, now)
+        val a = AccessRules.fromSubscriptions(dto.toDomain(), now)
         assertTrue(AccessRules.canRead(a, "cls9", "cls9-eng", 0))
         assertTrue(AccessRules.canRead(a, "cls9", "cls9-eng", 1))
         assertFalse(AccessRules.canRead(a, "cls9", "cls9-eng", 2))
@@ -78,7 +79,7 @@ class AccessRulesTest {
     }
 
     @Test fun theOwnersPassOpensEveryChapterAndLiftsTheLimits() {
-        val a = AccessRules.fromSubscriptions(EntitlementsDto(), now)
+        val a = AccessRules.fromSubscriptions(EntitlementsDto().toDomain(), now)
         assertFalse(AccessRules.canRead(a, "cls1", "cls1-isl", 5))
         assertTrue(AccessRules.canRead(a, "cls1", "cls1-isl", 5, owner = true))
         assertFalse(AccessRules.unlimited(a, "prep_q"))
@@ -100,9 +101,9 @@ class AccessRulesTest {
         val dto = EntitlementsDto(subscriptions = listOf(SubscriptionDto(planType = "student", status = "active", expiresAt = "2026-10-30T00:00:00Z", ent = pk.wantuch.spacebook.data.remote.PlanEntDto(read = "level", classes = listOf("cls9")))))
         val before = Instant.parse("2026-10-29T23:59:59Z").toEpochMilli()
         val after = Instant.parse("2026-10-30T00:00:01Z").toEpochMilli()
-        assertTrue(AccessRules.canRead(AccessRules.fromSubscriptions(dto, before), "cls9", "cls9-eng", 4))
-        assertFalse(AccessRules.canRead(AccessRules.fromSubscriptions(dto, after), "cls9", "cls9-eng", 4))
-        assertTrue(AccessRules.canRead(AccessRules.fromSubscriptions(dto, after), "cls9", "cls9-eng", 0))
+        assertTrue(AccessRules.canRead(AccessRules.fromSubscriptions(dto.toDomain(), before), "cls9", "cls9-eng", 4))
+        assertFalse(AccessRules.canRead(AccessRules.fromSubscriptions(dto.toDomain(), after), "cls9", "cls9-eng", 4))
+        assertTrue(AccessRules.canRead(AccessRules.fromSubscriptions(dto.toDomain(), after), "cls9", "cls9-eng", 0))
     }
 
     @Test fun theServersAnswerIsReadAsSent() {

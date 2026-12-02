@@ -16,9 +16,10 @@ import kotlinx.serialization.json.Json
 import pk.wantuch.spacebook.data.remote.ApiResult
 import pk.wantuch.spacebook.data.remote.ApiService
 import pk.wantuch.spacebook.data.remote.ConsumeBody
-import pk.wantuch.spacebook.data.remote.EntitlementsDto
+import pk.wantuch.spacebook.domain.model.Entitlements
 import pk.wantuch.spacebook.data.remote.apiCall
-import pk.wantuch.spacebook.data.repo.EntitlementsRepository
+import pk.wantuch.spacebook.domain.access.AccessRules
+import pk.wantuch.spacebook.domain.repository.EntitlementsRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -37,7 +38,7 @@ class FreeQuestions @Inject constructor(
     private val owner: OwnerPass,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val ent = entitlements.current.stateIn(scope, SharingStarted.Eagerly, EntitlementsDto())
+    private val ent = entitlements.current.stateIn(scope, SharingStarted.Eagerly, Entitlements())
     private val prefs = context.getSharedPreferences("sb_free_q", Context.MODE_PRIVATE)
     private val pending = HashSet<String>(prefs.getStringSet("pending", emptySet()).orEmpty())   // counted here, the server has not heard of them yet (offline): kept over a restart
     private val inFlight = HashSet<String>()

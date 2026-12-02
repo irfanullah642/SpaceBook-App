@@ -179,7 +179,7 @@ internal fun DeleteAccountDialog(hasPassword: Boolean, onDismiss: () -> Unit, on
 
 /** The plans of the signed-in person (the same ones the website shows), what is waiting for approval, and the way to buy or renew. */
 @Composable
-internal fun PlansCard(plans: List<pk.wantuch.spacebook.data.remote.SubscriptionDto>, pending: Int, signedIn: Boolean, onPlans: () -> Unit, onMyPlans: () -> Unit) {
+internal fun PlansCard(plans: List<pk.wantuch.spacebook.domain.model.Subscription>, pending: Int, signedIn: Boolean, onPlans: () -> Unit, onMyPlans: () -> Unit) {
     Surface(shape = MaterialTheme.shapes.large, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("My plans", style = MaterialTheme.typography.titleMedium)
@@ -213,7 +213,7 @@ internal fun MeContent(
     onSettings: () -> Unit,
     onOffline: () -> Unit,
     onAccount: () -> Unit = {},
-    plans: List<pk.wantuch.spacebook.data.remote.SubscriptionDto> = emptyList(),
+    plans: List<pk.wantuch.spacebook.domain.model.Subscription> = emptyList(),
     pendingPayments: Int = 0,
     onPlans: () -> Unit = {},
     onMyPlans: () -> Unit = {},

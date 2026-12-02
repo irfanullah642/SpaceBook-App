@@ -32,7 +32,7 @@ import pk.wantuch.spacebook.data.remote.ApiResult
 import pk.wantuch.spacebook.data.remote.ApiService
 import pk.wantuch.spacebook.data.remote.PlayVerifyBody
 import pk.wantuch.spacebook.data.remote.apiCall
-import pk.wantuch.spacebook.data.repo.EntitlementsRepository
+import pk.wantuch.spacebook.domain.repository.EntitlementsRepository
 import pk.wantuch.spacebook.telemetry.AnalyticsManager
 import java.security.MessageDigest
 import javax.inject.Inject

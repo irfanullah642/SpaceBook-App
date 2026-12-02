@@ -16,7 +16,7 @@ import pk.wantuch.spacebook.data.Prefs
 import pk.wantuch.spacebook.data.prep.PrepReader
 import pk.wantuch.spacebook.data.remote.ApiService
 import pk.wantuch.spacebook.data.remote.Endpoint
-import pk.wantuch.spacebook.data.repo.EntitlementsRepository
+import pk.wantuch.spacebook.data.repo.EntitlementsRepositoryImpl
 import pk.wantuch.spacebook.ui.practice.testprep.PastPrepScreen
 import pk.wantuch.spacebook.ui.practice.testprep.PastPrepViewModel
 import pk.wantuch.spacebook.ui.practice.testprep.TestTrack
@@ -38,7 +38,7 @@ class ClassWiseScreenshotTest {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val prefs = Prefs(ctx, json)
         val api = Retrofit.Builder().baseUrl(Endpoint.DEFAULT).build().create(ApiService::class.java)
-        return PastPrepViewModel(ctx, PrepReader(ctx, Endpoint(), json), prefs, EntitlementsRepository(ctx, api, prefs, json), OwnerPass(ctx), api, json)
+        return PastPrepViewModel(ctx, PrepReader(ctx, Endpoint(), json), prefs, EntitlementsRepositoryImpl(ctx, api, prefs, json), OwnerPass(ctx), api, json)
     }
 
     private fun idle() = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()

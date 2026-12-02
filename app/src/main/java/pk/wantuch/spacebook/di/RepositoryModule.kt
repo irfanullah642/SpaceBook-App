@@ -4,8 +4,10 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import pk.wantuch.spacebook.data.repo.EntitlementsRepositoryImpl
 import pk.wantuch.spacebook.data.repo.LibraryRepositoryImpl
 import pk.wantuch.spacebook.data.repo.PrefsSessionRepository
+import pk.wantuch.spacebook.domain.repository.EntitlementsRepository
 import pk.wantuch.spacebook.domain.repository.LibraryRepository
 import pk.wantuch.spacebook.domain.repository.SessionRepository
 
@@ -20,4 +22,6 @@ abstract class RepositoryModule {
     @Binds abstract fun library(impl: LibraryRepositoryImpl): LibraryRepository
 
     @Binds abstract fun session(impl: PrefsSessionRepository): SessionRepository
+
+    @Binds abstract fun entitlements(impl: EntitlementsRepositoryImpl): EntitlementsRepository
 }

@@ -37,6 +37,7 @@ import pk.wantuch.spacebook.data.remote.LoginBody
 import pk.wantuch.spacebook.data.remote.RegisterBody
 import pk.wantuch.spacebook.data.remote.SyncEventDto
 import pk.wantuch.spacebook.data.remote.SyncPushBody
+import pk.wantuch.spacebook.data.remote.toDomain
 import pk.wantuch.spacebook.data.remote.UserDto
 import pk.wantuch.spacebook.data.remote.apiCall
 import pk.wantuch.spacebook.work.SyncWorker
@@ -315,17 +316,18 @@ class SyncRepository @Inject constructor(
 
 /** What the signed-in (or guest) student may use, from api/v2/entitlements.php. With no answer yet it is the free tier: Chapter 1 and the free allowance. */
 @Singleton
-class EntitlementsRepository @Inject constructor(
+class EntitlementsRepositoryImpl @Inject constructor(
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
     private val api: ApiService,
     private val prefs: Prefs,
     private val json: Json,
-) {
-    val current: Flow<EntitlementsDto> = prefs.state.map { s ->
+) : pk.wantuch.spacebook.domain.repository.EntitlementsRepository {
+    /** The saved answer of the server, as the domain's model (the JSON and its extras stay in this layer). */
+    override val current: Flow<pk.wantuch.spacebook.domain.model.Entitlements> = prefs.state.map { s ->
         runCatching { json.decodeFromString<EntitlementsDto>(s.entitlementsJson) }.getOrDefault(EntitlementsDto())
-    }.distinctUntilChanged()
+    }.distinctUntilChanged().map { it.toDomain() }
 
-    suspend fun refresh() {
+    override suspend fun refresh() {
         val r = apiCall(json) { api.entitlements() }
         if (r is ApiResult.Success && r.value.ok) {
             prefs.setEntitlements(json.encodeToString(r.value))
@@ -340,8 +342,4 @@ class EntitlementsRepository @Inject constructor(
         }
     }
 
-    companion object {
-        /** A feature is allowed unless the server says false for it. */
-        fun EntitlementsDto.allows(feature: String): Boolean = unlocked || features[feature] != false
-    }
 }

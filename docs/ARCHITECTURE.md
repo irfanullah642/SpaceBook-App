@@ -291,7 +291,11 @@ ui  ->  domain  <-  data          (di wires them: di/RepositoryModule.kt)
 **Done:** Library (bookmarks, notes, reading position, my class) and Saved: `domain/model/Library.kt`, `domain/repository/LibraryRepository.kt`,
 `domain/usecase/SavedUseCases.kt`, `ui/me/SavedViewModel.kt`; unit tests with a fake repository in `SavedUseCasesTest`.
 
+**Done (2):** Entitlements / access: `domain/model/Entitlements.kt` (Access, Subscription, FreeAllowance, Entitlements), `domain/access/AccessRules.kt` (the rules, pure Kotlin;
+it moved from the `access` package), `domain/repository/EntitlementsRepository.kt`; `data/repo/EntitlementsRepositoryImpl` keeps the server JSON (`EntitlementsDto`, flags,
+app lock, device limit) and maps it with `data/remote/EntitlementsMapper.kt` (`toDomain()`); `AccessRulesDomainTest` runs the rules on domain models, `AccessRulesTest` on the server's real answers.
+
 **Next, one feature at a time** (each: model -> interface -> implementation -> binding -> ViewModel -> tests, then a build and a phone check):
-Entitlements / access (`access/AccessRules`, `EntitlementsRepository`), Tests Prep (`data/prep`, `PastPrep*`: 1500+ line screen to split),
+Tests Prep (`data/prep`, `PastPrep*`: 1500+ line screen to split),
 Offline books, Feed, Sign-in / profile (`Prefs`, `UserDto`). Rules of thumb: a DTO of the server stays in `data/remote`; the domain gets its own model
 and the data layer maps (`toDomain()`); a screen over ~500 lines is split into state, ViewModel and small composables.
