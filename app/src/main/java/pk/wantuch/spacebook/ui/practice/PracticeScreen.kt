@@ -207,7 +207,7 @@ private fun TestPrepOptionCard(hasTestPrep: Boolean, onClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    Modifier.size(28.dp).clip(CircleShape).background(ti(0xFFFFFFFF)),
+                    Modifier.size(28.dp).clip(CircleShape).background(Color.White),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -302,7 +302,7 @@ private fun StudyPlanOptionCard(hasStudyPlan: Boolean, onClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    Modifier.size(28.dp).clip(CircleShape).background(ti(0xFFFFFFFF)),
+                    Modifier.size(28.dp).clip(CircleShape).background(Color.White),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

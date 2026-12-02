@@ -99,7 +99,7 @@ fun DownloadAllChapters(subjectId: String, name: String, modifier: Modifier = Mo
                 Modifier.padding(top = 5.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.25f))
                     .semantics { contentDescription = "Downloaded $pct percent" },
             ) {
-                Box(Modifier.fillMaxHeight().fillMaxWidth(pct / 100f).clip(RoundedCornerShape(4.dp)).background(ti(0xFFFFFFFF)))
+                Box(Modifier.fillMaxHeight().fillMaxWidth(pct / 100f).clip(RoundedCornerShape(4.dp)).background(Color.White))
             }
             if (running.totalBytes > 0) Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Text("${formatBytes(running.doneBytes)} of ${formatBytes(running.totalBytes)}", color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp)

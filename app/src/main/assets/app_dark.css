@@ -21,3 +21,7 @@ html:not(.sb-light) .sbtu-top { background:#0b1735 !important; border-bottom-col
 html:not(.sb-light) .sbtu-input { background:linear-gradient(transparent,#0b1735 30%) !important; }
 html:not(.sb-light) .sbtu-welcome, html:not(.sb-light) .sbtu-log { color:#e6edf8 !important; }
 html:not(.sb-light) .sbtu-welcome p { color:#b4c8e8 !important; }
+
+/* Paper Studio: the pastel class tabs (sb_paper.js) become navy tiles in the dark look; the open tab keeps its blue-violet gradient (selectors out-rank the site's own #sbpm rules) */
+html:not(.sb-light) #sbpm .sbpm-libtab[class*="lt-"]:not(.on) { background:#12244d !important; background-image:none !important; color:#e6edf8 !important; border-color:#2b4a80 !important; box-shadow:none !important; }
+html:not(.sb-light) #sbpm .sbpm-libtab[class*="lt-"]:not(.on) b, html:not(.sb-light) #sbpm .sbpm-libtab[class*="lt-"]:not(.on) small { color:#e6edf8 !important; }

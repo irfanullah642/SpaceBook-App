@@ -613,7 +613,7 @@ private fun StoryCard(t: Story, index: Int, total: Int, wide: Boolean) {
             Text(t.quote, color = Color.White, fontSize = if (wide) 17.sp else 15.sp, lineHeight = if (wide) 26.sp else 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().heightIn(min = if (wide) 96.dp else 110.dp))
             Spacer(Modifier.height(2.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(42.dp).clip(CircleShape).background(ti(0xFFFFFFFF)).border(3.dp, Color.White.copy(alpha = 0.4f), CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White).border(3.dp, Color.White.copy(alpha = 0.4f), CircleShape), contentAlignment = Alignment.Center) {
                     Text(initials, color = colors[0], fontSize = 15.sp, fontWeight = FontWeight.Black)
                 }
                 Spacer(Modifier.width(10.dp))
@@ -623,7 +623,7 @@ private fun StoryCard(t: Story, index: Int, total: Int, wide: Boolean) {
                 }
                 Spacer(Modifier.width(6.dp))
                 Text(t.badge, color = colors[0], fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
-                    modifier = Modifier.background(ti(0xFFFFFFFF), RoundedCornerShape(20.dp)).padding(horizontal = 11.dp, vertical = 5.dp))
+                    modifier = Modifier.background(Color.White, RoundedCornerShape(20.dp)).padding(horizontal = 11.dp, vertical = 5.dp))
             }
         }
     }

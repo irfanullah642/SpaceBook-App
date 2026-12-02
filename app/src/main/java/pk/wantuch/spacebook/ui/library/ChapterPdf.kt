@@ -2,6 +2,7 @@ package pk.wantuch.spacebook.ui.library
 
 import pk.wantuch.spacebook.ui.theme.tc
 import pk.wantuch.spacebook.ui.theme.tf
+import pk.wantuch.spacebook.ui.theme.ti
 import pk.wantuch.spacebook.ui.theme.tx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -91,10 +92,10 @@ fun DownloadChaptersPdf(
     val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
     Text(
         "📄 Download chapters in PDF",
-        color = tf(0xFF0B2056), fontSize = if (fill) 12.5.sp else 13.sp, fontWeight = FontWeight.Bold, maxLines = if (fill) 2 else 1,
+        color = ti(0xFF0B2056), fontSize = if (fill) 12.5.sp else 13.sp, fontWeight = FontWeight.Bold, maxLines = if (fill) 2 else 1,
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         modifier = (if (fill) modifier.fillMaxWidth() else modifier.padding(top = 6.dp))
-            .clip(RoundedCornerShape(16.dp)).background(Color.White)
+            .clip(RoundedCornerShape(16.dp)).background(ti(0xFFFFFFFF))
             .semantics { contentDescription = "Download chapters of ${subject.name} in PDF" }
             .clickable {
                 open = true; picked = null

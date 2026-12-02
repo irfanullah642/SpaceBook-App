@@ -1,6 +1,7 @@
 package pk.wantuch.spacebook.ui.library
 
 import pk.wantuch.spacebook.ui.theme.ti
+import pk.wantuch.spacebook.ui.theme.tl
 import pk.wantuch.spacebook.domain.model.ProjectWords
 import pk.wantuch.spacebook.platform.load
 import pk.wantuch.spacebook.ui.components.SbIcons
@@ -168,9 +169,9 @@ internal fun LibraryContent(
                 listOf("Government", "Private").forEachIndexed { i, label ->
                     val on = tab == i
                     Box(
-                        Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(10.dp)).background(if (on) Color.White else Color.Transparent).clickable { onTab(i) },
+                        Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(10.dp)).background(if (on) ti(0xFFFFFFFF) else Color.Transparent).clickable { onTab(i) },
                         contentAlignment = Alignment.Center,
-                    ) { Text(label, fontSize = 15.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) ti(0xFF0785FF) else ti(0xFFCBD5E1)) }
+                    ) { Text(label, fontSize = 15.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) ti(0xFF0785FF) else tl(0xFF475569, 0xFFCBD5E1)) }
                 }
             }
             Spacer(Modifier.width(6.dp))
