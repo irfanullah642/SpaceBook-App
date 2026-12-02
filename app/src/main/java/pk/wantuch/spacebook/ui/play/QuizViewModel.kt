@@ -37,7 +37,7 @@ data class QuizUi(
     /** the heading: a subject's name, "Practise mistakes", or the plain Quick Quiz */
     val title: String = "⚡ Quick Quiz",
     val mode: QuizMode = QuizMode.MIXED,
-    /** questions the learner got wrong that are due to be practised (shown on the result) */
+    /** questions the learner got wrong and has not yet mastered (shown on the result: "Practise mistakes") */
     val dueMistakes: Int = 0,
     /** the learner's streak after this quiz (shown on the result), 0 until it is known */
     val streak: Int = 0,
@@ -96,7 +96,7 @@ class QuizViewModel @Inject constructor(
             seen = seen + qs.map { it.id }
             if (seen.size > 120) seen = qs.map { it.id }.toSet()
             val title = if (sid != null) qs.firstOrNull { it.subjectId == sid }?.subject?.let { "📚 $it quiz" } ?: "⚡ Quick Quiz" else "⚡ Quick Quiz"
-            _ui.value = QuizUi(loading = false, questions = qs, title = title, mode = if (sid != null) QuizMode.SUBJECT else QuizMode.MIXED, dueMistakes = mistakes.book().dueCount(todayNumber()))
+            _ui.value = QuizUi(loading = false, questions = qs, title = title, mode = if (sid != null) QuizMode.SUBJECT else QuizMode.MIXED, dueMistakes = mistakes.book().items.size)
         }
     }
 
@@ -106,9 +106,9 @@ class QuizViewModel @Inject constructor(
             _ui.value = QuizUi()
             val bank = source.bank()
             val today = todayNumber()
-            val due = mistakes.book().due(today, QUIZ_LENGTH).mapNotNull { bank.items.getOrNull(it.id) }
+            val due = mistakes.book().toPractise(today, QUIZ_LENGTH).mapNotNull { bank.items.getOrNull(it.id) }
             if (due.isEmpty()) { subjectId = null; start(); return@launch }
-            _ui.value = QuizUi(loading = false, questions = due, title = "🔁 Practise mistakes", mode = QuizMode.MISTAKES, dueMistakes = mistakes.book().dueCount(today))
+            _ui.value = QuizUi(loading = false, questions = due, title = "🔁 Practise mistakes", mode = QuizMode.MISTAKES, dueMistakes = mistakes.book().items.size)
         }
     }
 
@@ -153,7 +153,7 @@ class QuizViewModel @Inject constructor(
                 val today = todayNumber()
                 val streak = play.state.first().streakAt(today)
                 val offer = !prefs.state.first().remindersOn && !asked.getBoolean("reminder_offered", false)
-                _ui.update { it.copy(streak = streak, dueMistakes = mistakes.book().dueCount(today), offerReminder = offer) }
+                _ui.update { it.copy(streak = streak, dueMistakes = mistakes.book().items.size, offerReminder = offer) }
             }
         } else {
             _ui.update { it.copy(index = it.index + 1, picked = null) }

@@ -56,3 +56,16 @@ The app's audience includes children, so declare it and follow the Families rule
 * Use the closed test to try 2.0 on real phones, including a low-memory one (the test phone is a Samsung A02, 2 GB).
 * Order: internal test, closed test, production access request, staged rollout (10 percent, then 50, then 100).
 * Server before app: deploy the server branch first (league table migration, `item` kind `play`, `/api/v2/app-config.php`, `/api/v2/league.php`, `play:refunds` schedule), then publish the app.
+
+## 7. Test content: real past papers and our own questions
+Tests Preps hold two kinds of questions, and both must be handled with care:
+* **Real past papers** (a board or test body, a date): shown as "Past paper" with the board and date, and downloaded as "<Board> Past Paper".
+* **SpaceBook's own questions** (class MCQs, model tests made from the books and written by us): shown as "Class N", never presented as an official paper.
+
+Rules:
+* Never write or show "official", and never use a board's or test body's logo, name or picture in a way that suggests it endorses the app (Google Play's impersonation and
+  intellectual-property policies). Say "practice based on past papers". Keep a record of the permission or licence for each source (textbook board books, past papers).
+* A wrong answer key in a past paper hurts trust. Every question has the app's "Report a problem" route; someone must read those reports and correct the bank.
+* Both kinds count the same for XP, the streak, the daily goal and the readiness score (all modes feed the one progress engine). Repeating the same
+  question in one run does not pay twice (`PastPrepViewModel.log`), and XP stops after the daily answer limit (`ANSWER_XP_CAP`, tuned on the server).
+* Keep past papers, class tests and mock tests separate in the lists and in the plan, so a learner always knows what they are practising.

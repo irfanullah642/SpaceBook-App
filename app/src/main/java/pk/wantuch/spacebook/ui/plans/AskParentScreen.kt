@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import pk.wantuch.spacebook.domain.model.PlayState
+import pk.wantuch.spacebook.domain.model.daysText
 import pk.wantuch.spacebook.domain.model.todayNumber
 import pk.wantuch.spacebook.domain.repository.PlayStore
 import pk.wantuch.spacebook.ui.AppViewModel
@@ -71,7 +72,7 @@ fun AskParentScreen(app: AppViewModel, onBack: () -> Unit, vm: AskParentViewMode
         Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("What your parent can see", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                Fact("Streak", "${play.streakAt(today)} days")
+                Fact("Streak", daysText(play.streakAt(today)))
                 Fact("Level", "${play.level}")
                 Fact("Questions answered", "${play.totalAnswered}")
                 Fact("Answered right", if (play.totalAnswered > 0) "${Math.round(100f * play.totalCorrect / play.totalAnswered)}%" else "-")

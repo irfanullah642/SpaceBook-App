@@ -47,6 +47,7 @@ import pk.wantuch.spacebook.domain.model.DayState
 import pk.wantuch.spacebook.domain.model.GOAL_CHOICES
 import pk.wantuch.spacebook.domain.model.MAX_FREEZES
 import pk.wantuch.spacebook.domain.model.PlayState
+import pk.wantuch.spacebook.domain.model.daysText
 import pk.wantuch.spacebook.domain.model.todayNumber
 import pk.wantuch.spacebook.domain.model.weekView
 import pk.wantuch.spacebook.domain.model.weekdayLetter
@@ -82,7 +83,7 @@ fun StreakScreen(onBack: () -> Unit, vm: StreakViewModel = hiltViewModel()) {
             Text("🔥", fontSize = 54.sp)
             Text("$streak", fontSize = 44.sp, fontWeight = FontWeight.Bold, color = Flame)
             Text(if (streak == 1) "day streak" else "day streak", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Best: ${play.bestStreak} days", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+            Text("Best: ${daysText(play.bestStreak)}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
         }
 
         Card {

@@ -56,3 +56,6 @@ fun goalReminderText(play: PlayState, today: Int): String? {
     val keep = if (left == 1) "keeps" else "keep"
     return if (streak > 0) "$q $keep your $streak-day streak." else "$q to reach today's goal. A few minutes is enough."
 }
+
+/** "1 day", "3 days" */
+fun daysText(n: Int): String = if (n == 1) "1 day" else "$n days"

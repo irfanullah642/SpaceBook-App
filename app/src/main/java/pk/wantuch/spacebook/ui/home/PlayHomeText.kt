@@ -19,7 +19,7 @@ fun playGreeting(play: PlayState, today: Int, name: String): String {
     return when {
         left == 0 && streak > 0 -> "$hello Goal reached. Your $streak-day streak is safe."
         left == 0 -> "$hello Goal reached. Well done!"
-        play.totalAnswered == 0 -> "$hello Answer ${questions(play.dailyGoal)} and start your first streak."
+        play.totalAnswered == 0 && streak == 0 -> "$hello Answer ${questions(play.dailyGoal)} and start your first streak."
         streak == 0 -> "$hello Start a new streak: ${questions(left)} to go."
         play.freezesNeeded(today) > 0 -> "$hello A streak freeze is protecting your $streak days. Answer ${questions(left)} today."
         else -> "$hello ${moreQuestionsKeep(left)} your $streak-day streak."

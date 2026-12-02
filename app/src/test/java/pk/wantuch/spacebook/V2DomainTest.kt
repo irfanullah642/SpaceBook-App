@@ -18,6 +18,7 @@ import pk.wantuch.spacebook.domain.model.ReadinessBand
 import pk.wantuch.spacebook.domain.model.ReadinessCalc
 import pk.wantuch.spacebook.domain.model.SessionResult
 import pk.wantuch.spacebook.domain.model.SubjectAttempt
+import pk.wantuch.spacebook.domain.model.daysText
 import pk.wantuch.spacebook.domain.model.goalReminderText
 import pk.wantuch.spacebook.domain.model.recordAnswer
 import pk.wantuch.spacebook.domain.model.weekView
@@ -170,6 +171,20 @@ class V2DomainTest {
         for (i in 0 until MistakeBook.MAX_ITEMS + 25) big = big.wrong(i, "a", 1)
         assertEquals(MistakeBook.MAX_ITEMS, big.items.size)
         assertNotNull(big.items.firstOrNull { it.id == MistakeBook.MAX_ITEMS + 24 })   // the newest are kept
+    }
+
+    @Test fun mistakes_can_be_practised_at_once_with_the_ones_due_first() {
+        val b = MistakeBook().wrong(5, "a", 100).wrong(2, "a", 98)         // due 101 and 99
+        assertEquals(0, b.dueCount(98))
+        assertEquals(listOf(2, 5), b.toPractise(98, 5).map { it.id })      // none is due yet: the soonest first
+        assertEquals(listOf(2), b.toPractise(99, 5).map { it.id })         // one is due: only the due ones
+        assertEquals(listOf(2, 5), b.toPractise(200, 5).map { it.id })
+        assertEquals(listOf(2), b.toPractise(98, 1).map { it.id })
+        assertTrue(MistakeBook().toPractise(100, 5).isEmpty())
+    }
+
+    @Test fun days_are_counted_in_the_singular_and_the_plural() {
+        assertEquals("0 days", daysText(0)); assertEquals("1 day", daysText(1)); assertEquals("12 days", daysText(12))
     }
 
     // ---------- the week on the streak screen ----------

@@ -26,6 +26,9 @@ data class MistakeBook(val items: List<Mistake> = emptyList()) {
 
     fun dueCount(today: Int) = items.count { it.due <= today }
 
+    /** the mistakes to practise now: the ones due first, and when none is due yet the soonest ones, so a learner can always practise what they got wrong */
+    fun toPractise(today: Int, limit: Int): List<Mistake> = due(today, limit).ifEmpty { items.sortedWith(compareBy({ it.due }, { it.id })).take(limit) }
+
     /** a wrong answer: the question (re)starts at the first box and is due again tomorrow */
     fun wrong(id: Int, subjectId: String, today: Int): MistakeBook {
         val without = items.filterNot { it.id == id }

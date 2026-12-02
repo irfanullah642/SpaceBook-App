@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import pk.wantuch.spacebook.domain.model.PlayState
 import pk.wantuch.spacebook.domain.model.addFreeze
+import pk.wantuch.spacebook.domain.model.openLesson
 import pk.wantuch.spacebook.domain.model.recordAnswer
 import pk.wantuch.spacebook.domain.model.withGoal
 import pk.wantuch.spacebook.ui.components.MascotMood
@@ -31,6 +32,11 @@ class V2UiTextTest {
         assertEquals("Salam Ali! Answer 10 questions and start your first streak.", playGreeting(PlayState(), d, "Ali Khan"))
         assertEquals("Salam! Answer 10 questions and start your first streak.", playGreeting(PlayState(), d, "  "))
         assertEquals("Salam! Answer 5 questions and start your first streak.", playGreeting(PlayState().withGoal(5), d, ""))
+    }
+
+    @Test fun a_streak_from_a_lesson_alone_is_kept_not_started_again() {
+        val s = PlayState().openLesson(d)                                 // a lesson was opened today: a 1-day streak, no answers yet
+        assertEquals("Salam! 10 more questions keep your 1-day streak.", playGreeting(s, d, ""))
     }
 
     @Test fun a_running_streak_is_kept_with_the_questions_that_are_left() {
