@@ -991,6 +991,30 @@
     clearAuth: function () { doc.dispatchEvent(new CustomEvent('spacebook:auth', { detail: { user: null } })); },
   };
   window.SBApp = api;
+  // XP and streak: every answer the website logs in the study record (SBStudyLog.answer, called from sb_mcq, app.js, sb_study_run, sb_mastery,
+  // sb_bise_sheet) is told to the app once. sb_mcq logs a first answer twice in the same moment (SBStudyLog.answer, then recordQuestionAnswer):
+  // the same result twice within 40 ms is one answer.
+  (function () {
+    var last = {ok: null, t: 0};
+    function hook() {
+      var L = window.SBStudyLog;
+      if (!L || typeof L.answer !== 'function') return false;
+      if (L.__sbXp) return true;
+      var orig = L.answer;
+      L.answer = function (ok) {
+        var r = orig.apply(this, arguments);
+        if (ok === true || ok === false) {
+          var now = Date.now();
+          if (!(last.ok === ok && now - last.t < 40)) host('onAction', ['answer', ok ? '1' : '0']);
+          last = {ok: ok, t: now};
+        }
+        return r;
+      };
+      L.__sbXp = true;
+      return true;
+    }
+    if (!hook()) { var tries = 0, iv = setInterval(function () { if (hook() || ++tries > 60) clearInterval(iv); }, 500); }
+  })();
   // the plans window was closed by the person: the app screen that held it goes back
   doc.addEventListener('sbbilling:close', function () { host('onAction', ['plansClosed', '']); });
   // a chapter file (content/ch/...) could not be read (not on the phone and not on the website): the page carries on with that part

@@ -187,6 +187,8 @@ class WebController(
 
     /** the strips of a chapter, read off this page for the app's chapter list (SBApp.chapterInfo): the raw json the page sent */
     var onChapterInfo: (String) -> Unit = {}
+    /** the page logged an answer in the study record (reader_bridge.js): true when it was right; the app pays XP for it ([pk.wantuch.spacebook.domain.model.PlayState]) */
+    var onAnswer: (Boolean) -> Unit = {}
 
     /** called once the WebView is destroyed (WebPool then warms the next one) */
     var onDestroyed: () -> Unit = {}
@@ -266,6 +268,7 @@ class WebController(
                 }
                 "meaningUpdate" -> runCatching { json.decodeFromString<MeaningUpdateDto>(detail) }.getOrNull()?.let { u -> main.post { meaning = meaning?.apply(u) } }
                 "chapterInfo" -> main.post { onChapterInfo(detail) }
+                "answer" -> main.post { onAnswer(detail == "1") }
                 // the open did not find the chapter still drawn (another chapter, the Board centre ...): it is drawn the full way, with the loading screen
                 "drawing" -> main.post { shownChapter = null; if (!loadingState && error == null && missing == null) loading = true }
                 // a chapter open is still at work (reader_bridge.js, every 5 s): a big chapter on a slow phone takes longer than the 40 s watch,

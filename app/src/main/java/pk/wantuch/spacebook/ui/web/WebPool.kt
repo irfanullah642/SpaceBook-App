@@ -8,7 +8,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.serialization.json.Json
 import pk.wantuch.spacebook.access.OwnerPass
 import pk.wantuch.spacebook.platform.WebSiteServer
+import pk.wantuch.spacebook.domain.repository.PlayStore
 import pk.wantuch.spacebook.domain.repository.SiteAddress
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -25,13 +30,17 @@ class WebPool @Inject constructor(
     private val json: Json,
     private val store: WebSiteServer,
     private val owner: OwnerPass,
+    private val play: PlayStore,
 ) {
     private val main = Handler(Looper.getMainLooper())
+    private val playScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var warm: WebController? = null
     private var pending = false
 
     private fun build() = WebController(context, endpoint, json, store, owner).also { c ->
         c.onDestroyed = { if (parked === c.webView) parked = null; prewarm(2500) }
+        // every answer the website pages log pays XP and keeps the streak, the same as the app's own quizzes
+        c.onAnswer = { right -> playScope.launch { play.answer(right) } }
         c.onChapterInfo = { raw ->
             runCatching { json.decodeFromString(ChapterInfo.serializer(), raw) }.getOrNull()?.let { i ->
                 _infos.value = _infos.value + (i.key to i)

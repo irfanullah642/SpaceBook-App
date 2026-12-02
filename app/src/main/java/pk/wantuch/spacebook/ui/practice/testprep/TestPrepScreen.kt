@@ -176,11 +176,13 @@ fun TestPrepMainScreen(
                         currentPage = examPage,
                         userAnswers = userExamAnswers,
                         onAnswer = { qIdx, optIdx ->
+                            val firstAnswer = !userExamAnswers.containsKey(qIdx)
                             val updated = userExamAnswers.toMutableMap()
                             updated[qIdx] = optIdx
                             userExamAnswers = updated
 
                             val q = examQuestions[qIdx]
+                            if (firstAnswer) pastVm.playAnswer(optIdx == q.answer)
                             scope.launch {
                                 database.testPrepDao().recordAttempt(
                                     TpQuestionAttempt(

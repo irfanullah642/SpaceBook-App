@@ -38,7 +38,7 @@ class ClassWiseScreenshotTest {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val prefs = Prefs(ctx, json)
         val api = Retrofit.Builder().baseUrl(Endpoint.DEFAULT).build().create(ApiService::class.java)
-        return PastPrepViewModel(ctx, PrepReaderImpl(ctx, Endpoint(), json), prefs, EntitlementsRepositoryImpl(ctx, api, prefs, json), OwnerPass(ctx), api, json)
+        return PastPrepViewModel(ctx, PrepReaderImpl(ctx, Endpoint(), json), prefs, EntitlementsRepositoryImpl(ctx, api, prefs, json), OwnerPass(ctx), api, json, pk.wantuch.spacebook.support.FakePlayStore())
     }
 
     private fun idle() = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()

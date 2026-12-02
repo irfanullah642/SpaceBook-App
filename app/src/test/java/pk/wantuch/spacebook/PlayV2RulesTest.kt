@@ -5,12 +5,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import pk.wantuch.spacebook.domain.model.ANSWER_XP_CAP
 import pk.wantuch.spacebook.domain.model.FREEZE_EVERY_DAYS
 import pk.wantuch.spacebook.domain.model.GOAL_CASUAL
 import pk.wantuch.spacebook.domain.model.GOAL_REGULAR
 import pk.wantuch.spacebook.domain.model.GOAL_SERIOUS
 import pk.wantuch.spacebook.domain.model.MAX_FREEZES
 import pk.wantuch.spacebook.domain.model.PlayState
+import pk.wantuch.spacebook.domain.model.XP_CORRECT
 import pk.wantuch.spacebook.domain.model.addFreeze
 import pk.wantuch.spacebook.domain.model.recordAnswer
 import pk.wantuch.spacebook.domain.model.withGoal
@@ -93,6 +95,16 @@ class PlayV2RulesTest {
         val back = s.recordAnswer(true, d)                            // the date is earlier than the last learning day
         assertEquals(3, back.streak)
         assertEquals(s.lastActiveDay, back.lastActiveDay)
+    }
+
+    @Test fun xpIsPaidForTheFirstAnswersOfADayOnly() {
+        val paid = (1..ANSWER_XP_CAP).fold(PlayState()) { a, _ -> a.recordAnswer(true, d) }
+        assertEquals(ANSWER_XP_CAP * XP_CORRECT, paid.xp)
+        val over = paid.recordAnswer(true, d)
+        assertEquals(paid.xp, over.xp)                                    // no more XP today (retry farming)
+        assertEquals(ANSWER_XP_CAP + 1, over.answeredAt(d))               // but the goal and the totals still count it
+        assertEquals(ANSWER_XP_CAP + 1, over.totalAnswered)
+        assertEquals(over.xp + XP_CORRECT, over.recordAnswer(true, d + 1).xp)   // a new day pays again
     }
 
     @Test fun savedStateFromBeforeV2StillLoadsWithTheDefaults() {

@@ -45,6 +45,7 @@ class PastPrepViewModel @Inject constructor(
     private val owner: pk.wantuch.spacebook.access.OwnerPass,
     private val api: pk.wantuch.spacebook.data.remote.ApiService,
     private val json: kotlinx.serialization.json.Json,
+    private val play: pk.wantuch.spacebook.domain.repository.PlayStore,
 ) : ViewModel() {
 
     /** SUBJECT: one 100-MCQ paper per book; CLASS: one paper per class from all its books, fitted to the test; PAST: past papers;
@@ -268,11 +269,15 @@ class PastPrepViewModel @Inject constructor(
     fun ctReset(n: Int) { val b = ctBook ?: return; val pk = ctPick(n) ?: return; unanswer(ClassTests.key(b.s, n, pk.id), pk.item.a) }
     fun cwReset(n: Int) { val pk = cwPick(n) ?: return; unanswer(ClassTests.cwKey(cls, n, pk.ref), pk.ref.item.a) }
 
+    /** a first answer in the Tests Preps pays XP and keeps the streak (domain.model.PlayState); the screens call it for answers that do not pass [log] */
+    fun playAnswer(ok: Boolean) { viewModelScope.launch { play.answer(ok) } }
+
     private val loggedKeys = HashSet<String>()   // questions already counted into the plan and the study log in this run of the app
     private fun log(ok: Boolean, item: RestudyItem) {
         record = store.answer(ok, item)
         // ↺ on a card and answering again does not count as new work for the plan and the study log
         if (!loggedKeys.add(item.test + "|" + item.key)) return
+        playAnswer(ok)   // XP and the streak: the same first answer counts once here too
         val type = when (tab) { Tab.PAST -> "past"; Tab.CLASS -> "class"; Tab.SUBJECT -> "subject"; else -> "" }
         StudyPlans.onAnswer(context, item.test, ok, PlanSpot(tab.name, cls, paperIdx, ctBookId, page), type)   // the study plan's counts (StudyPlan.kt)
         reader.logAnswer(hints, item.test, ok)
