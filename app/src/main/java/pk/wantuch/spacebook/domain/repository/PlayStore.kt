@@ -14,4 +14,7 @@ interface PlayStore {
     suspend fun finishQuiz(correct: Int, total: Int)
     suspend fun openLesson()
     suspend fun openChest(): Int
+    /** the learner's daily goal in answers (5, 10 or 20) */
+    suspend fun setGoal(answers: Int)
+    suspend fun addFreeze()
 }

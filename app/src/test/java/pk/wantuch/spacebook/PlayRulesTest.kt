@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import pk.wantuch.spacebook.domain.model.Badge
+import pk.wantuch.spacebook.domain.model.GOAL_REGULAR
 import pk.wantuch.spacebook.domain.model.McqBank
 import pk.wantuch.spacebook.domain.model.PlayState
 import pk.wantuch.spacebook.domain.model.XP_CORRECT
@@ -51,7 +52,7 @@ class PlayRulesTest {
     }
 
     @Test fun threeTasksPayTheMissionBonusOnlyOnce() {
-        var s = (1..5).fold(PlayState()) { a, _ -> a.recordAnswer(true, d) }
+        var s = (1..GOAL_REGULAR).fold(PlayState()) { a, _ -> a.recordAnswer(true, d) }
         assertEquals(1, s.missionDone(d))
         s = s.openLesson(d)
         assertEquals(2, s.missionDone(d))

@@ -4,6 +4,8 @@ import pk.wantuch.spacebook.domain.model.PlayState
 import pk.wantuch.spacebook.domain.model.finishQuiz
 import pk.wantuch.spacebook.domain.model.openChest
 import pk.wantuch.spacebook.domain.model.openLesson
+import pk.wantuch.spacebook.domain.model.addFreeze
+import pk.wantuch.spacebook.domain.model.withGoal
 import pk.wantuch.spacebook.domain.model.recordAnswer
 import pk.wantuch.spacebook.domain.model.todayNumber
 import android.content.Context
@@ -39,6 +41,8 @@ class PlayStoreImpl @Inject constructor(@ApplicationContext private val context:
     override suspend fun answer(correct: Boolean) = update { it.recordAnswer(correct, todayNumber()) }
     override suspend fun finishQuiz(correct: Int, total: Int) = update { it.finishQuiz(correct, total, todayNumber()) }
     override suspend fun openLesson() = update { it.openLesson(todayNumber()) }
+    override suspend fun setGoal(answers: Int) = update { it.withGoal(answers) }
+    override suspend fun addFreeze() = update { it.addFreeze() }
 
     /** @return the XP the chest held (0 when it was already open today) */
     override suspend fun openChest(): Int {

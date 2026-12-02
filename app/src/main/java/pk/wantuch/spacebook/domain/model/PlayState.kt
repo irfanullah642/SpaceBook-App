@@ -7,7 +7,15 @@ const val XP_CORRECT = 10
 const val XP_TRY = 2
 const val XP_STAR = 5
 const val XP_MISSION = 50
-const val MISSION_ANSWERS = 5
+/** the daily goal a learner picks: answers a day (Casual / Regular / Serious) */
+const val GOAL_CASUAL = 5
+const val GOAL_REGULAR = 10
+const val GOAL_SERIOUS = 20
+val GOAL_CHOICES = listOf(GOAL_CASUAL, GOAL_REGULAR, GOAL_SERIOUS)
+
+/** a streak freeze covers one missed day; one is earned every [FREEZE_EVERY_DAYS] days of streak, at most [MAX_FREEZES] are kept */
+const val MAX_FREEZES = 2
+const val FREEZE_EVERY_DAYS = 7
 
 /**
  * Everything the Home "play" side remembers on this phone: XP, the daily streak, today's mission, the daily chest.
@@ -30,17 +38,31 @@ data class PlayState(
     val totalCorrect: Int = 0,
     val quizzes: Int = 0,
     val chests: Int = 0,
+    /** answers a day the learner wants to reach (one of [GOAL_CHOICES]); also the mission's answers task */
+    val dailyGoal: Int = GOAL_REGULAR,
+    /** streak freezes in hand, and how many have been used in all */
+    val freezes: Int = 0,
+    val freezesUsed: Int = 0,
 ) {
     val level get() = xp / LEVEL_XP + 1
     val levelProgress get() = (xp % LEVEL_XP) / LEVEL_XP.toFloat()
 
     /** The streak as the student sees it today: a streak that missed yesterday has ended. */
-    fun streakAt(today: Int) = if (lastActiveDay >= today - 1) streak else 0
+    fun streakAt(today: Int): Int {
+        if (lastActiveDay < 0) return 0
+        val missed = today - lastActiveDay - 1   // whole days without learning, today not counted
+        return if (missed <= 0 || missed <= freezes) streak else 0
+    }
+
+    /** how many freezes the next answer will use up (0 when the streak is not at risk) */
+    fun freezesNeeded(today: Int): Int = if (lastActiveDay < 0) 0 else (today - lastActiveDay - 1).coerceAtLeast(0).takeIf { it <= freezes } ?: 0
+
+    fun goalLeft(today: Int) = (dailyGoal - answeredAt(today)).coerceAtLeast(0)
 
     fun answeredAt(today: Int) = if (countDay == today) answeredToday else 0
     fun correctAt(today: Int) = if (countDay == today) correctToday else 0
 
-    fun answersDone(today: Int) = answeredAt(today) >= MISSION_ANSWERS
+    fun answersDone(today: Int) = answeredAt(today) >= dailyGoal
     fun lessonDone(today: Int) = lessonDay == today
     fun chestDone(today: Int) = chestDay == today
     fun missionDone(today: Int) = listOf(answersDone(today), lessonDone(today), chestDone(today)).count { it }
@@ -66,11 +88,22 @@ fun todayNumber(nowMillis: Long = System.currentTimeMillis(), zoneOffsetMillis: 
 /** What the daily chest holds: more for a longer streak, a little different each day. */
 fun chestReward(streak: Int, today: Int) = 25 + 5 * minOf(streak, 10) + (today % 5) * 3
 
-private fun PlayState.active(today: Int): PlayState = when (lastActiveDay) {
-    today -> this
-    today - 1 -> copy(streak = streak + 1, bestStreak = maxOf(bestStreak, streak + 1), lastActiveDay = today)
+private fun PlayState.active(today: Int): PlayState = when {
+    lastActiveDay >= today -> this   // today again, or the phone's clock went back: nothing changes
+    lastActiveDay >= 0 && today - lastActiveDay - 1 <= freezes -> {   // the next day, or a gap the freezes cover
+        val missed = today - lastActiveDay - 1
+        val next = streak + 1
+        copy(streak = next, bestStreak = maxOf(bestStreak, next), lastActiveDay = today, freezes = freezes - missed, freezesUsed = freezesUsed + missed)
+            .let { if (next % FREEZE_EVERY_DAYS == 0) it.addFreeze() else it }
+    }
     else -> copy(streak = 1, bestStreak = maxOf(bestStreak, 1), lastActiveDay = today)
 }
+
+/** one more streak freeze (a reward or a purchase), never above [MAX_FREEZES] */
+fun PlayState.addFreeze(): PlayState = copy(freezes = minOf(MAX_FREEZES, freezes + 1))
+
+/** the learner's daily goal; a number that is not one of [GOAL_CHOICES] is ignored */
+fun PlayState.withGoal(answers: Int): PlayState = if (answers in GOAL_CHOICES) copy(dailyGoal = answers) else this
 
 private fun PlayState.rollDay(today: Int) = if (countDay == today) this else copy(countDay = today, answeredToday = 0, correctToday = 0)
 
