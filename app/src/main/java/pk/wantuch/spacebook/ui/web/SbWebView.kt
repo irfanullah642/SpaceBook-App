@@ -203,8 +203,11 @@ class WebController(
     private val bridgeJs by lazy { appContext.assets.open("reader_bridge.js").bufferedReader().use { it.readText() } }
     // the light theme of the header's sun/moon button (ui/home/HeaderLook.kt): the website's own public/sb-theme-light.css and html.sb-light
     private val themeCss by lazy { runCatching { appContext.assets.open("site/sb-theme-light.css").bufferedReader().use { it.readText() } }.getOrDefault("") }
+    // the app's own dark rules for pages the website only draws light (Ask SpaceBook): assets/app_dark.css, present only in the dark look
+    private val darkCss by lazy { runCatching { appContext.assets.open("app_dark.css").bufferedReader().use { it.readText() } }.getOrDefault("") }
     private fun lookJs(light: Boolean) = "(function(){var d=document;if(d.head&&!d.getElementById('sb-theme-css')){var s=d.createElement('style');s.id='sb-theme-css';" +
         "s.textContent=${quote(themeCss)};d.head.appendChild(s);}d.documentElement.classList.toggle('sb-light',$light);" +
+        "var k=d.getElementById('sb-dark-app');if($light){if(k)k.remove();}else if(!k&&d.head){k=d.createElement('style');k.id='sb-dark-app';k.textContent=${quote(darkCss)};d.head.appendChild(k);}" +
         "try{localStorage.setItem('sb-theme','${if (light) "light" else "dark"}')}catch(e){}})();"
     private val lookJob = kotlinx.coroutines.MainScope().launch {
         pk.wantuch.spacebook.ui.home.HeaderLook.init(appContext)

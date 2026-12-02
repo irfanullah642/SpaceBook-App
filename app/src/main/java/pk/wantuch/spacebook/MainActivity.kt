@@ -47,10 +47,11 @@ class MainActivity : ComponentActivity() {
         }
         openRequest = intent?.getStringExtra(EXTRA_OPEN)
         pk.wantuch.spacebook.ui.home.HeaderLook.init(this) // the header's light / dark look, for the whole app (ui/theme/SbTone.kt)
+        pk.wantuch.spacebook.ui.home.HeaderLook.onChoose = { light -> app.setTheme(if (light) 1 else 2) }
         setContent {
             val state by app.state.collectAsStateWithLifecycle()
             val lightLook = pk.wantuch.spacebook.ui.home.HeaderLook.isLight
-            SpaceBookTheme(themeMode = if (lightLook) 1 else state.themeMode, fontScalePercent = state.fontScale) {
+            SpaceBookTheme(themeMode = state.themeMode, fontScalePercent = state.fontScale) {
                 pk.wantuch.spacebook.ui.theme.SbSystemBars()
                 Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
                     val isLocked = lock !is LockState.Open && lock !is LockState.Counting

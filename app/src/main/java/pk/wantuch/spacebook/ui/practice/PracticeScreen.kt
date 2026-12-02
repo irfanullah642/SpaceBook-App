@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.practice
 
+import pk.wantuch.spacebook.ui.theme.ti
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -48,7 +49,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pk.wantuch.spacebook.R
 
-private val Navy = Color(0xFF0B2056)
+private val Navy: Color get() = ti(0xFF0B2056)
 private val Blue = Color(0xFF0785FF)
 private val Green = Color(0xFF079F51)
 private val Line = Color(0xFFD7E6F8)
@@ -142,7 +143,7 @@ private fun TestPrepOptionCard(hasTestPrep: Boolean, onClick: () -> Unit) {
     ) {
         Column(
             Modifier
-                .background(Brush.linearGradient(listOf(Color(0xFFDDEEFF), Color(0xFFF4FAFF))))
+                .background(Brush.linearGradient(listOf(ti(0xFFDDEEFF), ti(0xFFF4FAFF))))
                 .padding(14.dp)
         ) {
             Row(verticalAlignment = Alignment.Top) {
@@ -206,7 +207,7 @@ private fun TestPrepOptionCard(hasTestPrep: Boolean, onClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    Modifier.size(28.dp).clip(CircleShape).background(Color.White),
+                    Modifier.size(28.dp).clip(CircleShape).background(ti(0xFFFFFFFF)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -242,7 +243,7 @@ private fun StudyPlanOptionCard(hasStudyPlan: Boolean, onClick: () -> Unit) {
     ) {
         Column(
             Modifier
-                .background(Brush.linearGradient(listOf(Color(0xFFE3F2FD), Color(0xFFF4FAFF))))
+                .background(Brush.linearGradient(listOf(ti(0xFFE3F2FD), ti(0xFFF4FAFF))))
                 .padding(14.dp)
         ) {
             Row(verticalAlignment = Alignment.Top) {
@@ -301,7 +302,7 @@ private fun StudyPlanOptionCard(hasStudyPlan: Boolean, onClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    Modifier.size(28.dp).clip(CircleShape).background(Color.White),
+                    Modifier.size(28.dp).clip(CircleShape).background(ti(0xFFFFFFFF)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

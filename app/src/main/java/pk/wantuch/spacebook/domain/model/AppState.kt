@@ -9,7 +9,7 @@ data class AppState(
     val baseUrlOverride: String = "",
     val classId: String = "",
     /** 0 = follow the system, 1 = light, 2 = dark */
-    val themeMode: Int = 1,
+    val themeMode: Int = 2,
     /** percent, 100 = normal */
     val fontScale: Int = 100,
     val coins: Int = 0,

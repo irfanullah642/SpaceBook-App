@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.practice.testprep
 
+import pk.wantuch.spacebook.ui.theme.ti
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -93,7 +94,7 @@ fun ExamTenMcqsView(
                                 "⏱️ 00:28:45",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color(0xFF047857)
+                                color = ti(0xFF047857)
                             )
                         }
 
@@ -159,8 +160,8 @@ fun ExamTenMcqsView(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                colors = CardDefaults.cardColors(containerColor = ti(0xFFFFFFFF)),
+                border = BorderStroke(1.dp, ti(0xFFE2E8F0)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Row(modifier = Modifier.fillMaxWidth()) {
@@ -183,7 +184,7 @@ fun ExamTenMcqsView(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(999.dp))
                                     .background(Color(0xFFF8FAFC))
-                                    .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(999.dp))
+                                    .border(1.dp, ti(0xFFCBD5E1), RoundedCornerShape(999.dp))
                                     .padding(horizontal = 8.dp, vertical = 2.dp)
                             ) {
                                 Text("🎯 ETEA / NTS PST Verified", fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0F172A))
@@ -201,7 +202,7 @@ fun ExamTenMcqsView(
                                             .border(1.dp, Color(0xFFA7F3D0), RoundedCornerShape(999.dp))
                                             .padding(horizontal = 7.dp, vertical = 2.dp)
                                     ) {
-                                        Text("🎯 SLO Conceptual", fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF047857))
+                                        Text("🎯 SLO Conceptual", fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, color = ti(0xFF047857))
                                     }
                                 } else {
                                     Box(
@@ -220,7 +221,7 @@ fun ExamTenMcqsView(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(999.dp))
                                         .background(Color(0xFFF8FAFC))
-                                        .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(999.dp))
+                                        .border(1.dp, ti(0xFFE2E8F0), RoundedCornerShape(999.dp))
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                     ) {
                                     Text(diffText, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF475569))
@@ -265,7 +266,7 @@ fun ExamTenMcqsView(
                                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
                                     shape = RoundedCornerShape(6.dp)
                                 ) {
-                                    Text("🔍 Page ${q.page}", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF15803D))
+                                    Text("🔍 Page ${q.page}", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = ti(0xFF15803D))
                                 }
                             }
                         }
@@ -281,7 +282,7 @@ fun ExamTenMcqsView(
                                     .background(Color(0xFFF8FAFC))
                                     .padding(horizontal = 8.dp, vertical = 4.dp)
                             ) {
-                                Text(q.urdu, fontSize = 13.sp, color = Color(0xFF1E293B), textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+                                Text(q.urdu, fontSize = 13.sp, color = ti(0xFF1E293B), textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
                             }
                         }
                         Spacer(Modifier.height(10.dp))
@@ -348,7 +349,7 @@ fun ExamTenMcqsView(
                                         optText,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFF0F172A),
+                                        color = ti(0xFF0F172A),
                                         modifier = Modifier.weight(1f)
                                     )
                                     if (isAnswered && isCorrect) {
@@ -356,7 +357,7 @@ fun ExamTenMcqsView(
                                             "✓ Correct",
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF059669)
+                                            color = ti(0xFF059669)
                                         )
                                     } else if (isAnswered && isSelected) {
                                         Text(
@@ -377,10 +378,10 @@ fun ExamTenMcqsView(
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(Color(0xFFF8FAFC))
-                                    .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(8.dp))
+                                    .border(1.dp, ti(0xFFE2E8F0), RoundedCornerShape(8.dp))
                                     .padding(10.dp)
                             ) {
-                                Text("💡 ${q.explanation}", fontSize = 11.sp, color = Color(0xFF1E293B), lineHeight = 16.sp)
+                                Text("💡 ${q.explanation}", fontSize = 11.sp, color = ti(0xFF1E293B), lineHeight = 16.sp)
                             }
                         }
                     }
@@ -394,8 +395,8 @@ fun ExamTenMcqsView(
                     .fillMaxWidth()
                     .padding(vertical = 14.dp),
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.5.dp, Color(0xFFE2E8F0)),
+                colors = CardDefaults.cardColors(containerColor = ti(0xFFFFFFFF)),
+                border = BorderStroke(1.5.dp, ti(0xFFE2E8F0)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
             ) {
                 Row(
@@ -411,9 +412,9 @@ fun ExamTenMcqsView(
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.outlinedButtonColors(
                             containerColor = if (currentPage > 0) Color(0xFFF8FAFC) else Color(0xFFF1F5F9),
-                            contentColor = if (currentPage > 0) Color(0xFF334155) else Color(0xFF94A3B8)
+                            contentColor = if (currentPage > 0) ti(0xFF334155) else ti(0xFF94A3B8)
                         ),
-                        border = BorderStroke(1.dp, if (currentPage > 0) Color(0xFFCBD5E1) else Color(0xFFE2E8F0)),
+                        border = BorderStroke(1.dp, if (currentPage > 0) ti(0xFFCBD5E1) else ti(0xFFE2E8F0)),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         Text("< Previous", fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -441,7 +442,7 @@ fun ExamTenMcqsView(
                                 "Page ${currentPage + 1} of $totalPages",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color(0xFF065F46)
+                                color = ti(0xFF065F46)
                             )
                         }
                     }

@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.home
 
+import pk.wantuch.spacebook.ui.theme.ti
 import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.compose.foundation.BorderStroke
 import pk.wantuch.spacebook.R
@@ -34,7 +35,7 @@ import pk.wantuch.spacebook.domain.model.PrepSnapshot
 
 private val Blue = Color(0xFF0785FF)
 private val Green = Color(0xFF079F51)
-private val Navy = Color(0xFF0B2056)
+private val Navy: Color get() = ti(0xFF0B2056)
 
 @Composable
 fun ReferenceBrandHeader(onSearch: () -> Unit) {

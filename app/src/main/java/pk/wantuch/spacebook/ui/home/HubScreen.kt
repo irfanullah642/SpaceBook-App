@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.home
 
+import pk.wantuch.spacebook.ui.theme.ti
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.Canvas
@@ -95,9 +96,9 @@ class HubActions(
     val openSubject: (String) -> Unit = {},
 )
 
-private val HubNavy = Color(0xFF0B2056)
+private val HubNavy: Color get() = ti(0xFF0B2056)
 private val HubBlue = Color(0xFF1554E0)
-private val HubInk = Color(0xFF1C2A44)
+private val HubInk: Color get() = ti(0xFF1C2A44)
 private val HubMute = Color(0xFF5B6B86)
 private val HubLine = Color(0xFFE6EDF7)
 private val HubGold = Color(0xFFFFC21A)
@@ -135,7 +136,7 @@ fun HubScreen(app: AppViewModel, actions: HubActions, vm: HomeViewModel = hiltVi
  */
 @Composable
 internal fun HubContent(numbers: MyNumbers?, papers: List<Pair<String, PastPaperRef>>?, actions: HubActions, myClasses: List<String> = emptyList(), showEarn: Boolean = false, offlineSection: @Composable () -> Unit = {}) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFEEF4FD), Color(0xFFF6F9FF))))) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(ti(0xFFEEF4FD), ti(0xFFF6F9FF))))) {
         val wide = maxWidth >= 700.dp
         val twoCards = maxWidth >= 1000.dp
         // a wide screen has the design's navy side menu beside the page
@@ -155,7 +156,7 @@ internal fun HubContent(numbers: MyNumbers?, papers: List<Pair<String, PastPaper
                         title = "STUDENTS", icon = "🎓", sub = "Learn everything. Understand better.",
                         text = listOf("All Classes", "All Subjects", "Words & Meaning", "Sentence Translation", "Maths Step-by-Step", "Solved Exercises"),
                         button = "Explore Student Learning", bg = listOf(Color(0xFF0F3FB6), Color(0xFF1554E0), Color(0xFF2F8CFF)),
-                        box = Color(0xFFEEF4FF), boxInk = HubNavy, btn = Color(0xFF0B2A7A), onClick = actions.openStudents,
+                        box = ti(0xFFEEF4FF), boxInk = HubNavy, btn = Color(0xFF0B2A7A), onClick = actions.openStudents,
                     )
                 }
                 val test: @Composable (Modifier) -> Unit = { m ->
@@ -164,7 +165,7 @@ internal fun HubContent(numbers: MyNumbers?, papers: List<Pair<String, PastPaper
                         title = "TEST PREPARATION", icon = "🏆", sub = "Prepare smart. Achieve more.",
                         text = listOf("PST", "CT", "SST", "Lecturer", "ETEA", "NTS", "Past Papers", "Thousands of MCQs", "Study Plan & Mock Tests"),
                         button = "Start Test Preparation", bg = listOf(Color(0xFF1C6410), Color(0xFF3F9A1D), Color(0xFF86C840)),
-                        box = Color(0xFFEDF9E2), boxInk = Color(0xFF163D0C), btn = Color(0xFF145A0A), onClick = actions.openTestPrep,
+                        box = ti(0xFFEDF9E2), boxInk = ti(0xFF163D0C), btn = Color(0xFF145A0A), onClick = actions.openTestPrep,
                     )
                 }
                 // Test Preparation first, Students second (Irfan, 2026-11-22)
@@ -234,7 +235,7 @@ private fun Banner(wide: Boolean) {
             modifier = Modifier.fillMaxWidth().clip(shape))
         return
     }
-    Box(Modifier.fillMaxWidth().clip(shape).background(Brush.horizontalGradient(listOf(Color(0xFFF2F7FF), Color(0xFFDCEAFF))))) {
+    Box(Modifier.fillMaxWidth().clip(shape).background(Brush.horizontalGradient(listOf(ti(0xFFF2F7FF), ti(0xFFDCEAFF))))) {
         Image(painterResource(R.drawable.hub_banner_art), null, contentScale = ContentScale.FillHeight,
             modifier = Modifier.align(Alignment.CenterEnd).height(96.dp))
         Row(
@@ -307,7 +308,7 @@ private fun BigCard(
 
 @Composable
 private fun Section(icon: Int, title: String, more: String? = null, onMore: () -> Unit = {}, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, border = BorderStroke(1.dp, HubLine), shadowElevation = 1.dp, modifier = modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(16.dp), color = ti(0xFFFFFFFF), border = BorderStroke(1.dp, HubLine), shadowElevation = 1.dp, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 13.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Image(painterResource(icon), null, modifier = Modifier.size(28.dp))
@@ -566,7 +567,7 @@ private fun Stories(wide: Boolean) {
             if (!pager.isScrollInProgress) pager.animateScrollToPage((pager.currentPage + 1) % STORIES.size)
         }
     }
-    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, border = BorderStroke(1.dp, HubLine), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(16.dp), color = ti(0xFFFFFFFF), border = BorderStroke(1.dp, HubLine), shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = if (wide) 18.dp else 12.dp, vertical = 13.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).background(Brush.linearGradient(listOf(Color(0xFFFDE68A), Color(0xFFF59E0B)))), contentAlignment = Alignment.Center) { Text("🌟", fontSize = 15.sp) }
@@ -612,7 +613,7 @@ private fun StoryCard(t: Story, index: Int, total: Int, wide: Boolean) {
             Text(t.quote, color = Color.White, fontSize = if (wide) 17.sp else 15.sp, lineHeight = if (wide) 26.sp else 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().heightIn(min = if (wide) 96.dp else 110.dp))
             Spacer(Modifier.height(2.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White).border(3.dp, Color.White.copy(alpha = 0.4f), CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(42.dp).clip(CircleShape).background(ti(0xFFFFFFFF)).border(3.dp, Color.White.copy(alpha = 0.4f), CircleShape), contentAlignment = Alignment.Center) {
                     Text(initials, color = colors[0], fontSize = 15.sp, fontWeight = FontWeight.Black)
                 }
                 Spacer(Modifier.width(10.dp))
@@ -622,7 +623,7 @@ private fun StoryCard(t: Story, index: Int, total: Int, wide: Boolean) {
                 }
                 Spacer(Modifier.width(6.dp))
                 Text(t.badge, color = colors[0], fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
-                    modifier = Modifier.background(Color.White, RoundedCornerShape(20.dp)).padding(horizontal = 11.dp, vertical = 5.dp))
+                    modifier = Modifier.background(ti(0xFFFFFFFF), RoundedCornerShape(20.dp)).padding(horizontal = 11.dp, vertical = 5.dp))
             }
         }
     }

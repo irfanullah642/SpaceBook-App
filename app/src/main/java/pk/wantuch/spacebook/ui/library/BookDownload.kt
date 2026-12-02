@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.library
 
+import pk.wantuch.spacebook.ui.theme.ti
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -76,10 +77,10 @@ fun DownloadAllChapters(subjectId: String, name: String, modifier: Modifier = Mo
         if (running == null) {
             Text(
                 "⬇ Download all chapters to app cache" + if (left > 0) " (${formatBytes(left)})" else "",
-                color = Color(0xFF0B2056), fontSize = if (fill) 12.5.sp else 13.sp, fontWeight = FontWeight.Bold, maxLines = 2,
+                color = ti(0xFF0B2056), fontSize = if (fill) 12.5.sp else 13.sp, fontWeight = FontWeight.Bold, maxLines = 2,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = (if (fill) Modifier.fillMaxWidth() else Modifier)
-                    .clip(RoundedCornerShape(16.dp)).background(Color.White)
+                    .clip(RoundedCornerShape(16.dp)).background(ti(0xFFFFFFFF))
                     .semantics { contentDescription = "Download all chapters of $name" }
                     .clickable { if (allowed) { pressed = true; vm.start(subjectId, name) } else needPlan = true }
                     .padding(horizontal = 12.dp, vertical = 7.dp),
@@ -98,7 +99,7 @@ fun DownloadAllChapters(subjectId: String, name: String, modifier: Modifier = Mo
                 Modifier.padding(top = 5.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.25f))
                     .semantics { contentDescription = "Downloaded $pct percent" },
             ) {
-                Box(Modifier.fillMaxHeight().fillMaxWidth(pct / 100f).clip(RoundedCornerShape(4.dp)).background(Color.White))
+                Box(Modifier.fillMaxHeight().fillMaxWidth(pct / 100f).clip(RoundedCornerShape(4.dp)).background(ti(0xFFFFFFFF)))
             }
             if (running.totalBytes > 0) Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Text("${formatBytes(running.doneBytes)} of ${formatBytes(running.totalBytes)}", color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp)

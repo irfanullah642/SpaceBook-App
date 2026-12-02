@@ -1,5 +1,7 @@
 package pk.wantuch.spacebook.ui.auth
 
+import pk.wantuch.spacebook.ui.theme.ti
+import pk.wantuch.spacebook.ui.theme.tl
 import androidx.compose.foundation.background
 import pk.wantuch.spacebook.R
 import androidx.compose.ui.unit.sp
@@ -225,14 +227,14 @@ fun AuthScreen(onDone: () -> Unit, onBack: () -> Unit, vm: AuthViewModel = hiltV
     }
     androidx.compose.runtime.LaunchedEffect(user, ui.guestEvents) { if (user != null && ui.guestEvents == 0) onDone() }
 
-    val navy = Color(0xFF0B2056)
+    val navy = ti(0xFF0B2056)
     val green = Color(0xFF079F51)
     val fieldShape = RoundedCornerShape(12.dp)
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = Color(0xFF0785FF), unfocusedBorderColor = Color(0xFFCFE0F5),
-        focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+        focusedBorderColor = Color(0xFF0785FF), unfocusedBorderColor = ti(0xFFCFE0F5),
+        focusedContainerColor = ti(0xFFFFFFFF), unfocusedContainerColor = ti(0xFFFFFFFF),
         focusedTextColor = navy, unfocusedTextColor = navy, cursorColor = Color(0xFF0785FF),
-        focusedLabelColor = Color(0xFF0785FF), unfocusedLabelColor = Color(0xFF4A5B7A), focusedPlaceholderColor = Color(0xFF7A8AA6), unfocusedPlaceholderColor = Color(0xFF7A8AA6),
+        focusedLabelColor = Color(0xFF0785FF), unfocusedLabelColor = tl(0xFF4A5B7A, 0xFFB4C8E8), focusedPlaceholderColor = tl(0xFF7A8AA6, 0xFF93A8C9), unfocusedPlaceholderColor = tl(0xFF7A8AA6, 0xFF93A8C9),
     )
     val pwField: @Composable (String, String, (String) -> Unit) -> Unit = { label, value, set ->
         OutlinedTextField(
@@ -248,11 +250,11 @@ fun AuthScreen(onDone: () -> Unit, onBack: () -> Unit, vm: AuthViewModel = hiltV
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides navy) {
         Column(
             Modifier.padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 20.dp).fillMaxWidth()
-                .background(Color.White, RoundedCornerShape(24.dp)).padding(horizontal = 18.dp, vertical = 18.dp),
+                .background(ti(0xFFFFFFFF), RoundedCornerShape(24.dp)).padding(horizontal = 18.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("Welcome to SpaceBook", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = navy, textAlign = TextAlign.Center)
-            TabRow(selectedTabIndex = tab.coerceAtMost(1), containerColor = Color(0xFFEEF3FB), modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))) {
+            TabRow(selectedTabIndex = tab.coerceAtMost(1), containerColor = ti(0xFFEEF3FB), modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))) {
                 listOf("Login", "Create account").forEachIndexed { i, t ->
                     Tab(selected = tab == i, onClick = { tab = i; forgot = false; vm.clearError() }, text = { Text(t, fontWeight = FontWeight.SemiBold, maxLines = 1) })
                 }
@@ -370,8 +372,8 @@ fun AuthScreen(onDone: () -> Unit, onBack: () -> Unit, vm: AuthViewModel = hiltV
                 }
                 else -> {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PlanBox("Demo user", listOf("Chapter 1 of every book", "10 test MCQs", "No account needed"), Color(0xFFF2FBF6), Color(0xFF9FDCBF), Modifier.weight(1f))
-                        PlanBox("Free account", listOf("Chapters 1 and 2 of every book", "50 test MCQs", "Progress saved to your account"), Color.White, Color(0xFFE3EBF7), Modifier.weight(1f))
+                        PlanBox("Demo user", listOf("Chapter 1 of every book", "10 test MCQs", "No account needed"), ti(0xFFF2FBF6), Color(0xFF9FDCBF), Modifier.weight(1f))
+                        PlanBox("Free account", listOf("Chapters 1 and 2 of every book", "50 test MCQs", "Progress saved to your account"), ti(0xFFFFFFFF), ti(0xFFE3EBF7), Modifier.weight(1f))
                     }
                     Text("As a demo user your progress stays on this phone only.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                     Button(
@@ -381,7 +383,7 @@ fun AuthScreen(onDone: () -> Unit, onBack: () -> Unit, vm: AuthViewModel = hiltV
                     TextButton(onClick = { tab = 1; vm.clearError() }) { Text("Create a free account instead") }
                 }
             }
-            HorizontalDivider(color = Color(0xFFD5E2F2))
+            HorizontalDivider(color = ti(0xFFD5E2F2))
             Text("By continuing you agree to our Terms of Service and Privacy Policy (in Me).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
         }
@@ -391,7 +393,7 @@ fun AuthScreen(onDone: () -> Unit, onBack: () -> Unit, vm: AuthViewModel = hiltV
 @Composable
 private fun PlanBox(title: String, items: List<String>, fill: Color, line: Color, modifier: Modifier) {
     Column(modifier.background(fill, RoundedCornerShape(12.dp)).border(1.5.dp, line, RoundedCornerShape(12.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, fontWeight = FontWeight.Bold, color = Color(0xFF0B2056))
+        Text(title, fontWeight = FontWeight.Bold, color = ti(0xFF0B2056))
         items.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
     }
 }
@@ -423,8 +425,8 @@ private fun GoogleButton(vm: AuthViewModel, busy: Boolean) {
             }
         },
         enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
-        border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFDADCE0)),
-        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = Color(0xFF1F2937)),
+        border = androidx.compose.foundation.BorderStroke(1.5.dp, ti(0xFFDADCE0)),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = ti(0xFFFFFFFF), contentColor = ti(0xFF1F2937)),
     ) {
         Text("G", color = Color(0xFF4285F4), fontSize = 20.sp, fontWeight = FontWeight.Black)
         Text("Continue with Google", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp))

@@ -1,0 +1,23 @@
+/* The app's own dark look for the website's Ask SpaceBook (sb_tutor.js is drawn light only). Injected by SbWebView when the app theme is dark. */
+html:not(.sb-light) .sbtu, html:not(.sb-light) .sbtu-panel, html:not(.sb-light) .sbas-body { background:#0b1735 !important; color:#e6edf8 !important; }
+html:not(.sb-light) .sbtu h1, html:not(.sb-light) .sbtu h2, html:not(.sb-light) .sbtu h3, html:not(.sb-light) .sbtu p, html:not(.sb-light) .sbtu span, html:not(.sb-light) .sbtu small, html:not(.sb-light) .sbtu label, html:not(.sb-light) .sbtu li { color:inherit; }
+html:not(.sb-light) .sbtu-a, html:not(.sb-light) .sbtu-card, html:not(.sb-light) .sbtu-mean div, html:not(.sb-light) .sbtu-opt,
+html:not(.sb-light) .sbtu-bar select, html:not(.sb-light) .sbtu-sel select, html:not(.sb-light) .sbtu-sel2,
+html:not(.sb-light) .sbtu-mic, html:not(.sb-light) .sbtu-send, html:not(.sb-light) .sbtu-x, html:not(.sb-light) .sbtu-att,
+html:not(.sb-light) .sbtu-input textarea { background:#12244d !important; color:#e6edf8 !important; border-color:#2b4a80 !important; }
+html:not(.sb-light) .sbtu-send { background:#2563eb !important; border-color:#2563eb !important; }
+html:not(.sb-light) .sbtu-input textarea::placeholder { color:#93a8c9 !important; }
+html:not(.sb-light) .sbtu-panel .sbtu-dock { background:#0b1735 !important; border-top-color:#1e3566 !important; }
+html:not(.sb-light) .sbtu-card:hover, html:not(.sb-light) .sbtu-card:focus-visible, html:not(.sb-light) .sbtu-opt:hover { background:#173063 !important; }
+html:not(.sb-light) .sbtu-chip { background:#3a1633 !important; color:#fbcfe8 !important; border-color:#be185d !important; }
+html:not(.sb-light) .sbtu-direct, html:not(.sb-light) .sbtu-ai, html:not(.sb-light) .sbtu-ai.off { background:#0f2a26 !important; color:#d1fae5 !important; }
+html:not(.sb-light) .sbtu-live { background:#1e3566 !important; color:#cbd5e1 !important; }
+html:not(.sb-light) .sbtu-live.on { background:#14532d !important; color:#bbf7d0 !important; }
+html:not(.sb-light) .sbtu-warn { background:#3b2f0a !important; color:#fde68a !important; }
+html:not(.sb-light) .sbtu-btn { background:#0f2a26 !important; color:#a7f3d0 !important; }
+html:not(.sb-light) .sbtu-btn.alt { background:#142a5c !important; color:#bfdbfe !important; }
+html:not(.sb-light) .sbtu-sel { color:#b4c8e8 !important; }
+html:not(.sb-light) .sbtu-top { background:#0b1735 !important; border-bottom-color:#1e3566 !important; }
+html:not(.sb-light) .sbtu-input { background:linear-gradient(transparent,#0b1735 30%) !important; }
+html:not(.sb-light) .sbtu-welcome, html:not(.sb-light) .sbtu-log { color:#e6edf8 !important; }
+html:not(.sb-light) .sbtu-welcome p { color:#b4c8e8 !important; }

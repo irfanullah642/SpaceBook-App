@@ -31,7 +31,13 @@ object HeaderLook {
         isLight = _light.value
     }
 
-    fun toggle() = set(!_light.value)
+    /** Set once by MainActivity: the sun/moon button changes the app's one theme setting (Settings > Look), it does not keep its own. */
+    var onChoose: ((light: Boolean) -> Unit)? = null
+
+    fun toggle() { val choose = onChoose; if (choose != null) choose(!_light.value) else set(!_light.value) }
+
+    /** The theme (ui/theme/Theme.kt) says which look is on: the header, tc() and the web pages follow it. */
+    fun sync(light: Boolean) { if (light != _light.value || light != isLight) set(light) }
 
     fun set(light: Boolean) {
         _light.value = light

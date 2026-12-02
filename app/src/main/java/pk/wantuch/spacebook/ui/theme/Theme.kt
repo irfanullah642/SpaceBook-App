@@ -3,11 +3,16 @@ package pk.wantuch.spacebook.ui.theme
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import pk.wantuch.spacebook.R
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -20,6 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.shape.RoundedCornerShape
 
@@ -84,10 +91,28 @@ private val DarkColors = darkColorScheme(
     outline = Color(0xFF2B4A80),
 )
 
+/** Poppins (SIL Open Font License, res/font): round and clear at small sizes for children, smart enough for Class 12. ExtraBold / Black fall back to Bold. */
+val SbFont = FontFamily(
+    Font(R.font.poppins_regular, FontWeight.Normal),
+    Font(R.font.poppins_medium, FontWeight.Medium),
+    Font(R.font.poppins_semibold, FontWeight.SemiBold),
+    Font(R.font.poppins_bold, FontWeight.Bold),
+)
+
+/** Poppins is taller than the system font: a tight 1.25 line (centred) keeps every fixed-height tile and chip as it was drawn. */
+private val SbBaseText = TextStyle(
+    fontFamily = SbFont,
+    lineHeight = 1.25.em,
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
+
 /** Large, friendly type: the same screens are read by a Class 1 child and a Class 12 student. */
 private val SbTypography = Typography(
-    headlineLarge = TextStyle(fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold),
-    headlineMedium = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold),
+    displayLarge = TextStyle(fontSize = 40.sp, lineHeight = 46.sp, fontWeight = FontWeight.Bold),
+    displayMedium = TextStyle(fontSize = 36.sp, lineHeight = 42.sp, fontWeight = FontWeight.Bold),
+    displaySmall = TextStyle(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold),
+    headlineLarge = TextStyle(fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold),
+    headlineMedium = TextStyle(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold),
     headlineSmall = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold),
     titleLarge = TextStyle(fontSize = 21.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold),
     titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold),
@@ -97,7 +122,17 @@ private val SbTypography = Typography(
     bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 17.sp),
     labelLarge = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold),
     labelMedium = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold),
-)
+    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
+).let { ty ->
+    fun TextStyle.f() = copy(fontFamily = SbFont)
+    ty.copy(
+        displayLarge = ty.displayLarge.f(), displayMedium = ty.displayMedium.f(), displaySmall = ty.displaySmall.f(),
+        headlineLarge = ty.headlineLarge.f(), headlineMedium = ty.headlineMedium.f(), headlineSmall = ty.headlineSmall.f(),
+        titleLarge = ty.titleLarge.f(), titleMedium = ty.titleMedium.f(), titleSmall = ty.titleSmall.f(),
+        bodyLarge = ty.bodyLarge.f(), bodyMedium = ty.bodyMedium.f(), bodySmall = ty.bodySmall.f(),
+        labelLarge = ty.labelLarge.f(), labelMedium = ty.labelMedium.f(), labelSmall = ty.labelSmall.f(),
+    )
+}
 
 private val SbShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
@@ -113,6 +148,7 @@ val LocalCoins = staticCompositionLocalOf { 0 }
 @Composable
 fun SpaceBookTheme(themeMode: Int, fontScalePercent: Int, content: @Composable () -> Unit) {
     val dark = when (themeMode) { 1 -> false; 2 -> true; else -> isSystemInDarkTheme() }
+    remember(dark) { pk.wantuch.spacebook.ui.home.HeaderLook.sync(!dark); dark } // one theme setting drives the header, tc() and the web pages
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -129,7 +165,7 @@ fun SpaceBookTheme(themeMode: Int, fontScalePercent: Int, content: @Composable (
             colorScheme = if (dark) DarkColors else LightColors,
             typography = SbTypography,
             shapes = SbShapes,
-            content = content,
+            content = { ProvideTextStyle(SbBaseText, content) },
         )
     }
 }

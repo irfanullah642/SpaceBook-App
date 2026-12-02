@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.practice.testprep
 
+import pk.wantuch.spacebook.ui.theme.ti
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,10 +51,10 @@ import pk.wantuch.spacebook.domain.model.SolveStep
  * openSolve): the question with its answer marked, the steps (HowToSolve.steps: a sum worked out, or the explanation step by step), the answer,
  * then SpaceBook AI's detailed solution from the server (hidden when the AI is switched off).
  */
-private val HsInk = Color(0xFF0F172A)
-private val HsNavy = Color(0xFF0B3B8C)
+private val HsInk: Color get() = ti(0xFF0F172A)
+private val HsNavy: Color get() = ti(0xFF0B3B8C)
 private val HsMuted = Color(0xFF64748B)
-private val HsGreen = Color(0xFF047857)
+private val HsGreen: Color get() = ti(0xFF047857)
 
 @Composable
 internal fun HowToSolveDialog(vm: PastPrepViewModel, item: SolveItem) {
@@ -78,7 +79,7 @@ internal fun HowToSolveDialog(vm: PastPrepViewModel, item: SolveItem) {
                             contentAlignment = Alignment.Center,
                         ) { Text("✕", fontSize = 17.sp, color = HsInk) }
                     }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFE2E8F0)))
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(ti(0xFFE2E8F0)))
                     Column(
                         Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -98,7 +99,7 @@ internal fun HowToSolveDialog(vm: PastPrepViewModel, item: SolveItem) {
 @Composable
 private fun QuestionBox(item: SolveItem) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFF8FAFC)).border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(14.dp)).padding(12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ti(0xFFF8FAFC)).border(1.dp, ti(0xFFE2E8F0), RoundedCornerShape(14.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         MathText(PrepText.stem(item.q), 16, FontWeight.Bold)
@@ -106,7 +107,7 @@ private fun QuestionBox(item: SolveItem) {
             val ok = k == item.a
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (ok) Color(0xFFECFDF5) else Color.White)
-                    .border(1.dp, if (ok) Color(0xFF10B981) else Color(0xFFE2E8F0), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+                    .border(1.dp, if (ok) ti(0xFF10B981) else ti(0xFFE2E8F0), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(26.dp).clip(CircleShape).background(if (ok) Color(0xFF10B981) else Color(0xFFE0EDFF)), contentAlignment = Alignment.Center) {
@@ -140,7 +141,7 @@ private fun Steps(steps: List<SolveStep>, purple: Boolean) {
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color.White).border(1.dp, Color(0xFFDBE6F5), RoundedCornerShape(12.dp))
+                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(ti(0xFFFFFFFF)).border(1.dp, Color(0xFFDBE6F5), RoundedCornerShape(12.dp))
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
@@ -155,7 +156,7 @@ private fun Steps(steps: List<SolveStep>, purple: Boolean) {
 @Composable
 private fun AnswerBox(text: String) {
     Text(
-        PrepText.rich(text), fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = Color(0xFF065F46),
+        PrepText.rich(text), fontWeight = FontWeight.Bold, fontSize = 14.5.sp, color = ti(0xFF065F46),
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFECFDF5)).border(1.dp, Color(0xFFA7F3D0), RoundedCornerShape(12.dp))
             .padding(horizontal = 14.dp, vertical = 10.dp),
     )
@@ -181,7 +182,7 @@ private fun AiPart(vm: PastPrepViewModel) {
             if (r.answer.isNotBlank()) AnswerBox("✔ " + r.answer)
         }
         r != null -> Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF8FAFC)).border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(12.dp)).padding(14.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ti(0xFFF8FAFC)).border(1.dp, ti(0xFFCBD5E1), RoundedCornerShape(12.dp)).padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(r.error ?: "The detailed solution could not be opened.", color = HsMuted, fontSize = 14.sp)

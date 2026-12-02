@@ -86,6 +86,35 @@ private fun hsl(h: Float, s: Float, l: Float, a: Float): Color {
     return Color((r + m).coerceIn(0f, 1f), (g + m).coerceIn(0f, 1f), (b + m).coerceIn(0f, 1f), a.coerceIn(0f, 1f))
 }
 
+/**
+ * For the screens that were drawn light first (white cards, dark navy / slate ink): the same colour in the light look, its dark counterpart in the dark look.
+ * White-ish surfaces and borders become navy panels, dark ink becomes pale ink, deep accents (green, blue) a lighter shade of themselves.
+ * Use it on surfaces, borders and text of such a screen - not on a gradient or button that is meant to stay the same in both looks.
+ */
+fun ti(argb: Long): Color = if (HeaderLook.isLight) Color(argb) else invert(argb)
+fun ti(argb: Int): Color = ti(argb.toLong() and 0xFFFFFFFFL)
+fun ti(c: Color): Color = if (HeaderLook.isLight) c else invert(c.argbLong())
+
+private fun invert(argb: Long): Color = synchronized(cache) {
+    cache.getOrPut((argb and 0xFFFFFFFFL) or (4L shl 32)) {
+        val a = ((argb shr 24) and 0xFF) / 255f
+        val r = ((argb shr 16) and 0xFF) / 255f; val g = ((argb shr 8) and 0xFF) / 255f; val b = (argb and 0xFF) / 255f
+        val mx = max(r, max(g, b)); val mn = min(r, min(g, b))
+        val l = (mx + mn) / 2f; val d = mx - mn
+        val s = if (d == 0f) 0f else d / (1f - abs(2f * l - 1f))
+        var h = when { d == 0f -> 0f; mx == r -> ((g - b) / d) % 6f; mx == g -> (b - r) / d + 2f; else -> (r - g) / d + 4f } * 60f
+        if (h < 0f) h += 360f
+        when {
+            d < 0.12f && l >= 0.97f -> hsl(222f, .47f, .13f, a)                     // white card -> navy card
+            d < 0.12f && l >= 0.9f -> hsl(222f, .40f, .17f, a)                      // pale grey fill / hairline -> a step lighter than the card
+            d < 0.12f && l >= 0.8f -> hsl(222f, .30f, .30f, a)                      // visible grey border -> visible border
+            l <= 0.32f -> hsl(h, min(s, .5f), .96f - l * .45f, a)       // dark ink -> pale ink (the darker the ink, the paler)
+            l <= 0.45f && s >= 0.35f -> hsl(h, s * .85f, .66f, a)                   // deep accent text (green, blue) -> lighter
+            else -> Color(r, g, b, a)
+        }
+    }
+}
+
 /** The status and navigation bar icons follow the look: white over the navy header, dark over the light one. */
 @Composable
 fun SbSystemBars() {
@@ -98,3 +127,6 @@ fun SbSystemBars() {
         c.isAppearanceLightNavigationBars = light
     }
 }
+
+/** Two hand-picked colours: [light] in the light look, [dark] in the dark look (for mid-tone text that ti() cannot flip well). */
+fun tl(light: Long, dark: Long): Color = Color(if (HeaderLook.isLight) light else dark)

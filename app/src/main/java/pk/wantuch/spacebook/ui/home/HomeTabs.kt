@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.home
 
+import pk.wantuch.spacebook.ui.theme.ti
 import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.compose.foundation.background
 import androidx.compose.animation.animateColorAsState
@@ -89,7 +90,7 @@ internal const val TAB_ACCOUNT = 3
 @Composable
 internal fun HomeTabRow(selected: Int, onSelect: (Int) -> Unit) {
     // the website's Home tabs (sb-home-fb.css): a white bar, grey names, the open one blue and underlined
-    Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 8.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(Modifier.fillMaxWidth().background(ti(0xFFFFFFFF)).padding(horizontal = 8.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         HOME_TABS.forEachIndexed { i, t -> HomeTabButton(t, selected == i, Modifier.weight(1f)) { onSelect(i) } }
     }
 }
@@ -121,7 +122,7 @@ internal fun sizeText(bytes: Long): String =
 
 private val LANG_NAMES = listOf("en" to "English", "ur" to "اردو", "ps" to "پښتو", "ar" to "العربية")
 private val WORD_BLUE = Color(0xFF0284C7)
-private val WORD_GREEN = Color(0xFF059669)
+private val WORD_GREEN: Color get() = ti(0xFF059669)
 private val WORD_VIOLET = Color(0xFF7C3AED)
 private val WORD_AMBER = Color(0xFFD97706)
 private val WORD_ROSE = Color(0xFFE11D48)
@@ -214,7 +215,7 @@ internal fun ProjectStatsTab(words: ProjectWords?, catalog: Catalog?, grammar: G
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFF0FDF4), modifier = Modifier.weight(1f).padding(vertical = 4.dp)) {
                 Column(Modifier.padding(10.dp)) {
-                    Text("Government (KPK)", style = MaterialTheme.typography.bodySmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = Color(0xFF166534))
+                    Text("Government (KPK)", style = MaterialTheme.typography.bodySmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = ti(0xFF166534))
                     Text("174 Books · 2,161 Chs", style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                     Text("Classes 1–12 · 41,966 Pgs", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

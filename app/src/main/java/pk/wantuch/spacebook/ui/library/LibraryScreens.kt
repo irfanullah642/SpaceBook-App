@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.library
 
+import pk.wantuch.spacebook.ui.theme.ti
 import pk.wantuch.spacebook.domain.model.ProjectWords
 import pk.wantuch.spacebook.platform.load
 import pk.wantuch.spacebook.ui.components.SbIcons
@@ -160,7 +161,7 @@ internal fun LibraryContent(
     words: pk.wantuch.spacebook.domain.model.WordCounts? = null,
 ) {
     val cls = classes.firstOrNull { it.id == pickedId }
-    val navy = Color(0xFF0B2056)
+    val navy = ti(0xFF0B2056)
     Column(Modifier.fillMaxSize().background(BookPageBrush)) {   // the navy page behind the Government / Private bar too
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x3394A3B8)).padding(3.dp)) {
@@ -169,7 +170,7 @@ internal fun LibraryContent(
                     Box(
                         Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(10.dp)).background(if (on) Color.White else Color.Transparent).clickable { onTab(i) },
                         contentAlignment = Alignment.Center,
-                    ) { Text(label, fontSize = 15.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) Color(0xFF0785FF) else Color(0xFFCBD5E1)) }
+                    ) { Text(label, fontSize = 15.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) ti(0xFF0785FF) else ti(0xFFCBD5E1)) }
                 }
             }
             Spacer(Modifier.width(6.dp))
@@ -191,7 +192,7 @@ internal fun LibraryContent(
 private fun SubjectTile(s: SubjectDto, position: ReadingPosition?, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         BookCover(s.id, s.emoji, Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(8.dp)), ratio = 0.7f, corner = 8.dp, label = if (s.series.isNotBlank() || "-mun-" in s.id) s.name else "")
-        Text(s.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color(0xFF0B2056), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+        Text(s.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = ti(0xFF0B2056), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
         val cap = if (position != null) "Continue · ch. ${position.chapterIndex + 1}" else "${s.chapters.size} chapters"
         Text(cap, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color(0xFF5B5BEA), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }

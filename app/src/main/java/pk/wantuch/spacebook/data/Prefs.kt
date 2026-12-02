@@ -49,7 +49,7 @@ class Prefs @Inject constructor(@ApplicationContext private val context: Context
             installId = p[K.installId].orEmpty(),
             baseUrlOverride = p[K.baseUrl].orEmpty(),
             classId = p[K.classId].orEmpty(),
-            themeMode = p[K.theme] ?: 1,
+            themeMode = p[K.theme] ?: 2,
             fontScale = p[K.fontScale] ?: 100,
             coins = p[K.coins] ?: 0,
             entitlementsJson = p[K.entitlements].orEmpty(),

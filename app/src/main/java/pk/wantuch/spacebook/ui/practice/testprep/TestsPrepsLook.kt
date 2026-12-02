@@ -171,12 +171,12 @@ private fun MountainArt(modifier: Modifier, faint: Boolean) {
 private fun TrackCard(t: TestTrack, ac: Color, compact: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     // Irfan's reference: cards filled in their colour (vivid blue, purple, green) or light with dark text
-    val light = ac == ACCENTS[3]
+    val light = ac == ACCENTS[3] && pk.wantuch.spacebook.ui.home.HeaderLook.isLight   // the pale card is the light look only; in the dark look it is slate
     val fill = when (ac) {
         ACCENTS[0] -> listOf(Color(0xFF2563EB), Color(0xFF1D4ED8), Color(0xFF0B2A8A))
         ACCENTS[1] -> listOf(Color(0xFF7C3AED), Color(0xFF5B21B6), Color(0xFF2E1065))
         ACCENTS[2] -> listOf(Color(0xFF16A34A), Color(0xFF15803D), Color(0xFF064E3B))
-        else -> listOf(Color.White, Color(0xFFEEF4FF), Color(0xFFDBE7FF))
+        else -> if (light) listOf(Color.White, Color(0xFFEEF4FF), Color(0xFFDBE7FF)) else listOf(Color(0xFF334155), Color(0xFF1E293B), Color(0xFF0F172A))
     }
     val ink = if (light) Color(0xFF0F172A) else Color.White
     val ring = if (light) Color(0xFF93C5FD) else Color.White.copy(alpha = .7f)

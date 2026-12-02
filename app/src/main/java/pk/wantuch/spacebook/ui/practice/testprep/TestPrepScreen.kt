@@ -114,7 +114,7 @@ fun TestPrepMainScreen(
                         },
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 17.sp,
-                        color = if (gridView) Color.White else tx(0xFF0B2056)
+                        color = if (gridView) tf(Color.White) else tx(0xFF0B2056)
                     )
                 },
                 navigationIcon = {

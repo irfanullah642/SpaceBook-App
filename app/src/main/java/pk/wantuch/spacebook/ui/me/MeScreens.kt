@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.me
 
+import pk.wantuch.spacebook.ui.theme.ti
 import pk.wantuch.spacebook.ui.components.SbIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -224,12 +225,12 @@ internal fun MeContent(
     onDeleteAccount: () -> Unit = {},
     onAffiliate: () -> Unit = {},
 ) {
-    val navy = Color(0xFF0B2056)
+    val navy = ti(0xFF0B2056)
     val line = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD7E6F8))
     // bottom room for the floating Ask SpaceBook (56 dp) and Report (40 dp) buttons, which sit 16 dp above the bottom bar with a 12 dp gap
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 136.dp)) {
         // who the student is: avatar, name and class
-        Surface(shape = RoundedCornerShape(18.dp), color = Color.White, border = line, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(18.dp), color = ti(0xFFFFFFFF), border = line, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(84.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFFBFD9FF), Color(0xFF5AAEFF)))), contentAlignment = Alignment.Center) {
                     Text(user?.name?.trim()?.firstOrNull()?.uppercase() ?: "👤", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
@@ -251,7 +252,7 @@ internal fun MeContent(
         // the plans the person has bought (same as the website's My Plans)
         PlansCard(plans, pendingPayments, user != null, onPlans, onMyPlans)
         // my classes
-        Surface(shape = RoundedCornerShape(18.dp), color = Color.White, border = line, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Surface(shape = RoundedCornerShape(18.dp), color = ti(0xFFFFFFFF), border = line, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
             Column(Modifier.padding(14.dp)) {
                 Text("My Classes", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = navy)
                 val chipState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -268,16 +269,16 @@ internal fun MeContent(
             }
         }
         // the menu: one card, coloured icon squares, thin dividers
-        Surface(shape = RoundedCornerShape(18.dp), color = Color.White, border = line, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+        Surface(shape = RoundedCornerShape(18.dp), color = ti(0xFFFFFFFF), border = line, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
             Column {
                 if (user != null) MenuRow(SbIcons.User, "My Account", Color(0xFF0785FF), onAccount)
                 MenuRow(SbIcons.Saved, "Saved", Color(0xFFE8304F), onSaved)
                 MenuRow(SbIcons.Download, "Books on this phone", Color(0xFF7A3FE0), onOffline)
                 MenuRow(SbIcons.StudyPlan, "My Plans", Color(0xFF12A05C), onMyPlans)
-                MenuRow(androidx.compose.material.icons.Icons.Rounded.Share, "Affiliate Program: earn by sharing", Color(0xFF047857), onAffiliate)
+                MenuRow(androidx.compose.material.icons.Icons.Rounded.Share, "Affiliate Program: earn by sharing", ti(0xFF047857), onAffiliate)
                 MenuRow(SbIcons.Settings, "Settings", Color(0xFFF58220), onSettings)
                 MenuRow(SbIcons.Privacy, "Privacy Policy", Color(0xFF475569), onPrivacy)
-                MenuRow(SbIcons.Terms, "Terms of Service", Color(0xFF0F766E), onTerms)
+                MenuRow(SbIcons.Terms, "Terms of Service", ti(0xFF0F766E), onTerms)
                 MenuRow(SbIcons.Contact, "Contact Us", Color(0xFF1554E0), onContact)
                 MenuRow(SbIcons.About, "About", Color(0xFF0369A1), onAbout, last = user == null)
                 if (user != null) MenuRow(SbIcons.Logout, "Sign Out", Color(0xFFE8304F), onSignOut)
@@ -293,8 +294,8 @@ private fun MenuRow(icon: ImageVector, title: String, tint: Color, onClick: () -
     Column(Modifier.clickable(onClick = onClick)) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(11.dp)).background(tint), contentAlignment = Alignment.Center) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp)) }
-            Text(title, Modifier.weight(1f).padding(start = 14.dp), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0B2056))
-            Icon(SbIcons.Forward, null, tint = Color(0xFF0B2056), modifier = Modifier.size(20.dp))
+            Text(title, Modifier.weight(1f).padding(start = 14.dp), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = ti(0xFF0B2056))
+            Icon(SbIcons.Forward, null, tint = ti(0xFF0B2056), modifier = Modifier.size(20.dp))
         }
         if (!last) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 68.dp), color = Color(0xFFE3ECF7))
     }

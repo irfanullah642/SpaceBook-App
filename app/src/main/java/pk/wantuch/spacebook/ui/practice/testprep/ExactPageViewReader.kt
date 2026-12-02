@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.practice.testprep
 
+import pk.wantuch.spacebook.ui.theme.ti
 import pk.wantuch.spacebook.ui.components.SbIcons
 import android.content.Intent
 import android.net.Uri
@@ -78,7 +79,7 @@ fun ExactPageViewReader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White)
+                .background(ti(0xFFFFFFFF))
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -105,7 +106,7 @@ fun ExactPageViewReader(
             )
         }
 
-        HorizontalDivider(color = Color(0xFFE2E8F0))
+        HorizontalDivider(color = ti(0xFFE2E8F0))
 
         // Main Test Preparation Reader Body
         Box(
@@ -140,21 +141,21 @@ fun ExactPageViewReader(
                                             "🔍 VERIFIED TEXTBOOK REFERENCE (PAGE $pageNum)",
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = Color(0xFF047857)
+                                            color = ti(0xFF047857)
                                         )
-                                        Text("Unit $unitNum", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF065F46))
+                                        Text("Unit $unitNum", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = ti(0xFF065F46))
                                     }
                                     Spacer(Modifier.height(6.dp))
                                     Text(mcqItem.question, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = Color(0xFF0F172A))
                                     if (mcqItem.urdu.isNotEmpty()) {
-                                        Text(mcqItem.urdu, fontSize = 12.sp, color = Color(0xFF334155), modifier = Modifier.padding(vertical = 2.dp))
+                                        Text(mcqItem.urdu, fontSize = 12.sp, color = ti(0xFF334155), modifier = Modifier.padding(vertical = 2.dp))
                                     }
                                     Spacer(Modifier.height(4.dp))
                                     Text(
                                         "✓ Verified Answer: ${mcqItem.options.getOrElse(mcqItem.answer) { "" }}",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 11.sp,
-                                        color = Color(0xFF15803D)
+                                        color = ti(0xFF15803D)
                                     )
                                     Text(
                                         "💡 Explanation: ${mcqItem.explanation.ifEmpty { "Directly verified against Khyber Pakhtunkhwa Textbook Board official textbook curriculum and SLO learning standards." }}",
@@ -186,7 +187,7 @@ fun ExactPageViewReader(
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            colors = CardDefaults.cardColors(containerColor = ti(0xFFFFFFFF)),
                             border = BorderStroke(1.dp, Color(0xFF0284C7))
                         ) {
                             Column(Modifier.padding(14.dp)) {
@@ -210,7 +211,7 @@ fun ExactPageViewReader(
                                     "Unit $unitNum: $unitTopic",
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = Color(0xFF0B2056)
+                                    color = ti(0xFF0B2056)
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 Text(
@@ -226,7 +227,7 @@ fun ExactPageViewReader(
                                     "• Standardized vocabulary, definitions and practical exercises.",
                                     "• Bilingual concept reinforcement in Urdu and English."
                                 ).forEach { bullet ->
-                                    Text(bullet, fontSize = 11.sp, color = Color(0xFF334155), lineHeight = 16.sp)
+                                    Text(bullet, fontSize = 11.sp, color = ti(0xFF334155), lineHeight = 16.sp)
                                     Spacer(Modifier.height(3.dp))
                                 }
                             }
@@ -236,7 +237,7 @@ fun ExactPageViewReader(
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            colors = CardDefaults.cardColors(containerColor = ti(0xFFFFFFFF)),
                             border = BorderStroke(1.dp, Color(0xFF10B981))
                         ) {
                             Column(Modifier.padding(14.dp)) {
@@ -256,7 +257,7 @@ fun ExactPageViewReader(
                                     Text("🔊 Listen", fontSize = 11.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
                                 }
                                 Spacer(Modifier.height(10.dp))
-                                Text("Getting Started", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0B2056))
+                                Text("Getting Started", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = ti(0xFF0B2056))
                                 Text("Look and say the names.", fontSize = 12.sp, color = Color(0xFF475569))
                                 Spacer(Modifier.height(10.dp))
 
@@ -273,7 +274,7 @@ fun ExactPageViewReader(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(8.dp))
                                                 .background(Color(0xFFF8FAFC))
-                                                .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(8.dp))
+                                                .border(1.dp, ti(0xFFE2E8F0), RoundedCornerShape(8.dp))
                                                 .padding(6.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -297,8 +298,8 @@ fun ExactPageViewReader(
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(10.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color.White),
-                                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                                colors = CardDefaults.cardColors(containerColor = ti(0xFFFFFFFF)),
+                                border = BorderStroke(1.dp, ti(0xFFE2E8F0))
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -307,7 +308,7 @@ fun ExactPageViewReader(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(exTitle, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B2056))
+                                    Text(exTitle, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ti(0xFF0B2056))
                                     Text("Open ↗", fontSize = 11.sp, color = Color(0xFF0284C7), fontWeight = FontWeight.Bold)
                                 }
                             }
@@ -322,7 +323,7 @@ fun ExactPageViewReader(
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("11 Verified Exam Questions for this Unit", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = Color(0xFF0B2056))
+                        Text("11 Verified Exam Questions for this Unit", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = ti(0xFF0B2056))
                         Text("Practice these questions directly in the Preparation tab with timed scoring and analytics.", fontSize = 11.sp, color = Color(0xFF64748B))
                     }
                 }
@@ -334,7 +335,7 @@ fun ExactPageViewReader(
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Vocabulary List: 8 core words (cat, hen, hat, pot, net, sun, top, bed)", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF0B2056))
+                        Text("Vocabulary List: 8 core words (cat, hen, hat, pot, net, sun, top, bed)", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = ti(0xFF0B2056))
                     }
                 }
             }

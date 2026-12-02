@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.home
 
+import pk.wantuch.spacebook.ui.theme.ti
 import pk.wantuch.spacebook.ui.Features
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -66,10 +67,10 @@ import pk.wantuch.spacebook.ui.components.SbIcons
 
 /** The brand blue the website's header and Home use (sb-header-menu.css / sb-home-fb.css). */
 internal val FbBlue = Color(0xFF0284C7)
-internal val FbInk = Color(0xFF050505)
+internal val FbInk: Color get() = ti(0xFF050505)
 internal val FbMuted = Color(0xFF65676B)
-internal val FbLine = Color(0xFFE4E6EB)
-internal val FbPage = Color(0xFFF0F2F5)
+internal val FbLine: Color get() = ti(0xFFE4E6EB)
+internal val FbPage: Color get() = ti(0xFFF0F2F5)
 
 /** The dark navy header (Irfan, 2026-11-24): the same navy and glowing blue as the website's header (sb-header-menu.css). */
 internal val HdrNavyTop = Color(0xFF0B1D56)

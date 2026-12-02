@@ -1,5 +1,6 @@
 package pk.wantuch.spacebook.ui.home
 
+import pk.wantuch.spacebook.ui.theme.ti
 import pk.wantuch.spacebook.ui.components.SbIcons
 import pk.wantuch.spacebook.ui.Features
 import android.content.Context
@@ -199,10 +200,10 @@ internal fun StoriesRow(catalog: Catalog?, onAll: () -> Unit, onClass: (String) 
 private fun AllClassesStory(count: Int, w: Dp, h: Dp, big: Boolean, onClick: () -> Unit) {
     val top = if (big) .72f else .60f
     Box(
-        Modifier.width(w).height(h).clip(RoundedCornerShape(12.dp)).background(Color.White).border(0.5.dp, Color(0x22000000), RoundedCornerShape(12.dp))
+        Modifier.width(w).height(h).clip(RoundedCornerShape(12.dp)).background(ti(0xFFFFFFFF)).border(0.5.dp, Color(0x22000000), RoundedCornerShape(12.dp))
             .clickable(onClick = onClick).semantics { contentDescription = "All classes" },
     ) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(top).background(Color.White)) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(top).background(ti(0xFFFFFFFF))) {
             listOf(listOf("cls-pg", "cls3"), listOf("cls7", "cls10")).forEach { row ->
                 Row(Modifier.fillMaxWidth().weight(1f)) {
                     row.forEachIndexed { i, id ->
@@ -217,7 +218,7 @@ private fun AllClassesStory(count: Int, w: Dp, h: Dp, big: Boolean, onClick: () 
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val y = maxHeight * top - 18.dp
             Box(
-                Modifier.align(Alignment.TopCenter).padding(top = y).size(36.dp).clip(CircleShape).background(Color.White).padding(3.dp).clip(CircleShape).background(FbBlue),
+                Modifier.align(Alignment.TopCenter).padding(top = y).size(36.dp).clip(CircleShape).background(ti(0xFFFFFFFF)).padding(3.dp).clip(CircleShape).background(FbBlue),
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Rounded.Add, null, tint = Color.White, modifier = Modifier.size(22.dp)) }
         }
@@ -375,7 +376,7 @@ internal fun shareStatPost(context: Context, p: StatPost) {
 internal fun FbCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val round = if (maxWidth >= 600.dp) 12.dp else 0.dp
-        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(round), color = Color.White, shadowElevation = 1.dp) { Column { content() } }
+        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(round), color = ti(0xFFFFFFFF), shadowElevation = 1.dp) { Column { content() } }
     }
 }
 
@@ -429,7 +430,7 @@ internal fun StatPostCard(p: StatPost, liked: Boolean, onLike: () -> Unit, onCom
                             Text("Space", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = Color(0xFF0F172A))
                             Text("Book", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, color = a2)
                         }
-                        Text("Read · Learn · Grow", fontSize = 11.sp, color = Color(0xFF334155))
+                        Text("Read · Learn · Grow", fontSize = 11.sp, color = ti(0xFF334155))
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -519,7 +520,7 @@ private fun WeekBars(days: List<Pair<String, Int>>, a: Color, a2: Color) {
                         .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 3.dp, bottomEnd = 3.dp))
                         .background(Brush.verticalGradient(if (today) listOf(Color(0xFF4ADE80), Color(0xFF16A34A)) else listOf(Color(0xFF38BDF8), a2))),
                 )
-                Text(day, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = if (today) Color(0xFF15803D) else Color(0xFF334155))
+                Text(day, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = if (today) ti(0xFF15803D) else ti(0xFF334155))
             }
         }
     }
@@ -540,7 +541,7 @@ internal fun MoreStatsButton(open: Boolean, label: String, onClick: () -> Unit) 
 @Composable
 internal fun HomeFeedFilters(stats: Boolean, onAll: () -> Unit, onStats: () -> Unit, onRefresh: () -> Unit, onBlocked: (() -> Unit)? = null) {
     val colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(0xFFE7F3FF), selectedLabelColor = Color(0xFF0369A1))
-    Row(Modifier.fillMaxWidth().background(Color.White).horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().background(ti(0xFFFFFFFF)).horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(selected = !stats, onClick = onAll, label = { Text("All posts", fontWeight = if (!stats) FontWeight.Bold else FontWeight.Medium) }, colors = colors)
         FilterChip(selected = stats, onClick = onStats, label = { Text("Project Stats", fontWeight = if (stats) FontWeight.Bold else FontWeight.Medium) }, leadingIcon = { Icon(SbIcons.Stats, null, modifier = Modifier.size(16.dp)) }, colors = colors)
         FilterChip(selected = false, onClick = onRefresh, label = { Text("↻ Refresh") }, colors = colors)
@@ -586,7 +587,7 @@ internal fun ShortcutsColumn(name: String, onAccount: () -> Unit, onSection: (St
                 Text(s.label, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = FbInk, modifier = Modifier.padding(start = 12.dp))
             }
         }
-        HorizontalDivider(Modifier.padding(top = 12.dp), color = Color(0xFFCED0D4))
+        HorizontalDivider(Modifier.padding(top = 12.dp), color = ti(0xFFCED0D4))
         Text("SpaceBook © 2026 · KPK Textbook Board", fontSize = 11.sp, color = FbMuted, modifier = Modifier.padding(8.dp))
     }
 }
@@ -598,7 +599,7 @@ private fun ShortcutRow(onClick: () -> Unit, content: @Composable () -> Unit) {
 
 @Composable
 internal fun ProgressCard(n: MyNumbers, onPractice: () -> Unit, onMyStats: () -> Unit, modifier: Modifier) {
-    Surface(modifier, shape = RoundedCornerShape(12.dp), color = Color.White, shadowElevation = 1.dp) {
+    Surface(modifier, shape = RoundedCornerShape(12.dp), color = ti(0xFFFFFFFF), shadowElevation = 1.dp) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp)) {
             Text("Your progress", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = FbMuted, modifier = Modifier.padding(bottom = 6.dp))
             listOf(
