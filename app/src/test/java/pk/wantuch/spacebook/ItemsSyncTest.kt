@@ -81,7 +81,7 @@ class ItemsSyncTest {
         prefs.setSession(UserDto(id = 7, name = "Ayesha"), DeviceDto("11111111-2222-4333-8444-555555555555", "t".repeat(64)))
         prefs.setSyncOn(true); prefs.setCursor(0); prefs.setClass("")
         lib = LibraryRepositoryImpl(ctx, db.items(), db.outbox(), prefs, json).also { it.onChanged = {} }
-        sync = SyncRepositoryImpl(ctx, api, db.outbox(), lib, prefs, json)
+        sync = SyncRepositoryImpl(ctx, api, db.outbox(), lib, prefs, json, pk.wantuch.spacebook.data.play.PlayProgressPull(pk.wantuch.spacebook.support.FakePlayStore(), json))
     }
 
     @After fun tearDown() { db.close(); server.shutdown() }

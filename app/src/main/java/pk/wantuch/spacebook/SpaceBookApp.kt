@@ -11,10 +11,13 @@ class SpaceBookApp : Application(), Configuration.Provider {
     @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject lateinit var siteStore: pk.wantuch.spacebook.data.offline.SiteStore
     @Inject lateinit var webPool: pk.wantuch.spacebook.ui.web.WebPool
+    @Inject lateinit var playPush: pk.wantuch.spacebook.data.play.PlayProgressPush
 
     override fun onCreate() {
         super.onCreate()
         pk.wantuch.spacebook.telemetry.AnalyticsManager.init(this)
+        // the learner's XP and streak follow the account: sent a little after they change (data/play/PlayProgressSync.kt)
+        playPush.start(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default))
         pk.wantuch.spacebook.referral.InstallRef.capture(this)   // the affiliate's Play link, once (referral/InstallRef.kt)
         // which phone this is, for one PC + one mobile per paid plan (the server decides; access/DeviceLimit.kt)
         runCatching { pk.wantuch.spacebook.data.remote.Endpoint.deviceId = pk.wantuch.spacebook.access.DeviceId.of(this); pk.wantuch.spacebook.data.remote.Endpoint.deviceName = pk.wantuch.spacebook.access.DeviceId.name() }

@@ -231,6 +231,7 @@ class SyncRepositoryImpl @Inject constructor(
     private val library: LibraryRepositoryImpl,
     private val prefs: Prefs,
     private val json: Json,
+    private val playPull: pk.wantuch.spacebook.data.play.PlayProgressPull,
 ) : pk.wantuch.spacebook.domain.repository.SyncRepository {
     override suspend fun emit(type: String, payload: JsonObject) {
         val state = prefs.state.first()
@@ -292,6 +293,7 @@ class SyncRepositoryImpl @Inject constructor(
             val r = apiCall(json) { api.pull(cursor) }
             if (r !is ApiResult.Success || !r.value.ok) return
             library.merge(r.value.items, r.value.itemsDeleted)
+            playPull.onPulled(state.user?.id ?: 0, r.value.items)      // the learner's XP and streak from the account (data/play/PlayProgressSync.kt)
             cursor = r.value.cursor
             prefs.setCursor(cursor)
             prefs.setCoins(r.value.coins)

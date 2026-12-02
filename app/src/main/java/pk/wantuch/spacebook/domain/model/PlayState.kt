@@ -46,6 +46,8 @@ data class PlayState(
     /** streak freezes in hand, and how many have been used in all */
     val freezes: Int = 0,
     val freezesUsed: Int = 0,
+    /** the account this progress belongs to (0: nobody signed in yet); kept on the phone, never sent to the server */
+    val owner: Int = 0,
 ) {
     val level get() = xp / LEVEL_XP + 1
     val levelProgress get() = (xp % LEVEL_XP) / LEVEL_XP.toFloat()
