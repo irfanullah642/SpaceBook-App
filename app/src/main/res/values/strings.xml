@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">SpaceBook</string>
+    <string name="widget_streak_desc">Your streak and daily goal</string>
 </resources>

@@ -18,6 +18,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.TextButton
+import pk.wantuch.spacebook.domain.model.ExamCountdown
+import pk.wantuch.spacebook.domain.model.todayNumber
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -53,9 +61,12 @@ private fun bandColor(b: ReadinessBand) = when (b) {
 @Composable
 fun ReadinessCard(r: ReadinessUi, paid: Boolean, onPractise: () -> Unit, onUnlock: () -> Unit, modifier: Modifier = Modifier) {
     val x = r.readiness
+    val context = LocalContext.current
+    var examDay by remember(r.testId) { mutableStateOf(ExamDates.get(context, r.testId)) }
     Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("${r.title} readiness", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+            ExamRow(r.title, examDay) { examDay = it; ExamDates.set(context, r.testId, it) }
             if (!x.enough) {
                 Text("Answer ${ReadinessCalc.MIN_ANSWERS} questions in ${r.title} to see how ready you are. ${x.answered} of ${ReadinessCalc.MIN_ANSWERS} so far.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 LinearProgressIndicator(progress = { (x.answered / ReadinessCalc.MIN_ANSWERS.toFloat()).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().heightIn(min = 8.dp), color = Green, trackColor = MaterialTheme.colorScheme.surfaceVariant)
@@ -98,5 +109,30 @@ fun ReadinessBanner(r: ReadinessUi, onPractise: () -> Unit, modifier: Modifier =
             }
             androidx.compose.material3.TextButton(onClick = onPractise) { Text("Practise") }
         }
+    }
+}
+
+/** "N days to PST" with a way to set or clear the date. The date is the learner's own, kept on the phone. */
+@Composable
+private fun ExamRow(test: String, examDay: Int?, onChange: (Int?) -> Unit) {
+    val context = LocalContext.current
+    val today = todayNumber()
+    val line = ExamCountdown.text(examDay, today, test)
+    fun pick() {
+        val c = java.util.Calendar.getInstance()
+        if (examDay != null && examDay >= today) c.timeInMillis = examDay * 86_400_000L + 12 * 3_600_000L
+        val d = android.app.DatePickerDialog(context, { _, y, m, dd ->
+            val u = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply { clear(); set(y, m, dd) }
+            val day = (u.timeInMillis / 86_400_000L).toInt()
+            if (ExamCountdown.isValid(day, todayNumber())) onChange(day)
+        }, c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH), c.get(java.util.Calendar.DAY_OF_MONTH))
+        d.datePicker.minDate = System.currentTimeMillis() - 1000
+        d.datePicker.maxDate = System.currentTimeMillis() + ExamCountdown.MAX_DAYS * 86_400_000L
+        d.show()
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text(line ?: "Is your $test date fixed?", Modifier.weight(1f), fontSize = 13.sp, fontWeight = if (line != null) FontWeight.SemiBold else FontWeight.Normal, color = if (line != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick = { pick() }) { Text(if (line != null) "Change" else "Set exam date") }
+        if (line != null) TextButton(onClick = { onChange(null) }) { Text("Clear") }
     }
 }

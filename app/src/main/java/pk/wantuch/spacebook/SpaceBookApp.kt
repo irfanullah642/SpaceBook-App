@@ -13,6 +13,7 @@ class SpaceBookApp : Application(), Configuration.Provider {
     @Inject lateinit var siteStore: pk.wantuch.spacebook.data.offline.SiteStore
     @Inject lateinit var webPool: pk.wantuch.spacebook.ui.web.WebPool
     @Inject lateinit var playPush: pk.wantuch.spacebook.data.play.PlayProgressPush
+    @Inject lateinit var playStore: pk.wantuch.spacebook.domain.repository.PlayStore
     @Inject lateinit var tuning: pk.wantuch.spacebook.domain.repository.AppTuningSource
 
     override fun onCreate() {
@@ -21,6 +22,8 @@ class SpaceBookApp : Application(), Configuration.Provider {
         // the learner's XP and streak follow the account: sent a little after they change (data/play/PlayProgressSync.kt)
         val appScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
         playPush.start(appScope)
+        // the home-screen widget follows the same progress (ui/widget/StreakWidget.kt)
+        appScope.launch { playStore.state.collect { runCatching { pk.wantuch.spacebook.ui.widget.StreakWidget.push(this@SpaceBookApp, it) } } }
         // the numbers the server may tune (api/v2/app-config.php): the saved ones are used at once, a fresh answer is asked for in the background
         appScope.launch { runCatching { tuning.refresh() } }
         pk.wantuch.spacebook.referral.InstallRef.capture(this)   // the affiliate's Play link, once (referral/InstallRef.kt)

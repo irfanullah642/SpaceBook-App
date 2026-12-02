@@ -47,6 +47,12 @@
             </intent-filter>
         </activity>
 
+        <!-- Home-screen streak widget (ui/widget/StreakWidget.kt) -->
+        <receiver android:name=".ui.widget.StreakWidget" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/streak_widget_info" />
+        </receiver>
+
         <!-- WorkManager is started by Hilt (see SpaceBookApp), so the default initializer is removed. -->
         <provider
             android:name="androidx.startup.InitializationProvider"
