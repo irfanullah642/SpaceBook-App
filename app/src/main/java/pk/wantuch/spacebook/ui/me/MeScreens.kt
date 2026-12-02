@@ -261,7 +261,7 @@ internal fun MeContent(
                     items(classes, key = { it.id }) { c ->
                         val on = classId == c.id
                         Text(c.name, color = if (on) Color(0xFF0785FF) else navy, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
-                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) Color.White else Color(0xFFEAF1FA))
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) ti(0xFFFFFFFF) else ti(0xFFEAF1FA))
                                 .border(if (on) 1.5.dp else 0.dp, if (on) Color(0xFF0785FF) else Color.Transparent, RoundedCornerShape(10.dp))
                                 .clickable(role = androidx.compose.ui.semantics.Role.Button) { onPickClass(c.id) }.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
