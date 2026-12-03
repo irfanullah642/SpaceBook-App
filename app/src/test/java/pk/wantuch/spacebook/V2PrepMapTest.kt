@@ -88,6 +88,14 @@ class V2PrepMapTest {
         assertEquals("one MCQ short: the round is not done", NodeState.CURRENT, half[1].state)
     }
 
+    @Test fun a_practice_round_knows_how_much_of_it_is_answered_for_the_ring() {
+        val read = setOf(PrepMap.readKey(1, "en"))
+        val round0 = map(done = read)[0].units.first().nodes[1].set
+        val half = map(answered = mapOf("1:en" to round0.take(round0.size / 2).toSet()), done = read)[0].units.first().nodes[1]
+        assertEquals(0.5f, half.progress, 0.03f)
+        assertEquals(0f, map(done = read)[0].units.first().nodes[1].progress, 0f)
+    }
+
     @Test fun a_step_with_no_mcqs_at_a_level_is_a_unit_with_no_nodes() {
         val gs = map()[0].units.first { it.title.startsWith("General Science") }
         assertTrue(gs.empty); assertTrue(gs.nodes.isEmpty()); assertTrue(gs.subtitle.contains("No MCQs"))

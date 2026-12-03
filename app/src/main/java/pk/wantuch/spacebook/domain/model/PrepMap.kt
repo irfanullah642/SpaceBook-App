@@ -22,6 +22,8 @@ data class MapNode(
     val code: String = "",
     val set: List<Int> = emptyList(),
     val book: String = "",
+    /** a practice round: the share of its MCQs already answered (0..1), for the ring around the node */
+    val progress: Float = 0f,
 )
 
 data class MapUnit(val title: String, val subtitle: String, val nodes: List<MapNode>, val empty: Boolean = false)
@@ -98,7 +100,7 @@ object PrepMap {
                 rs.forEachIndexed { r, slice ->
                     val done = slice.count { it in have }
                     val title = "Practice: ${step.name}" + if (rs.size > 1) " ${r + 1}/${rs.size}" else ""
-                    val node = MapNode("P:$level:${step.code}:$r", MapKind.PRACTICE, title, "${slice.size} MCQs · $done done", NodeState.OPEN, level, i + 1, step.code, slice)
+                    val node = MapNode("P:$level:${step.code}:$r", MapKind.PRACTICE, title, "${slice.size} MCQs · $done done", NodeState.OPEN, level, i + 1, step.code, slice, progress = if (slice.isEmpty()) 0f else done / slice.size.toFloat())
                     list += Draft(node, out || done >= slice.size)
                 }
                 val stepDone = set.count { it in have }

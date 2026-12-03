@@ -1,11 +1,11 @@
 package pk.wantuch.spacebook.ui.learn
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,8 +19,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -35,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -49,6 +48,16 @@ import pk.wantuch.spacebook.domain.model.PathNode
 import pk.wantuch.spacebook.domain.model.ReadingPosition
 import pk.wantuch.spacebook.domain.repository.LibraryRepository
 import pk.wantuch.spacebook.ui.AppViewModel
+import pk.wantuch.spacebook.ui.prep.ChunkyButton
+import pk.wantuch.spacebook.ui.prep.ChunkyNode
+import pk.wantuch.spacebook.ui.prep.GameBanner
+import pk.wantuch.spacebook.ui.prep.IslandCard
+import pk.wantuch.spacebook.ui.prep.KeyDialog
+import pk.wantuch.spacebook.ui.prep.MascotSlot
+import pk.wantuch.spacebook.ui.prep.NodeLook
+import pk.wantuch.spacebook.ui.prep.NodeText
+import pk.wantuch.spacebook.ui.prep.edge
+import pk.wantuch.spacebook.ui.prep.subjectLook
 import javax.inject.Inject
 
 @HiltViewModel
@@ -93,51 +102,76 @@ fun LearnScreen(
     val locked = LearnPath.firstLocked(nodes)
     val (done, total) = LearnPath.progress(nodes)
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Learn", fontWeight = FontWeight.Bold, fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
-                OutlinedButton(onClick = onLibrary, shape = RoundedCornerShape(12.dp)) { Text("All books", fontSize = 13.sp) }
-            }
-        }
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(cat.classes, key = { it.id }) { c -> Chip(c.name, c.id == cls.id) { classId = c.id; app.setClass(c.id) } }
-            }
-        }
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                items(cls.subjects, key = { it.id }) { s -> Chip("${s.emoji} ${s.name}", s.id == subject?.id) { subjectId = s.id } }
-            }
-        }
-        if (subject == null || nodes.isEmpty()) {
-            item { Text("No chapters here yet.", Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            return@LazyColumn
-        }
-        item {
-            Column(Modifier.padding(top = 10.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("$done of $total chapters done", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                when {
-                    next != null -> Button(
-                        onClick = { onOpenChapter(subject.id, next.index) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Green, contentColor = Color(0xFF06240F)),
-                    ) { Text(if (done == 0) "Start: ${next.title}" else "Continue: ${next.title}", fontWeight = FontWeight.Bold, maxLines = 1) }
-                    locked != null -> Button(
-                        onClick = { onOpenChapter(subject.id, locked.index) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color(0xFF3A2A00)),
-                    ) { Text("Unlock the next chapters", fontWeight = FontWeight.Bold) }
-                    else -> Button(onClick = { onQuiz(subject.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp)) { Text("Take the subject quiz", fontWeight = FontWeight.Bold) }
+    var askKey by remember { mutableStateOf<PathNode?>(null) }
+    askKey?.let { k -> KeyDialog("The next chapters open with a SpaceBook plan.", onGet = { askKey = null; onOpenChapter(subject?.id.orEmpty(), k.index) }, onDismiss = { askKey = null }) }
+    val look = subjectLook(subject?.name.orEmpty())
+
+    Column(Modifier.fillMaxSize()) {
+        GameBanner(
+            "${cls.name.uppercase()}", if (subject == null) "Learn" else "${subject.name} · $done of $total chapters", look.emoji,
+            Color(look.color), lerp(Color(look.color), Color.Black, .25f),
+        )
+        Box(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Learn", fontWeight = FontWeight.Bold, fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
+                        OutlinedButton(onClick = onLibrary, shape = RoundedCornerShape(12.dp), modifier = Modifier.heightIn(min = 48.dp)) { Text("All books", fontSize = 13.sp) }
+                    }
+                }
+                item {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
+                        items(cat.classes, key = { it.id }) { c -> Chip(c.name, c.id == cls.id) { classId = c.id; app.setClass(c.id) } }
+                    }
+                }
+                item {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(top = 2.dp, bottom = 6.dp)) {
+                        items(cls.subjects, key = { it.id }) { s -> Chip("${s.emoji} ${s.name}", s.id == subject?.id) { subjectId = s.id } }
+                    }
+                }
+                if (subject == null || nodes.isEmpty()) {
+                    item { Text("No chapters here yet.", Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    return@LazyColumn
+                }
+                item {
+                    IslandCard("${subject.name} · ${cls.name} book", "$done of $total chapters done", if (total > 0) "${done * 100 / total}%" else "", look, modifier = Modifier.padding(top = 8.dp))
+                }
+                items(nodes, key = { it.index }) { n ->
+                    val shift = listOf(0, 40, 80, 40)[n.index % 4]
+                    val cur = n.state == NodeState.CURRENT
+                    val nodeLook = when {
+                        n.state == NodeState.LOCKED -> NodeLook.GATE
+                        n.state == NodeState.DONE -> NodeLook.DONE
+                        n.isQuiz -> NodeLook.CHEST
+                        cur -> NodeLook.CURRENT
+                        else -> NodeLook.OPEN
+                    }
+                    val glyph = when {
+                        n.state == NodeState.LOCKED -> "🗝️"
+                        n.state == NodeState.DONE -> if (n.isQuiz) "🎁" else "✓"
+                        n.isQuiz -> "🧰"
+                        cur -> "▶"
+                        else -> "${n.index + 1}"
+                    }
+                    val said = n.title + ". " + stateLabel(n)
+                    Row(Modifier.fillMaxWidth().padding(start = shift.dp, top = if (cur) 14.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ChunkyNode(
+                            nodeLook, glyph, said, progress = if (cur && !n.isQuiz) 0f else -1f, star = n.state == NodeState.DONE && !n.isQuiz,
+                            wobble = n.isQuiz && cur, start = cur,
+                        ) { if (n.state == NodeState.LOCKED) askKey = n else if (n.isQuiz) onQuiz(subject.id) else onOpenChapter(subject.id, n.index) }
+                        Spacer(Modifier.width(8.dp))
+                        NodeText(n.title, stateLabel(n), n.state == NodeState.LOCKED, null, false, Modifier.weight(1f))
+                        if (cur) MascotSlot(Modifier.padding(start = 6.dp))
+                    }
                 }
             }
-        }
-        items(nodes, key = { it.index }) { n ->
-            val shift = listOf(0, 40, 80, 40)[n.index % 4]
-            Row(Modifier.fillMaxWidth().padding(start = shift.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Node(n) { if (n.isQuiz) onQuiz(subject.id) else onOpenChapter(subject.id, n.index) }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(n.title, fontWeight = if (n.state == NodeState.CURRENT) FontWeight.Bold else FontWeight.Medium, fontSize = 14.sp, maxLines = 2, color = MaterialTheme.colorScheme.onBackground)
-                    Text(stateLabel(n), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (subject != null && nodes.isNotEmpty()) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp)) {
+                when {
+                    next != null -> ChunkyButton(
+                        if (done == 0) "START: ${next.title}" else "CONTINUE: ${next.title}", Green, Color(0xFF2A8A3A), Color(0xFF06240F),
+                    ) { onOpenChapter(subject.id, next.index) }
+                    locked != null -> ChunkyButton("GET THE KEY FOR THE NEXT CHAPTERS", Gold, Color(0xFFC99A12), Color(0xFF5A3A00)) { askKey = locked }
+                    else -> ChunkyButton("TAKE THE SUBJECT QUIZ", Blue, Color(0xFF2B6FD1), Color.White) { onQuiz(subject.id) }
                 }
             }
         }
@@ -146,32 +180,18 @@ fun LearnScreen(
 
 private fun stateLabel(n: PathNode) = when (n.state) {
     NodeState.DONE -> "Done"
-    NodeState.CURRENT -> if (n.isQuiz) "Ready" else "Up next"
+    NodeState.CURRENT -> if (n.isQuiz) "Ready · open the chest" else "Up next"
     NodeState.OPEN -> if (n.isQuiz) "After the chapters" else "Open"
-    NodeState.LOCKED -> "Needs a plan"
-}
-
-@Composable
-private fun Node(n: PathNode, onClick: () -> Unit) {
-    val (bg, fg, label) = when (n.state) {
-        NodeState.DONE -> Triple(Green, Color(0xFF06240F), "✓")
-        NodeState.CURRENT -> Triple(Blue, Color.White, if (n.isQuiz) "🏆" else "▶")
-        NodeState.OPEN -> Triple(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface, if (n.isQuiz) "🏆" else "${n.index + 1}")
-        NodeState.LOCKED -> Triple(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant, "🔒")
-    }
-    val size = if (n.state == NodeState.CURRENT) 64.dp else 52.dp
-    Box(
-        Modifier.size(size).clip(CircleShape).background(bg).clickable(role = Role.Button, onClickLabel = n.title, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(label, color = fg, fontWeight = FontWeight.Bold, fontSize = if (n.state == NodeState.CURRENT) 22.sp else 18.sp) }
+    NodeState.LOCKED -> "Key needed"
 }
 
 @Composable
 private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
     Box(
-        Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp))
-            .background(if (selected) Blue else MaterialTheme.colorScheme.surfaceVariant)
+        Modifier.padding(bottom = 3.dp).edge(if (selected) Color(0xFF2B6FD1) else cs.outlineVariant, 20.dp, 3.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(20.dp))
+            .background(if (selected) Blue else cs.surfaceVariant)
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface, maxLines = 1) }
+    ) { Text(text, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, color = if (selected) Color.White else cs.onSurface, maxLines = 1) }
 }

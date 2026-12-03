@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpaceBook Prep + Learn game map – design mock (not the app)</title>
+<style>
+:root{--bg:#F3F7FD;--sf:#fff;--sv:#EAF0F9;--ink:#1C2A44;--mu:#5B6B86;--ol:#DDE6F3;--gr:#3FB950;--grd:#2A8A3A;--go:#F5C542;--god:#C99A12;--bl:#4C9AFF;--bld:#2B6FD1;--fl:#FF9F1A;--pu:#8E6CF0;--lk:#E7EDF7;--lkd:#C5D0E2}
+.dark{--bg:#0F1623;--sf:#18212F;--sv:#222D3F;--ink:#E8EEFC;--mu:#9AA8C2;--ol:#2B374B;--lk:#2A3549;--lkd:#161E2C}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#cfd8e6;color:#222}
+.top{padding:14px 20px;background:#0B2056;color:#fff;display:flex;gap:16px;align-items:center;flex-wrap:wrap;position:sticky;left:0}
+.top button{padding:8px 14px;border-radius:20px;border:0;font-weight:700;cursor:pointer}
+.top small{opacity:.85}
+h2.sec{margin:18px 22px 0;color:#0B2056;font-size:17px}
+.row{display:flex;gap:22px;padding:14px 22px 22px;overflow-x:auto;align-items:flex-start}
+.col{flex:0 0 360px}.col h3{margin:0 0 6px;font-size:15px;color:#0B2056}.col p{margin:0 0 10px;font-size:12.5px;color:#34435f;max-width:360px;line-height:1.4}
+.ph{width:360px;height:740px;overflow-y:auto;position:relative;background:var(--bg);color:var(--ink);border-radius:26px;border:8px solid #111}
+.ph::-webkit-scrollbar{width:0}
+.pad{padding:10px 12px 18px}
+.stats{display:flex;gap:6px;align-items:center;padding:8px 12px;position:sticky;top:0;background:var(--bg);z-index:5}
+.stats b.t{flex:1;font-size:19px}
+.pill{display:flex;align-items:center;gap:4px;min-height:36px;padding:0 9px;border-radius:20px;background:var(--sf);border:1px solid var(--ol);font-weight:800;font-size:13px}
+/* worlds */
+.hero{border-radius:22px;padding:14px;color:#fff;position:relative;overflow:hidden;box-shadow:0 5px 0 rgba(0,0,0,.25),0 0 0 3px rgba(255,255,255,.0);animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 5px 0 rgba(0,0,0,.25),0 0 22px 4px rgba(255,214,90,.55)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.hero .em{font-size:44px;position:absolute;right:12px;top:8px;opacity:.95}
+.hero small{opacity:.9;font-weight:700;letter-spacing:.4px}
+.hero h4{margin:2px 0 2px;font-size:22px}
+.hero .go{display:block;margin-top:12px;min-height:48px;border-radius:14px;background:#fff;color:#1a3a7a;font-weight:900;text-align:center;line-height:48px;box-shadow:0 4px 0 rgba(0,0,0,.22);font-size:15px}
+.dots{display:flex;gap:3px;margin-top:8px}.dots i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.3);font-size:9px;display:grid;place-items:center;font-style:normal;color:#5a4200}
+.dots i.on{background:var(--go);box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.w{border-radius:18px;padding:10px 10px 10px;color:#fff;min-height:128px;position:relative;box-shadow:0 5px 0 rgba(0,0,0,.25);cursor:pointer;overflow:hidden}
+.w:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.w .em{font-size:30px;line-height:1}
+.w b{display:block;font-size:16px;margin-top:6px}.w small{display:block;font-size:11px;opacity:.92;line-height:1.25}
+.w .rg{position:absolute;right:8px;top:8px;width:40px;height:40px;border-radius:50%;background:conic-gradient(#fff calc(var(--p)*1%),rgba(255,255,255,.28) 0);display:grid;place-items:center}
+.w .rg i{width:30px;height:30px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:900}
+.w .tag{position:absolute;left:10px;bottom:9px;font-size:11px;font-weight:900;background:rgba(0,0,0,.25);padding:3px 9px;border-radius:10px}
+.w.mine{outline:3px solid var(--go)}
+.w .cr{position:absolute;right:8px;bottom:8px;font-size:15px}
+.examstrip{margin-top:14px;border-radius:14px;background:rgba(245,197,66,.2);padding:10px 12px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+.old{font-size:11.5px;color:var(--mu);text-align:center;margin-top:12px}
+/* map */
+.sticky{position:sticky;top:0;z-index:6;padding:8px 12px 0;background:var(--bg)}
+.sb{border-radius:16px;padding:9px 12px;color:#fff;display:flex;align-items:center;gap:10px;box-shadow:0 4px 0 rgba(0,0,0,.25);transition:background .3s}
+.sb .l{flex:1;min-width:0}.sb small{font-size:11px;font-weight:800;letter-spacing:.5px;opacity:.9}.sb b{display:block;font-size:15.5px}
+.sb .bk{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:20px}
+.lvl{margin:16px 0 4px;text-align:center;font-size:12px;font-weight:900;letter-spacing:.6px;color:var(--mu);display:flex;align-items:center;gap:8px}
+.lvl:before,.lvl:after{content:"";flex:1;height:2px;background:var(--ol);border-radius:2px}
+.lvl.done{color:var(--grd)}
+.island{margin:14px 0 4px;border-radius:18px;padding:10px 12px;background:var(--sf);border:2px solid var(--ol);display:flex;gap:11px;align-items:center;border-bottom-width:5px}
+.cv{width:38px;height:50px;border-radius:5px 8px 8px 5px;flex:none;position:relative;box-shadow:inset 5px 0 0 rgba(0,0,0,.22),0 2px 0 rgba(0,0,0,.2);display:grid;place-items:center;font-size:18px}
+.island b{font-size:14.5px;display:block}.island small{font-size:11.5px;color:var(--mu)}
+.island .pc{margin-left:auto;font-weight:900;font-size:12px;color:var(--mu)}
+.nd{display:flex;align-items:center;gap:12px;margin:4px 0;min-height:76px}
+.nb{position:relative;flex:none;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:25px;cursor:pointer;color:#fff;background:var(--c);box-shadow:0 6px 0 var(--cd);transition:transform .08s}
+.nb:active{transform:translateY(4px);box-shadow:0 2px 0 var(--cd)}
+.nb.done{--c:#3FB950;--cd:#2A8A3A}
+.nb.cur{--c:#4C9AFF;--cd:#2B6FD1;width:72px;height:72px;font-size:30px}
+.nb.open{--c:var(--lk);--cd:var(--lkd);color:var(--ink)}
+.cur .pr{position:absolute;inset:-8px;border-radius:50%;background:conic-gradient(#FFC21A calc(var(--p)*1%),var(--ol) 0);-webkit-mask:radial-gradient(circle,transparent 60%,#000 62%);mask:radial-gradient(circle,transparent 60%,#000 62%);z-index:-1}
+.cur .start{position:absolute;top:-30px;left:50%;transform:translateX(-50%);background:var(--sf);color:#2B6FD1;border:2px solid var(--ol);border-radius:10px;font-size:12px;font-weight:900;padding:2px 9px;animation:bob 1.6s ease-in-out infinite;white-space:nowrap}
+@keyframes bob{50%{transform:translate(-50%,-4px)}}
+.st{position:absolute;right:-4px;bottom:-2px;font-size:15px;filter:drop-shadow(0 1px 0 rgba(0,0,0,.3))}
+/* gate: golden key */
+.nb.gate{--c:#FFC93C;--cd:#C99A12;color:#5a3a00;background:radial-gradient(circle at 35% 30%,#FFE58A,#FFC93C 60%);box-shadow:0 6px 0 #C99A12,0 0 0 3px #FFE9A6 inset}
+.nb.gate:after{content:"✦";position:absolute;top:-4px;right:2px;font-size:14px;color:#FFB400;animation:tw 1.8s ease-in-out infinite}
+@keyframes tw{50%{opacity:.2;transform:scale(.6)}}
+.nb.chest{--c:#B46A2B;--cd:#7A4416;font-size:28px}
+.nb.chest.ready{animation:wob 1.6s ease-in-out infinite;box-shadow:0 6px 0 #7A4416,0 0 18px 3px rgba(255,200,60,.8)}
+@keyframes wob{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.nb.arena{--c:#8E6CF0;--cd:#5E3FBF}
+.nt b{font-size:14px;display:block;line-height:1.25}.nt small{font-size:12px;color:var(--mu);display:block;line-height:1.3}
+.nt small.k{color:#B07F00;font-weight:800}.dark .nt small.k{color:#FFD35A}
+.badge{display:inline-block;font-size:10px;font-weight:800;padding:1px 7px;border-radius:8px;background:var(--sv);color:var(--mu);margin-top:2px}
+.badge.real{background:#E3EDFF;color:#1554E0}.dark .badge.real{background:#1d3566;color:#9cc2ff}
+.mas{position:absolute;right:-6px;bottom:2px;width:46px;height:46px;border-radius:50%;border:2px dashed var(--mu);display:grid;place-items:center;font-size:22px;opacity:.85}
+.mas i{position:absolute;bottom:-13px;font-size:8px;color:var(--mu);font-style:normal;white-space:nowrap}
+.arenab{margin:18px 0 6px;border-radius:20px;padding:14px;color:#fff;background:linear-gradient(135deg,#3A1F7A,#8E3FC0 60%,#C0396B);box-shadow:0 5px 0 rgba(0,0,0,.3);text-align:center}
+.arenab b{font-size:19px;display:block}.arenab small{opacity:.9}
+.donebar{margin:10px 0;border-radius:16px;padding:10px 12px;background:rgba(63,185,80,.16);display:flex;align-items:center;gap:10px;border-bottom:4px solid rgba(63,185,80,.4)}
+.sk{border-radius:50%;background:var(--sv);animation:pls 1.2s ease-in-out infinite}
+@keyframes pls{50%{opacity:.45}}
+.skb{height:16px;border-radius:8px;background:var(--sv);animation:pls 1.2s ease-in-out infinite}
+.ctab{position:sticky;bottom:0;padding:10px 12px;background:linear-gradient(transparent,var(--bg) 35%)}
+.cta{display:block;min-height:54px;border-radius:16px;background:var(--gr);color:#06240F;font-weight:900;text-align:center;line-height:54px;box-shadow:0 5px 0 var(--grd);font-size:15px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px}.chips::-webkit-scrollbar{height:0}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:20px;background:var(--sv);display:grid;place-items:center;font-size:13px;box-shadow:0 3px 0 var(--ol)}
+.chip.on{background:var(--bl);color:#fff;font-weight:800;box-shadow:0 3px 0 var(--bld)}
+.opts{display:flex;gap:18px;padding:14px 22px 22px;flex-wrap:wrap}
+.opt{background:#fff;border-radius:18px;padding:14px;width:330px;color:#222;font-size:12.5px;line-height:1.4}
+.opt h4{margin:0 0 6px;font-size:14px}.opt .demo{display:flex;gap:16px;background:#eef3fb;border-radius:14px;padding:16px;margin-bottom:8px;align-items:center}
+.opt .nb{margin:0 auto}
+.legend{background:#fff;border-radius:18px;margin:14px 22px 0;padding:14px 16px;font-size:13px;line-height:1.5;color:#223}
+.legend li{margin:2px 0}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--sf);border-radius:24px 24px 0 0;padding:16px;box-shadow:0 -8px 30px rgba(0,0,0,.35);text-align:center}
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.conf{position:absolute;inset:0;overflow:hidden;pointer-events:none}.conf i{position:absolute;width:8px;height:12px;border-radius:2px;animation:fall 3s linear infinite}
+@keyframes fall{from{transform:translateY(-20px) rotate(0)}to{transform:translateY(760px) rotate(540deg)}}
+.big{font-size:70px}
+</style></head><body>
+<div class="top"><b>SpaceBook · Prep + Learn as a game map (design mock only, app abhi nahi badli)</b>
+<button onclick="document.body.classList.toggle('dark');document.querySelectorAll('.ph,.opt .demo').forEach(p=>p.classList.toggle('dark'))">Light / Dark</button>
+<small>Har phone ke andar scroll karein. Test map ka upar wala banner scroll ke saath badalta hai.</small></div>
+
+<h2 class="sec">1 · Prep: test list = "worlds"</h2>
+<div class="row"><div class="col"><h3>Prep list</h3><p>Har test ek rangeen "world" card: emblem, apna rang, progress ring, 12 chhote dots (har cleared level ka ek gold dot), aur "Start / Continue / Done 👑". Jo test aap kar rahe hain woh upar bara glowing "Continue" card hai (glow sirf animation on ho to; reduce-motion mein sakit). Neeche exam date strip pehle jaisi.</p>
+<div class="ph" id="p1"></div></div>
+
+<div class="col"><h3>Test map: Level 3 (scroll karein)</h3><p>Upar sticky banner: "LEVEL 3 · CLASS 3 / English" jo scroll par badalta hai. Har subject ek "island" card hai jis par book ka cover (rang + chhota emoji) aur "Class 3 book" likha hai. Nodes mote buttons hain neeche kinare wale (dabane par dabte hain). Current node ke gird gold progress ring aur "START" bubble. Done = hara tick + sitara. Wahi dashed gol mascot ki jagah hai.</p>
+<div class="ph" id="p2"></div></div>
+
+<div class="col"><h3>Level ka akhir + Exam room</h3><p>Level ke akhir mein Words, Past paper (asli paper par "Past paper" + board + date; SpaceBook ka apna banaya hua "Made by SpaceBook"), phir <b>khazana sanduq (chest)</b> = checkpoint: pass karo to khulta hai, confetti + XP. 12 levels ke baad "Exam room" ek alag purple arena section hai.</p>
+<div class="ph" id="p3"></div></div>
+
+<div class="col"><h3>Learn map</h3><p>Wahi zubaan: sticky "CLASS 3 · English" banner, upar class/subject chips (mote), subject island par book cover aur "4 of 12 chapters" ring, chapters mote nodes mein zigzag, plan wale chapter par sunehri chaabi, aakhir mein subject quiz ka chest, neeche hamesha ek bara Continue button.</p>
+<div class="ph" id="p4"></div></div></div>
+
+<h2 class="sec">2 · Lock ki jagah: 3 options (meri tajweez: A)</h2>
+<div class="opts">
+<div class="opt"><div class="demo" id="oa"></div><h4>A · Sunehri chaabi (tajweez)</h4>Node sunehri chamakta hai, andar 🗝️, kone mein halka tara. Neeche likha: "Chaabi chahiye" (English: "Key needed"). Dabane par neeche se ek narm sheet: "Yeh khazana chaabi se khulta hai" + button "Get the key" (Google Play plan khulta hai). Qeemat kabhi nahi dikhti. Dosti wala, darawna nahi.</div>
+<div class="opt"><div class="demo" id="ob"></div><h4>B · Seal band sanduq</h4>Node ek bandha hua sanduq 🧰 jis par gold ribbon. Khoobi: khazane wali duniya se milta hai. Kami: end-of-level chest (checkpoint) se confuse ho sakta hai, isliye ham chest sirf inaam ke liye rakhte hain.</div>
+<div class="opt"><div class="demo" id="oc"></div><h4>C · Heera darwaza</h4>Node par chamakta 💎 aur halka nila glow. Khoobi: alag lagta hai. Kami: "heera" ka matlab XP/gems se mil sakta hai, to bachon ko lagega gems se khulega.</div>
+</div>
+
+<h2 class="sec">3 · Pal (moments)</h2>
+<div class="row">
+<div class="col"><h3>Pehli baar kholna (loader)</h3><p>Bank load hote waqt skeleton path: gol sakit/halke dhadakte nodes + mascot + "Aap ka raasta tayyar ho raha hai…". 15 s ka intezar khali screen nahi lagega. Neeche wajah/hal ka note.</p><div class="ph" id="p5"></div></div>
+<div class="col"><h3>Chaabi sheet</h3><p>Plan wale node par tap. Koi qeemat nahi, sirf "Get the key". "Not now" se wapas.</p><div class="ph" id="p6"></div></div>
+<div class="col"><h3>Level clear</h3><p>Checkpoint pass: chest khulta hai, confetti (sirf animation on ho to), XP, streak, naye level ka button.</p><div class="ph" id="p7"></div></div>
+</div>
+
+<div class="legend"><b>Har cheez ek line mein</b><ul>
+<li><b>World card</b>: test ka apna rang + emblem; ring = test ka percent; 12 dots = cleared levels; "Continue" glow = jo chal raha hai.</li>
+<li><b>Sticky banner</b>: hamesha dikhata hai aap map ke kis level/subject mein hain; scroll par badalta hai; kone mein book ka button (us subject ki kitab).</li>
+<li><b>Island</b>: ek subject ka section: book cover, "English · 25%" (policy ka weight) aur "Class 3 book", saath percent.</li>
+<li><b>Node</b>: 🟢 done (tick+sitara) · 🔵 current (bara, gold ring, START) · ⚪ open (halka) · 🟡 chaabi wala (plan) · 🟤 chest (checkpoint) · 🟣 Exam room.</li>
+<li><b>Lock emoji</b> poori app mein khatam: sirf sunehri chaabi (Prep + Learn dono, ek hi rang/shakal).</li>
+<li><b>Labels</b>: asli paper = "Past paper" + board + date (neela badge); apni practice = "Made by SpaceBook" (kuch nahi dikhane wala doosra naam nahi).</li>
+<li><b>Halka</b>: sab kuch vector/rang/emoji, koi tasveer nahi; LazyColumn; animations (glow, bob, chest hilna, confetti) reduce-motion par band; tap 48dp+ (nodes 62/72dp); har node ka content description; light + dark dono.</li>
+<li><b>Mascot jagah</b>: dashed gol (sirf mock mein) = ek chhota slot jahan abhi wala <code>Mascot</code> composable aaye ga; mascot session ka naya kirdar baad mein usi slot mein.</li>
+<li><b>Bacchon ke liye</b>: koi qeemat, koi chat, koi ad nahi; chaabi sirf Google Play plan ki taraf le jati hai.</li></ul></div>
+<br><br>
+<script>
+const $=id=>document.getElementById(id);
+const worlds=[
+ ['pst','PST','Primary School Teacher','BPS-12','🎒','#3F8CFF','#2A5FD1',62,3],
+ ['ct','CT','Certified Teacher','BPS-15','🍎','#EF5B5B','#B83737',0,0],
+ ['dm','DM','Drawing Master','BPS-15','🎨','#F08A24','#BE5F0C',0,0],
+ ['pet','PET','Physical Ed.','BPS-15','⚽','#2FB36A','#1A8247',0,0],
+ ['tt','TT','Theology Teacher','BPS-15','🕌','#1FA6A0','#0F7C77',0,0],
+ ['at','AT','Arabic Teacher','BPS-15','📜','#9A6CF0','#6E43C4',100,12],
+ ['qari','Qari / Qaria','Tajweed + Hifz','BPS-12','📖','#C2569B','#8E3170',0,0],
+ ['sb','SST Bio/Chem','Science Teacher','BPS-16','🧬','#47B04B','#2C802F',0,0],
+ ['sm','SST Math/Phy','Science Teacher','BPS-16','📐','#4C7BE0','#2F55B0',0,0],
+ ['sg','SST General','Subject Specialist','BPS-16','🌍','#E5A21B','#B27800',0,0],
+ ['si','SST IT','Subject Specialist','BPS-16','💻','#4A5FD0','#3041A0',0,0],
+ ['ci','CT IT','Certified Teacher','BPS-12','🖥️','#D9638A','#A63A60',0,0]];
+function dots(n){return '<div class="dots">'+Array.from({length:12},(_,i)=>`<i class="${i<n?'on':''}">${i<n?'★':''}</i>`).join('')+'</div>'}
+let h=`<div class="stats"><b class="t">Prep</b><span class="pill">🔥 4</span><span class="pill">⭐ 320</span><span class="pill">🎯 20/30</span></div><div class="pad">
+<div class="hero" style="background:linear-gradient(135deg,#3F8CFF,#2A5FD1)"><div class="em">🎒</div><small>CONTINUE · LEVEL 4 OF 12</small><h4>PST</h4><div style="font-size:13px;opacity:.95">Class 4 books · BPS-12 · 62%</div>${dots(3)}<span class="go">▶ CONTINUE</span></div>
+<div class="grid">`;
+worlds.slice(1).forEach(w=>{const [k,n,f,b,e,c,cd,p,l]=w;
+ const tag=p>=100?'Done 👑':p>0?'Continue':'Start';
+ h+=`<div class="w" style="background:linear-gradient(150deg,${c},${cd});--c:${cd}"><div class="rg" style="--p:${p}"><i>${p}%</i></div><div class="em">${e}</div><b>${n}</b><small>${f}<br>${b}</small>${l?`<span class="cr">${l>=12?'👑':'★'.repeat(Math.min(l,3))}</span>`:''}<span class="tag">${tag}</span></div>`});
+h+=`</div><div class="examstrip"><span>📅 <b>PST</b> exam: 12 Mar</span><b>82 days</b></div><div class="old">Purani test lists aur sab papers: Menu, Papers and tests</div></div>`;
+$('p1').innerHTML=h;
+
+function cover(c,e){return `<div class="cv" style="background:${c}">${e}</div>`}
+function isl(t,s,c,e,p){return `<div class="island" data-h="${t}">${cover(c,e)}<div><b>${t}</b><small>${s}</small></div><span class="pc">${p}</span></div>`}
+function nd(cls,ic,t,sub,extra='',shift=0,ring=''){return `<div class="nd" style="padding-left:${shift}px"><div class="nb ${cls}" ${ring} role="button" aria-label="${t}">${ring?'<span class="pr" style="--p:'+ring+'"></span>':''}${cls=='cur'?'<span class="start">START</span>':''}${ic}${extra}</div><div class="nt"><b>${t}</b><small ${cls=='gate'?'class="k"':''}>${sub}</small></div></div>`}
+function nb(cls,ic,t,sub,shift,o={}){const ring=o.p?`<span class="pr" style="--p:${o.p}"></span>`:'';
+ return `<div class="nd" style="padding-left:${shift}px"><div class="nb ${cls}" role="button" aria-label="${t}">${ring}${cls.startsWith('cur')?'<span class="start">START</span>':''}${ic}${o.st||''}${o.mas?'<span class="mas">🙂<i>mascot slot</i></span>':''}</div><div class="nt"><b>${t}</b><small ${cls=='gate'?'class="k"':''}>${sub}</small>${o.badge||''}</div></div>`}
+const MD='<span class="badge">Made by SpaceBook</span>';
+$('p2').innerHTML=`<div class="sticky"><div class="sb" id="sb" style="background:linear-gradient(135deg,#3F8CFF,#2A5FD1)"><div class="l"><small id="sbs">LEVEL 3 · CLASS 3</small><b id="sbt">English · Class 3 book</b></div><div class="bk">📖</div></div></div><div class="pad">
+<div class="donebar"><span style="font-size:22px">✅</span><div><b style="font-size:14px">Level 1 aur 2 clear</b><br><small style="color:var(--mu)">Class 1, Class 2 cleared · dekhne ke liye tap</small></div></div>
+<div class="lvl" data-lvl="3">LEVEL 3 · CLASS 3</div>
+${isl('English','Step 1 · 70 of 200 MCQs','#3F8CFF','📘','35%')}
+${nb('done','✓','Read: English','Class 3 book',0,{st:'<span class="st">⭐</span>'})}
+${nb('done','✓','Practice: English 1/3','60 MCQs · done',34,{st:'<span class="st">⭐</span>',badge:MD})}
+${nb('cur','🧠','Practice: English 2/3','Start · up to 610 XP',60,{p:42,mas:1,badge:MD})}
+${nb('open','🧠','Practice: English 3/3','60 MCQs',34,{badge:MD})}
+${isl('Mathematics','Step 2 · 0 of 200 MCQs','#EF5B5B','📕','0%')}
+${nb('open','📖','Read: Mathematics','Class 3 book',0)}
+${nb('gate','🗝️','Practice: Mathematics 1/3','Chaabi chahiye · Key needed',34,{badge:MD})}
+${nb('gate','🗝️','Practice: Mathematics 2/3','Chaabi chahiye · Key needed',60,{badge:MD})}
+${isl('General Science','Step 3 · 0 of 200 MCQs','#2FB36A','📗','0%')}
+${nb('gate','🗝️','Read: General Science','Key needed',34)}
+${nb('gate','🗝️','Practice: General Science 1/3','Key needed',0)}
+<div style="height:30px"></div></div>`;
+const secs=[['LEVEL 3 · CLASS 3','English · Class 3 book','linear-gradient(135deg,#3F8CFF,#2A5FD1)'],['LEVEL 3 · CLASS 3','Mathematics · Class 3 book','linear-gradient(135deg,#EF5B5B,#B83737)'],['LEVEL 3 · CLASS 3','General Science · Class 3 book','linear-gradient(135deg,#2FB36A,#1A8247)']];
+const p2=$('p2');p2.addEventListener('scroll',()=>{const is=[...p2.querySelectorAll('.island')];let k=0;is.forEach((e,i)=>{if(e.offsetTop-p2.scrollTop<110)k=i});$('sbs').textContent=secs[k][0];$('sbt').textContent=secs[k][1];$('sb').style.background=secs[k][2]});
+
+$('p3').innerHTML=`<div class="sticky"><div class="sb" style="background:linear-gradient(135deg,#3F8CFF,#2A5FD1)"><div class="l"><small>LEVEL 3 · CLASS 3</small><b>Finish line</b></div><div class="bk">🏁</div></div></div><div class="pad">
+${nb('open','🔤','Words: 2,308 new','Word bank',0)}
+${nb('open','📄','Past paper','BPS-12 board',34,{badge:'<span class="badge real">Past paper · PPSC · Mar 2022</span>'})}
+${nb('chest ready','🧰','Level 3 checkpoint','20 mixed MCQs · pass 70%',60,{badge:'<span class="badge">Khazana: pass karke kholo</span>'})}
+<div class="lvl" style="margin-top:22px">LEVEL 4 · CLASS 4</div>
+<div style="text-align:center;font-size:12px;color:var(--mu);margin:4px 0">… 12 levels tak (collapsed levels tap par khulte hain)</div>
+<div class="arenab"><div style="font-size:30px">🏟️</div><b>Exam room</b><small>12 levels ke baad: past papers, phir mock</small></div>
+${nb('arena','📄','Past papers','Asli papers · board + date',0)}
+${nb('arena','🧠','Practice test','Made by SpaceBook',34)}
+${nb('arena','🏆','Full mock test','Exam jaisa waqt',60)}
+<div style="font-size:11px;color:var(--mu);margin-top:14px">Wrong answers Restudy mein wapas aate hain. Har finish aap ka streak bachata hai.</div>
+<div style="height:30px"></div></div>`;
+
+const ch=[['Chapter 1: Nouns','done'],['Chapter 2: Verbs','done'],['Chapter 3: Adjectives','done'],['Chapter 4: Tenses','cur'],['Chapter 5: Prepositions','open'],['Chapter 6: Reading','open'],['Chapter 7: Comprehension','gate'],['Chapter 8: Writing','gate'],['Subject quiz','chest']];
+const sh=[0,40,80,40];
+$('p4').innerHTML=`<div class="sticky"><div class="sb" style="background:linear-gradient(135deg,#3F8CFF,#2A5FD1)"><div class="l"><small>CLASS 3</small><b>English · 3 of 9 chapters</b></div><div class="bk">📚</div></div><div style="height:6px"></div></div><div class="pad" style="padding-top:2px">
+<div class="chips"><span class="chip">Class 1</span><span class="chip">Class 2</span><span class="chip on">Class 3</span><span class="chip">Class 4</span><span class="chip">Class 5</span></div>
+<div class="chips"><span class="chip on">📘 English</span><span class="chip">📕 Maths</span><span class="chip">📗 Science</span><span class="chip">🌍 Social</span></div>
+<div class="island">${cover('#3F8CFF','📘')}<div><b>English · Class 3 book</b><small>3 of 9 chapters done</small></div><span class="pc">33%</span></div>
+${ch.map((c,i)=>{const s=c[1];const t=c[0];return nb(s=='done'?'done':s=='cur'?'cur':s=='open'?'open':s=='gate'?'gate':'chest',s=='done'?'✓':s=='cur'?'▶':s=='open'?(i+1):s=='gate'?'🗝️':'🧰',t,s=='done'?'Done':s=='cur'?'Up next':s=='open'?'Open':s=='gate'?'Chaabi chahiye · Key needed':'Subject quiz · chest',sh[i%4],{p:s=='cur'?30:0,st:s=='done'?'<span class="st">⭐</span>':'',mas:s=='cur'})}).join('')}
+<div style="height:70px"></div></div><div class="ctab"><span class="cta">▶ CONTINUE: Chapter 4 · Tenses</span></div>`;
+
+['oa','ob','oc'].forEach((id,i)=>{$(id).innerHTML=['<div class="nb gate" style="margin:0">🗝️</div><div class="nb gate" style="margin:0;width:72px;height:72px">🗝️</div>','<div class="nb chest" style="margin:0;--c:#9A7B2D;--cd:#6B5416">🧰</div><div class="nb chest" style="margin:0;--c:#9A7B2D;--cd:#6B5416">🔐</div>','<div class="nb" style="--c:#6FD0FF;--cd:#2E8FC0;box-shadow:0 6px 0 #2E8FC0,0 0 16px #9fe0ff;margin:0">💎</div><div class="nb" style="--c:#6FD0FF;--cd:#2E8FC0;margin:0">💠</div>'][i]});
+
+$('p5').innerHTML=`<div class="stats"><b class="t">PST</b><span class="pill">🔥 4</span><span class="pill">⭐ 320</span></div><div class="pad"><div class="sb" style="background:linear-gradient(135deg,#3F8CFF,#2A5FD1)"><div class="l"><small>LEVEL 4 · CLASS 4</small><b>Aap ka raasta tayyar ho raha hai…</b></div><div class="bk">🙂</div></div>
+<div class="skb" style="margin:18px 0 8px;width:60%"></div>
+${[0,34,60,34,0].map(s=>`<div class="nd" style="padding-left:${s}px"><div class="sk" style="width:62px;height:62px"></div><div style="flex:1"><div class="skb" style="width:70%;margin-bottom:6px"></div><div class="skb" style="width:40%;height:11px"></div></div></div>`).join('')}
+<div style="font-size:11.5px;color:var(--mu);margin-top:12px;line-height:1.4">Skeleton sirf tab dikhta hai jab sawalon ka bank abhi load ho raha ho. Agle launch par ye pehle se garam hota hai (neeche Section 4).</div></div>`;
+
+$('p6').innerHTML=`<div class="pad" style="opacity:.55">${nb('open','📖','Read: Mathematics','Class 3 book',0)}${nb('gate','🗝️','Practice: Mathematics 1/3','Key needed',34)}</div><div class="shade"></div><div class="sheet"><div class="nb gate" style="margin:-48px auto 8px;width:78px;height:78px;font-size:34px">🗝️</div><b style="font-size:19px">Yeh khazana chaabi se khulta hai</b><p style="font-size:13px;color:var(--mu);margin:8px 0 14px;line-height:1.4">Mathematics ke aage ke rounds ek plan se khulte hain.</p><span class="cta" style="margin-bottom:10px">GET THE KEY</span><div style="min-height:48px;line-height:48px;font-weight:800;color:var(--mu)">Not now</div></div>`;
+
+$('p7').innerHTML=`<div class="conf">${Array.from({length:30},(_,i)=>`<i style="left:${(i*37)%100}%;background:${['#FFC21A','#4C9AFF','#3FB950','#EF5B5B','#8E6CF0'][i%5]};animation-delay:${(i%10)*.3}s"></i>`).join('')}</div><div style="padding:60px 24px;text-align:center"><div class="big">🎉</div><div style="font-size:26px;font-weight:900;margin:6px 0">Level 3 clear!</div><div style="font-size:60px;margin:14px 0">📦✨</div><div style="color:var(--mu);font-size:14px">Khazana khul gaya</div><div style="display:flex;gap:8px;justify-content:center;margin:18px 0"><span class="pill">⭐ +50 XP</span><span class="pill">🔥 5 din</span><span class="pill">★★★</span></div><div style="font-size:13px;color:var(--mu);margin-bottom:22px">Class 3 ki tamam books: English, Maths, Science, Social Studies, Pedagogy</div><span class="cta" style="margin-bottom:10px">LEVEL 4 SHURU KARO</span><div style="min-height:48px;line-height:48px;font-weight:800;color:var(--mu)">Map par wapas</div></div>`;
+</script>
+
+<h2 class="sec">4 · Pehli baar ki 15 second ki wajah aur hal (code ka plan, mock nahi)</h2>
+<div class="legend"><ul>
+<li><b>Wajah</b>: tab pehli dafa khulne par <code>PrepBankSourceImpl</code> 42,000 MCQ ka bank parse karta hai, phir <code>PrepViewModel</code> 12 levels ke step sets banata hai. Dono pehli dafa hi hote hain.</li>
+<li><b>Hal 1</b>: agar learner ne pehle Prep use kiya ho, app start ke thori der baad (jab Home dikh chuka ho, background thread, low priority) bank warm kar do, taake tab kholte waqt tayyar ho.</li>
+<li><b>Hal 2</b>: jo test chuna gaya hai uska pehla level pehle banao (already ho raha hai), baqi levels aur baqi tests baad mein.</li>
+<li><b>Hal 3</b>: skeleton loader (upar) jab tak tayyar na ho; "Building your path" ka khali text khatam.</li>
+<li><b>Hal 4</b>: jo sasta hai cache karo (level sets ka compact hash/disk cache; bank ki cheez jo badalti nahi).</li>
+<li>Maine jo naap sakta hoon (Samsung A02 abhi mere paas nahi, Gradle chalana mana hai) code ke andar timing ke logs aur unit tests ke saath batauga; asli second phone par main session naap kar sakta hai.</li></ul></div>
+<br><br></body></html>

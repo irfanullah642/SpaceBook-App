@@ -15,6 +15,7 @@ class SpaceBookApp : Application(), Configuration.Provider {
     @Inject lateinit var playPush: pk.wantuch.spacebook.data.play.PlayProgressPush
     @Inject lateinit var playStore: pk.wantuch.spacebook.domain.repository.PlayStore
     @Inject lateinit var tuning: pk.wantuch.spacebook.domain.repository.AppTuningSource
+    @Inject lateinit var prepBank: pk.wantuch.spacebook.domain.repository.PrepBankSource
 
     override fun onCreate() {
         super.onCreate()
@@ -26,6 +27,8 @@ class SpaceBookApp : Application(), Configuration.Provider {
         appScope.launch { playStore.state.collect { runCatching { pk.wantuch.spacebook.ui.widget.StreakWidget.push(this@SpaceBookApp, it) } } }
         // the numbers the server may tune (api/v2/app-config.php): the saved ones are used at once, a fresh answer is asked for in the background
         appScope.launch { runCatching { tuning.refresh() } }
+        // a learner who has used Prep: the question ids of its path are made ready a little after start, so the tab opens at once (data/play/PrepBankSourceImpl.kt)
+        if (pk.wantuch.spacebook.ui.prep.PrepStore.lastTest(this) != null) appScope.launch { kotlinx.coroutines.delay(8_000); runCatching { prepBank.idsBySubject() } }
         pk.wantuch.spacebook.referral.InstallRef.capture(this)   // the affiliate's Play link, once (referral/InstallRef.kt)
         // which phone this is, for one PC + one mobile per paid plan (the server decides; access/DeviceLimit.kt)
         runCatching { pk.wantuch.spacebook.data.remote.Endpoint.deviceId = pk.wantuch.spacebook.access.DeviceId.of(this); pk.wantuch.spacebook.data.remote.Endpoint.deviceName = pk.wantuch.spacebook.access.DeviceId.name() }
