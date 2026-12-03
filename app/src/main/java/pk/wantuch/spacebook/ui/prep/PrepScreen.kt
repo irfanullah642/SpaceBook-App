@@ -198,8 +198,24 @@ class PrepViewModel @Inject constructor(
                     cur[t.key] = m.firstOrNull { it.status != LevelStatus.DONE }?.level ?: pol.levels
                 }
                 percents = pcts; currentLevels = cur
+                tellSpaco(chosen ?: test(lastTest))
             }
             working = false
+        }
+    }
+
+    private var doneBefore = -1
+
+    /** the learner's exam date and the finished nodes go to Spaco (his "exam soon" mood and "step done" cheer) */
+    private fun tellSpaco(t: PolicyTest?) {
+        if (t == null) return
+        val day = ExamDates.get(context, t.key)
+        val left = day?.let { pk.wantuch.spacebook.domain.model.ExamCountdown.daysLeft(it, todayNumber()) }?.takeIf { it >= 0 }
+        pk.wantuch.spacebook.ui.mascot.MascotHub.update { it.copy(examDaysLeft = left, examName = if (left != null) t.name else "") }
+        if (t.key == selected) {
+            val done = map.sumOf { l -> l.nodes.count { it.state == NodeState.DONE } }
+            if (doneBefore in 0 until done) pk.wantuch.spacebook.ui.mascot.MascotHub.event(pk.wantuch.spacebook.domain.mascot.MascotEvent.NODE_DONE)
+            doneBefore = done
         }
     }
 
