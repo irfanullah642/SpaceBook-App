@@ -616,6 +616,13 @@
   html:not(.sb-light) .sbtu.sbx-app .sbx-opt.ok{background:#0C3B3A!important}html:not(.sb-light) .sbtu.sbx-app .sbx-opt.bad{background:#4a3410!important}
   .sbtu .sbx-row,.sbtu .sbx-big,.sbtu .sbx-quick{scroll-margin-bottom:130px}
   .sbtu .sbtu-tt b{color:var(--x-ink)}.sbtu .sbtu-tt small{color:var(--x-sub)}.sbtu .sbtu-top{border-bottom-color:var(--x-line);background:var(--x-bg)}
+  /* in the app's sheet the page fills the WebView: the messages scroll, the input bar stays at the bottom, the colour follows the theme */
+  .sbtu.sbx-app{position:fixed;inset:0;z-index:5;max-width:none;margin:0;min-height:0;height:auto;display:flex;flex-direction:column;overflow:hidden}
+  .sbx-app .sbtu-welcome{flex:1 1 auto;overflow:auto;min-height:0;justify-content:flex-start;overscroll-behavior:contain}
+  .sbx-app .sbtu-log{flex:1 1 auto;overflow:auto;min-height:0;align-content:start;margin:0;padding:.5rem .75rem;overscroll-behavior:contain}
+  .sbx-app:not(.has-log) .sbtu-log{display:none}
+  .sbx-app .sbx-tools,.sbx-app .sbtu-top{flex:none}
+  .sbx-app .sbtu-dock{position:static;flex:none}
 `;
   function addCss() { if (document.getElementById('sbtu-css')) return; const s = document.createElement('style'); s.id = 'sbtu-css'; s.textContent = CSS; document.head.appendChild(s); }
 
@@ -805,16 +812,16 @@
     root.querySelector('.sbtu-log').innerHTML = logHtml();
     const rows = root.querySelectorAll('.sbtu-log > .sbx-row'), last = rows[rows.length - 1], q = last && last.previousElementSibling;
     const top = q && q.classList.contains('sbtu-q') ? q : last;
-    if (HOST) { const sc = root.querySelector('.sbtu-log'); if (sc && top) sc.scrollTop = Math.max(0, top.offsetTop - 8); }
+    if (HOST || inApp()) { const sc = root.querySelector('.sbtu-log'); if (sc && top) sc.scrollTop = Math.max(0, top.offsetTop - 8); }
     else if (last && last.scrollIntoView) { try { last.scrollIntoView({block: 'nearest', behavior: 'smooth'}); } catch (e) { /* old webview */ } }
   }
   // the chat drawn again after a tap on a button (Got it, Save, a quiz answer): the place on the screen stays, the row that changed is kept in view
   function repaint(i, start) {
     const root = document.querySelector('.sbtu'); if (!root) return;
-    const log = root.querySelector('.sbtu-log'), keep = HOST ? log.scrollTop : 0;
+    const log = root.querySelector('.sbtu-log'), keep = HOST || inApp() ? log.scrollTop : 0;
     root.classList.toggle('has-log', S.log.length > 0);
     log.innerHTML = logHtml(); paintQuest(); paintSavedBtn();
-    if (HOST) log.scrollTop = keep;
+    if (HOST || inApp()) log.scrollTop = keep;
     if (i != null) {
       const row = log.querySelector('.sbx-row[data-i="' + i + '"]'), nx = row && row.querySelector('[data-act="qnext"]'), el = start ? row : (nx || row);
       if (el && el.scrollIntoView) { try { el.scrollIntoView({block: start ? 'start' : 'nearest'}); } catch (e) { /* old webview */ } }
