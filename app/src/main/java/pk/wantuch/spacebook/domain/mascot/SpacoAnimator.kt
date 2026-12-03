@@ -37,7 +37,7 @@ class ClipBuilder {
     val steps = ArrayList<Step>()
     var loopFrom = -1
     fun act(f: SpacoAnimator.() -> Unit) { steps += Step.Act(f) }
-    fun wait(ms: Long) { steps += Step.Wait(ms) }
+    fun pause(ms: Long) { steps += Step.Wait(ms) }
     fun tween(ms: Long, ease: (Float) -> Float = Ease.linear, f: SpacoAnimator.(Float) -> Unit) { steps += Step.Tween(ms, ease, f) }
     fun land() { steps += Step.Land }
     fun loopHere() { loopFrom = steps.size }

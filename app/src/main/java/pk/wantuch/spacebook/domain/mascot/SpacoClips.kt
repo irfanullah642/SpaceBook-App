@@ -29,7 +29,7 @@ object SpacoClips {
     /** squat (anticipation), spring up, wait for the landing (the landing squash is in the animator), settle */
     private fun ClipBuilder.jumpSteps(fraction: Float, armL: Float? = null, armR: Float? = null) {
         act { tSquash = 0.72f }
-        wait(150)
+        pause(150)
         act {
             tSquash = 1f; kick(squashV = 7f, antV = -40f)
             if (armL != null) tArmL = armL
@@ -38,7 +38,7 @@ object SpacoClips {
         }
         land()
         act { tSquash = 1f }
-        wait(220)
+        pause(220)
     }
 
     private fun ClipBuilder.danceSteps(beats: Int) {
@@ -46,12 +46,12 @@ object SpacoClips {
         repeat(beats) { i ->
             val s = if (i % 2 == 1) 1f else -1f
             act { tLean = s * 7f; tArmL = if (s > 0) 150f else 30f; tArmR = if (s > 0) 30f else 150f; tSquash = 0.88f; kick(antV = s * 70f, ringV = s * 60f) }
-            wait(120)
+            pause(120)
             act { tSquash = 1.08f; kick(squashV = 4f); launch(0.12f) }
-            wait(300)
+            pause(300)
         }
         act { tLean = 0f }
-        wait(80)
+        pause(80)
     }
 
     private fun ClipBuilder.yawnSteps(mouth: Float, ms: Long) {
@@ -75,11 +75,11 @@ object SpacoClips {
         val ms = (abs(toX - fromX) / (3.2f * sizeDp) * 1000f).toLong().coerceIn(650L, 2300L)
         return clip("walk", P_WALK) {
             act { flip = dir; walking = true; tSquash = 0.9f; tLean = -dir * 4f }
-            wait(130)
+            pause(130)
             act { tSquash = 1f }
             tween(ms, Ease.inOut) { u -> moveBodyTo(fromX + (toX - fromX) * u) }
             act { walking = false; stopMoving(); squashNow(0.93f) }
-            wait(250)
+            pause(250)
         }
     }
 
@@ -89,14 +89,14 @@ object SpacoClips {
         var k = 0
         return clip("fly", priority) {
             act { flip = if (x1 >= x0) 1f else -1f; tArmL = 110f; tArmR = 110f; tSquash = 0.76f }
-            wait(150)
+            pause(150)
             act { tSquash = 1.08f; kick(squashV = 6f); floating = true }
             tween(ms, Ease.inOut) { u ->
                 moveBodyTo(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u - sin(u * PI_F) * sizeDp * 0.64f, maxLean = 12f)
                 if (++k % 5 == 0) glyph("*", GOLD, dxFrac = -flip * 0.2f, dyFrac = 0.5f, vxFrac = rnd(-0.15f, 0.15f), vyFrac = rnd(0.1f, 0.3f), life = 0.6f, scale = 0.8f)
             }
             act { tSquash = 0.88f; stopMoving(); floating = hover }
-            wait(160)
+            pause(160)
         }
     }
 
@@ -106,13 +106,13 @@ object SpacoClips {
     fun celebrate(): SpacoClip = clip("celebrate", P_BIG, MascotFace.CHEER, 1500) {
         act { face = MascotFace.CHEER; glyph("*", GOLD, 0f, -0.15f, 0f, -0.9f, 1.1f, 1.4f) }
         act { tSquash = 0.7f }
-        wait(160)
+        pause(160)
         act { tSquash = 1.2f; tArmL = 160f; tArmR = 160f; kick(squashV = 8f); launch(0.97f) }
         tween(260) { u -> ringSpin = u * 180f }
         act { confetti(28); sparks(10) }
         tween(260) { u -> ringSpin = 180f + u * 180f }
         land()
-        wait(180)
+        pause(180)
         jumpSteps(0.47f, 150f, 150f)
         danceSteps(4)
     }
@@ -120,13 +120,13 @@ object SpacoClips {
     fun lessonDone(): SpacoClip = clip("lesson", P_REACT, MascotFace.CHEER, 1300) {
         act { face = MascotFace.CHEER }
         act { tSquash = 0.75f }
-        wait(130)
+        pause(130)
         act { tSquash = 1.16f; tArmL = 150f; tArmR = 150f; kick(squashV = 6f); launch(0.64f) }
         tween(250) { u -> ringSpin = u * 180f }
         act { sparks(14) }
         tween(250) { u -> ringSpin = 180f + u * 180f }
         land()
-        wait(250)
+        pause(250)
         act { face = MascotFace.WAVE }
         waveSteps(1400, 6f)
     }
@@ -134,57 +134,57 @@ object SpacoClips {
     fun nodeDone(): SpacoClip = clip("node", P_REACT, MascotFace.CHEER, 1000) {
         act { face = MascotFace.CHEER; sparks(16) }
         jumpSteps(0.36f, 150f, 150f)
-        wait(200)
+        pause(200)
     }
 
     // ------------------------------------------------------------------------------------------ answers and progress
 
     fun rightAnswer(): SpacoClip = clip("right", P_REACT, MascotFace.CHEER, 900) {
         act { face = MascotFace.CHEER; tSquash = 0.74f }
-        wait(110)
+        pause(110)
         act { tSquash = 1.16f; tArmL = 140f; tArmR = 140f; kick(squashV = 6f); launch(0.47f) }
-        wait(120)
+        pause(120)
         act { sparks(12); glyph("*", 0xFF22C7A0.toInt(), 0.35f, -0.1f, 0.1f, -0.7f, 1.1f, 1.2f) }
         land()
         act { tSquash = 1f }
-        wait(450)
+        pause(450)
     }
 
     /** a soft slump, then an encouraging look (a wink and a thumb up): never a scolding */
     fun wrongAnswer(): SpacoClip = clip("wrong", P_REACT, MascotFace.SAD, 1000) {
         act { face = MascotFace.SAD; tSquash = 0.9f; tLean = -3f; tAnt = -38f; tArmL = 0f; tArmR = 0f; kick(antV = -40f) }
-        wait(900)
+        pause(900)
         act { face = MascotFace.THUMBS; tSquash = 1f; tLean = 0f; tAnt = 0f; tArmL = null; tArmR = 130f }
         jumpSteps(0.2f, null, 130f)
-        wait(500)
+        pause(500)
     }
 
     // ------------------------------------------------------------------------------------------ the learner touches him
 
     fun tap(kind: SpacoTapRules.Kind): SpacoClip = when (kind) {
-        SpacoTapRules.Kind.POKE -> clip("tap-poke", P_TAP, MascotFace.WINK, 700) { act { face = MascotFace.WINK; squashNow(0.8f); kick(antV = 60f, ringV = -40f) }; wait(520) }
+        SpacoTapRules.Kind.POKE -> clip("tap-poke", P_TAP, MascotFace.WINK, 700) { act { face = MascotFace.WINK; squashNow(0.8f); kick(antV = 60f, ringV = -40f) }; pause(520) }
         SpacoTapRules.Kind.GIGGLE -> clip("tap-giggle", P_TAP, MascotFace.GIGGLE, 700) {
             act { face = MascotFace.GIGGLE }
-            repeat(8) { i -> act { tLean = if (i % 2 == 1) 4f else -4f; kick(antV = 30f) }; wait(70) }
+            repeat(8) { i -> act { tLean = if (i % 2 == 1) 4f else -4f; kick(antV = 30f) }; pause(70) }
             act { tLean = 0f; glyph("\u266A", PURPLE, 0.45f, -0.05f, 0.1f, -0.5f, 1f, 1f) }
-            wait(200)
+            pause(200)
         }
-        SpacoTapRules.Kind.RING -> clip("tap-ring", P_TAP, MascotFace.HAPPY, 700) { act { face = MascotFace.HAPPY }; tween(520) { u -> ringSpin = u * 360f }; wait(100) }
+        SpacoTapRules.Kind.RING -> clip("tap-ring", P_TAP, MascotFace.HAPPY, 700) { act { face = MascotFace.HAPPY }; tween(520) { u -> ringSpin = u * 360f }; pause(100) }
         SpacoTapRules.Kind.HOP -> clip("tap-hop", P_TAP, MascotFace.HAPPY, 600) { act { face = MascotFace.HAPPY }; jumpSteps(0.25f) }
         SpacoTapRules.Kind.WAVE -> clip("tap-wave", P_TAP, MascotFace.WAVE, 900) { act { face = MascotFace.WAVE }; waveSteps(1100, 6f) }
         SpacoTapRules.Kind.SURPRISE -> clip("tap-surprise", P_TAP, MascotFace.SURPRISED, 700) {
             act { face = MascotFace.SURPRISED; squashNow(1.12f); kick(antV = -60f) }
-            wait(520)
+            pause(520)
             act { face = MascotFace.HAPPY; squashNow(0.95f) }
-            wait(260)
+            pause(260)
         }
-        SpacoTapRules.Kind.CALM -> clip("tap-calm", P_TAP, MascotFace.HAPPY, 300) { act { face = MascotFace.HAPPY; squashNow(0.97f) }; wait(260) }
+        SpacoTapRules.Kind.CALM -> clip("tap-calm", P_TAP, MascotFace.HAPPY, 300) { act { face = MascotFace.HAPPY; squashNow(0.97f) }; pause(260) }
     }
 
     /** a long press: he leans in, hearts rise, and a happy hop when it ends */
     fun hug(): SpacoClip = clip("hug", P_TAP, MascotFace.LOVE, 1200) {
         act { face = MascotFace.LOVE; lookAt(0f, 0.4f); tSquash = 0.93f; tLean = 3f }
-        repeat(4) { act { glyph("\u2665", PINK, rnd(-0.3f, 0.3f), -0.05f, rnd(-0.1f, 0.1f), -0.5f, 1.4f, 1.1f) }; wait(300) }
+        repeat(4) { act { glyph("\u2665", PINK, rnd(-0.3f, 0.3f), -0.05f, rnd(-0.1f, 0.1f), -0.5f, 1.4f, 1.1f) }; pause(300) }
         act { lookAway() }
         jumpSteps(0.22f)
     }
@@ -201,62 +201,62 @@ object SpacoClips {
         act { face = MascotFace.WORRIED; glyph("!", RED, 0.35f, -0.05f, 0f, -0.2f, 1.6f, 1.3f) }
         repeat(14) { i ->
             act { tLean = if (i % 2 == 1) 1.8f else -1.8f; lookAt(if (i % 6 < 3) -1f else 1f, 0f); val a = if (i % 4 < 2) 40f else 60f; tArmL = a; tArmR = a }
-            wait(150)
+            pause(150)
         }
         act { lookAway() }
     }
 
     fun determined(): SpacoClip = clip("determined", P_REACT, MascotFace.DETERMINED, 1500) {
         act { face = MascotFace.DETERMINED; tArmL = 75f; tArmR = 75f }
-        wait(300)
-        repeat(2) { act { tSquash = 0.9f }; wait(160); act { tSquash = 1f; kick(squashV = 3f) }; wait(240) }
+        pause(300)
+        repeat(2) { act { tSquash = 0.9f }; pause(160); act { tSquash = 1f; kick(squashV = 3f) }; pause(240) }
         act { sparks(6) }
-        wait(600)
+        pause(600)
     }
 
     fun confused(): SpacoClip = clip("confused", P_REACT, MascotFace.CONFUSED, 1500) {
         act { face = MascotFace.CONFUSED; tLean = 8f; tAnt = 22f; kick(antV = 40f) }
         tween(2200) { u -> lookAt(cos(u * 4f * PI_F), sin(u * 4f * PI_F) * 0.6f) }
         act { lookAway() }
-        wait(200)
+        pause(200)
     }
 
     fun stretch(): SpacoClip = clip("stretch", P_IDLE, MascotFace.YAWN, 900) {
         act { face = MascotFace.YAWN; setMouth(0.6f) }
         tween(1300) { u -> val s = sin(u * PI_F); tArmL = 12f + s * 150f; tArmR = 12f + s * 150f; tSquash = 1f + s * 0.1f }
         act { setMouth(0f); face = MascotFace.HAPPY }
-        wait(200)
+        pause(200)
     }
 
     fun ringSpin(): SpacoClip = clip("ring-spin", P_IDLE, MascotFace.HAPPY, 600) {
         act { face = MascotFace.HAPPY }
         tween(700, Ease.inOut) { u -> ringSpin = u * 360f }
-        wait(100)
+        pause(100)
     }
 
     fun lookAround(): SpacoClip = clip("look-around", P_IDLE, MascotFace.HAPPY, 600) {
         act { face = MascotFace.HAPPY }
-        for (x in floatArrayOf(-1f, 0.8f, 0f)) { act { lookAt(x, rnd(-0.3f, 0.3f)) }; wait(650) }
+        for (x in floatArrayOf(-1f, 0.8f, 0f)) { act { lookAt(x, rnd(-0.3f, 0.3f)) }; pause(650) }
         act { lookAway() }
     }
 
     /** yawn, eyes close, slow deep breathing and floating Z until something wakes him */
     fun sleep(): SpacoClip = clip("sleep", P_WALK, MascotFace.SLEEPY, 1500, reducedAct = { asleep = true }) {
         yawnSteps(1f, 1100)
-        wait(300)
+        pause(300)
         act { asleep = true; face = MascotFace.DROWSY; tSquash = 0.95f }
-        wait(500)
+        pause(500)
         act { face = MascotFace.SLEEPY; tSquash = 0.92f; tLean = 4f; tAnt = 14f; tArmL = 8f; tArmR = 8f }
         loopHere()
         act { glyph("z", GREY, 0.35f, -0.05f, 0.14f, -0.33f, 2.4f, 1.1f) }
-        wait(1300)
+        pause(1300)
         act { glyph("Z", GREY, 0.45f, -0.2f, 0.16f, -0.33f, 2.4f, 1.5f) }
-        wait(1500)
+        pause(1500)
     }
 
     fun wake(): SpacoClip = clip("wake", P_REACT, MascotFace.HAPPY, 700, reducedAct = { asleep = false }) {
         act { asleep = false; face = MascotFace.SURPRISED; tSquash = 1.1f; tLean = 0f; tAnt = 0f; kick(antV = -80f) }
-        wait(450)
+        pause(450)
         act { face = MascotFace.YAWN; setMouth(0.7f) }
         tween(700) { u -> tArmL = 12f + u * 130f; tArmR = 12f + u * 130f; tSquash = 1f + u * 0.05f }
         act { setMouth(0f); face = MascotFace.HAPPY }
