@@ -174,6 +174,18 @@ fun MascotOverlay() {
         val visible = stage.homePx != null || stage.roaming
         if (visible) {
             val surface = cs.surface; val outline = cs.outline; val primary = cs.primary
+            // while a guide step is shown the screen below is dimmed and takes no touch (a tap on the dim does nothing; the buttons below always answer)
+            if (stage.guideLine != null) Box(
+                Modifier.fillMaxSize().pointerInput(Unit) {
+                    detectTapGestures { pos ->
+                        val c = stage.guideChips
+                        if (c != null) {
+                            val x = pos.x / d; val y = pos.y / d
+                            if (y >= c.y && y <= c.bottom && x >= c.x && x <= c.right) stage.guideSignal.trySend(x > c.x + MascotStage.CHIPS_W * 0.45f)
+                        }
+                    }
+                },
+            )
             Canvas(Modifier.fillMaxSize()) {
                 if (stage.tick < 0L) return@Canvas   // the draw phase reads the frame counter: every frame redraws only this canvas
                 drawGuideOutline(stage, primary)
@@ -279,6 +291,12 @@ private fun DrawScope.drawStar(x: Float, y: Float, r: Float, deg: Float, c: Colo
 private fun DrawScope.drawGuideOutline(stage: MascotStage, color: Color) {
     val t = stage.guideTarget ?: return
     val d = stage.density
+    // dim everything except the control he explains
+    tmpPath.reset()
+    tmpPath.fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+    tmpPath.addRect(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height))
+    tmpPath.addRoundRect(androidx.compose.ui.geometry.RoundRect(t.x * d - 4f * d, t.y * d - 4f * d, t.right * d + 4f * d, t.bottom * d + 4f * d, CornerRadius(14f * d)))
+    drawPath(tmpPath, Color.Black.copy(alpha = 0.42f))
     val phase = (sin(stage.animator.nowMs / 1000f * 4.2f) + 1f) / 2f
     val grow = (3f + phase * 3f) * d
     val a = 0.55f + 0.35f * (1f - phase)

@@ -117,6 +117,8 @@ object MascotStage {
     var guideNextLabel by mutableStateOf("Next")
     internal val guideSignal = Channel<Boolean>(Channel.CONFLATED)   // true = next, false = skip
     internal var guideActive = false
+    internal const val CHIPS_W = 160f
+    internal const val CHIPS_H = 40f
 
     internal var line: MascotLine? = null
         private set
@@ -179,11 +181,15 @@ object MascotStage {
     }
 
     private fun chipsFor(bubble: BRect, body: BRect, clear: List<BRect>): BRect {
-        val w = 160f; val h = 40f
+        val w = CHIPS_W; val h = CHIPS_H
         val x = bubble.x.coerceIn(bounds.x + 6f, maxOf(bounds.x + 6f, bounds.right - 6f - w))
-        val cands = listOf(BRect(x, bubble.bottom + 4f, w, h), BRect(x, bubble.y - 4f - h, w, h))
+        val cx = (bounds.x + (bounds.w - w) / 2f).coerceAtLeast(bounds.x + 6f)
+        // first choice: a fixed spot low on the screen, above the bottom bar, away from the control he explains and from what is under the bubble;
+        // then under or over the bubble
+        val cands = listOf(BRect(cx, bounds.bottom - 150f, w, h), BRect(cx, bounds.bottom - 200f, w, h), BRect(x, bubble.bottom + 4f, w, h), BRect(x, bubble.y - 4f - h, w, h))
         fun inside(r: BRect) = r.y >= bounds.y + 4f && r.bottom <= bounds.bottom - 4f
-        fun cost(r: BRect): Float { var c = r.overlap(body); for (k in clear) c += r.overlap(k); return c }
+        val tgt = guideTarget
+        fun cost(r: BRect): Float { var c = r.overlap(body) + r.overlap(bubble); if (tgt != null) c += r.overlap(tgt); for (k in clear) c += r.overlap(k); return c }
         val best = cands.firstOrNull { inside(it) && cost(it) <= 0f } ?: cands.filter { inside(it) }.minByOrNull { cost(it) } ?: cands[0]
         val old = guideChips
         return if (old != null && kotlin.math.abs(old.x - best.x) < 0.5f && kotlin.math.abs(old.y - best.y) < 0.5f) old else best

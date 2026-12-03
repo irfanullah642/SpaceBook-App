@@ -5,6 +5,7 @@ import androidx.lifecycle.Lifecycle
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import pk.wantuch.spacebook.domain.mascot.BRect
 import pk.wantuch.spacebook.domain.mascot.BubbleLayout
 import pk.wantuch.spacebook.domain.mascot.MascotFace
 import pk.wantuch.spacebook.domain.mascot.MascotGuide
@@ -52,7 +53,9 @@ internal suspend fun MascotStage.runGuide(screen: MascotScreen, lifecycle: Lifec
             waitFor(5_000) { MascotHub.bubble == null && a.clipName == null }
             if (!ok()) break
             // fly to a free spot beside the control (never on top of it or of anything marked keep-clear)
-            val spot = BubbleLayout.guideSpot(t, SIZE, bounds, keepClear())
+            // a control in the top bar: he hovers in the bar beside it (never down over the screen's content, which his bubble would then cover)
+            val spot = if (t.bottom < SIZE * 1.8f + bounds.y) BRect((t.right + 6f).coerceAtMost(bounds.right - SIZE - 4f), t.centerY - SIZE / 2f, SIZE, SIZE)
+            else BubbleLayout.guideSpot(t, SIZE, bounds, keepClear())
             roaming = true
             a.maxLift = SIZE * 0.5f
             a.play(SpacoClips.fly(a.x, a.floorY, spot.centerX, spot.y + SIZE * SIZE_FEET, SIZE, hover = true))
