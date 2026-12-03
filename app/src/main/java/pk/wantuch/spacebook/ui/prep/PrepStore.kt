@@ -25,7 +25,7 @@ object PrepStore {
     }
 
     /** has this test any progress on this phone? */
-    fun hasAny(c: Context, test: String): Boolean = p(c).all.keys.any { it.startsWith("a:$test:") || it == "t:$test" }
+    fun hasAny(c: Context, test: String): Boolean = p(c).all.keys.any { it.startsWith("a:$test:") || it == "t:$test" || it == "d:$test" }
 
     // ---------- levels tested out ----------
     fun testedOut(c: Context, test: String): Set<Int> = ids(p(c).getStringSet("t:$test", emptySet()))
@@ -34,22 +34,22 @@ object PrepStore {
         p(c).edit().putStringSet("t:$test", p(c).getStringSet("t:$test", emptySet()).orEmpty() + level.toString()).apply()
     }
 
-    // ---------- vocabulary: counts when the learner has been in the Word Bank for a while ----------
-    fun vocabDone(c: Context, test: String): Set<Int> = ids(p(c).getStringSet("v:$test", emptySet()))
+    // ---------- Read and Words nodes: they count when the learner has been away reading for a while ----------
+    fun doneKeys(c: Context, test: String): Set<String> = p(c).getStringSet("d:$test", emptySet()).orEmpty().toSet()
 
-    fun vocabOpenedNow(c: Context, test: String, level: Int) { p(c).edit().putString("open", "$test|$level|${System.currentTimeMillis()}").apply() }
+    /** a Read or Words node was opened now; it counts when the learner comes back after [DWELL_MS] */
+    fun openedNow(c: Context, test: String, key: String) { p(c).edit().putString("open", "$test|$key|${System.currentTimeMillis()}").apply() }
 
-    /** the Word Bank visit that was opened last: when the learner stayed long enough it counts, and its test and level are returned */
-    fun settleVocab(c: Context, now: Long = System.currentTimeMillis()): Pair<String, Int>? {
+    /** the node that was opened last: when the learner stayed long enough it counts, and its test and key are returned */
+    fun settleOpened(c: Context, now: Long = System.currentTimeMillis()): Pair<String, String>? {
         val raw = p(c).getString("open", null) ?: return null
         p(c).edit().remove("open").apply()
         val parts = raw.split('|')
         if (parts.size != 3) return null
-        val level = parts[1].toIntOrNull() ?: return null
         val at = parts[2].toLongOrNull() ?: return null
         if (now - at < DWELL_MS) return null
-        p(c).edit().putStringSet("v:${parts[0]}", p(c).getStringSet("v:${parts[0]}", emptySet()).orEmpty() + level.toString()).apply()
-        return parts[0] to level
+        p(c).edit().putStringSet("d:${parts[0]}", doneKeys(c, parts[0]) + parts[1]).apply()
+        return parts[0] to parts[1]
     }
 
     // ---------- Restudy: id -> right answers in a row ----------

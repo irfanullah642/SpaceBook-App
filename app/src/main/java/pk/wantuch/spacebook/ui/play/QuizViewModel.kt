@@ -154,7 +154,7 @@ class QuizViewModel @Inject constructor(
         return when (run.kind) {
             PrepRunKind.STEP -> {
                 val p = pk.wantuch.spacebook.domain.model.PrepPlan.stepProgress(run.set, store.answered(context, run.testId, run.level, run.code))
-                if (p.complete) "Step complete: all ${p.total} MCQs answered." else "${run.code.uppercase()} step: ${p.done} of ${p.total} MCQs done (${p.percent}%)."
+                if (p.complete) "Round complete: all ${p.total} MCQs answered." else "This round: ${p.done} of ${p.total} MCQs done (${p.percent}%). Tap the node again for the next 10."
             }
             PrepRunKind.RESTUDY -> "Restudy: ${store.restudy(context, run.testId).size} left to master. Two right answers in a row master one."
             PrepRunKind.TESTOUT ->

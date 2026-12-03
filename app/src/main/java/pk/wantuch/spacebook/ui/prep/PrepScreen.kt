@@ -10,17 +10,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -28,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,13 +56,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import pk.wantuch.spacebook.domain.model.LevelStatus
+import pk.wantuch.spacebook.domain.model.MapKind
+import pk.wantuch.spacebook.domain.model.MapLevel
+import pk.wantuch.spacebook.domain.model.MapNode
+import pk.wantuch.spacebook.domain.model.MapUnit
+import pk.wantuch.spacebook.domain.model.NodeState
+import pk.wantuch.spacebook.domain.model.PaperLite
 import pk.wantuch.spacebook.domain.model.PlayState
-import pk.wantuch.spacebook.domain.model.PolicyStep
 import pk.wantuch.spacebook.domain.model.PolicyTest
 import pk.wantuch.spacebook.domain.model.PrepBook
+import pk.wantuch.spacebook.domain.model.PrepMap
 import pk.wantuch.spacebook.domain.model.PrepPlan
 import pk.wantuch.spacebook.domain.model.PrepPolicy
-import pk.wantuch.spacebook.domain.model.StepProgress
 import pk.wantuch.spacebook.domain.model.todayNumber
 import pk.wantuch.spacebook.domain.repository.LibraryRepository
 import pk.wantuch.spacebook.domain.repository.PlayStore
@@ -73,18 +81,15 @@ import pk.wantuch.spacebook.ui.play.PrepRun
 import pk.wantuch.spacebook.ui.play.PrepRunKind
 import pk.wantuch.spacebook.ui.play.QuizRequest
 import pk.wantuch.spacebook.ui.practice.testprep.StudyPlans
+import pk.wantuch.spacebook.ui.practice.testprep.TestSessions
 import pk.wantuch.spacebook.ui.practice.testprep.WsState
+import pk.wantuch.spacebook.ui.practice.testprep.pathRuns
 import javax.inject.Inject
 
 private val Green = Color(0xFF3FB950)
 private val Blue = Color(0xFF4C9AFF)
 private val Gold = Color(0xFFF5C542)
 private val Orange = Color(0xFFFF9F1C)
-
-/** a level's past-paper step: which paper, and how much of it the learner answered */
-data class PaperInfo(val id: String, val title: String, val answered: Int, val total: Int) {
-    val done get() = PrepPlan.paperDone(answered, total)
-}
 
 /** the old Tests screens know some tests under another id (the Qari paper is in AT, the CT IT and SST IT papers in CT and SST General) */
 internal fun appTestId(key: String) = when (key) { "qari" -> "at"; "ct-it" -> "ct"; "sst-it" -> "sst-gen"; else -> key }
@@ -100,19 +105,20 @@ class PrepViewModel @Inject constructor(
 
     var policy by mutableStateOf<PrepPolicy?>(null); private set
     var selected by mutableStateOf<String?>(null); private set
-    var expanded by mutableStateOf(1)
+    var lastTest by mutableStateOf<String?>(null); private set
+    /** the level shown open (0: the learner's current level) and whether the finished levels are listed one by one */
+    var expanded by mutableStateOf(0)
+    var showDone by mutableStateOf(false)
     var loading by mutableStateOf(true); private set
     var working by mutableStateOf(false); private set
 
-    /** for the chosen test: each level's step sets, how far every step is, each level's percent, the tested-out and vocabulary levels, the papers */
-    var sets by mutableStateOf<Map<Int, Map<String, List<Int>>>>(emptyMap()); private set
-    var progress by mutableStateOf<Map<String, StepProgress>>(emptyMap()); private set
-    var levelPercents by mutableStateOf<List<Int>>(emptyList()); private set
-    var testedOut by mutableStateOf<Set<Int>>(emptySet()); private set
-    var vocabDone by mutableStateOf<Set<Int>>(emptySet()); private set
+    /** for the chosen test: its levels as nodes, the Exam room, how many wrong answers wait in Restudy */
+    var map by mutableStateOf<List<MapLevel>>(emptyList()); private set
+    var exam by mutableStateOf<List<MapNode>>(emptyList()); private set
     var restudyCount by mutableStateOf(0); private set
-    var papers by mutableStateOf<Map<Int, PaperInfo>>(emptyMap()); private set
+    /** for the test list: each test's percent and the level the learner is on */
     var percents by mutableStateOf<Map<String, Int>>(emptyMap()); private set
+    var currentLevels by mutableStateOf<Map<String, Int>>(emptyMap()); private set
 
     private var books: List<PrepBook> = emptyList()
     private var ids: Map<String, List<Int>> = emptyMap()
@@ -125,12 +131,17 @@ class PrepViewModel @Inject constructor(
             runCatching { json.decodeFromString<PrepPolicy>(context.assets.open("prep/policy.json").bufferedReader().use { it.readText() }) }.getOrNull()
         }
         val pol = policy
-        selected = PrepStore.lastTest(context)?.takeIf { k -> pol?.tests?.any { it.key == k } == true }
+        lastTest = PrepStore.lastTest(context)?.takeIf { k -> pol?.tests?.any { it.key == k } == true }
+        selected = lastTest
         loading = false
         recompute()
     }
 
     fun test(key: String?): PolicyTest? = policy?.tests?.firstOrNull { it.key == key }
+
+    /** the books and MCQ ids of the bank, for a level's checkpoint */
+    fun booksForMap(): List<PrepBook> = books
+    fun idsForMap(): Map<String, List<Int>> = ids
 
     private suspend fun ensureBank() {
         if (books.isNotEmpty()) return
@@ -139,11 +150,10 @@ class PrepViewModel @Inject constructor(
         ids = bank.idsBySubject()
     }
 
-    private fun answeredOf(t: PolicyTest, level: Int) = t.steps.associate { it.code to PrepStore.answered(context, t.key, level, it.code) }
+    private fun levelSets(t: PolicyTest) = (1..(policy?.levels ?: 12)).associateWith { PrepPlan.levelSets(t, it, books, ids) }
 
-    private fun percentsOf(t: PolicyTest, out: Set<Int>): Pair<List<Int>, Map<Int, Map<String, List<Int>>>> {
-        val all = (1..(policy?.levels ?: 12)).associateWith { PrepPlan.levelSets(t, it, books, ids) }
-        return all.keys.map { l -> PrepPlan.levelPercent(t, all.getValue(l), answeredOf(t, l), l in out) } to all
+    private fun answeredMap(t: PolicyTest) = buildMap {
+        for (l in 1..(policy?.levels ?: 12)) for (s in t.steps) put("$l:${s.code}", PrepStore.answered(context, t.key, l, s.code))
     }
 
     private suspend fun recompute() {
@@ -151,56 +161,64 @@ class PrepViewModel @Inject constructor(
         working = true
         withContext(Dispatchers.Default) {
             ensureBank()
-            percents = pol.tests.associate { t ->
-                t.key to if (PrepStore.hasAny(context, t.key)) PrepPlan.testPercent(percentsOf(t, PrepStore.testedOut(context, t.key)).first) else 0
+            val pcts = HashMap<String, Int>(); val cur = HashMap<String, Int>()
+            for (t in pol.tests) {
+                if (!PrepStore.hasAny(context, t.key)) { pcts[t.key] = 0; cur[t.key] = 1; continue }
+                val m = buildMap(t)
+                pcts[t.key] = PrepPlan.testPercent(m.map { it.percent })
+                cur[t.key] = m.firstOrNull { it.status != LevelStatus.DONE }?.level ?: pol.levels
             }
+            percents = pcts; currentLevels = cur
             val t = test(selected)
             if (t != null) {
-                val out = PrepStore.testedOut(context, t.key)
-                val (pcts, all) = percentsOf(t, out)
-                levelPercents = pcts; sets = all; testedOut = out; vocabDone = PrepStore.vocabDone(context, t.key); restudyCount = PrepStore.restudy(context, t.key).size
-                progress = all.flatMap { (l, m) -> m.map { (code, set) -> "$l:$code" to PrepPlan.stepProgress(set, PrepStore.answered(context, t.key, l, code)) } }.toMap()
-                papers = paperInfos(t)
+                val m = buildMap(t)
+                map = m
+                exam = PrepMap.examRoom(pathRuns(TestSessions.all(context).filter { it.test == appTestId(t.key) }), open = m.all { it.status == LevelStatus.DONE })
+                restudyCount = PrepStore.restudy(context, t.key).size
             }
         }
         working = false
     }
 
-    private suspend fun paperInfos(t: PolicyTest): Map<Int, PaperInfo> {
+    private suspend fun buildMap(t: PolicyTest): List<MapLevel> {
+        val pol = policy ?: return emptyList()
+        return PrepMap.build(
+            pol, t, books, levelSets(t), answeredMap(t), PrepStore.doneKeys(context, t.key), paperInfos(t, pol), PrepStore.testedOut(context, t.key),
+        )
+    }
+
+    private suspend fun paperInfos(t: PolicyTest, pol: PrepPolicy): Map<Int, PaperLite> {
         val app = appTestId(t.key)
         val refs = runCatching { PastPapers.papersFor(context, app) }.getOrDefault(emptyList())
         val answers = runCatching {
             json.decodeFromString<Map<String, Int>>(context.getSharedPreferences("sb_past_prep", Context.MODE_PRIVATE).getString("sbPastPrep:ans:$app", null) ?: "{}")
         }.getOrDefault(emptyMap())
-        val out = LinkedHashMap<Int, PaperInfo>()
-        for (l in 1..(policy?.levels ?: 12)) {
+        val out = LinkedHashMap<Int, PaperLite>()
+        for (l in 1..pol.levels) {
             val id = PrepPlan.paperId(t, l) ?: continue
             val ref = refs.firstOrNull { it.id == id }
-            val n = ref?.n ?: 0
-            out[l] = PaperInfo(id, if (ref != null) "${ref.board} · ${ref.date}" else id, answers.keys.count { it.startsWith("p:$id:") }, n)
+            out[l] = PaperLite(if (ref != null) "${ref.board} · ${ref.date}" else id, answers.keys.count { it.startsWith("p:$id:") }, ref?.n ?: 0)
         }
         return out
     }
 
-    /** back on the screen: a Word Bank visit long enough counts, and everything is counted again */
-    fun refresh() { viewModelScope.launch { PrepStore.settleVocab(context); recompute() } }
+    /** back on the screen: a Read or Words visit long enough counts, and everything is counted again */
+    fun refresh() { viewModelScope.launch { PrepStore.settleOpened(context); recompute() } }
 
     fun select(key: String?) {
-        selected = key; PrepStore.setLastTest(context, key)
-        levelPercents = emptyList(); sets = emptyMap(); progress = emptyMap(); papers = emptyMap()
-        viewModelScope.launch { recompute(); expanded = PrepPlan.currentLevel(levelPercents) }
+        selected = key
+        if (key != null) { lastTest = key; PrepStore.setLastTest(context, key) }
+        map = emptyList(); exam = emptyList(); expanded = 0; showDone = false
+        viewModelScope.launch { recompute() }
     }
-
-    /** the book to read for a step at a level, null when the step has none */
-    fun bookFor(step: PolicyStep, level: Int): String? = PrepPlan.stepBooks(step, level, books).firstOrNull()
 
     suspend fun chapterFor(subjectId: String): Int = runCatching { library.position(subjectId)?.chapterIndex ?: 0 }.getOrDefault(0)
 }
 
 /**
- * The Prep tab (SpaceBook 2.0): choose a test, then walk its 12 levels (Level N is the Class N books). Each level has a step for every subject of
- * the test, then Vocabulary and the level's past paper; a step is worked in short sessions of 10 MCQs. Every answer feeds the one progress engine
- * (XP, streak, daily goal), so Home, the streak page and the league show the same progress. Nothing is locked, except what a plan opens.
+ * The Prep tab (SpaceBook 2.0): choose a test, then walk its path of round nodes: 12 levels (Level N is the Class N books), each with a unit
+ * for every subject of the test (Read, then Practice rounds), then Words, the level's past paper and a checkpoint; after Level 12, the Exam room.
+ * Every answer feeds the one progress engine (XP, streak, daily goal). Nothing is locked, except what a plan opens.
  */
 @Composable
 fun PrepScreen(
@@ -226,39 +244,37 @@ fun PrepScreen(
             vm.loading -> Centered("Getting your tests ready…")
             vm.policy == null -> Centered("The test plans could not be read. Update the app and try again.")
             test == null -> Chooser(vm, onPick = { vm.select(it) }, onPapers = onPapers)
-            else -> PathList(
-                vm, test, paid, play,
-                onPractice = { level, step, free ->
-                    val set = vm.sets[level]?.get(step.code).orEmpty()
-                    if (!free && !paid) onUnlock()
-                    else if (set.isNotEmpty()) {
-                        QuizRequest.prep = PrepRun(test.key, level, step.code, PrepRunKind.STEP, "${test.name} · Level $level ${step.name}", set)
+            else -> PathMap(vm, test, paid, play, onNode = { n ->
+                val policy = vm.policy ?: return@PathMap
+                val free = n.level == 0 || PrepPlan.isFree(policy, n.level, maxOf(1, n.stepNo))
+                when (n.kind) {
+                    MapKind.PRACTICE -> if (!free && !paid) onUnlock() else if (n.set.isNotEmpty()) {
+                        QuizRequest.prep = PrepRun(test.key, n.level, n.code, PrepRunKind.STEP, "${test.name} · Level ${n.level} ${n.title.removePrefix("Practice: ")}", n.set)
                         onQuiz()
                     }
-                },
-                onRead = { level, step ->
-                    val sid = vm.bookFor(step, level)
-                    if (sid != null) scope.launch { onOpenChapter(sid, vm.chapterFor(sid)) }
-                },
-                onTestOut = { level, free ->
-                    val ids = PrepPlan.testOutIds(test, vm.sets[level].orEmpty())
-                    if (!free && !paid) onUnlock()
-                    else if (ids.isNotEmpty()) {
-                        QuizRequest.prep = PrepRun(test.key, level, "", PrepRunKind.TESTOUT, "${test.name} · Level $level test out", ids, PrepPlan.TEST_OUT_PASS)
-                        onQuiz()
+                    MapKind.READ -> if (!free && !paid) onUnlock() else scope.launch {
+                        PrepStore.openedNow(context, test.key, n.id)
+                        onOpenChapter(n.book, vm.chapterFor(n.book))
                     }
-                },
-                onRestudy = {
-                    QuizRequest.prep = PrepRun(test.key, 0, "", PrepRunKind.RESTUDY, "${test.name} · Restudy", emptyList())
-                    onQuiz()
-                },
-                onVocab = { level -> PrepStore.vocabOpenedNow(context, test.key, level); onWords() },
-                onPaper = {
-                    StudyPlans.pendingOpen = appTestId(test.key)
-                    WsState.saveSection(context, "REAL")
-                    onPapers()
-                },
-            )
+                    MapKind.WORDS -> { PrepStore.openedNow(context, test.key, n.id); onWords() }
+                    MapKind.CHECKPOINT -> {
+                        val ids = PrepPlan.testOutIds(test, PrepPlan.levelSets(test, n.level, vm.booksForMap(), vm.idsForMap()))
+                        if (!PrepPlan.isFree(policy, n.level, 1) && !paid) onUnlock()
+                        else if (ids.isNotEmpty()) {
+                            QuizRequest.prep = PrepRun(test.key, n.level, "", PrepRunKind.TESTOUT, "${test.name} · Level ${n.level} checkpoint", ids, PrepPlan.TEST_OUT_PASS)
+                            onQuiz()
+                        }
+                    }
+                    MapKind.PAPER, MapKind.EXAM_REAL, MapKind.EXAM_MOCK, MapKind.EXAM_PRACTICE -> {
+                        StudyPlans.pendingOpen = appTestId(test.key)
+                        WsState.saveSection(context, if (n.kind == MapKind.EXAM_PRACTICE) "PRAC" else "REAL")
+                        onPapers()
+                    }
+                }
+            }, onRestudy = {
+                QuizRequest.prep = PrepRun(test.key, 0, "", PrepRunKind.RESTUDY, "${test.name} · Restudy", emptyList())
+                onQuiz()
+            })
         }
     }
 }
@@ -282,161 +298,174 @@ private fun TopStrip(title: String, play: PlayState, onBack: (() -> Unit)?, onSt
     }
 }
 
+/** the test list: each test with where the learner is, the exam-date banner, and a way to the old Tests screens */
 @Composable
 private fun Chooser(vm: PrepViewModel, onPick: (String) -> Unit, onPapers: () -> Unit) {
+    val context = LocalContext.current
     val tests = vm.policy?.tests.orEmpty()
+    val last = vm.lastTest
+    val levels = vm.policy?.levels ?: 12
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text("Choose your test. You start at Level 1 (Class 1) and climb to Level 12, with the test's own past papers on the way.", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Text("Choose your test", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onBackground) }
         items(tests, key = { it.key }) { t ->
             val pct = vm.percents[t.key] ?: 0
+            val level = vm.currentLevels[t.key] ?: 1
+            val mine = t.key == last
             Surface(
                 Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Open the ${t.name} path") { onPick(t.key) },
-                shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface,
+                border = if (mine) BorderStroke(2.dp, Blue) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(t.name, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                            Text(t.fullName.ifBlank { t.name } + if (t.bps > 0) " · BPS-${t.bps}" else "", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Text(if (pct == 0) "Start" else if (pct >= 100) "Done" else "Continue", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Blue)
+                        Text(t.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                        Text(if (pct >= 100) "Done" else if (pct > 0 || mine) "Continue" else "Start", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (mine) Blue else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth().heightIn(min = 6.dp), color = Green, trackColor = MaterialTheme.colorScheme.surfaceVariant)
-                    Text("$pct% of the 12 levels", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Level $level of $levels · Class $level" + if (t.bps > 0) " · BPS-${t.bps}" else "", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth().heightIn(min = 5.dp), color = Green, trackColor = MaterialTheme.colorScheme.surfaceVariant)
                 }
             }
         }
-        item {
-            OutlinedButton(onClick = onPapers, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) { Text("Papers and tests") }
-            Text("Every past paper and the other tests (jobs, entry tests) are in Papers and tests.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+        if (last != null) item(key = "exam-banner") {
+            val name = tests.firstOrNull { it.key == last }?.name ?: last
+            var day by remember(last) { mutableStateOf(ExamDates.get(context, last)) }
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp), color = Gold.copy(alpha = .18f)) {
+                Box(Modifier.padding(horizontal = 12.dp, vertical = 2.dp)) { ExamRow(name, day) { day = it; ExamDates.set(context, last, it) } }
+            }
+        }
+        item(key = "old") {
+            Text(
+                "Old test lists and all papers: Menu, Papers and tests", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Papers and tests", onClick = onPapers).padding(vertical = 8.dp),
+            )
         }
     }
 }
 
+private sealed interface PathRow { val key: String }
+private data class LevelRow(val level: MapLevel, val open: Boolean) : PathRow { override val key get() = "lv-${level.level}" }
+private data class DoneRow(val to: Int) : PathRow { override val key get() = "done" }
+private data class UnitRow(val level: Int, val unit: MapUnit) : PathRow { override val key get() = "u-$level-${unit.title}" }
+private data class NodeRow(val node: MapNode, val shift: Int) : PathRow { override val key get() = "n-${node.level}-${node.id}" }
+private data class ExamBannerRow(val open: Boolean, val ready: Boolean) : PathRow { override val key get() = "exam" }
+private data class NoteRow(val text: String) : PathRow { override val key get() = "note" }
+
+/** the path as a flat list of rows: level banners, unit banners and round nodes in a zigzag */
+private fun rowsOf(vm: PrepViewModel): List<PathRow> {
+    val levels = vm.map
+    if (levels.isEmpty()) return emptyList()
+    val current = levels.firstOrNull { it.status != LevelStatus.DONE }?.level ?: levels.last().level
+    val shown = if (vm.expanded == 0) current else vm.expanded
+    val out = ArrayList<PathRow>()
+    val doneRun = levels.takeWhile { it.status == LevelStatus.DONE }.size
+    if (doneRun >= 2 && !vm.showDone) out += DoneRow(doneRun)
+    for (l in levels) {
+        if (l.level <= doneRun && doneRun >= 2 && !vm.showDone) continue
+        val open = l.level == shown
+        out += LevelRow(l, open)
+        if (!open) continue
+        var i = 0
+        for (u in l.units) {
+            out += UnitRow(l.level, u)
+            for (n in u.nodes) out += NodeRow(n, listOf(0, 34, 60, 34)[i++ % 4])
+        }
+        for (n in l.tail) out += NodeRow(n, listOf(0, 34, 60, 34)[i++ % 4])
+    }
+    val allDone = levels.all { it.status == LevelStatus.DONE }
+    val examOpen = vm.expanded == 13 || (vm.expanded == 0 && allDone)
+    out += ExamBannerRow(examOpen, allDone)
+    if (examOpen) { var i = 0; for (n in vm.exam) out += NodeRow(n, listOf(0, 34, 60, 34)[i++ % 4]) }
+    out += NoteRow("Wrong answers return as Restudy. Every finish keeps your streak.")
+    return out
+}
+
 @Composable
-private fun PathList(
-    vm: PrepViewModel, test: PolicyTest, paid: Boolean, play: PlayState,
-    onPractice: (level: Int, step: PolicyStep, free: Boolean) -> Unit,
-    onRead: (level: Int, step: PolicyStep) -> Unit,
-    onTestOut: (level: Int, free: Boolean) -> Unit,
-    onRestudy: () -> Unit,
-    onVocab: (level: Int) -> Unit,
-    onPaper: () -> Unit,
-) {
-    val context = LocalContext.current
+private fun PathMap(vm: PrepViewModel, test: PolicyTest, paid: Boolean, play: PlayState, onNode: (MapNode) -> Unit, onRestudy: () -> Unit) {
+    if (vm.map.isEmpty()) { Centered(if (vm.working) "Building your path…" else "No questions for this test yet."); return }
     val policy = vm.policy ?: return
-    if (vm.levelPercents.isEmpty()) { Centered(if (vm.working) "Building your path…" else "No questions for this test yet."); return }
-    val pct = PrepPlan.testPercent(vm.levelPercents)
-    val current = PrepPlan.currentLevel(vm.levelPercents)
-    var examDay by remember(test.key) { mutableStateOf(ExamDates.get(context, test.key)) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(test.fullName.ifBlank { test.name } + if (test.bps > 0) " · BPS-${test.bps}" else "", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth().heightIn(min = 8.dp), color = Green, trackColor = MaterialTheme.colorScheme.surfaceVariant)
-                Text("$pct% of your ${test.name} path · you are on Level $current", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                ExamRow(test.name, examDay) { examDay = it; ExamDates.set(context, test.key, it) }
-                if (vm.restudyCount > 0) Button(onClick = onRestudy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp)) { Text("Restudy · ${vm.restudyCount} to master") }
-            }
+    val rows = rowsOf(vm)
+    val state = rememberLazyListState()
+    val currentIndex = rows.indexOfFirst { it is NodeRow && it.node.state == NodeState.CURRENT }
+    LaunchedEffect(test.key, vm.map.isNotEmpty(), vm.expanded) { if (currentIndex > 0) state.scrollToItem(maxOf(0, currentIndex - 2)) }
+    LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (vm.restudyCount > 0) item(key = "restudy") {
+            OutlinedButton(onClick = onRestudy, modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp), shape = RoundedCornerShape(12.dp)) { Text("Practice mistakes · ${vm.restudyCount} to master") }
         }
-        for (level in 1..policy.levels) {
-            val lp = vm.levelPercents.getOrElse(level - 1) { 0 }
-            val open = vm.expanded == level
-            item(key = "lv-$level") { LevelHeader(level, lp, level == current, level in vm.testedOut, open) { vm.expanded = if (open) 0 else level } }
-            if (open) {
-                val sets = vm.sets[level].orEmpty()
-                test.steps.forEachIndexed { i, step ->
-                    item(key = "st-$level-${step.code}") {
-                        val free = PrepPlan.isFree(policy, level, i + 1)
-                        StepCard(
-                            no = i + 1, step = step, progress = vm.progress["$level:${step.code}"] ?: StepProgress(sets[step.code].orEmpty().size, 0),
-                            locked = !free && !paid, canRead = vm.bookFor(step, level) != null,
-                            onPractice = { onPractice(level, step, free) }, onRead = { onRead(level, step) },
-                        )
-                    }
-                }
-                item(key = "vo-$level") { VocabCard(test.steps.size + 1, level, PrepPlan.vocabWords(policy, level), level in vm.vocabDone) { onVocab(level) } }
-                vm.papers[level]?.let { p -> item(key = "pp-$level") { PaperCard(test.steps.size + 2, level, p, onPaper) } }
-                item(key = "to-$level") {
-                    val free = PrepPlan.isFree(policy, level, 1)
-                    if (level !in vm.testedOut && lp < 100) OutlinedButton(onClick = { onTestOut(level, free) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp)) {
-                        Text("I know this level · test out (${PrepPlan.TEST_OUT_QUESTIONS} MCQs, ${PrepPlan.TEST_OUT_PASS}% to pass)")
-                    }
-                }
+        items(rows, key = { it.key }) { row ->
+            when (row) {
+                is LevelRow -> LevelBanner(row.level, row.open) { vm.expanded = if (row.open) -1 else row.level.level }
+                is DoneRow -> Banner("Levels 1 to ${row.to} done", "Class 1 to Class ${row.to} cleared", Green.copy(alpha = .18f), MaterialTheme.colorScheme.onSurface) { vm.showDone = true }
+                is UnitRow -> UnitBanner(row.unit)
+                is NodeRow -> Node(row.node, row.shift, locked = row.node.level > 0 && !paid && !PrepPlan.isFree(policy, row.node.level, maxOf(1, row.node.stepNo)) && (row.node.kind == MapKind.READ || row.node.kind == MapKind.PRACTICE), onClick = { onNode(row.node) })
+                is ExamBannerRow -> Banner("Exam room", "Past papers, then the mock", if (row.ready) Blue.copy(alpha = .18f) else MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface) { vm.expanded = if (row.open) -1 else 13 }
+                is NoteRow -> Text(row.text, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 14.dp))
             }
         }
     }
 }
 
 @Composable
-private fun LevelHeader(level: Int, percent: Int, current: Boolean, testedOut: Boolean, open: Boolean, onToggle: () -> Unit) {
-    val done = percent >= 100
-    Surface(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = PrepPlan.levelTitle(level), onClick = onToggle), shape = RoundedCornerShape(16.dp),
-        color = if (current) Blue.copy(alpha = .18f) else MaterialTheme.colorScheme.surfaceVariant,
-    ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clip(CircleShape).background(if (done) Green else if (current) Blue else MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
-                Text(if (done) "✓" else "$level", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = if (done) Color(0xFF06240F) else if (current) Color.White else MaterialTheme.colorScheme.onSurface)
-            }
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(PrepPlan.levelTitle(level), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
-                Text(if (testedOut) "Tested out" else if (done) "Complete" else if (current) "You are here · $percent%" else "$percent%", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(if (open) "▴" else "▾", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Banner(title: String, subtitle: String, bg: Color, fg: Color, onClick: () -> Unit) {
+    Surface(Modifier.fillMaxWidth().padding(top = 10.dp).clickable(role = Role.Button, onClickLabel = title, onClick = onClick), shape = RoundedCornerShape(12.dp), color = bg) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = fg)
+            Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
-private fun StepCard(no: Int, step: PolicyStep, progress: StepProgress, locked: Boolean, canRead: Boolean, onPractice: () -> Unit, onRead: () -> Unit) {
-    Surface(Modifier.fillMaxWidth().padding(start = 10.dp), shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Step $no", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 8.dp))
-                Text(step.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
-                Text("${step.weight}%", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Blue)
-            }
-            if (progress.total == 0) {
-                Text("No MCQs for this step at this level in the app yet.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                LinearProgressIndicator(progress = { progress.percent / 100f }, modifier = Modifier.fillMaxWidth().heightIn(min = 6.dp), color = if (progress.complete) Green else Blue, trackColor = MaterialTheme.colorScheme.surfaceVariant)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${progress.done} of ${progress.total} MCQs", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                    if (canRead) TextButton(onClick = onRead) { Text("Read", fontSize = 13.sp) }
-                    Button(
-                        onClick = onPractice, shape = RoundedCornerShape(12.dp), modifier = Modifier.heightIn(min = 40.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = if (locked) Gold else Green, contentColor = Color(0xFF06240F)),
-                    ) { Text(if (locked) "🔒 Unlock" else if (progress.complete) "Revise 10" else if (progress.done == 0) "Start" else "Next 10", fontWeight = FontWeight.Bold, fontSize = 13.sp) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun VocabCard(no: Int, level: Int, words: Int, done: Boolean, onOpen: () -> Unit) {
-    Surface(Modifier.fillMaxWidth().padding(start = 10.dp), shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun LevelBanner(l: MapLevel, open: Boolean, onToggle: () -> Unit) {
+    val bg = when (l.status) { LevelStatus.DONE -> Green.copy(alpha = .18f); LevelStatus.CURRENT -> Blue.copy(alpha = .20f); LevelStatus.FUTURE -> MaterialTheme.colorScheme.surfaceVariant }
+    Surface(Modifier.fillMaxWidth().padding(top = 10.dp).clickable(role = Role.Button, onClickLabel = l.title, onClick = onToggle), shape = RoundedCornerShape(12.dp), color = bg) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Step $no · Vocabulary", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                Text("${"%,d".format(words)} new words at Level $level" + if (done) " · visited" else "", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(l.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                Text(l.subtitle + if (l.status != LevelStatus.DONE && l.percent > 0) " · ${l.percent}%" else "", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            OutlinedButton(onClick = onOpen, shape = RoundedCornerShape(12.dp), modifier = Modifier.heightIn(min = 40.dp)) { Text("Word Bank", fontSize = 13.sp) }
+            Text(if (l.status == LevelStatus.DONE) "✓" else if (open) "▴" else "▾", fontSize = 16.sp, color = if (l.status == LevelStatus.DONE) Green else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
-private fun PaperCard(no: Int, level: Int, paper: PaperInfo, onOpen: () -> Unit) {
-    Surface(Modifier.fillMaxWidth().padding(start = 10.dp), shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Step $no · Past paper", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                Text(paper.title + if (paper.total > 0) " · ${paper.answered} of ${paper.total} answered" else "", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(if (paper.done) "Done" else "Past paper, with its board and date", fontSize = 11.sp, color = if (paper.done) Green else MaterialTheme.colorScheme.onSurfaceVariant)
+private fun UnitBanner(u: MapUnit) {
+    Surface(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 2.dp), shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(u.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text(u.subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+private fun icon(k: MapKind) = when (k) {
+    MapKind.READ -> "📖"; MapKind.PRACTICE -> "🧠"; MapKind.WORDS -> "🔤"; MapKind.PAPER -> "📄"; MapKind.CHECKPOINT -> "🚩"
+    MapKind.EXAM_PRACTICE -> "🧠"; MapKind.EXAM_REAL -> "📄"; MapKind.EXAM_MOCK -> "🏆"
+}
+
+/** a round node: done (green tick), the one to do now (big, blue, with "Start"), open, or locked by a plan */
+@Composable
+private fun Node(n: MapNode, shift: Int, locked: Boolean, onClick: () -> Unit) {
+    val cur = n.state == NodeState.CURRENT
+    val done = n.state == NodeState.DONE
+    val bg = when { done -> Green; cur -> Blue; else -> MaterialTheme.colorScheme.surfaceVariant }
+    val fg = when { done -> Color(0xFF06240F); cur -> Color.White; else -> MaterialTheme.colorScheme.onSurface }
+    Row(Modifier.fillMaxWidth().padding(start = shift.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(if (cur) 60.dp else 50.dp).clip(CircleShape).background(bg).clickable(role = Role.Button, onClickLabel = n.title, onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) { Text(if (done) "✓" else if (locked) "🔒" else icon(n.kind), color = fg, fontWeight = FontWeight.Bold, fontSize = if (cur) 24.sp else 20.sp) }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(n.title, fontWeight = if (cur) FontWeight.Bold else FontWeight.Medium, fontSize = 14.sp, maxLines = 2, color = MaterialTheme.colorScheme.onBackground)
+            val hint = when {
+                locked -> "A plan opens this"
+                cur && n.kind == MapKind.PRACTICE -> "Start · up to ${PrepMap.maxXp(minOf(PrepPlan.SESSION, n.set.size))} XP"
+                cur -> "Start · ${n.hint}"
+                done -> "Done"
+                else -> n.hint
             }
-            OutlinedButton(onClick = onOpen, shape = RoundedCornerShape(12.dp), modifier = Modifier.heightIn(min = 40.dp)) { Text("Open", fontSize = 13.sp) }
+            Text(hint, fontSize = 12.sp, color = if (cur && !locked) Blue else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

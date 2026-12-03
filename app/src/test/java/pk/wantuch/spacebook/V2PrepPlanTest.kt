@@ -152,4 +152,34 @@ class V2PrepPlanTest {
         assertEquals(50, StepProgress(200, 100).percent); assertTrue(StepProgress(40, 40).complete); assertFalse(StepProgress(0, 0).complete)
         assertEquals("Level 3 · Class 3", PrepPlan.levelTitle(3))
     }
+
+    /** the MCQ ids of every book, from the two bank files the Prep path reads (the main bank and the extra one) */
+    private val realIds: Map<String, List<Int>> by lazy {
+        val out = LinkedHashMap<String, MutableList<Int>>()
+        for (f in listOf("enriched_mcq_bank.json", "prep/extra_bank.json")) {
+            for (row in json.parseToJsonElement(asset(f)).jsonArray) {
+                val o = row.jsonObject
+                out.getOrPut(o["subjectId"]!!.jsonPrimitive.content) { ArrayList() } += o["id"]!!.jsonPrimitive.content.toInt()
+            }
+        }
+        out
+    }
+
+    @Test fun every_book_of_every_class_has_mcqs_on_the_phone() {
+        val empty = books.filter { realIds[it.id].orEmpty().isEmpty() }.map { it.id }
+        assertTrue("books with no MCQs: $empty", empty.isEmpty())
+    }
+
+    @Test fun english_mathematics_islamiyat_and_pedagogy_have_mcqs_at_every_level_and_every_step_has_them_from_class_4_to_10() {
+        val pst = test("pst")
+        for (level in 1..12) {
+            val s = PrepPlan.levelSets(pst, level, books, realIds)
+            for (code in listOf("en", "ma", "is", "pe")) assertTrue("level $level $code", s.getValue(code).isNotEmpty())
+            assertEquals("pedagogy level $level", 80, s.getValue("pe").size)
+        }
+        for (level in 4..10) {
+            val s = PrepPlan.levelSets(pst, level, books, realIds)
+            for (step in pst.steps) assertTrue("level $level ${step.code}", s.getValue(step.code).isNotEmpty())
+        }
+    }
 }
