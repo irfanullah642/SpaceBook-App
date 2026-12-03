@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import pk.wantuch.spacebook.domain.model.UserDto
 import pk.wantuch.spacebook.ui.components.SbIcons
 import pk.wantuch.spacebook.ui.home.HdrBlueLight
+import pk.wantuch.spacebook.ui.home.HeaderLook
 import pk.wantuch.spacebook.ui.home.NavyBrand
 import pk.wantuch.spacebook.ui.home.rememberHdr
 
@@ -60,6 +61,7 @@ internal class DrawerSection(val title: String, val items: List<DrawerItem>)
 internal fun AppDrawer(
     user: UserDto?, paid: Boolean, sections: List<DrawerSection>,
     onProfile: () -> Unit, onSignIn: () -> Unit, onPlans: () -> Unit, onSignOut: () -> Unit, close: () -> Unit, isOpen: Boolean = true,
+    onSearch: () -> Unit = {},
 ) {
     val p = rememberHdr()
     val scroll = rememberScrollState()
@@ -103,6 +105,16 @@ internal fun AppDrawer(
                 )
             }
 
+            // moved here from the top bar: search, the theme switch, and the mascot's chatter (the profile is the card above)
+            Text(
+                "QUICK", color = p.sub, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.9.sp,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
+            )
+            DrawerRow("Search", SbIcons.Search, p.text, p.menuIcon) { close(); onSearch() }
+            DrawerSwitchRow(if (HeaderLook.isLight) "Light theme" else "Dark theme", if (HeaderLook.isLight) pk.wantuch.spacebook.ui.home.SunIcon else pk.wantuch.spacebook.ui.home.MoonIcon, p.text, p.menuIcon, !HeaderLook.isLight) { HeaderLook.toggle() }
+            val chatter = pk.wantuch.spacebook.ui.mascot.MascotHub.chatter
+            DrawerSwitchRow("Spaco talks", SbIcons.Assistant, p.text, p.menuIcon, chatter) { pk.wantuch.spacebook.ui.mascot.MascotHub.setChatter(!chatter) }
+
             sections.filter { it.items.isNotEmpty() }.forEach { s ->
                 Text(
                     s.title.uppercase(), color = p.sub, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.9.sp,
@@ -136,5 +148,19 @@ private fun DrawerRow(label: String, icon: ImageVector, text: Color, iconTint: C
     ) {
         Icon(icon, null, tint = iconTint, modifier = Modifier.size(22.dp))
         Text(label, color = text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A drawer row with a switch at its end (theme, mascot chatter). The whole row is the tap target. */
+@Composable
+private fun DrawerSwitchRow(label: String, icon: ImageVector, text: Color, iconTint: Color, checked: Boolean, onToggle: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp).clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Switch, onClick = onToggle).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(icon, null, tint = iconTint, modifier = Modifier.size(22.dp))
+        Text(label, color = text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = null)
     }
 }

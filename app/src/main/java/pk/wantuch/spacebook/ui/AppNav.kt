@@ -81,6 +81,10 @@ object Routes {
     const val PLAN = "plan"
     const val ME = "me"
     const val AUTH = "auth"
+    /** the sign-in screen opened on "Create account" (from the last onboarding screen) */
+    const val AUTH_SIGNUP = "auth-signup"
+    /** the first-run tour (ui/onboarding): shown once before the sign-in screen */
+    const val ONBOARDING = "onboarding"
     const val SEARCH = "search"
     const val SAVED = "saved"
     const val SETTINGS = "settings"
@@ -137,7 +141,10 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
     // which screen is open, for the admin dashboard's "What people use" (AppViewModel.trackScreen → api/billing.php?action=ping)
     val openSubject = backStack?.arguments?.getString("id").orEmpty()
     androidx.compose.runtime.LaunchedEffect(route, webPage, openSubject) { app.trackScreen(route, webPage, openSubject) }
-    val barHere = showBar || (route != null && !pk.wantuch.spacebook.ui.practice.testprep.TestWorkspace.on && route !in setOf(Routes.READER, Routes.TEST_FOCUS, Routes.DOWNLOAD_VIEW, Routes.AUTH, Routes.QUIZ, Routes.REELS, Routes.PRIVACY, Routes.TERMS, Routes.CONTACT, Routes.ABOUT, Routes.PLANS, Routes.AFFILIATE) &&
+    // the mascot (ui/mascot): wired once to the learner's play state and the network, and told which screen is open
+    pk.wantuch.spacebook.ui.mascot.MascotBinder()
+    androidx.compose.runtime.LaunchedEffect(route, webPage) { pk.wantuch.spacebook.ui.mascot.MascotHub.setScreen(pk.wantuch.spacebook.ui.mascot.mascotScreenFor(route, webPage)) }
+    val barHere = showBar || (route != null && !pk.wantuch.spacebook.ui.practice.testprep.TestWorkspace.on && route !in setOf(Routes.READER, Routes.TEST_FOCUS, Routes.DOWNLOAD_VIEW, Routes.AUTH, Routes.AUTH_SIGNUP, Routes.ONBOARDING, Routes.QUIZ, Routes.REELS, Routes.PRIVACY, Routes.TERMS, Routes.CONTACT, Routes.ABOUT, Routes.PLANS, Routes.AFFILIATE) &&
         !(route == Routes.WEB && (webPage == "assistant" || webPage.startsWith("plans") || webPage == "my-plans" || webPage == "account")))
 
     fun go(r: String) = nav.navigate(r) { launchSingleTop = true }
@@ -179,7 +186,10 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
     androidx.compose.runtime.LaunchedEffect(profile.installId, profile.user == null) {
         if (profile.installId.isNotEmpty() && !StartGate.decided) {
             StartGate.decided = true
-            if (profile.user == null && openRequest == null) go(Routes.AUTH)
+            if (profile.user == null && openRequest == null) {
+                // the very first start shows the short tour (ui/onboarding) and then the sign-in screen
+                if (pk.wantuch.spacebook.ui.onboarding.OnboardingGate.pending(appContext)) go(Routes.ONBOARDING) else go(Routes.AUTH)
+            }
         }
     }
     // the Study Plan page asked for a test's Create plan (FeatureScreen "testPlan"): Tests Preps opens on that test
@@ -256,18 +266,16 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
             AppDrawer(
                 user = profile.user, paid = profile.user?.paid == true || ownerOn, sections = drawerSections,
                 onProfile = { switchTab(nav, Routes.ME) }, onSignIn = { go(Routes.AUTH) }, onPlans = { go(Routes.plans()) },
-                onSignOut = { app.logout() }, close = closeDrawer, isOpen = drawerState.isOpen,
+                onSignOut = { app.logout() }, close = closeDrawer, isOpen = drawerState.isOpen, onSearch = { go(Routes.SEARCH) },
             )
         },
     ) {
     Scaffold(
         topBar = {
-            // The main screens share one top bar: menu button (the drawer), logo, theme, search, profile picture (Me). The tabs that used to
-            // be here are in the bottom bar (Home, Books, Tests, Study Plan, Ask AI) and the drawer (everything else).
-            // Tests (PRACTICE) carries its own header.
+            // The main screens share one top bar: the menu button (the drawer) and Spaco the mascot, who opens the assistant when tapped.
+            // Theme, search and the profile are in the drawer. Tests (PRACTICE) carries its own header.
             if (showBar && route != Routes.PRACTICE) pk.wantuch.spacebook.ui.home.AppTopBar(
-                initial = profile.user?.name?.trim(), onMenu = openDrawer, onSearch = { go(Routes.SEARCH) },
-                onProfile = { switchTab(nav, Routes.ME) },
+                onMenu = openDrawer, onMascot = { pk.wantuch.spacebook.ui.assistant.Assistant.open = true },
             )
         },
         bottomBar = {
@@ -325,8 +333,8 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                 NavigationBarItem(
                     selected = asking,
                     onClick = { pk.wantuch.spacebook.ui.assistant.Assistant.open = true },
-                    icon = { Icon(SbIcons.Assistant, null) },
-                    label = { Text("Ask AI", maxLines = 1) },
+                    icon = { pk.wantuch.spacebook.ui.mascot.Spaco(pk.wantuch.spacebook.domain.mascot.MascotFace.HAPPY, size = 30.dp, description = null) },
+                    label = { Text("Ask Spaco", maxLines = 1) },
                     colors = colors,
                 )
             }
@@ -415,6 +423,13 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                     )
                 }
                 composable(Routes.AUTH) { AuthScreen(onDone = { nav.popBackStack() }, onBack = { nav.popBackStack() }) }
+                composable(Routes.AUTH_SIGNUP) { AuthScreen(onDone = { nav.popBackStack() }, onBack = { nav.popBackStack() }, startTab = 1) }
+                composable(Routes.ONBOARDING) {
+                    // the tour ends on the sign-in screen (Skip and "I already have an account") or on Create account; it is never shown again
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    fun finish(to: String) { pk.wantuch.spacebook.ui.onboarding.OnboardingGate.done(ctx); nav.navigate(to) { popUpTo(Routes.ONBOARDING) { inclusive = true }; launchSingleTop = true } }
+                    pk.wantuch.spacebook.ui.onboarding.OnboardingScreen(onLogin = { finish(Routes.AUTH) }, onSignup = { finish(Routes.AUTH_SIGNUP) })
+                }
                 composable(Routes.SEARCH) {
                     SearchScreen(app, onBack = { nav.popBackStack() }, onOpen = { subject, chapter -> openReader(subject, chapter) })
                 }
@@ -464,6 +479,10 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
         }
     }
     } // ModalNavigationDrawer
+    // over the screens that have no top bar (quiz, reader, downloads ...) Spaco shows a small bubble for a few seconds; it never takes a tap
+    if (!(showBar && route != Routes.PRACTICE) && route != Routes.AUTH && route != Routes.AUTH_SIGNUP && route != Routes.ONBOARDING && !pk.wantuch.spacebook.ui.assistant.Assistant.open) {
+        Box(Modifier.fillMaxSize()) { pk.wantuch.spacebook.ui.mascot.MascotToast(Modifier.align(androidx.compose.ui.Alignment.TopCenter)) }
+    }
     Nudges.Host(app, profile.user, paid = profile.user?.paid == true || ownerOn, browsing = showBar, onPlans = { go(Routes.plans()) })
     if (pk.wantuch.spacebook.ui.assistant.Assistant.open) {
         pk.wantuch.spacebook.ui.assistant.AssistantSheet(
