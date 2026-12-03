@@ -101,7 +101,7 @@ private val StudyKeys = setOf("WORDS", "DOWNLOADS", "PLAN", "STATS", "RESTUDY")
 private val Sections = listOf(
     Triple("DASH", "🏠", "Home"), Triple("REAL", "📄", "Real past paper test"), Triple("PRAC", "🧠", "Past paper practice"),
     Triple("CLASS", "🎓", "Class Wise test"), Triple("SUBJECT", "📚", "Subject Wise test"), Triple("RANGE", "🧩", "Subject, class to class"),
-    Triple("WORDS", "🔤", "Word Bank"), Triple("DOWNLOADS", "⬇️", "Downloads"), Triple("PLAN", "📅", "Study plan"), Triple("STATS", "📊", "Progress & stats"), Triple("RESTUDY", "🔁", "Restudy & saved"),
+    Triple("WORDS", "🔤", "Word Bank"), Triple("DOWNLOADS", "⬇️", "Paper library"), Triple("PLAN", "📅", "Study plan"), Triple("STATS", "📊", "Progress & stats"), Triple("RESTUDY", "🔁", "Restudy & saved"),
 )
 
 /** the open test as a dropdown: switch to any test without going back (the section stays) */
@@ -154,6 +154,18 @@ private fun SideItem(icon: String, label: String, on: Boolean, modifier: Modifie
 @Composable
 private fun SideLabel(text: String) {
     Text(text, color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp, modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 2.dp))
+}
+
+/** the deep-linked section on its own (domain TestLink): a back arrow and the section's name over the pane, no workspace tabs, side menu or test dropdown */
+@Composable
+internal fun FocusShell(track: TestTrack, title: String, onBack: () -> Unit, pane: @Composable () -> Unit) {
+    Column(Modifier.fillMaxSize().background(PageBg)) {
+        Row(Modifier.fillMaxWidth().background(HeadBg).statusBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BackPill(" Back", onBack)
+            Text(track.title + " · " + title, color = tf(0xFFE0F2FE), fontWeight = FontWeight.Black, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) { pane() }
+    }
 }
 
 /** the workspace: sidebar on the left from 700 dp, a compact header and section chips on a phone; [pane] is the section on the right */
@@ -430,10 +442,10 @@ private fun subjKey(s: String): String { val k = s.replace(Regex("^cls\\d+-"), "
 /** a section that opens a test: the class / subject / range, the time, Continue (the website's setupOpen) */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun SetupPane(vm: PastPrepViewModel, t: TestTrack, pp: Color, opt: String, onGo: (mins: Int, paperIdx: Int, cls: Int, bookId: String?, title: String, rng: String) -> Unit) {
+internal fun SetupPane(vm: PastPrepViewModel, t: TestTrack, pp: Color, opt: String, startPaper: String = "", onGo: (mins: Int, paperIdx: Int, cls: Int, bookId: String?, title: String, rng: String) -> Unit) {
     var mins by remember(opt, t.id) { mutableStateOf(defMin(opt)) }
     var custom by remember(opt, t.id) { mutableStateOf("") }
-    var paperIdx by remember(opt, t.id) { mutableStateOf(0) }
+    var paperIdx by remember(opt, t.id, startPaper, vm.papers.size) { mutableStateOf(pk.wantuch.spacebook.domain.model.TestLink.paperIndex(vm.papers.map { it.id }, startPaper)) }   // a deep link names the paper
     var cls by remember(opt, t.id) { mutableStateOf(vm.cls) }
     val ctx = LocalContext.current
     var idx by remember { mutableStateOf<pk.wantuch.spacebook.domain.model.CtIndex?>(null) }

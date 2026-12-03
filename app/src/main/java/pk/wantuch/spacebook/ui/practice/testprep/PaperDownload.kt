@@ -51,7 +51,7 @@ import pk.wantuch.spacebook.ui.web.PdfSave
  * "Download Paper" above both sides of the Past Paper Based Test (Irfan, 2026-11-22), as on the website (public/sb-pastprep.js ppdl/paperDoc):
  * left = the Practice Paper (the similar course MCQ now shown for every past question, no repeats), right = the real Past Paper.
  * The same colourful A4 paper (header band, candidate strip, two columns of MCQs, answer key page) is made on an unseen WebView and saved
- * straight to Downloads/SpaceBook as a PDF (ui/web/PdfSave.kt, with its notification).
+ * straight into the private store as a PDF (ui/web/PdfSave.kt; Menu > Downloads opens it inside the app).
  * Free plan: one paper on each side, at most 100 MCQs; the Teacher plan (prep) or the owner's pass downloads every paper in full.
  */
 object PaperDownload {

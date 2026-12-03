@@ -1,24 +1,13 @@
 package pk.wantuch.spacebook.ui.practice.testprep
 
-import android.print.PrintAttributes
-import android.print.PrintManager
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import pk.wantuch.spacebook.ui.practice.testprep.PastPrepViewModel.Tab
 
-/** Android's print dialog for a page of HTML (Save as PDF works there); the WebView is kept until the print job has its document */
-internal var printView: WebView? = null
-
-internal fun printHtml(context: android.content.Context, job: String, html: String) {
-    val wv = WebView(context)
-    printView = wv
-    wv.webViewClient = object : WebViewClient() {
-        override fun onPageFinished(view: WebView, url: String?) {
-            val pm = context.getSystemService(android.content.Context.PRINT_SERVICE) as? PrintManager ?: return
-            pm.print(job, view.createPrintDocumentAdapter(job), PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build())
-        }
-    }
-    wv.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
+/**
+ * A class / subject test paper's "Download": the HTML is made into a PDF on an unseen WebView and kept in the app's private store (PaperDownload.save
+ * -> ui/web/PdfSave.kt). There is no print dialog any more: Android's has a "Save as PDF" that writes into the phone's public Downloads.
+ */
+internal fun saveHtmlPaper(context: android.content.Context, fileName: String, html: String) {
+    PaperDownload.save(context, fileName, html) { }
 }
 
 internal fun hms(s: Int) = "%02d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60)

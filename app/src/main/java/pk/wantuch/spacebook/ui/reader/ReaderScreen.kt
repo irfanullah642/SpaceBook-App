@@ -231,7 +231,7 @@ fun ReaderScreen(
         }
     }
     // opened from "Download chapters in PDF" on the book page: once the chapter is drawn, the website's chapter PDF window (Only Book,
-    // Book with Answers, Board SLO based) opens over it; the chosen PDF is saved to Downloads with a notification (ui/web/PdfSave.kt)
+    // Book with Answers, Board SLO based) opens over it; the chosen PDF is saved in the private store (ui/web/PdfSave.kt)
     var pdfAsked by remember(subjectId, startChapter) { mutableStateOf(false) }
     LaunchedEffect(web.ready, controller.loading, chapter) {
         if (startTab == "pdf" && !pdfAsked && chapter == startChapter && web.ready && !controller.loading) {

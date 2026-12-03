@@ -137,7 +137,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
     // which screen is open, for the admin dashboard's "What people use" (AppViewModel.trackScreen → api/billing.php?action=ping)
     val openSubject = backStack?.arguments?.getString("id").orEmpty()
     androidx.compose.runtime.LaunchedEffect(route, webPage, openSubject) { app.trackScreen(route, webPage, openSubject) }
-    val barHere = showBar || (route != null && !pk.wantuch.spacebook.ui.practice.testprep.TestWorkspace.on && route !in setOf(Routes.READER, Routes.AUTH, Routes.QUIZ, Routes.REELS, Routes.PRIVACY, Routes.TERMS, Routes.CONTACT, Routes.ABOUT, Routes.PLANS, Routes.AFFILIATE) &&
+    val barHere = showBar || (route != null && !pk.wantuch.spacebook.ui.practice.testprep.TestWorkspace.on && route !in setOf(Routes.READER, Routes.TEST_FOCUS, Routes.DOWNLOAD_VIEW, Routes.AUTH, Routes.QUIZ, Routes.REELS, Routes.PRIVACY, Routes.TERMS, Routes.CONTACT, Routes.ABOUT, Routes.PLANS, Routes.AFFILIATE) &&
         !(route == Routes.WEB && (webPage == "assistant" || webPage.startsWith("plans") || webPage == "my-plans" || webPage == "account")))
 
     fun go(r: String) = nav.navigate(r) { launchSingleTop = true }
@@ -221,35 +221,34 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
     val closeDrawer: () -> Unit = { drawerScope.launch { drawerState.close() } }
     val openDrawer: () -> Unit = { drawerScope.launch { drawerState.open() } }
     androidx.activity.compose.BackHandler(enabled = drawerState.isOpen) { closeDrawer() }
-    val drawerSections = listOf(
-        DrawerSection("Study", listOf(
-            DrawerItem("Library", SbIcons.Subjects) { go(Routes.LIBRARY) },
-            DrawerItem("Study plan", SbIcons.StudyPlan) { go(Routes.PLAN) },
-            DrawerItem("Jobs", SbIcons.Jobs) { go(Routes.JOBS) },
-            DrawerItem("Saved", SbIcons.Saved) { go(Routes.SAVED) },
-            DrawerItem("Offline books", SbIcons.Download) { go(Routes.OFFLINE) },
-            DrawerItem("Grammar stats", SbIcons.GrammarStats) { go(Routes.web("grammar-stats", "Grammar Stats")) },
-            DrawerItem("My stats", SbIcons.Stats) { pk.wantuch.spacebook.ui.home.HubLinks.openMyStats(); go(Routes.FEED) },
-        )),
-        DrawerSection("Practice", listOfNotNull(
-            DrawerItem("Papers and tests", SbIcons.TestsPreps) { go(Routes.TEST_PREP) },
-            if (Features.PAPERS) DrawerItem("Papers", SbIcons.Papers) { go(Routes.web("papers", "Papers")) } else null,
-            if (Features.GAMES) DrawerItem("Games", SbIcons.Games) { go(Routes.web("games", "Games")) } else null,
-        )),
-        DrawerSection("Earn", listOf(DrawerItem("Earn with SpaceBook", SbIcons.Project) { openEarn() })),
-        DrawerSection("Account", listOf(
-            DrawerItem("My account", SbIcons.User) { go(Routes.web("account", "My account")) },
-            DrawerItem("My plans", SbIcons.Terms) { go(Routes.plans()) },
-            DrawerItem("Settings", SbIcons.Settings) { go(Routes.SETTINGS) },
-        )),
-        DrawerSection("Help", listOf(
-            DrawerItem("Report a problem", SbIcons.Report) { pk.wantuch.spacebook.ui.report.ReportRequests.ask() },
-            DrawerItem("Contact us", SbIcons.Contact) { go(Routes.CONTACT) },
-            DrawerItem("About SpaceBook", SbIcons.About) { go(Routes.ABOUT) },
-            DrawerItem("Privacy policy", SbIcons.Privacy) { go(Routes.PRIVACY) },
-            DrawerItem("Terms of service", SbIcons.Terms) { go(Routes.TERMS) },
-        )),
-    )
+    // The rows and their order come from domain DrawerPlan (unit-tested: no row twice, none that is a bottom tab); here each row gets its icon and what it opens.
+    fun drawerItem(k: pk.wantuch.spacebook.domain.model.DrawerKey): DrawerItem {
+        val label = k.label
+        return when (k) {
+            pk.wantuch.spacebook.domain.model.DrawerKey.LIBRARY -> DrawerItem(label, SbIcons.Subjects) { go(Routes.LIBRARY) }
+            pk.wantuch.spacebook.domain.model.DrawerKey.STUDY_PLAN -> DrawerItem(label, SbIcons.StudyPlan) { go(Routes.PLAN) }
+            pk.wantuch.spacebook.domain.model.DrawerKey.JOBS -> DrawerItem(label, SbIcons.Jobs) { go(Routes.JOBS) }
+            pk.wantuch.spacebook.domain.model.DrawerKey.TESTS -> DrawerItem(label, SbIcons.TestsPreps) { go(Routes.TEST_PREP) }
+            pk.wantuch.spacebook.domain.model.DrawerKey.PAPER_STUDIO -> DrawerItem(label, SbIcons.Papers) { go(Routes.web("papers", "Papers")) }
+            pk.wantuch.spacebook.domain.model.DrawerKey.GAMES -> DrawerItem(label, SbIcons.Games) { go(Routes.web("games", "Games")) }
+            pk.wantuch.spacebook.domain.model.DrawerKey.SAVED -> DrawerItem(label, SbIcons.Saved) { go(Routes.SAVED) }
+            pk.wantuch.spacebook.domain.model.DrawerKey.DOWNLOADS -> DrawerItem(label, SbIcons.Download) { go(Routes.DOWNLOADS) }
+            pk.wantuch.spacebook.domain.model.DrawerKey.OFFLINE -> DrawerItem(label, SbIcons.Library) { go(Routes.OFFLINE) }
+            pk.wantuch.spacebook.domain.model.DrawerKey.WORD_BANK -> DrawerItem(label, SbIcons.News) { go(Routes.web("word-bank", "Word Bank")) }
+            pk.wantuch.spacebook.domain.model.DrawerKey.GRAMMAR -> DrawerItem(label, SbIcons.GrammarStats) { go(Routes.web("grammar-stats", "Grammar Stats")) }
+            pk.wantuch.spacebook.domain.model.DrawerKey.MY_STATS -> DrawerItem(label, SbIcons.Stats) { pk.wantuch.spacebook.ui.home.HubLinks.openMyStats(); go(Routes.FEED) }
+            pk.wantuch.spacebook.domain.model.DrawerKey.EARN -> DrawerItem(label, SbIcons.Project) { openEarn() }
+            pk.wantuch.spacebook.domain.model.DrawerKey.ACCOUNT -> DrawerItem(label, SbIcons.User) { go(Routes.web("account", "My account")) }
+            pk.wantuch.spacebook.domain.model.DrawerKey.PLANS -> DrawerItem(label, SbIcons.Terms) { go(Routes.plans()) }
+            pk.wantuch.spacebook.domain.model.DrawerKey.SETTINGS -> DrawerItem(label, SbIcons.Settings) { go(Routes.SETTINGS) }
+            pk.wantuch.spacebook.domain.model.DrawerKey.REPORT -> DrawerItem(label, SbIcons.Report) { pk.wantuch.spacebook.ui.report.ReportRequests.ask() }
+            pk.wantuch.spacebook.domain.model.DrawerKey.CONTACT -> DrawerItem(label, SbIcons.Contact) { go(Routes.CONTACT) }
+            pk.wantuch.spacebook.domain.model.DrawerKey.ABOUT -> DrawerItem(label, SbIcons.About) { go(Routes.ABOUT) }
+            pk.wantuch.spacebook.domain.model.DrawerKey.PRIVACY -> DrawerItem(label, SbIcons.Privacy) { go(Routes.PRIVACY) }
+            pk.wantuch.spacebook.domain.model.DrawerKey.TERMS -> DrawerItem(label, SbIcons.Terms) { go(Routes.TERMS) }
+        }
+    }
+    val drawerSections = pk.wantuch.spacebook.domain.model.DrawerPlan.groups(Features.PAPERS, Features.GAMES).map { g -> DrawerSection(g.title, g.keys.map { drawerItem(it) }) }
     ModalNavigationDrawer(
         drawerState = drawerState,
         gesturesEnabled = drawerState.isOpen,
@@ -382,12 +381,26 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                         onQuiz = { go(Routes.QUIZ) },
                         onWords = { go(Routes.web("word-bank", "Word Bank")) },
                         onPapers = { go(Routes.TEST_PREP) },
+                        onPaper = { t, s, p -> go(Routes.testFocus(t, s, p)) },
                         onStreak = { go(Routes.STREAK) },
                         onUnlock = { go(Routes.plans(plan = "tests")) },
                     )
                 }
                 composable(Routes.PRACTICE) { PracticeScreen(onOpen = { page, title -> if (page == "test-prep" || page == "tests-preps" || page.startsWith("tests-preps")) go(Routes.TEST_PREP) else go(Routes.web(page, title)) }) }
                 composable(Routes.TEST_PREP) { TestPrepMainScreen(onBack = { nav.popBackStack() }, onOpenBook = { s, c -> openReader(s, c) }, wordBank = { FeatureScreen(app, "word-bank", "Word Bank", onBack = null, onSignIn = { go(Routes.AUTH) }, onOpenOffline = { go(Routes.OFFLINE) }, embedded = true) }) }
+                composable(
+                    Routes.TEST_FOCUS,
+                    listOf("test", "section", "paper").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = "" } },
+                ) { e ->
+                    pk.wantuch.spacebook.ui.practice.testprep.TestFocusScreen(
+                        test = e.arguments?.getString("test").orEmpty(), section = e.arguments?.getString("section").orEmpty(), paper = e.arguments?.getString("paper").orEmpty(),
+                        onBack = { nav.popBackStack() }, onOpenBook = { s, c -> openReader(s, c) },
+                    )
+                }
+                composable(Routes.DOWNLOADS) { pk.wantuch.spacebook.ui.downloads.DownloadsScreen(onBack = { nav.popBackStack() }, onOpen = { go(Routes.downloadView(it)) }, onOpenOffline = { go(Routes.OFFLINE) }) }
+                composable(Routes.DOWNLOAD_VIEW, listOf(navArgument("id") { type = NavType.StringType })) { e ->
+                    pk.wantuch.spacebook.ui.downloads.DownloadViewScreen(e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() })
+                }
                 composable(Routes.PLAN) { FeatureScreen(app, "study-plan", "Study Plan", onBack = null, onSignIn = { go(Routes.AUTH) }, onOpenOffline = { go(Routes.OFFLINE) }) }
                 composable(Routes.ME) { MeScreen(app, onSignIn = { go(Routes.AUTH) }, onSaved = { go(Routes.SAVED) }, onSettings = { go(Routes.SETTINGS) }, onOffline = { go(Routes.OFFLINE) }, onAccount = { go(Routes.web("account", "My account")) }, onPlans = { go(Routes.plans()) }, onMyPlans = { go(Routes.plans()) }, onPrivacy = { go(Routes.PRIVACY) }, onTerms = { go(Routes.TERMS) }, onContact = { go(Routes.CONTACT) }, onAbout = { go(Routes.ABOUT) }, onAffiliate = { go(Routes.AFFILIATE) }) }
                 composable(Routes.PARENT) { pk.wantuch.spacebook.ui.plans.AskParentScreen(app, onBack = { nav.popBackStack() }) }

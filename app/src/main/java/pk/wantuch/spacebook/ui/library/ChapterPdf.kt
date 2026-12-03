@@ -68,7 +68,7 @@ data class PdfLine(val text: String, val busy: Boolean, val ok: Boolean, val err
 
 /**
  * The chapter PDFs of the book page. Each Download PDF is a job of PdfJobs (made in the background, on a page of its own, by the
- * website's own code; the file goes to Downloads with a notification, ui/web/PdfSave.kt): the window can be closed at once, and the status of
+ * website's own code; the file is saved in the private store, ui/web/PdfSave.kt): the window can be closed at once, and the status of
  * each PDF of the chapter shows under its button while the window is open.
  */
 @HiltViewModel
@@ -191,7 +191,7 @@ private fun ChapterGrid(subject: SubjectDto, locked: (Int) -> Boolean, onPick: (
 private fun EditionList(lines: Map<String, PdfLine>, onDownload: (String) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Download this chapter as a PDF", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
-        Text("The PDF is made in the background: you can close this window and keep reading. Its progress shows in your notifications, and the file goes to Downloads/SpaceBook.",
+        Text("The PDF is made in the background: you can close this window and keep reading. Its progress shows in your notifications, and the file is saved inside SpaceBook (Menu > Downloads), private to the app.",
             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         for (e in EDITIONS) {
             val l = lines[e.mode]

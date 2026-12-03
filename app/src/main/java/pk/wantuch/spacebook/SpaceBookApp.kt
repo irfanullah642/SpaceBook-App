@@ -16,9 +16,13 @@ class SpaceBookApp : Application(), Configuration.Provider {
     @Inject lateinit var playStore: pk.wantuch.spacebook.domain.repository.PlayStore
     @Inject lateinit var tuning: pk.wantuch.spacebook.domain.repository.AppTuningSource
     @Inject lateinit var prepBank: pk.wantuch.spacebook.domain.repository.PrepBankSource
+    @Inject lateinit var privateFiles: pk.wantuch.spacebook.domain.repository.PrivateFileStore
 
     override fun onCreate() {
         super.onCreate()
+        // downloaded papers and chapter PDFs stay inside the app: PdfSave and the WebView bridge reach the store through this holder
+        pk.wantuch.spacebook.domain.repository.PrivateDownloads.store = privateFiles
+        runCatching { privateFiles.clearTemp(); java.io.File(cacheDir, "private-make").deleteRecursively() }   // a decrypted copy the viewer left behind (app killed while viewing), a half-made PDF
         pk.wantuch.spacebook.telemetry.AnalyticsManager.init(this)
         // the learner's XP and streak follow the account: sent a little after they change (data/play/PlayProgressSync.kt)
         val appScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)

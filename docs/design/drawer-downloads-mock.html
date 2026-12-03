@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpaceBook drawer, deep links, Downloads - mock</title>
+<style>
+:root{--navy:#0b1a4a;--navy2:#071640;--glass:#13255f;--line:#2a3f86;--sub:#93a8dd;--txt:#e8eeff;--cy:#38bdf8;--ok:#4ade80;--red:#f87171}
+*{box-sizing:border-box}body{margin:0;background:#e9edf7;font-family:system-ui,Segoe UI,Roboto,sans-serif;color:#0f172a}
+h1{font-size:20px;margin:18px 16px 0}p.n{margin:4px 16px 0;color:#475569;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:22px;padding:16px;align-items:flex-start}
+.ph{width:330px;border-radius:30px;background:var(--navy);color:var(--txt);border:8px solid #111827;overflow:hidden;box-shadow:0 8px 24px #0004}
+.cap{font-weight:800;font-size:13px;margin:0 0 8px;color:#0f172a}
+.slot{margin:10px 12px;border:2px dashed #fbbf24;border-radius:14px;padding:16px 10px;text-align:center;font-size:12px;color:#fde68a;background:#fbbf2414}
+.sec{font-size:10.5px;letter-spacing:.9px;font-weight:800;color:var(--sub);padding:10px 20px 2px}
+.it{display:flex;gap:12px;align-items:center;padding:7px 20px;font-size:14px;font-weight:600}
+.it i{width:20px;text-align:center;font-style:normal}
+.it small{margin-left:auto;font-size:10px;color:#fde68a;background:#fbbf2422;border-radius:8px;padding:1px 6px}
+.it small.new{color:#bbf7d0;background:#4ade8022}
+.sub{padding:0 20px 3px 52px;font-size:11.5px;color:var(--sub)}
+hr{border:0;border-top:1px solid var(--line);margin:8px 16px}
+.bar{display:flex;align-items:center;gap:8px;padding:12px 14px;font-weight:800;background:var(--navy2)}
+.chip{display:inline-block;background:#1b2f73;border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:11.5px;margin:0 4px 4px 0}
+.chip.on{background:#2563eb;border-color:#60a5fa}
+.card{margin:8px 12px;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:11px}
+.btn{display:block;text-align:center;background:linear-gradient(90deg,#2563eb,#0ea5e9);border-radius:12px;padding:10px;font-weight:800;margin:8px 12px}
+.dl{display:flex;gap:10px;align-items:center;margin:6px 12px;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:10px}
+.dl .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:18px;background:#1b2f73}
+.dl b{font-size:13px;display:block}.dl span{font-size:11px;color:var(--sub)}
+.dl .x{margin-left:auto;color:var(--red);font-size:17px}
+table{border-collapse:collapse;margin:0 16px 24px;background:#fff;font-size:13px;max-width:980px}
+td,th{border:1px solid #cbd5e1;padding:7px 10px;text-align:left;vertical-align:top}th{background:#0b1a4a;color:#fff}
+.lock{font-size:11px;color:#bbf7d0;background:#4ade8018;border:1px solid #4ade8044;border-radius:10px;padding:6px 9px;margin:8px 12px}
+</style></head><body>
+<h1>SpaceBook 2.0 - drawer, deep links, private Downloads (mock, nothing coded yet)</h1>
+<p class="n">Bottom tabs stay Home, Learn, Prep, League, Ask AI. Everything below is in the side drawer. The yellow dashed box is the header slot the mascot session fills (theme, search, profile): I do not design it.</p>
+
+<div class="row">
+ <div><p class="cap">1. Drawer (all items, in order)</p>
+  <div class="ph">
+   <div class="slot">HEADER SLOT<br>(mascot session: logo, profile, theme, search)</div>
+   <div class="sec">STUDY</div>
+   <div class="it"><i>📚</i>Library<small>Classes 1 to 12</small></div>
+   <div class="it"><i>📅</i>Study plan</div>
+   <div class="it"><i>💼</i>Jobs<small>kept</small></div>
+   <div class="sec">PRACTICE</div>
+   <div class="it"><i>📝</i>Papers and tests</div>
+   <div class="sub">Real past paper - Past paper practice - Class Wise - Subject Wise - Word Bank (its tabs)</div>
+   <div class="it"><i>🧾</i>Paper Studio (model papers)</div>
+   <div class="it"><i>🎮</i>Games<small>only if on</small></div>
+   <div class="sec">MY STUFF</div>
+   <div class="it"><i>🔖</i>Saved</div>
+   <div class="it"><i>⬇️</i>Downloads<small class="new">NEW</small></div>
+   <div class="it"><i>📥</i>Offline books</div>
+   <div class="it"><i>🔤</i>Word Bank</div>
+   <div class="sec">PROGRESS</div>
+   <div class="it"><i>✍️</i>Grammar stats</div>
+   <div class="it"><i>📊</i>My stats</div>
+   <div class="sec">EARN</div>
+   <div class="it"><i>💰</i>Earn with SpaceBook<small>adults only</small></div>
+   <div class="sec">ACCOUNT</div>
+   <div class="it"><i>👤</i>My account</div>
+   <div class="it"><i>🏷️</i>My plans</div>
+   <div class="it"><i>⚙️</i>Settings</div>
+   <div class="sec">HELP</div>
+   <div class="it"><i>⚠️</i>Report a problem</div>
+   <div class="it"><i>✉️</i>Contact us</div>
+   <div class="it"><i>ℹ️</i>About SpaceBook</div>
+   <div class="it"><i>🔒</i>Privacy policy</div>
+   <div class="it"><i>📄</i>Terms of service</div>
+   <hr><div class="it" style="color:var(--red)"><i>↪</i>Sign out</div><div style="height:8px"></div>
+  </div></div>
+
+ <div><p class="cap">2. Downloads screen (new, from the drawer)</p>
+  <div class="ph">
+   <div class="bar">← Downloads</div>
+   <div class="lock">🔒 Saved only inside SpaceBook. They are not in Files, Downloads or Gallery, cannot be shared, and are removed when you delete the app.</div>
+   <div style="padding:2px 12px"><span class="chip on">All</span><span class="chip">Papers</span><span class="chip">Books</span></div>
+   <div class="sec">PAPERS</div>
+   <div class="dl"><div class="ic">📝</div><div><b>PST past paper 2019 (Real)</b><span>PDF - 1.2 MB - 2 Dec</span></div><div class="x">🗑</div></div>
+   <div class="dl"><div class="ic">🧾</div><div><b>Model paper - Class 8 English</b><span>Paper Studio - 0.8 MB - 30 Nov</span></div><div class="x">🗑</div></div>
+   <div class="dl"><div class="ic">🎓</div><div><b>Class Wise - Class 6 · CT</b><span>Class test - 0.5 MB - 28 Nov</span></div><div class="x">🗑</div></div>
+   <div class="sec">BOOKS AND CHAPTERS</div>
+   <div class="dl"><div class="ic">📘</div><div><b>Class 9 Physics - Ch 3 (PDF)</b><span>Chapter PDF - 2.4 MB - 1 Dec</span></div><div class="x">🗑</div></div>
+   <div class="dl"><div class="ic">📗</div><div><b>Class 7 Science (offline book)</b><span>Whole book - 18 MB</span></div><div class="x">🗑</div></div>
+   <div class="card" style="font-size:12px;color:var(--sub)">Used: 22.9 MB in 5 files &nbsp;·&nbsp; <b style="color:#fff">Delete all</b><br>Tap a paper or chapter PDF: opens in the app's own viewer (no Open with…, no Share). Tap a book: opens in the reader.</div>
+   <div style="height:60px"></div>
+  </div></div>
+
+ <div><p class="cap">3a. From Prep: "Past paper" node (focused, one section only)</p>
+  <div class="ph">
+   <div class="bar">← PST · Real past paper test</div>
+   <div class="card"><b>📄 Real past paper test</b><div style="font-size:12px;color:var(--sub);margin:4px 0 8px">Set your test time. The clock starts when you press Start.</div>
+    <div class="chip on" style="display:block;border-radius:12px;padding:8px">Past paper: model-PST 2019 · 100 MCQs (chosen by the path)</div>
+    <div style="margin-top:8px"><span class="chip">No limit</span><span class="chip on">30 min</span><span class="chip">60 min</span></div></div>
+   <div class="btn">Continue →</div>
+   <div class="card" style="font-size:12px;color:var(--sub)">No workspace tabs, no side menu, no test dropdown. Only this section. Back (arrow or phone) returns to the Prep path. Exam room / Practice node: the same, with section "Past paper practice".</div>
+   <div style="height:150px"></div>
+  </div></div>
+
+ <div><p class="cap">3b. From the drawer: "Papers and tests" (full, normal)</p>
+  <div class="ph">
+   <div class="bar">← Test Preparation</div>
+   <div class="card" style="font-size:12.5px">PST · ETEA · CT · DM · PET … (the normal list of tests)<br><br>Inside a test: Home, Real past paper, Past paper practice, Class Wise, Subject Wise, Subject class to class, Word Bank, Downloads, Study plan, Progress, Restudy (unchanged).</div>
+   <div class="card" style="font-size:12px;color:var(--sub)">Back → Home.</div>
+   <div style="height:200px"></div>
+  </div></div>
+</div>
+
+<h1>Which screen opens from where</h1>
+<table>
+<tr><th>Tap</th><th>Opens</th><th>Back goes to</th></tr>
+<tr><td>Drawer: Library</td><td>Library, classes 1 to 12 (all books)</td><td>previous screen</td></tr>
+<tr><td>Drawer: Papers and tests</td><td>Full Tests screen (all tests, all tabs)</td><td>previous screen</td></tr>
+<tr><td>Drawer: Paper Studio (model papers)</td><td>Papers web page (Paper Studio / model papers, class papers)</td><td>previous screen</td></tr>
+<tr><td>Drawer: Downloads</td><td>new Downloads screen</td><td>previous screen</td></tr>
+<tr><td>Drawer: Saved / Offline books / Word Bank / Grammar stats / My stats / Study plan / Games / Jobs</td><td>the same screens as today</td><td>previous screen</td></tr>
+<tr><td>Prep "Read" node</td><td>that chapter in the reader (as today)</td><td>Prep path</td></tr>
+<tr><td>Prep "Past paper" node (level paper)</td><td><b>focused</b> Real past paper section of that test, that exact paper chosen by id</td><td>Prep path</td></tr>
+<tr><td>Prep Exam room: Real / Mock</td><td>focused Real past paper section of that test</td><td>Prep path</td></tr>
+<tr><td>Prep Exam room: Practice</td><td>focused Past paper practice section</td><td>Prep path</td></tr>
+<tr><td>Prep "Papers and tests" link (test chooser)</td><td>full Tests screen</td><td>Prep</td></tr>
+<tr><td>Learn: locked chapter</td><td>the "unlock" window, then the Plans screen for that class (as today)</td><td>Learn path</td></tr>
+<tr><td>Download buttons (Paper Studio, past paper, class/subject test, chapter PDF)</td><td>file saved privately; toast "Saved in Downloads (inside SpaceBook)"; no notification file, no Files app entry</td><td>-</td></tr>
+<tr><td>Print on a test/paper</td><td>I plan to keep Print only as Android's print dialog to a real printer, with "Save as PDF" not offered by us (the system dialog may still show it: see note below)</td><td>-</td></tr>
+</table>
+<p class="n" style="margin-bottom:6px"><b>Honest note on Print:</b> Android's print dialog has a built-in "Save as PDF" that writes to the phone's public Downloads; an app cannot remove it. So for a strict "never public" rule the safest choice is to <b>remove Print completely</b> and offer only private Download + in-app viewer. I recommend removing Print.</p>
+<p class="n" style="margin-bottom:30px"><b>Items kept from today's drawer that you did not list:</b> Jobs (kept under Study) and the global Word Bank (under My stuff, once; inside Papers and tests it is only a tab).</p>
+</body></html>

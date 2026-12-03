@@ -251,9 +251,9 @@ internal fun Empty(text: String) {
     Text(text, fontSize = 14.sp, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp).padding(24.dp))
 }
 
-/** the plain Download / Print of the test being taken (paid plans); every other paper is in the Downloads library */
+/** the plain Download of the test being taken (paid plans); every other paper is in the Downloads library */
 @Composable
-internal fun PrintButton(pp: Color, onPrint: () -> Unit) { SmallButton("🖨 Download / Print", pp, onClick = onPrint) }
+internal fun PrintButton(pp: Color, onPrint: () -> Unit) { SmallButton("⬇ Download", pp, onClick = onPrint) }
 
 /** 2026-11-30 one compact top bar for every test: Back, title + subtitle, the selectors, Save, time left, Pause, Finish and the theme switch.
  *  Wide: all in one row; phone: row 1 Back, title, theme; row 2 selectors and the clock buttons. */

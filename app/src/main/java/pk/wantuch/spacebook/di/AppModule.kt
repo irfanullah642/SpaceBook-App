@@ -33,6 +33,11 @@ object AppModule {
     @Provides @Singleton
     fun keyProvider(@ApplicationContext context: Context): KeyProvider = KeystoreKeyProvider.of(context)
 
+    /** the learner's downloaded papers and chapter PDFs, private to the app (data/downloads/PrivateFileStoreImpl.kt) */
+    @Provides @Singleton
+    fun privateFiles(@ApplicationContext context: Context, vault: pk.wantuch.spacebook.data.offline.SiteVault): pk.wantuch.spacebook.domain.repository.PrivateFileStore =
+        pk.wantuch.spacebook.data.downloads.PrivateFileStoreImpl(java.io.File(context.filesDir, "private-downloads"), java.io.File(context.cacheDir, "private-view"), vault)
+
     @Provides @Singleton
     fun json(): Json = Json {
         ignoreUnknownKeys = true

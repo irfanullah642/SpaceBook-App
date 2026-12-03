@@ -97,8 +97,11 @@ internal val ChipBlue: Color get() = tx(0xFF2563EB)
 
 internal fun colorOf(hex: String): Color = runCatching { Color(android.graphics.Color.parseColor(hex.trim())) }.getOrDefault(tc(0xFF2563EB))
 
+/** a deep link (domain TestLink): only one section (REAL or PRAC) of this test is shown, with [paper] chosen when it names one; Back leaves the screen */
+class TestFocus(val section: String, val paper: String = "")
+
 @Composable
-fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, tracks: List<TestTrack> = emptyList(), onSwitch: (String) -> Unit = {}, onBack: () -> Unit, onOpenBook: (subjectId: String, chapter: Int) -> Unit, wordBank: @Composable () -> Unit = {}) {
+fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, tracks: List<TestTrack> = emptyList(), onSwitch: (String) -> Unit = {}, onBack: () -> Unit, onOpenBook: (subjectId: String, chapter: Int) -> Unit, wordBank: @Composable () -> Unit = {}, deepLink: TestFocus? = null) {
     val pp = colorOf(track.color)
     LaunchedEffect(track.id) { vm.open(track.id); vm.loadFreeLimit() }
     DisposableEffect(Unit) { TestWorkspace.on = true; onDispose { TestWorkspace.on = false } }
@@ -112,9 +115,9 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, tracks: List<TestTra
         mutableStateOf(if (StudyPlans.pendingResume == track.id && !holdResume) 2 else 0)   // 0 hub, 1 setup, 2 test
     }
     val wsSec = WsState.section(LocalContext.current)
-    var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(if (holdResume) "PLAN" else (wsSec ?: "DASH")) }   // the workspace section: DASH | REAL | PRAC | CLASS | SUBJECT | WORDS | PLAN | STATS | RESTUDY
+    var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(if (deepLink != null) deepLink.section else if (holdResume) "PLAN" else (wsSec ?: "DASH")) }   // the workspace section: DASH | REAL | PRAC | CLASS | SUBJECT | WORDS | PLAN | STATS | RESTUDY
     val appCtx = LocalContext.current
-    LaunchedEffect(section, stage) { if (stage == 0) WsState.saveSection(appCtx, section) }
+    LaunchedEffect(section, stage) { if (stage == 0 && deepLink == null) WsState.saveSection(appCtx, section) }   // a deep-linked section is not the workspace the learner left
     var side by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("real") }       // the past tab: "real" = the real past paper test, "prac" = the practice test
     var ready by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }       // test open, Start not pressed yet
     var limitSecs by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }       // 0 = no time limit
@@ -135,7 +138,7 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, tracks: List<TestTra
     val snapBase = { val t = vm.record.tests[track.id]; baseRight = t?.right ?: 0; baseWrong = t?.wrong ?: 0 }
     val goHub: () -> Unit = {
         vm.closeSolve(); vm.closeRestudy(); vm.selectTab(Tab.PAST)
-        focus = false; ready = false; paused = false; secs = 0; sumWhy = ""; autoFocus = false; section = "DASH"; stage = 0
+        focus = false; ready = false; paused = false; secs = 0; sumWhy = ""; autoFocus = false; section = deepLink?.section ?: "DASH"; stage = 0
     }
     val startDirect: (PlanSpot?) -> Unit = { spot ->   // the study plan flows: the test opens at once, clock counting up
         applySpot(vm, spot)
@@ -219,7 +222,7 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, tracks: List<TestTra
             val paid = vm.paidPrep()
             if (paid && !all && !dlMenu) { dlMenu = true; return@LaunchedEffect }
             dlMenu = false
-            printHtml(context, "SpaceBook Class ${vm.cls} ${track.title}", ClassTests.cwPrintableHtml(vm.cls, track.title, vm.cwDownloadItems(all, paid), paid))
+            saveHtmlPaper(context, "SpaceBook Class ${vm.cls} ${track.title}", ClassTests.cwPrintableHtml(vm.cls, track.title, vm.cwDownloadItems(all, paid), paid))
             return@LaunchedEffect
         }
         val book = vm.ctBook ?: return@LaunchedEffect
@@ -227,7 +230,7 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, tracks: List<TestTra
         if (paid && !all && !dlMenu) { dlMenu = true; return@LaunchedEffect }   // the paid plan chooses: the paper, or with all alternatives
         dlMenu = false
         val ids = ClassTests.downloadIds(book, all, paid)
-        printHtml(context, "SpaceBook Class ${book.cls} ${book.name}", ClassTests.printableHtml(book, ids, paid))
+        saveHtmlPaper(context, "SpaceBook Class ${book.cls} ${book.name}", ClassTests.printableHtml(book, ids, paid))
     }
     if (dlMenu && vm.tab == Tab.CLASS) vm.cw?.let { c ->
         AlertDialog(
@@ -268,6 +271,21 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, tracks: List<TestTra
     val headOffset by animateIntAsState(if (headShown) 0 else -headPx, tween(250), label = "head")
     val headDp = with(density) { headPx.toDp() }
     val tenPx = with(density) { 10.dp.toPx() }
+    if (stage == 0 && !vm.restudyOpen && deepLink != null) {
+        FocusShell(track, modeName(Tab.PAST, if (deepLink.section == "PRAC") "prac" else "real"), back) {
+            DlFloat()
+            AccessStrip(vm)
+            SetupPane(vm, track, pp, section, startPaper = deepLink.paper) { mins, paperIdx, _, _, title, rngR ->
+                if (vm.prepBlocked()) return@SetupPane
+                modeTitle = title; rngRaw = rngR
+                side = if (section == "PRAC") "prac" else "real"
+                vm.selectTab(Tab.PAST)
+                vm.selectPaper(paperIdx)
+                limitSecs = mins * 60; secs = 0; paused = false; sumWhy = ""; ready = true; snapBase(); stage = 2
+            }
+        }
+        return
+    }
     if (stage == 0 && !vm.restudyOpen) {
         WorkspaceShell(tracks, track, section, { section = it }, onSwitch, back) {
             if (section != "DOWNLOADS") DlFloat()

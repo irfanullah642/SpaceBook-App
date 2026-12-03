@@ -83,7 +83,7 @@ internal fun LazyListScope.classWise(
 internal fun CtBar(vm: PastPrepViewModel, pp: Color, secs: Int, onPause: () -> Unit, rng: RangeSel?, onDownload: () -> Unit) {
     // one tidy block (Irfan, 2026-11-24): time · Download / Print · pause, then the class and book pickers side by side
     val books = vm.ctBooks
-    ControlsTop(secs, onPause) { if (books.isNotEmpty()) SmallButton("⬇️ Download / Print", pp, enabled = vm.ctBook != null, onClick = onDownload) }
+    ControlsTop(secs, onPause) { if (books.isNotEmpty()) SmallButton("⬇️ Download", pp, enabled = vm.ctBook != null, onClick = onDownload) }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (rng != null) {   // one subject, class to class: only the classes of the range, the subject is fixed
             Picker("", rng.classes.map { "Class $it" }, rng.classes.indexOf(vm.cls).coerceAtLeast(0), pp, Modifier.weight(.4f), fill = true) { i ->
@@ -168,7 +168,7 @@ internal fun LazyListScope.wholeClass(
 internal fun CwBar(vm: PastPrepViewModel, track: TestTrack, pp: Color, secs: Int, onPause: () -> Unit, onDownload: () -> Unit) {
     // one tidy block (Irfan, 2026-11-24): time · Download / Print · pause, then the class picker
     val c = vm.cw
-    ControlsTop(secs, onPause) { if (c != null && c.n > 0) SmallButton("⬇️ Download / Print", pp, onClick = onDownload) }
+    ControlsTop(secs, onPause) { if (c != null && c.n > 0) SmallButton("⬇️ Download", pp, onClick = onDownload) }
     Picker("", (1..12).map { "Class $it · ${ClassTests.cwTarget(it)} MCQs" }, vm.cls - 1, pp, Modifier.fillMaxWidth().padding(top = 8.dp), fill = true) { vm.selectClass(it + 1) }
     val ch = ClassTests.cwChanges(vm.cls)
     Hint("All the books of Class ${vm.cls}, only MCQs that fit ${track.title} · " +

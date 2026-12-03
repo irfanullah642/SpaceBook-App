@@ -43,6 +43,13 @@ The app's audience includes children, so declare it and follow the Families rule
 * Privacy policy URL: `https://spacebook.pk/privacy`. Terms: `https://spacebook.pk/terms`.
 * Data safety form: account details (name, WhatsApp number or email), study progress, device identifier, analytics. Say what is sent to the server (the learner's
   progress item `play`, saved items, events) and that all of it is deleted with the account.
+* **Downloaded papers and books stay inside the app** (Menu > Downloads, `ui/downloads`). A downloaded paper (past paper, model / Paper Studio paper, class or
+  subject test paper) or chapter PDF is written ONLY to the app's private storage (`filesDir/private-downloads`), encrypted with the same vault as the offline
+  books (`data/downloads/PrivateFileStoreImpl.kt`, `data/offline/Vault.kt`). The app never writes them to shared storage (no MediaStore, no Downloads folder,
+  no Files app entry, no gallery), has no storage permission, and has no FileProvider path for them (`res/xml/file_paths.xml` lists only the data export and bug-report
+  folders). They open only in the app's own viewer (PdfRenderer) with no Open with / Share / export. Android's print dialog is not used (its built-in
+  "Save as PDF" would write a public file), so there is no Print button: "Print" in the paper maker is a private download. `allowBackup` is false, so the files
+  are not in cloud backups; deleting the app, or Delete in Menu > Downloads, removes them. Data safety: these files are not collected or shared; they never leave the phone.
 
 ## 5. Technical
 * `targetSdk` is 36 (the August 2026 rule asks for 36). Check again at release time.

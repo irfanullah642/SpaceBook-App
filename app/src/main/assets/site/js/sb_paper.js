@@ -1073,7 +1073,7 @@
       }
       const buf = await r.arrayBuffer();
       const name = (p.title.replace(/[^A-Za-z0-9 ._-]+/g, '') || 'model-paper') + '.pdf';
-      if (window.SBHost && SBHost.onAction) SBHost.onAction('savePdf', JSON.stringify({ name, b64: b64(buf) }));   // the app writes it into Downloads/SpaceBook
+      if (window.SBHost && SBHost.onAction) SBHost.onAction('savePdf', JSON.stringify({ name, b64: b64(buf) }));   // the app saves it in its private store
       else { const url = URL.createObjectURL(new Blob([buf], { type: 'application/pdf' })); const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); }
       toast(r.headers.get('X-SB-Kind') === 'free' ? 'Downloaded. Your free download is used.' : 'Downloaded: ' + name, 'ok');
     } catch (e) { toast('No internet connection. Try again when you are online.', 'warn'); }
@@ -1188,7 +1188,7 @@
     paint.at = S.step + (UI.history ? 'h' : '') + (UI.screen || '');
     if (appModal && S.step >= 6) {                                   // the paper is made: Download stays in reach
       const ok = !validate(true).err.length;
-      r.insertAdjacentHTML('beforeend', `<div class="sbpm-dlbar"><button type="button" class="sbpm-nb g" data-act="pdf" ${ok ? '' : 'disabled'}>⬇ Download paper (PDF)</button><button type="button" class="sbpm-nb b" data-act="print" ${ok ? '' : 'disabled'}>🖨 Print</button><button type="button" class="sbpm-nb p" data-act="save-final" ${ok ? '' : 'disabled'}>💾 Save</button></div>`);
+      r.insertAdjacentHTML('beforeend', `<div class="sbpm-dlbar"><button type="button" class="sbpm-nb g" data-act="pdf" ${ok ? '' : 'disabled'}>⬇ Download paper (PDF)</button><button type="button" class="sbpm-nb b" data-act="print" ${ok ? '' : 'disabled'}>⬇ Save in app</button><button type="button" class="sbpm-nb p" data-act="save-final" ${ok ? '' : 'disabled'}>💾 Save</button></div>`);
     }
     if (same) {
       keep.forEach(([q, t, l]) => { const el = r.querySelector(q); if (el) { el.scrollTop = t; el.scrollLeft = l; } });
@@ -1726,7 +1726,7 @@
       <footer class="sbpm-gm-f"><span>${c.n} versions · ${m} MCQs</span>
         <button type="button" class="sbpm-btn ghost" data-act="cp-keys">🔑 Answer keys</button>
         <button type="button" class="sbpm-btn ghost" data-act="cp-pdf">📄 PDF</button>
-        <button type="button" class="sbpm-btn main" data-act="cp-print" ${m < 2 ? 'disabled' : ''}>🖨 Print all versions</button></footer>
+        <button type="button" class="sbpm-btn main" data-act="cp-print" ${m < 2 ? 'disabled' : ''}>⬇ Download all versions</button></footer>
     </div></div>`;
   }
 
@@ -1735,7 +1735,7 @@
     const v = validate(true);
     return card('', head(7, 'Print or Download PDF', 'The PDF has exactly the pages you see in the editor’s Pages view.') + valBox(v) +
       `<div class="sbpm-final">
-        <button type="button" class="sbpm-big" data-act="print" ${v.err.length ? 'disabled' : ''}><span>🖨️</span><b>Print directly</b><small>Opens the print window</small></button>
+        <button type="button" class="sbpm-big" data-act="print" ${v.err.length ? 'disabled' : ''}><span>⬇️</span><b>Download (private)</b><small>Saved inside SpaceBook</small></button>
         <button type="button" class="sbpm-big" data-act="pdf" ${v.err.length ? 'disabled' : ''}><span>📄</span><b>Download PDF</b><small>${inApp() ? 'Saved to Downloads' : 'Choose “Save as PDF” in the print window'}</small></button>
         <button type="button" class="sbpm-big" data-act="print-key" ${v.err.length ? 'disabled' : ''}><span>🔑</span><b>Paper with answers</b><small>The paper with the answers marked</small></button>
         <button type="button" class="sbpm-big" data-act="print-keyonly" ${v.err.length ? 'disabled' : ''}><span>🗝️</span><b>Answer key only</b><small>A short list of the answers</small></button>
@@ -1960,7 +1960,7 @@
       <div class="sbpm-gp-head"><span class="sbpm-gp-hic" aria-hidden="true">🎲</span><b>Generate Paper</b><span class="sbpm-gp-sp"></span>
         <span class="sbpm-gp-hz"><button type="button" class="sbpm-hz" data-act="gp-zoom-out" title="Zoom out" aria-label="Zoom out">−</button><span class="sbpm-gp-val">${zoomPct}%</span><button type="button" class="sbpm-hz" data-act="gp-zoom-in" title="Zoom in" aria-label="Zoom in">+</button></span>
         <span class="sbpm-gp-vl"></span>
-        <button type="button" class="sbpm-hb" data-act="print" title="Print this paper or save it as a PDF">🖨️ Print / PDF</button>
+        <button type="button" class="sbpm-hb" data-act="print" title="Save this paper as a PDF inside SpaceBook">⬇️ Download PDF</button>
         <button type="button" class="sbpm-hx" data-act="gen-done" title="Close" aria-label="Close">✕</button></div>
       <div class="sbpm-gp-top sbpm-gp-side">
       <div class="sbpm-gp-t"><span class="sbpm-gp-ic">🎲</span><div><b>${esc(S.sname)}</b><small>${esc(clsName(S.cls))} · ${paperTotal()} marks · ${n}/${slots} questions</small></div></div>
@@ -2400,7 +2400,7 @@
         <input class="sbpe-title" data-ed-title="1" value="${esc(S.title || autoTitle())}" aria-label="Paper title">
         <span class="sbpe-stat" id="sbpe-stat"></span>
         <div class="sbpe-view"><button type="button" data-ed="mode-edit" class="on">✏️ Edit</button><button type="button" data-ed="mode-pages">📄 Pages</button></div>
-        <button type="button" class="sbpe-tb" data-ed="save">💾 Save</button><button type="button" class="sbpe-tb" data-ed="print">🖨️ Print</button><button type="button" class="sbpe-tb main" data-ed="pdf">📄 PDF</button></div>
+        <button type="button" class="sbpe-tb" data-ed="save">💾 Save</button><button type="button" class="sbpe-tb" data-ed="print">⬇️ Save in app</button><button type="button" class="sbpe-tb main" data-ed="pdf">📄 PDF</button></div>
       <div class="sbpe-ribbon" role="toolbar" aria-label="Formatting">
         ${g('History', b('undo', '↶', 'Undo (Ctrl+Z)') + b('redo', '↷', 'Redo (Ctrl+Y)'))}
         ${g('Clipboard', b('cut', '✂️', 'Cut') + b('copy', '⧉', 'Copy') + b('paste', '📋', 'Paste'))}

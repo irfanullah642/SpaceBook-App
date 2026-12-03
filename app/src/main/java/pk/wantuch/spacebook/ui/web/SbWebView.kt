@@ -280,7 +280,7 @@ class WebController(
                 }
                 "haptic" -> main.post { webView?.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) }
                 "print" -> main.post { printPage() }
-                // Paper Studio's Model Paper Library: a downloaded PDF (base64) written into Downloads/SpaceBook (ui/web/PdfSave.saveBytes)
+                // Paper Studio's Model Paper Library: a downloaded PDF (base64) saved in the private store (ui/web/PdfSave.saveBytes)
                 "savePdf" -> runCatching { JSONObject(detail) }.getOrNull()?.let { o -> val bytes = runCatching { android.util.Base64.decode(o.optString("b64"), android.util.Base64.DEFAULT) }.getOrNull(); if (bytes != null && bytes.isNotEmpty()) main.post { PdfSave.saveBytes(appContext, o.optString("name", "SpaceBook model paper"), bytes) } }
                 "saveFile" -> runCatching { json.decodeFromString<SaveFileDto>(detail) }.getOrNull()?.let { f -> main.post { shareFile(f) } }
                 // a window over the page (the plans) is open: the loading screen goes
@@ -311,22 +311,21 @@ class WebController(
         }
     }
 
-    /** the paper maker's Print: the phone's own print dialog (it also saves a PDF), fed by the page's print layout */
+    /**
+     * The page's Print (the paper maker, a chapter's PDF view, a class test ...): NO print dialog. Android's dialog has a built-in "Save as PDF" that writes
+     * to the phone's public Downloads and cannot be switched off, so Print became a private Download: the page's print layout is written into a PDF
+     * and kept in the app's private store (ui/web/PdfSave.kt; Menu > Downloads opens it inside the app).
+     */
     private fun printPage() {
         val wv = webView ?: return
-        // a chapter PDF's page view (js/sb_chapter_tools.js) is saved straight to Downloads, shown in the notifications (ui/web/PdfSave.kt)
-        wv.evaluateJavascript("document.documentElement.classList.contains('sbdl-viewing')?(document.title||'SpaceBook chapter'):''") { r ->
-            val title = runCatching { json.decodeFromString<String>(r ?: "\"\"") }.getOrDefault("")
-            if (title.isNotBlank()) PdfSave.save(wv, title) { ok -> runCatching { wv.evaluateJavascript("window.SBPdfSaved&&SBPdfSaved($ok)", null) } } else printDialog(wv)
+        wv.evaluateJavascript("(document.documentElement.classList.contains('sbdl-viewing')?'C:':'P:')+(document.title||'')") { r ->
+            val v = runCatching { json.decodeFromString<String>(r ?: "\"\"") }.getOrDefault("")
+            val chapter = v.startsWith("C:")
+            val title = v.drop(2).ifBlank { if (chapter) "SpaceBook chapter" else "SpaceBook paper" }
+            PdfSave.save(wv, title, if (chapter) pk.wantuch.spacebook.domain.repository.PrivateKind.CHAPTER else pk.wantuch.spacebook.domain.repository.PrivateKind.PAPER) { ok ->
+                runCatching { wv.evaluateJavascript("window.SBPdfSaved&&SBPdfSaved($ok)", null) }
+            }
         }
-    }
-
-    private fun printDialog(wv: android.webkit.WebView) {
-        runCatching {
-            val pm = wv.context.getSystemService(Context.PRINT_SERVICE) as android.print.PrintManager
-            val name = "SpaceBook paper"
-            pm.print(name, wv.createPrintDocumentAdapter(name), android.print.PrintAttributes.Builder().setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4).build())
-        }.onFailure { Toast.makeText(appContext, "Printing is not available on this phone.", Toast.LENGTH_LONG).show() }
     }
 
     /** a file the page made (the data download): written to the app's cache and offered to the phone's share sheet, so the student can save or send it */

@@ -38,7 +38,7 @@ private data class PdfStatusDto(val text: String = "", val err: Boolean = false,
 /**
  * Chapter PDFs made in the background (Irfan, 2026-11-29): the book page's "Download PDF" only puts a job here and the window can be closed
  * at once; the student can go on to any screen. Jobs run one after another on a page of their own (the website's own code,
- * js/sb_chapter_tools.js, makes the pages; ui/web/PdfSave.kt writes the file to Downloads/SpaceBook). The page works behind the app's
+ * js/sb_chapter_tools.js, makes the pages; ui/web/PdfSave.kt saves the file in the private store). The page works behind the app's
  * screen (in the window, never seen, it takes no touch), and each job shows its progress in the notifications and in the PDF window.
  */
 @Singleton
@@ -81,7 +81,7 @@ class PdfJobs @Inject constructor(
         if (busy) notifyProgress(id, j.label, text)
         else {
             cancelProgress(id)
-            // a saved file has its own notification (PdfSave: tap to open); a failure is said here
+            // a saved file has its own notification (PdfSave); a failure is said here
             if (err) notifyDone(id, j.label, text)
         }
     }
@@ -155,7 +155,7 @@ class PdfJobs @Inject constructor(
     private fun channel() {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel("downloads") == null)
-            nm.createNotificationChannel(NotificationChannel("downloads", "Downloads", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Chapter PDFs saved to Downloads" })
+            nm.createNotificationChannel(NotificationChannel("downloads", "Downloads", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Chapter PDFs saved inside SpaceBook" })
     }
 
     private fun notifyProgress(id: Int, label: String, text: String) {
