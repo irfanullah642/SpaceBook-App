@@ -16,8 +16,8 @@
   // "Class 9"): it is kept for the session, so a page drawn again (or reloaded) shows the same choice, and a chosen "All classes" is not
   // replaced by the open book's class
   const SCOPE_KEY = 'sb_tutor_scope';
-  function saveScope() { try { sessionStorage.setItem(SCOPE_KEY, JSON.stringify({cls: S.cls || 0, subject: S.subject || ''})); } catch (e) { /* storage blocked */ } }
-  try { const v = JSON.parse(sessionStorage.getItem(SCOPE_KEY) || 'null'); if (v && typeof v === 'object') { S.cls = +v.cls || 0; S.subject = String(v.subject || ''); S.picked = true; } } catch (e) { /* storage blocked */ }
+  function saveScope() { try { sessionStorage.setItem(SCOPE_KEY, JSON.stringify({cls: S.cls || 0, subject: S.subject || '', u: S.userPicked ? 1 : 0})); } catch (e) { /* storage blocked */ } }
+  try { const v = JSON.parse(sessionStorage.getItem(SCOPE_KEY) || 'null'); if (v && typeof v === 'object') { S.cls = +v.cls || 0; S.subject = String(v.subject || ''); S.picked = true; S.userPicked = !!v.u; } } catch (e) { /* storage blocked */ }
   // what the server allows (api/ask.php?action=ping, set by the administrator): AI on, pictures, book passages, questions left today
   const CFG = {ai: false, images: false, sources: true, left: -1, limit: 0, tier: '', signedIn: false, checked: false};
   let HOST = null;             // the side panel (SBTutor.mount), else the page body
@@ -542,6 +542,80 @@
   .sbtu-panel .sbtu-foot{font-size:.7rem;padding:.1rem 0 0}
   .sbtu-panel .sbtu-p{font-size:.88rem}
   @media (prefers-color-scheme: dark){html.dark-mode .sbtu-panel .sbtu-dock{background:#0f172a}}
+  /* ---- Spaco's chat (docs/design/spaco-chat-mock.html, approved): colours as variables, light and dark ---- */
+  .sbtu{--x-bg:#F0F7FF;--x-card:#fff;--x-ink:#0B2056;--x-sub:#536B8E;--x-line:#D4E4F7;--x-pri:#0785FF;--x-soft:#E4F1FF;--x-okbg:#DDF7EF;--x-warnbg:#FFF4D6;--x-warn:#7A4B00;--x-user:#0785FF;--x-priink:#fff;--x-edge:#0560b8;--x-tag:#0A7A5E;--x-gold:#FFF1C7;--x-goldink:#7A4B00;position:relative;background:var(--x-bg);color:var(--x-ink)}
+  html.dark-mode .sbtu,html:not(.sb-light) .sbtu.sbx-app{--x-bg:#071A3A;--x-card:#0E2A57;--x-ink:#EAF2FF;--x-sub:#9DB5DC;--x-line:#1E3F78;--x-pri:#5AAEFF;--x-soft:#123A73;--x-okbg:#0C3B3A;--x-warnbg:#4a3410;--x-warn:#FFD790;--x-user:#2D7FE0;--x-priink:#04204A;--x-edge:#2c7fcc;--x-tag:#7CF0CF;--x-gold:#5a4410;--x-goldink:#FFE9A8}
+  .sbtu.sbtu-panel{padding:0}
+  .sbtu{padding-bottom:0}
+  .sbx-tools{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px 4px}
+  .sbx-scope{flex:1;min-height:44px;min-width:0;border:1.5px solid var(--x-line);background:var(--x-card);color:var(--x-ink);border-radius:14px;padding:0 12px;display:flex;align-items:center;gap:6px;font:700 .95rem system-ui,sans-serif;cursor:pointer;text-align:start}
+  .sbx-scope [data-scope]{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sbx-car{color:var(--x-sub)}
+  .sbx-sq{width:44px;height:44px;flex:none;border-radius:14px;border:1.5px solid var(--x-line);background:var(--x-card);color:var(--x-ink);font-size:1.15rem;cursor:pointer;padding:0}.sbx-sq[hidden],.sbx-off[hidden]{display:none}
+  .sbx-off{font:800 .72rem system-ui,sans-serif;border-radius:99px;padding:4px 10px;background:var(--x-warnbg);color:var(--x-warn)}
+  .sbtu .sbtu-welcome{text-align:center;padding:.4rem .8rem .6rem;display:flex;flex-direction:column;align-items:center;gap:.5rem}
+  .sbtu.has-log .sbtu-welcome{display:none}
+  .sbx-bubble{position:relative;background:var(--x-card);border:1.5px solid var(--x-line);border-radius:16px;padding:.5rem .8rem;font:700 1.05rem/1.25 system-ui,sans-serif;max-width:19rem;color:var(--x-ink)}
+  .sbx-bubble:before{content:"";position:absolute;left:50%;top:-7px;width:11px;height:11px;margin-left:-6px;background:var(--x-card);border-left:1.5px solid var(--x-line);border-top:1.5px solid var(--x-line);transform:rotate(45deg)}
+  .sbx-games{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:26rem}
+  .sbx-game{border:0;border-radius:18px;padding:.6rem .4rem;color:#fff;font:800 1rem system-ui,sans-serif;text-align:center;min-height:4.4rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+  .sbx-game .ic{font-size:1.6rem;line-height:1}.sbx-game small{font-weight:600;font-size:.74rem;opacity:.95}
+  .sbx-quest{width:100%;max-width:26rem;border:1.5px solid var(--x-line);background:var(--x-card);border-radius:16px;padding:.55rem .7rem;display:flex;gap:.6rem;align-items:center;text-align:start}
+  .sbx-quest .t{flex:1;font:800 .85rem system-ui,sans-serif}.sbx-quest .t small{display:block;font-weight:600;color:var(--x-sub);font-size:.76rem;margin-top:1px}
+  .sbx-bar{height:9px;border-radius:9px;background:var(--x-line);margin-top:5px;overflow:hidden}.sbx-bar i{display:block;height:100%;background:#FFB800;border-radius:9px}
+  .sbx-xp{background:var(--x-gold);color:var(--x-goldink);font:900 .74rem system-ui,sans-serif;border-radius:99px;padding:3px 9px;white-space:nowrap;display:inline-block}
+  .sbx-xp.done{background:var(--x-okbg);color:var(--x-tag)}
+  .sbtu .sbtu-log{padding:0 .75rem;gap:.7rem;margin:.4rem 0}
+  .sbx-row{display:flex;gap:6px;align-items:flex-start}.sbx-av{flex:none;margin-top:-2px;line-height:0}
+  .sbx-row .sbtu-a{flex:1;min-width:0;background:var(--x-card);border:1.5px solid var(--x-line);color:var(--x-ink)}
+  .sbx-row .sbtu-a.sbx-soft{background:var(--x-soft);font-weight:600}
+  .sbtu .sbtu-q{background:var(--x-user);color:#fff;font:600 1.02rem/1.35 system-ui,sans-serif;padding:.6rem .95rem}
+  .sbtu .sbtu-ai{font-size:1.1rem;line-height:1.55;font-weight:600}
+  .sbtu .sbtu-direct{font-size:1.08rem}
+  .sbx-tag{display:inline-block;background:var(--x-okbg);color:var(--x-tag);font:800 .74rem system-ui,sans-serif;border-radius:6px;padding:2px 7px}
+  .sbx-quick{display:flex;flex-wrap:wrap;gap:6px;padding-inline-start:54px;margin-top:-.2rem}
+  .sbx-qb{min-height:44px;border-radius:14px;padding:0 12px;display:inline-flex;align-items:center;gap:5px;font:800 .88rem system-ui,sans-serif;border:1.5px solid var(--x-line);background:var(--x-card);color:var(--x-ink);cursor:pointer}
+  .sbx-qb.g{background:#22C7A0;border-color:#22C7A0;color:#fff;box-shadow:0 3px 0 #139878}.sbx-qb.p{background:var(--x-pri);border-color:var(--x-pri);color:var(--x-priink);box-shadow:0 3px 0 var(--x-edge)}
+  .sbx-qb.on{background:var(--x-okbg);color:var(--x-tag);border-color:#22C7A0;box-shadow:none}.sbx-qb:disabled{opacity:.6}
+  .sbx-qb .sbx-xp{padding:1px 6px;font-size:.66rem}
+  .sbx-note{padding-inline-start:54px;font:600 .82rem system-ui,sans-serif;color:var(--x-sub)}
+  .sbx-rep{margin-inline-start:auto}
+  .sbx-big{width:100%;min-height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:6px;font:900 1rem system-ui,sans-serif;margin-top:.5rem;border:2px solid var(--x-line);background:var(--x-card);color:var(--x-pri);cursor:pointer}
+  .sbx-big.p{background:var(--x-pri);border-color:var(--x-pri);color:var(--x-priink);box-shadow:0 4px 0 var(--x-edge)}
+  .sbx-opt{width:100%;min-height:48px;border:2px solid var(--x-line);background:var(--x-card);color:var(--x-ink);border-radius:14px;display:flex;align-items:center;gap:9px;padding:.2rem 12px;font:700 1rem system-ui,sans-serif;margin-top:6px;cursor:pointer;text-align:start}
+  .sbx-opt i{font-style:normal;flex:none;width:28px;height:28px;border-radius:8px;background:var(--x-soft);display:grid;place-items:center;font-size:.85rem;font-weight:900}
+  .sbx-opt.ok{border-color:#22C7A0;background:var(--x-okbg)}.sbx-opt.bad{border-color:#F59E0B;background:var(--x-warnbg)}
+  .sbx-prog{height:10px;border-radius:10px;background:var(--x-line);overflow:hidden;margin:7px 0 4px}.sbx-prog i{display:block;height:100%;background:#22C7A0}
+  .sbx-result{display:flex;flex-direction:column;align-items:center;gap:.5rem;text-align:center;padding:.4rem 0}
+  .sbx-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+  .sbx-ovl{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}.sbx-ovl[hidden]{display:none}
+  .sbtu-panel .sbx-ovl{position:absolute}
+  .sbx-sheet{background:var(--x-bg);color:var(--x-ink);width:100%;max-height:85%;overflow:auto;border-radius:22px 22px 0 0;padding:14px 14px 16px}
+  .sbx-sheet h3{margin:0 0 2px;font-size:1.05rem}.sbx-sheet small{color:var(--x-sub)}
+  .sbx-chs{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+  .sbx-ch{min-width:46px;min-height:44px;border-radius:12px;border:2px solid var(--x-line);background:var(--x-card);color:var(--x-ink);font:800 .95rem system-ui,sans-serif;padding:0 12px;cursor:pointer}
+  .sbx-ch.on{background:var(--x-pri);border-color:var(--x-pri);color:var(--x-priink)}
+  .sbx-saved{background:var(--x-card);border:1.5px solid var(--x-line);border-radius:14px;padding:.6rem .7rem;margin-top:8px;font-size:.95rem;line-height:1.5}.sbx-saved b{display:block;margin-bottom:2px}
+  .sbtu .sbtu-dock{position:sticky;bottom:0;flex:none;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));border-top:1.5px solid var(--x-line);background:var(--x-card)}
+  .sbtu .sbtu-input{position:static;background:none;padding:0;gap:7px;align-items:center}
+  .sbtu .sbtu-input textarea{box-sizing:border-box;min-height:48px;border:2px solid var(--x-line);border-radius:24px;padding:.7rem 1rem;background:var(--x-bg);color:var(--x-ink);font-size:16px}
+  .sbtu .sbtu-input textarea:focus{border-color:var(--x-pri)}
+  .sbtu .sbtu-mic,.sbtu .sbtu-send,.sbtu-panel .sbtu-mic,.sbtu-panel .sbtu-send{width:48px;height:48px;border-radius:50%;flex:none;padding:0;font-size:1.2rem}
+  .sbtu .sbtu-input .sbtu-mic{background:var(--x-soft);border:1.5px solid var(--x-line)}
+  .sbtu .sbtu-input .sbtu-send{background:var(--x-pri);color:var(--x-priink);box-shadow:0 3px 0 var(--x-edge)}
+  .sbtu .sbtu-foot{font-size:.7rem;color:var(--x-sub);margin-top:5px}
+  @media (prefers-reduced-motion:reduce){.sbtu *{animation:none!important}}
+  html:not(.sb-light) .sbtu.sbx-app .sbx-xp{background:#5a4410!important;color:#FFE9A8!important}
+  html:not(.sb-light) .sbtu.sbx-app .sbx-xp.done,html:not(.sb-light) .sbtu.sbx-app .sbx-tag{background:#0C3B3A!important;color:#7CF0CF!important}
+  html:not(.sb-light) .sbtu.sbx-app .sbx-off{background:#4a3410!important;color:#FFD790!important}
+  html:not(.sb-light) .sbtu.sbx-app .sbx-qb.g,html:not(.sb-light) .sbtu.sbx-app .sbx-game{color:#fff!important}
+  html:not(.sb-light) .sbtu.sbx-app .sbx-qb.p,html:not(.sb-light) .sbtu.sbx-app .sbx-big.p{color:#04204A!important;background:#5AAEFF!important}
+  html:not(.sb-light) .sbtu.sbx-app .sbx-qb.on{background:#0C3B3A!important;color:#7CF0CF!important}
+  html:not(.sb-light) .sbtu.sbx-app .sbx-sheet,html:not(.sb-light) .sbtu.sbx-app .sbx-ch,html:not(.sb-light) .sbtu.sbx-app .sbx-opt,html:not(.sb-light) .sbtu.sbx-app .sbx-qb,html:not(.sb-light) .sbtu.sbx-app .sbx-big,html:not(.sb-light) .sbtu.sbx-app .sbx-quest,html:not(.sb-light) .sbtu.sbx-app .sbx-saved,html:not(.sb-light) .sbtu.sbx-app .sbx-scope,html:not(.sb-light) .sbtu.sbx-app .sbx-sq,html:not(.sb-light) .sbtu.sbx-app .sbx-bubble{background:var(--x-card)!important;color:var(--x-ink)!important}
+  html:not(.sb-light) .sbtu.sbx-app .sbx-ch.on{background:#5AAEFF!important;color:#04204A!important}
+  html:not(.sb-light) .sbtu.sbx-app .sbx-row .sbtu-a.sbx-soft{background:var(--x-soft)!important}
+  html:not(.sb-light) .sbtu.sbx-app .sbx-opt.ok{background:#0C3B3A!important}html:not(.sb-light) .sbtu.sbx-app .sbx-opt.bad{background:#4a3410!important}
+  .sbtu .sbx-row,.sbtu .sbx-big,.sbtu .sbx-quick{scroll-margin-bottom:130px}
+  .sbtu .sbtu-tt b{color:var(--x-ink)}.sbtu .sbtu-tt small{color:var(--x-sub)}.sbtu .sbtu-top{border-bottom-color:var(--x-line);background:var(--x-bg)}
 `;
   function addCss() { if (document.getElementById('sbtu-css')) return; const s = document.createElement('style'); s.id = 'sbtu-css'; s.textContent = CSS; document.head.appendChild(s); }
 
@@ -562,16 +636,16 @@
     if (r.image) h += '<img class="sbtu-pic" src="' + esc(r.image) + '" alt="Your picture">';
     if (r.ai && r.reading && !r.offtopic) h += '<div class="sbtu-src" style="margin:0 0 .3rem">📖 From your open book: ' + esc(readingLabel(r.reading)) + '</div>';
     if (r.ai) h += '<div class="sbtu-direct sbtu-ai' + (r.offtopic ? ' off' : '') + '" dir="' + dirOf(r.ai) + '">' + aiHtml(r.ai) + '</div>'
-      + '<div style="text-align:end;margin:-.2rem 0 .3rem"><button type="button" class="sbtu-btn alt" data-act="flag" data-a="' + idx + '" style="font-size:.78rem;padding:.2rem .55rem" title="Report a wrong, unsafe or unkind answer">⚑ Report this answer</button></div>';
+      + '<div style="text-align:end;margin:-.2rem 0 .3rem"><button type="button" class="sbtu-btn alt" data-act="flag" data-a="' + idx + '" style="font-size:.78rem;padding:.2rem .55rem" title="Report a wrong, unsafe or unkind answer">⚑ Report</button></div>';
     if (r.notice) {
       const need = r.limit ? (r.signedIn ? '<button type="button" class="sbtu-btn" data-act="plans">See the plans</button>' : '<button type="button" class="sbtu-btn" data-act="signin">Create a free account</button><button type="button" class="sbtu-btn alt" data-act="plans">See the plans</button>') : '';
       h += '<div class="sbtu-warn">' + esc(r.notice) + (need ? '<div style="margin-top:.4rem">' + need + '</div>' : '') + '</div>';
     }
     if (r.ai && (r.offtopic || r.noBooks)) return h;
     if (!r.ai && r.busy) h += '<div class="sbtu-src">⚠ The AI could not answer right now. Here is what I found in the books.</div>';
-    if (!r.ai && r.offline) h += '<div class="sbtu-src">📴 You are offline. Here is what I found in the books on this device.</div>';
+    if (!r.ai && r.offline) h += '<div class="sbtu-src"><span class="sbx-tag">📴 From your books</span></div>';
     if (r.help) h += helpHtml(r.help);
-    if (!r.ai && r.noBooks) return r.notice || r.help ? h : h + '<div class="sbtu-warn">' + (r.offline ? 'I need the internet to answer questions about SpaceBook plans and features. Connect and ask again.' : 'The AI could not answer right now. Please try again in a minute.') + '</div>';
+    if (!r.ai && r.noBooks) return r.notice || r.help ? h : h + '<div class="sbtu-warn">' + (r.offline ? 'I need the internet to answer questions about SpaceBook plans and features. Connect and ask again.' : 'Oops! I could not answer just now. It is not your fault.') + '</div>';
     const lean = !!(r.ai && !CFG.sources);  // the administrator turned the book passages off under AI answers
     const cut = h.length;                   // under an AI answer the book's own material folds away (a side panel is narrow)
     if (r.exercise) {
@@ -627,58 +701,286 @@
     if (r.ai && h.length > cut) return h.slice(0, cut) + '<details class="sbtu-more"><summary>📖 See it in the books</summary>' + h.slice(cut) + '</details>';
     return h;
   }
-  function logHtml() {
-    return S.log.map((e, i) => '<div class="sbtu-q" dir="' + dirOf(e.q) + '">' + esc(e.q) + '</div><div class="sbtu-a" data-i="' + i + '">' + (e.r ? answerHtml(e.r, i) : '<span class="sbtu-dots"><i></i><i></i><i></i></span> <span class="sbtu-prog">' + esc(e.progress || 'Looking in the books…') + '</span>') + '</div>').join('');
+  // ---------- the chat: the child's question, Spaco and its answer card, the quick buttons ----------
+  const hasContent = r => !!(r.exercise || r.help || r.direct || r.definition || r.meaning || (r.passages && r.passages.length) || (r.questions && r.questions.length) || (r.chapters && r.chapters.length));
+  // nothing could be shown: the AI did not answer (or something broke) and the books gave nothing
+  const failed = r => !r.ai && !r.notice && !r.help && !r.chat && !hasContent(r) && !!(r.busy || r.error || (r.noBooks && !r.offline));
+  const row = (face, inner, i, cls) => '<div class="sbx-row" data-i="' + i + '"><div class="sbx-av">' + spaco(face, 44) + '</div><div class="sbtu-a' + (cls ? ' ' + cls : '') + '">' + inner + '</div></div>';
+  function quickHtml(e, i) {
+    const r = e.r;
+    if (failed(r) || r.notice || !(r.ai || hasContent(r))) return '';
+    const t = topicOf(r), canSimple = !!r.ai && !isOffline() && CFG.ai, text = plainOf(r);
+    const reward = !!t && rewardFor(questRead(lstore(), dayOf(new Date())), topicKey(t));
+    return '<div class="sbx-quick"><button type="button" class="sbx-qb g' + (e.gotit ? ' on' : '') + '" data-act="gotit" data-a="' + i + '">' + (e.gotit ? '✓ Got it' : '👍 Got it') + '</button>' +
+      (canSimple ? '<button type="button" class="sbx-qb" data-act="simpler" data-a="' + i + '">🧒 Simpler</button>' : '') +
+      (t ? '<button type="button" class="sbx-qb p" data-act="quiz" data-a="' + i + '"' + (e.quizBusy ? ' disabled' : '') + '>🎯 ' + (e.quizBusy ? 'Making your quiz…' : 'Quiz me') + (reward && !e.quizBusy ? ' <span class="sbx-xp">+XP</span>' : '') + '</button>' : '') +
+      (text ? '<button type="button" class="sbx-qb' + (e.saved ? ' on' : '') + '" data-act="save1" data-a="' + i + '">' + (e.saved ? '✓ Saved' : '🔖 Save') + '</button>' : '') + '</div>' +
+      (e.gotit ? '<div class="sbx-note">Great! 🎉 Keep going!</div>' : '') + (e.quizMsg ? '<div class="sbx-note">' + esc(e.quizMsg) + '</div>' : '');
   }
+  function logHtml() {
+    return S.log.map((e, i) => {
+      if (e.quiz) return quizHtml(e, i);
+      const q = '<div class="sbtu-q" dir="' + dirOf(e.q) + '">' + esc(e.q) + '</div>';
+      if (!e.r) return q + '<div class="sbx-row" data-i="' + i + '"><div class="sbx-av">' + spaco('think', 52) + '</div><div class="sbtu-a"><span class="sbtu-dots"><i></i><i></i><i></i></span> <b>Spaco is thinking…</b><div class="sbtu-src sbtu-prog">' + esc(e.progress || 'Looking in your books…') + '</div></div></div>';
+      const r = e.r, bad = failed(r);
+      const pre = r.offline && !r.ai ? row('worried', '<b>No internet right now.</b><br>I can still answer from the books on this phone!', i, 'sbx-soft') : '';
+      const face = e.gotit ? 'cheer' : r.ai ? 'happy' : r.notice ? 'worried' : bad ? 'sad' : 'smile';
+      const btns = bad ? '<button type="button" class="sbx-big p" data-act="retry" data-a="' + i + '">🔄 Try again</button>' + (r.noBooks ? '<button type="button" class="sbx-big" data-act="books" data-a="' + i + '">📖 Look in my books</button>' : '') : '';
+      return q + pre + row(face, answerHtml(r, i) + btns, i) + quickHtml(e, i);
+    }).join('');
+  }
+  function toggleSave(i) {
+    const e = S.log[i]; if (!e || !e.r) return;
+    const list = savedRead(), text = plainOf(e.r).slice(0, 900);
+    if (e.saved) { const k = list.findIndex(x => x.q === e.q && x.a === text); if (k >= 0) list.splice(k, 1); e.saved = false; }
+    else if (text) { list.unshift({q: e.q, a: text, t: Date.now()}); e.saved = true; }
+    savedWrite(list); repaint(i);
+  }
+  function quizPick(i, v) {
+    const e = S.log[i], z = e && e.quiz; if (!z || z.done || z.picked >= 0) return;
+    const it = z.items[z.i]; if (!it || !(v >= 0 && v < it.o.length)) return;
+    z.picked = v;
+    const ok = v === it.a; if (ok) z.right++;
+    if (z.reward) payAnswer(ok);
+    repaint(i);
+  }
+  function quizNext(i) {
+    const e = S.log[i], z = e && e.quiz; if (!z || z.done || z.picked < 0) return;
+    if (z.i + 1 < z.items.length) { z.i++; z.picked = -1; }
+    else { z.done = true; const st = lstore(), q = questRead(st, dayOf(new Date())); questFinish(q); questWrite(st, q); }
+    repaint(i, true);
+  }
+  function quizAgain(i) { const e = S.log[i], z = e && e.quiz; if (z) beginQuiz(z.items, z.t); }
+  function retryAnswer(i) { const e = S.log[i]; if (!e || S.busy || !e.q) return; const t = e.q; S.log.splice(i, 1); submit(t); }
+  // the AI did not answer: Spaco looks in the books on this device instead
+  async function booksOnly(i) {
+    const e = S.log[i]; if (!e || !e.r || S.busy) return;
+    const text = e.q; let r;
+    S.busy = true; e.r = null; e.progress = 'Looking in the books…'; repaint(i);
+    try { r = await answer(text, msg => { e.progress = msg; const el = document.querySelector('.sbtu-log > .sbx-row:last-child .sbtu-prog'); if (el) el.textContent = msg; }); r.fixed = ''; r.exercise = null; r.image = ''; r.reading = null; }
+    catch (x) { r = {q: text, passages: [], questions: [], chapters: [], scope: 'the books', error: String(x && x.message || x)}; }
+    e.r = r; S.busy = false; paint();
+  }
+  // ---------- Spaco's face: the same drawing as the app's Spaco (docs/MASCOT.md), a few faces for the chat ----------
+  const FACES = {
+    smile: {eye: 'open', mouth: 'smile'}, happy: {eye: 'happy', mouth: 'smile', arms: 'up'}, cheer: {eye: 'happy', mouth: 'big', arms: 'up'}, greet: {eye: 'happy', mouth: 'big', arms: 'wave'},
+    think: {eye: 'open', mouth: 'think', px: -1, py: -1, brow: 3, arms: 'think'}, sad: {eye: 'open', mouth: 'frown', brow: 1, py: 1}, worried: {eye: 'open', mouth: 'flat', brow: 1, sweat: true},
+    wide: {eye: 'wide', mouth: 'smile', brow: 2}, talk: {eye: 'open', mouth: 'talk'}};
+  function spacoSvg(o) {
+    o = Object.assign({eye: 'open', mouth: 'smile', px: 0, py: 0, brow: 0, arms: 'down', size: 44, cheeks: true, sweat: false, star: false}, o);
+    const ink = '#1B2347', E = (cx, k) => {
+      const px = o.px * 4, py = o.py * 3;
+      if (k === 'happy') return '<path d="M' + (cx - 7) + ' 56 Q' + cx + ' 46 ' + (cx + 7) + ' 56" stroke="' + ink + '" stroke-width="3.2" fill="none" stroke-linecap="round"/>';
+      const r = k === 'wide' ? 10.5 : 8.5, pr = k === 'wide' ? 3.5 : 5;
+      return '<circle cx="' + cx + '" cy="52" r="' + r + '" fill="#fff"/><circle cx="' + (cx + px) + '" cy="' + (52 + py) + '" r="' + pr + '" fill="' + ink + '"/><circle cx="' + (cx + px + 1.6) + '" cy="' + (52 + py - 1.8) + '" r="1.5" fill="#fff"/>';
+    };
+    const M = {
+      smile: '<path d="M50 72 Q60 82 70 72" stroke="' + ink + '" stroke-width="3.2" fill="none" stroke-linecap="round"/>',
+      big: '<path d="M46 70 Q60 92 74 70 Z" fill="' + ink + '"/><path d="M52 80 Q60 76 68 80 Q60 86 52 80Z" fill="#FF7A8A"/>',
+      flat: '<path d="M52 76 L68 76" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"/>',
+      frown: '<path d="M50 80 Q60 70 70 80" stroke="' + ink + '" stroke-width="3.2" fill="none" stroke-linecap="round"/>',
+      talk: '<ellipse cx="60" cy="76" rx="6.5" ry="5" fill="' + ink + '"/><ellipse cx="60" cy="78" rx="3.5" ry="2" fill="#FF7A8A"/>',
+      think: '<path d="M54 76 Q62 74 68 72" stroke="' + ink + '" stroke-width="3" fill="none" stroke-linecap="round"/>'}[o.mouth];
+    const br = o.brow === 1 ? '<path d="M33 38 L50 41M87 38 L70 41" stroke="' + ink + '" stroke-width="2.6" stroke-linecap="round"/>' : o.brow === 2 ? '<path d="M33 41 Q41 33 50 38M87 41 Q79 33 70 38" stroke="' + ink + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>' : o.brow === 3 ? '<path d="M33 36 L50 40M87 41 L70 36" stroke="' + ink + '" stroke-width="2.6" stroke-linecap="round"/>' : '';
+    const arm = {
+      down: '<ellipse cx="22" cy="78" rx="7" ry="10" fill="#3F8EF0" transform="rotate(20 22 78)"/><ellipse cx="98" cy="78" rx="7" ry="10" fill="#3F8EF0" transform="rotate(-20 98 78)"/>',
+      up: '<ellipse cx="18" cy="48" rx="7" ry="11" fill="#3F8EF0" transform="rotate(-25 18 48)"/><ellipse cx="102" cy="48" rx="7" ry="11" fill="#3F8EF0" transform="rotate(25 102 48)"/>',
+      wave: '<ellipse cx="22" cy="78" rx="7" ry="10" fill="#3F8EF0" transform="rotate(20 22 78)"/><ellipse cx="104" cy="42" rx="7" ry="11" fill="#3F8EF0" transform="rotate(30 104 42)"/>',
+      think: '<ellipse cx="22" cy="78" rx="7" ry="10" fill="#3F8EF0" transform="rotate(20 22 78)"/><ellipse cx="80" cy="86" rx="7" ry="10" fill="#3F8EF0" transform="rotate(60 80 86)"/>'}[o.arms];
+    return '<svg viewBox="0 0 120 120" width="' + o.size + '" height="' + o.size + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' +
+      (o.star ? '<path d="M60 18 L60 8" stroke="#3F8EF0" stroke-width="3"/><path d="M60 -2 l3 6 6 1 -5 4 1 6 -5-3 -5 3 1-6 -5-4 6-1z" fill="#FFC53D" transform="translate(0 4)"/>' : '') +
+      '<ellipse cx="46" cy="108" rx="11" ry="6" fill="#1F5FB8"/><ellipse cx="74" cy="108" rx="11" ry="6" fill="#1F5FB8"/>' + arm +
+      '<circle cx="60" cy="62" r="44" fill="#4C9AFF"/><path d="M26 40 Q34 24 52 20" stroke="#fff" stroke-opacity=".45" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="60" cy="90" rx="52" ry="9" fill="none" stroke="#FF9F1A" stroke-width="5" transform="rotate(-8 60 90)"/>' +
+      (o.cheeks ? '<circle cx="30" cy="68" r="6" fill="#FF8FA3" opacity=".6"/><circle cx="90" cy="68" r="6" fill="#FF8FA3" opacity=".6"/>' : '') +
+      E(42, o.eye) + E(78, o.eye) + br + M + (o.sweat ? '<path d="M92 40 q5 8 0 11 q-5 -3 0 -11z" fill="#9AD7FF"/>' : '') + '</svg>';
+  }
+  const spaco = (name, size, star) => spacoSvg(Object.assign({}, FACES[name] || FACES.smile, {size: size, star: !!star}));
   function paint() {
     const h = host(); if (!h) return;
     const root = h.querySelector('.sbtu');
     if (!root) { build(); return; }
     root.classList.toggle('has-log', S.log.length > 0);
-    const cs = root.querySelector('select[data-act="cls"]');
-    if (cs && +cs.value !== (S.cls || 0)) { cs.value = String(S.cls || 0); fillSubjects(); }
+    paintScope(); paintQuest(); paintSavedBtn();
     root.querySelector('.sbtu-log').innerHTML = logHtml();
-    const last = root.querySelector('.sbtu-a:last-of-type'), q = last && last.previousElementSibling;
-    if (HOST) { const sc = root.querySelector('.sbtu-log'); if (sc && q) sc.scrollTop = Math.max(0, q.offsetTop - 8); }
+    const rows = root.querySelectorAll('.sbtu-log > .sbx-row'), last = rows[rows.length - 1], q = last && last.previousElementSibling;
+    const top = q && q.classList.contains('sbtu-q') ? q : last;
+    if (HOST) { const sc = root.querySelector('.sbtu-log'); if (sc && top) sc.scrollTop = Math.max(0, top.offsetTop - 8); }
     else if (last && last.scrollIntoView) { try { last.scrollIntoView({block: 'nearest', behavior: 'smooth'}); } catch (e) { /* old webview */ } }
   }
-  function suggestions() {
-    const base = S.cls && AIDX && AIDX.subjects ? Object.keys(AIDX.subjects).filter(id => AIDX.subjects[id].cls === S.cls) : [];
-    const chips = ['What is photosynthesis?', 'Maths 11 exercise 3.5 question 3', 'How do I buy a plan?', 'نمک کیا ہے؟'];
-    return chips;
+  // the chat drawn again after a tap on a button (Got it, Save, a quiz answer): the place on the screen stays, the row that changed is kept in view
+  function repaint(i, start) {
+    const root = document.querySelector('.sbtu'); if (!root) return;
+    const log = root.querySelector('.sbtu-log'), keep = HOST ? log.scrollTop : 0;
+    root.classList.toggle('has-log', S.log.length > 0);
+    log.innerHTML = logHtml(); paintQuest(); paintSavedBtn();
+    if (HOST) log.scrollTop = keep;
+    if (i != null) {
+      const row = log.querySelector('.sbx-row[data-i="' + i + '"]'), nx = row && row.querySelector('[data-act="qnext"]'), el = start ? row : (nx || row);
+      if (el && el.scrollIntoView) { try { el.scrollIntoView({block: start ? 'start' : 'nearest'}); } catch (e) { /* old webview */ } }
+    }
   }
+  // ---------- the start screen: Spaco, four game cards, today's quest ----------
+  const GAMES = [
+    {k: 'maths', name: 'Maths', sub: 'Ask a sum', ic: '➗', bg: '#2F8CFF', q: ['What is a fraction?', 'How do I add fractions?', 'What is a quadratic equation?']},
+    {k: 'science', name: 'Science', sub: 'Ask why', ic: '🔬', bg: '#1FB89A', q: ['Why do plants need sunlight?', 'What is photosynthesis?', 'What is Newton\'s first law of motion?']},
+    {k: 'english', name: 'English', sub: 'Ask a word', ic: '📖', bg: '#F58220', q: ['What is a noun?', 'What is a verb?', 'What is a metaphor?']},
+    {k: 'test', name: 'My test', sub: 'Get ready', ic: '🎯', bg: '#7C5CFF', q: ['Help me with test preparation']},
+  ];
+  const bandOf = c => (c >= 9 ? 2 : c >= 6 ? 1 : 0);
+  const gameQuestion = (g, cls) => g.q.length === 1 ? g.q[0] : g.q[Math.min(g.q.length - 1, bandOf(cls || 5))];
+  const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+  const noNet = () => isOffline() || (CFG.checked && !CFG.ai);
+  function paintWelcome() {
+    const hero = document.querySelector('.sbtu [data-hero]'), b = document.querySelector('.sbtu [data-bubble]'); if (!hero || !b) return;
+    hero.innerHTML = spaco(noNet() ? 'worried' : 'greet', 80, true);
+    b.textContent = noNet() ? 'No internet. I can still answer from your books!' : 'Hi! What do you want to learn today?';
+  }
+  // ---------- the daily quest and what pays XP (only finishing a quiz on a topic does; asking never does) ----------
+  const QUEST_KEY = 'sbtutor:quest:v1', QUEST_MAX = 3, QUIZ_MIN = 3, QUIZ_MAX = 5, SAVED_KEY = 'sbtutor:saved:v1', SAVED_MAX = 30;
+  const dayOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const lstore = () => { try { return window.localStorage; } catch (e) { return null; } };
+  function questRead(store, day) {
+    let q = null; try { q = JSON.parse((store && store.getItem(QUEST_KEY)) || 'null'); } catch (e) { q = null; }
+    if (!q || q.day !== day || !Array.isArray(q.topics)) q = {day, n: 0, fin: 0, topics: []};
+    q.n = +q.n || 0; q.fin = +q.fin || 0; return q;
+  }
+  const questWrite = (store, q) => { try { if (store) store.setItem(QUEST_KEY, JSON.stringify(q)); } catch (e) { /* storage blocked: the quest lasts this visit */ } };
+  // a quiz pays XP when its topic has not paid today and fewer than QUEST_MAX quizzes paid today
+  const rewardFor = (q, key) => !!key && q.n < QUEST_MAX && q.topics.indexOf(key) < 0;
+  const questStart = (q, key) => { q.n++; q.topics.push(key); return q; };
+  const questFinish = q => { q.fin++; return q; };
+  const questDone = q => q.fin >= 1;
+  function paintQuest() {
+    const el = document.querySelector('.sbtu [data-quest]'); if (!el) return;
+    const done = questDone(questRead(lstore(), dayOf(new Date())));
+    el.innerHTML = '<div style="font-size:1.5rem" aria-hidden="true">🎁</div><div class="t">Daily quest<small>' + (done ? 'Done! See you tomorrow.' : 'Ask, then take a quiz') + '</small><div class="sbx-bar"><i style="width:' + (done ? 100 : 0) + '%"></i></div></div><span class="sbx-xp' + (done ? ' done' : '') + '">' + (done ? 'Done ✓' : 'Earn XP') + '</span>';
+  }
+  // ---------- a quiz on the topic of an answer: 3 to 5 of the books' own MCQs ----------
+  function topicOf(r) {
+    if (!r) return null;
+    const p = (r.passages || [])[0], x = (r.questions || [])[0];
+    const t = p ? {cls: p.cls, sid: p.sid, u: p.u, subject: p.subject, chapter: p.chapter} : x ? {cls: x.cls, sid: x.it.s, u: x.it.u, subject: x.subject, chapter: x.chapter} : null;
+    if (!t || !(t.cls >= 1 && t.cls <= 12) || !t.sid) return null;
+    t.u = Number.isInteger(t.u) ? t.u : -1;
+    return t;
+  }
+  const topicKey = t => t.cls + '|' + t.sid + '|' + t.u;
+  const mcqOk = it => !!it && it.y === 'mcq' && Array.isArray(it.o) && it.o.length >= 2 && it.o.length <= 5 && Number.isInteger(it.a) && it.a >= 0 && it.a < it.o.length && String(it.q || '').length > 5;
+  function pickQuiz(items, topic, tokens, max) {
+    const same = (items || []).filter(it => it.s === topic.sid && mcqOk(it));
+    let pool = topic.u >= 0 ? same.filter(it => it.u === topic.u) : same;
+    if (pool.length < QUIZ_MIN) pool = same;
+    const want = new Set(tokens || []), seen = new Set();
+    const ranked = pool.map((it, i) => ({it, i, sc: contentTokens(it.q).filter(t => want.has(t)).length})).sort((a, b) => b.sc - a.sc || a.i - b.i);
+    const out = [];
+    for (const x of ranked) { const k = String(x.it.q).trim().toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(x.it); if (out.length >= max) break; }
+    return out.length >= QUIZ_MIN ? out : [];
+  }
+  async function startQuiz(i) {
+    const e = S.log[i]; if (!e || !e.r || e.quizBusy) return;
+    const t = topicOf(e.r); if (!t) return;
+    e.quizBusy = true; e.quizMsg = ''; repaint(i);
+    let items = [];
+    try { const rec = await loadClass(t.cls); items = pickQuiz(rec.qItems || [], t, contentTokens(e.q), QUIZ_MAX); } catch (x) { items = []; }
+    e.quizBusy = false;
+    if (items.length < QUIZ_MIN) { e.quizMsg = 'I do not have quiz questions for this topic yet. Ask me about another one!'; repaint(i); return; }
+    beginQuiz(items, t);
+  }
+  function beginQuiz(items, t) {
+    const store = lstore(), q = questRead(store, dayOf(new Date())), key = topicKey(t), reward = rewardFor(q, key);
+    if (reward) { questStart(q, key); questWrite(store, q); }
+    S.log.push({q: '', quiz: {items, t, i: 0, picked: -1, right: 0, reward, done: false}});
+    repaint(S.log.length - 1, true);
+  }
+  // the one progress engine: a quiz answer goes through SBStudyLog.answer, which the app tells PlayState (reader_bridge.js), exactly like a book MCQ
+  function payAnswer(ok) { try { if (window.SBStudyLog && typeof window.SBStudyLog.answer === 'function') window.SBStudyLog.answer(ok); } catch (e) { /* the study log is not on this page */ } }
+  const resultLine = (right, n) => right === n ? 'Perfect! ' + right + ' out of ' + n + '!' : right * 2 >= n ? right + ' out of ' + n + '! Great job!' : right + ' out of ' + n + '. Good try! Let us learn it again.';
+  function quizHtml(e, i) {
+    const z = e.quiz, n = z.items.length;
+    if (z.done) {
+      return '<div class="sbx-row" data-i="' + i + '"><div class="sbtu-a sbx-soft"><div class="sbx-result">' + spaco(z.right * 2 >= n ? 'cheer' : 'happy', 84, true) + '<div class="sbx-bubble" style="font-size:1.1rem">' + esc(resultLine(z.right, n)) + '</div>' +
+        '<div class="sbx-chips">' + (z.reward ? '<span class="sbx-xp">⭐ XP earned</span>' : '<span class="sbx-xp done">Practice round: no XP this time</span>') + '<span class="sbx-xp done">🎁 Daily quest done</span></div>' +
+        '<button type="button" class="sbx-big p" data-act="qask">Ask another question</button><button type="button" class="sbx-big" data-act="qagain" data-a="' + i + '">Try the quiz again</button></div></div></div>';
+    }
+    const it = z.items[z.i], right = z.picked === it.a, done = z.picked >= 0;
+    const opts = it.o.map((o, k) => '<button type="button" class="sbx-opt' + (done ? (k === it.a ? ' ok' : k === z.picked ? ' bad' : '') : '') + '" data-act="qpick" data-a="' + i + '" data-v="' + k + '" dir="' + dirOf(o) + '"' + (done ? ' disabled' : '') + '><i>' + 'ABCDE'[k] + '</i><span>' + fmt(o) + '</span></button>').join('');
+    const fb = !done ? '' : '<div class="sbtu-direct" style="margin-top:.5rem">' + (right ? '✨ Right! Well done.' : 'Not quite. The answer is <b>' + 'ABCDE'[it.a] + '</b>: ' + fmt(it.o[it.a])) + '</div><button type="button" class="sbx-big p" data-act="qnext" data-a="' + i + '">' + (z.i + 1 < n ? 'Next ▸' : 'See my result') + '</button>';
+    return '<div class="sbx-row" data-i="' + i + '"><div class="sbx-av">' + spaco(done ? (right ? 'cheer' : 'happy') : 'wide', 44) + '</div><div class="sbtu-a"><b>Quiz time' + (z.t.chapter ? ': ' + esc(String(z.t.chapter).slice(0, 60)) : '') + '</b><div class="sbx-prog"><i style="width:' + Math.round(100 * (z.i + (done ? 1 : 0)) / n) + '%"></i></div><div class="sbtu-src" style="margin:0">Question ' + (z.i + 1) + ' of ' + n + '</div>' +
+      '<div dir="' + dirOf(it.q) + '" style="font-weight:800;font-size:1.08rem;margin-top:.5rem;line-height:1.45">' + fmt(it.q) + '</div>' + opts + fb + '</div></div>';
+  }
+  // ---------- saved answers (on this device) ----------
+  function savedRead() { try { const a = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function savedWrite(a) { try { localStorage.setItem(SAVED_KEY, JSON.stringify(a.slice(0, SAVED_MAX))); } catch (e) { /* storage blocked */ } }
+  function plainOf(r) {
+    const strip = s => String(s || '').replace(/\*\*/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (r.ai) return strip(r.ai);
+    if (r.help && r.help.lines) return strip(r.help.lines.join(' '));
+    if (r.direct && r.direct.sents && r.direct.sents[0]) return strip(r.direct.sents[0].s);
+    if (r.definition) return strip(r.definition.s);
+    if (r.passages && r.passages[0]) return strip(r.passages[0].text);
+    return '';
+  }
+  function paintSavedBtn() { const b = document.querySelector('.sbtu [data-savedbtn]'); if (b) b.hidden = !savedRead().length; }
+  // ---------- class and subject: set by itself, changed from one small sheet ----------
+  const subjName = id => (AIDX && AIDX.subjects && AIDX.subjects[id] && AIDX.subjects[id].name) || '';
+  function paintScope() {
+    const el = document.querySelector('.sbtu [data-scope]'); if (!el) return;
+    el.textContent = S.cls ? 'Class ' + S.cls + (S.subject && subjName(S.subject) ? ' · ' + subjName(S.subject) : '') : 'All classes';
+  }
+  function paintOvl() {
+    const ovl = document.querySelector('.sbtu [data-ovl]'), box = ovl && ovl.querySelector('[data-sheet]'); if (!box) return;
+    if (S.ovl === 'saved') {
+      const a = savedRead();
+      box.innerHTML = '<h3>Saved answers</h3><small>Kept on this phone.</small>' + (a.length ? a.map((x, k) => '<div class="sbx-saved"><b dir="' + dirOf(x.q) + '">' + esc(x.q) + '</b><div dir="' + dirOf(x.a) + '">' + esc(String(x.a).slice(0, 500)) + '</div><button type="button" class="sbx-qb" style="margin-top:6px" data-act="unsave" data-k="' + k + '">Remove</button></div>').join('') : '<div class="sbx-saved">Nothing saved yet.</div>') + '<button type="button" class="sbx-big p" data-act="ovlclose">Done</button>';
+      return;
+    }
+    const subs = S.cls && AIDX && AIDX.subjects ? Object.keys(AIDX.subjects).filter(id => AIDX.subjects[id].cls === S.cls) : [];
+    box.innerHTML = '<h3>Look in</h3><small>Spaco picked this for you. Change it if you want.</small>' +
+      '<div class="sbx-chs">' + [0].concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]).map(n => '<button type="button" class="sbx-ch' + ((S.cls || 0) === n ? ' on' : '') + '" data-act="setcls" data-v="' + n + '">' + (n ? n : 'All') + '</button>').join('') + '</div>' +
+      (S.cls ? '<div class="sbx-chs"><button type="button" class="sbx-ch' + (!S.subject ? ' on' : '') + '" data-act="setsub" data-v="">All subjects</button>' + subs.map(id => '<button type="button" class="sbx-ch' + (S.subject === id ? ' on' : '') + '" data-act="setsub" data-v="' + esc(id) + '">' + esc(subjName(id)) + '</button>').join('') + '</div>' : '') +
+      '<button type="button" class="sbx-big p" data-act="ovlclose">Done</button>';
+  }
+  function openOvl(kind) {
+    const ovl = document.querySelector('.sbtu [data-ovl]'); if (!ovl) return;
+    S.ovl = kind; ovl.hidden = false; paintOvl();
+    if (kind === 'scope' && !AIDX) getJson('content/assistant/index.json').then(ix => { AIDX = ix; paintOvl(); paintScope(); }).catch(() => { /* the subject list is only a convenience */ });
+  }
+  function closeOvl() { const ovl = document.querySelector('.sbtu [data-ovl]'); if (ovl) ovl.hidden = true; S.ovl = ''; }
+  function pickScope(cls, subject) { S.cls = cls; S.subject = subject; S.picked = true; S.userPicked = true; saveScope(); paintScope(); paintOvl(); }
   function build() {
     const h = host(); if (!h) return;
-    const panel = !!HOST;
-    const opts = ['<option value="0"' + (!S.cls ? ' selected' : '') + '>All classes</option>'].concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => '<option value="' + n + '"' + (S.cls === n ? ' selected' : '') + '>Class ' + n + '</option>')).join('');
-    const hour = new Date().getHours(), greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-    h.innerHTML = '<div class="sbtu' + (panel ? ' sbtu-panel' : '') + (S.log.length ? ' has-log' : '') + '">' +
-      '<header class="sbtu-top">' + (panel || inApp() ? '' : '<span class="sbtu-av" aria-hidden="true">🤖</span><div class="sbtu-tt"><b>SPACEBOOK AI</b><small>Study assistant · Classes 1 to 12</small></div>') +
-      '<span class="sbtu-live" data-live title="Checking the AI">CHECKING</span>' +
-      '<label class="sbtu-sel"><span class="sbtu-hide-s">Look in</span> <select data-act="cls" aria-label="Class to look in">' + opts + '</select></label><select class="sbtu-sel2" data-act="subject" aria-label="Subject" ' + (S.cls ? '' : 'disabled') + '><option value="">All subjects</option></select>' +
-      '<button type="button" class="sbtu-chip" data-act="clear" title="Start a new chat">New chat</button>' + (window.SBApp || panel ? '' : '<button type="button" class="sbtu-chip" data-act="save" title="Keep the files of the books on this device so Ask, Create Test and Grammar Stats work without internet">⬇ Offline</button>') + '<span class="sbtu-prog" data-save role="status"></span></header>' +
-      '<section class="sbtu-welcome"><div class="sbtu-spark" aria-hidden="true">✦</div><h2>' + greet + '!</h2><p>Ask me about your textbooks or about using SpaceBook, in English, اردو, پښتو or العربية. Spelling mistakes are fine. Without internet I still answer from the books.</p>' +
-      '<div class="sbtu-cards" role="group" aria-label="Examples">' + suggestions().map(c => '<button type="button" class="sbtu-card" data-act="try" data-q="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div></section>' +
+    const panel = !!HOST, app = inApp();
+    const games = GAMES.map(g => '<button type="button" class="sbx-game" style="background:' + g.bg + '" data-act="game" data-k="' + g.k + '"><span class="ic" aria-hidden="true">' + g.ic + '</span>' + g.name + '<small>' + g.sub + '</small></button>').join('');
+    h.innerHTML = '<div class="sbtu' + (panel ? ' sbtu-panel' : '') + (app ? ' sbx-app' : '') + (S.log.length ? ' has-log' : '') + '">' +
+      (panel || app ? '' : '<header class="sbtu-top"><span class="sbtu-av" aria-hidden="true">' + spaco('happy', 38) + '</span><div class="sbtu-tt"><b>ASK SPACO</b><small>Your study buddy · Classes 1 to 12</small></div></header>') +
+      '<div class="sbx-tools"><button type="button" class="sbx-scope" data-act="scope" aria-label="Choose class and subject"><span aria-hidden="true">📘</span><span data-scope>All classes</span><span class="sbx-car" aria-hidden="true">▾</span></button>' +
+      '<span class="sbx-off" data-off hidden>Offline</span>' +
+      '<button type="button" class="sbx-sq" data-act="saved" data-savedbtn hidden aria-label="Saved answers" title="Saved answers">🔖</button>' +
+      '<button type="button" class="sbx-sq" data-act="clear" aria-label="Start a new chat" title="New chat">＋</button>' +
+      (window.SBApp || panel || app ? '' : '<button type="button" class="sbx-sq" data-act="save" aria-label="Keep the books on this device" title="Keep the files of the books on this device so Ask, Create Test and Grammar Stats work without internet">⬇</button>') + '<span class="sbtu-prog" data-save role="status"></span></div>' +
+      '<section class="sbtu-welcome"><div data-hero>' + spaco('greet', 80, true) + '</div><div class="sbx-bubble" data-bubble>Hi! What do you want to learn today?</div>' +
+      '<div class="sbx-games" role="group" aria-label="Start with">' + games + '</div><div class="sbx-quest" data-quest></div></section>' +
       '<div class="sbtu-log" aria-live="polite">' + logHtml() + '</div>' +
       '<div class="sbtu-dock"><div class="sbtu-att" data-att hidden></div><div class="sbtu-input">' +
       '<button type="button" class="sbtu-mic" data-act="mic" title="Speak your question" aria-label="Speak your question">🎤</button>' +
       '<button type="button" class="sbtu-mic" data-act="pic" title="Send a picture of the question" aria-label="Send a picture of the question" hidden>📷</button><input type="file" accept="image/*" data-file hidden>' +
-      '<textarea rows="1" data-act="input" maxlength="1000" placeholder="Ask a question…" aria-label="Your question" dir="auto"></textarea><button type="button" class="sbtu-send" data-act="ask" aria-label="Send">➤</button></div>' +
-      '<div class="sbtu-foot"><span data-left></span>Answers come from SpaceBook books. Check important answers in the book.</div></div></div>';
+      '<textarea rows="1" data-act="input" maxlength="1000" placeholder="Ask Spaco…" aria-label="Your question" dir="auto"></textarea><button type="button" class="sbtu-send" data-act="ask" aria-label="Send">➤</button></div>' +
+      '<div class="sbtu-foot"><span data-left></span>Answers come from SpaceBook books. Check important answers in the book.</div></div>' +
+      '<div class="sbx-ovl" data-ovl data-act="ovl" hidden><div class="sbx-sheet" data-sheet></div></div></div>';
     const root = h.querySelector('.sbtu');
     root.addEventListener('click', onClick); root.addEventListener('change', onChange);
     const ta = root.querySelector('textarea');
     ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } });
     ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 112) + 'px'; });
     root.querySelector('[data-file]').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) attachPicture(f); });
-    fillSubjects(); paintLive(); paintLeft(); paintAtt(); checkLive();
+    paintScope(); paintQuest(); paintSavedBtn(); paintLive(); paintLeft(); paintAtt(); checkLive();
   }
   // the badge: LIVE AI when the server answers (the administrator switched it on and gave a key), OFFLINE when only the books on the device can
   function paintLive() {
-    const el = document.querySelector('.sbtu [data-live]'); if (!el) return;
-    const on = CFG.ai && (typeof navigator === 'undefined' || navigator.onLine !== false);
-    el.textContent = !CFG.checked ? 'CHECKING' : on ? 'LIVE AI' : 'OFFLINE'; el.className = 'sbtu-live ' + (!CFG.checked ? '' : on ? 'on' : 'off');
-    el.title = on ? 'The AI explains the books for you' : 'Answering from the books on this device';
+    const on = CFG.ai && !isOffline();
+    const off = document.querySelector('.sbtu [data-off]'); if (off) { off.hidden = !noNet(); off.title = 'Answering from the books on this phone'; }
+    paintWelcome();
     const pic = document.querySelector('.sbtu [data-act="pic"]'); if (pic) pic.hidden = !(on && CFG.images);
     if (!(on && CFG.images) && S.image) { S.image = ''; paintAtt(); }
   }
@@ -743,7 +1045,7 @@
     READ = reading;
     const entry = {q: text, r: null, progress: '', reading};
     S.log.push(entry); S.busy = true; paint();
-    const say = msg => { entry.progress = msg; const el = document.querySelector('.sbtu-a:last-of-type .sbtu-prog'); if (el) el.textContent = msg; };
+    const say = msg => { entry.progress = msg; const el = document.querySelector('.sbtu-log > .sbx-row:last-child .sbtu-prog'); if (el) el.textContent = msg; };
     (async () => {
       if (!CFG.checked) await checkLive();
       const live = CFG.ai && (typeof navigator === 'undefined' || navigator.onLine !== false);
@@ -932,7 +1234,25 @@
     const a = b.dataset.act;
     if (a === 'ask') submit();
     else if (a === 'try') submit(b.dataset.q);
-    else if (a === 'clear') { S.log = []; S.image = ''; paintAtt(); paint(); }
+    else if (a === 'clear') { S.log = []; S.image = ''; closeOvl(); paintAtt(); paint(); }
+    else if (a === 'scope') openOvl('scope');
+    else if (a === 'saved') openOvl('saved');
+    else if (a === 'ovlclose') closeOvl();
+    else if (a === 'ovl') { if (e.target === b) closeOvl(); }
+    else if (a === 'setcls') pickScope(+b.dataset.v || 0, '');
+    else if (a === 'setsub') pickScope(S.cls, b.dataset.v || '');
+    else if (a === 'game') { const g = GAMES.find(x => x.k === b.dataset.k); if (g && !S.busy) { S.subject = ''; saveScope(); submit(gameQuestion(g, S.cls)); } }
+    else if (a === 'gotit') { const en = S.log[+b.dataset.a]; if (en) { en.gotit = true; repaint(+b.dataset.a); } }
+    else if (a === 'simpler') { if (!S.busy) submit('Explain that again in simpler, shorter words, like for a young child.'); }
+    else if (a === 'quiz') startQuiz(+b.dataset.a);
+    else if (a === 'save1') toggleSave(+b.dataset.a);
+    else if (a === 'unsave') { const l = savedRead(); l.splice(+b.dataset.k, 1); savedWrite(l); paintSavedBtn(); if (l.length) paintOvl(); else closeOvl(); }
+    else if (a === 'qpick') quizPick(+b.dataset.a, +b.dataset.v);
+    else if (a === 'qnext') quizNext(+b.dataset.a);
+    else if (a === 'qagain') quizAgain(+b.dataset.a);
+    else if (a === 'qask') focusInput();
+    else if (a === 'retry') retryAnswer(+b.dataset.a);
+    else if (a === 'books') booksOnly(+b.dataset.a);
     else if (a === 'save') savePack(b);
     else if (a === 'mic') listen(b);
     else if (a === 'pic') { const f = document.querySelector('.sbtu [data-file]'); if (f) f.click(); }
@@ -965,8 +1285,13 @@
   function pickClass() {
     if (S.picked) return;
     if (!S.cls) { try { const m = /^cls(\d+)$/.exec(state.selectedClass || ''); if (m && +m[1] >= 1 && +m[1] <= 12) S.cls = +m[1]; } catch (e) { /* no class chosen yet */ } }
-    S.picked = true; saveScope();
+    if (!S.cls) { const c = autoClass(); if (c) S.cls = c; }
+    S.picked = true;
   }
+  // the class Spaco looks in when the child has not chosen one: the book open behind the chat, else the learner's class (set by the app)
+  let LEARNER_CLS = 0;
+  function autoClass() { let rd = null; try { rd = readingNow(); } catch (e) { rd = null; } return rd && +rd.cls >= 1 && +rd.cls <= 12 ? +rd.cls : LEARNER_CLS; }
+  function autoScope() { if (S.userPicked) return; const c = autoClass(); if (c) { S.cls = c; S.subject = ''; } paintScope(); }
   // the whole page (the Android app shows it in its assistant sheet)
   // A child (or parent) reports an AI answer: it goes to the team's report inbox (api/feedback.php, kind "answer") with the question and answer.
   async function reportAnswer(b) {
@@ -1004,6 +1329,7 @@
   }
   function focusInput() { const ta = document.querySelector('.sbtu textarea'); if (ta) try { ta.focus({preventScroll: true}); } catch (e) { ta.focus(); } }
   window.renderTutor = render;
+  try { ['online', 'offline'].forEach(ev => window.addEventListener(ev, () => { paintLive(); })); } catch (e) { /* no window events */ }
   // keep the files of Ask, Create Test and Grammar Stats on the device: each is fetched once (the service worker keeps what is asked for by its hash URL)
   async function savePack(btn) {
     const out = document.querySelector('[data-save]'); if (btn) btn.disabled = true;
@@ -1026,6 +1352,7 @@
     if (btn) btn.disabled = false;
   }
   // the app: the reader's context (SBApp.readingContext in the reader's WebView) handed to this chat; null when the chat was opened elsewhere
-  function setReading(v) { APP_READING = v && typeof v === 'object' && +v.cls ? v : null; }
-  window.SBTutor = {savePack, readingFrom, setReading, reading: () => readingNow(), ask: (q, scope) => { if (scope) { S.cls = +scope.cls || 0; S.subject = scope.subject || ''; } return answer(q); }, state: S, submit, mount, focus: focusInput, check: checkLive, config: CFG};
+  function setReading(v) { APP_READING = v && typeof v === 'object' && +v.cls ? v : null; autoScope(); }
+  function setLearnerClass(n) { LEARNER_CLS = +n >= 1 && +n <= 12 ? +n : 0; autoScope(); }
+  window.SBTutor = {savePack, readingFrom, setReading, setLearnerClass, pure: {rewardFor, questRead, questStart, questFinish, questDone, pickQuiz, topicOf, topicKey, mcqOk, resultLine, dayOf, gameQuestion, failed, hasContent, plainOf, QUEST_MAX, QUIZ_MIN, QUIZ_MAX, GAMES}, reading: () => readingNow(), ask: (q, scope) => { if (scope) { S.cls = +scope.cls || 0; S.subject = scope.subject || ''; } return answer(q); }, state: S, submit, mount, focus: focusInput, check: checkLive, config: CFG};
 })();

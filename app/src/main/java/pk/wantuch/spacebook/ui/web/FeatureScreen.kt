@@ -89,6 +89,8 @@ fun FeatureScreen(app: AppViewModel, page: String, title: String, onBack: (() ->
         if (controller.ready) {
             controller.setMode(false)
             // Ask SpaceBook: the book open in the reader behind the sheet, or none (js/sb_tutor.js SBTutor.setReading)
+            // and the learner's own class, which Spaco looks in until the child chooses another (SBTutor.setLearnerClass; 0 = none chosen yet)
+            if (page == "assistant") controller.run("window.SBTutor&&SBTutor.setLearnerClass&&SBTutor.setLearnerClass(${pk.wantuch.spacebook.domain.model.classNumber(state.classId)})")
             if (page == "assistant") controller.run("window.SBTutor&&SBTutor.setReading&&SBTutor.setReading(${pk.wantuch.spacebook.ui.assistant.Assistant.reading ?: "null"})")
             controller.openFeature(page)
         }
