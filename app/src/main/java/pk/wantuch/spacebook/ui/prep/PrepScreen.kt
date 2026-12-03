@@ -420,7 +420,7 @@ private fun WorldCard(t: PolicyTest, pct: Int, cleared: Int, levels: Int, modifi
     Box(
         modifier.padding(bottom = 5.dp).edge(lerp(bottom, Color.Black, .35f), 18.dp, 5.dp).clip(shape)
             .background(Brush.linearGradient(listOf(top, bottom)))
-            .clickable(role = Role.Button, onClickLabel = "Open the ${t.name} path", onClick = onClick).heightIn(min = 136.dp).padding(10.dp),
+            .clickable(role = Role.Button, onClickLabel = "Open the ${t.name} path", onClick = onClick).heightIn(min = 160.dp).padding(10.dp),
     ) {
         PercentRing(pct, Modifier.align(Alignment.TopEnd))
         Column(Modifier.align(Alignment.TopStart).padding(end = 40.dp)) {

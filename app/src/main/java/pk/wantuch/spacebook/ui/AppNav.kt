@@ -481,7 +481,11 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
     } // ModalNavigationDrawer
     // over the screens that have no top bar (quiz, reader, downloads ...) Spaco shows a small bubble for a few seconds; it never takes a tap
     if (!(showBar && route != Routes.PRACTICE) && route != Routes.AUTH && route != Routes.AUTH_SIGNUP && route != Routes.ONBOARDING && !pk.wantuch.spacebook.ui.assistant.Assistant.open) {
-        Box(Modifier.fillMaxSize()) { pk.wantuch.spacebook.ui.mascot.MascotToast(Modifier.align(androidx.compose.ui.Alignment.TopCenter)) }
+        Box(Modifier.fillMaxSize()) {
+            // on the quiz the title and the score sit at the top, so Spaco's bubble goes to the bottom there
+            if (route == Routes.QUIZ) pk.wantuch.spacebook.ui.mascot.MascotToast(Modifier.align(androidx.compose.ui.Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 12.dp))
+            else pk.wantuch.spacebook.ui.mascot.MascotToast(Modifier.align(androidx.compose.ui.Alignment.TopCenter))
+        }
     }
     Nudges.Host(app, profile.user, paid = profile.user?.paid == true || ownerOn, browsing = showBar, onPlans = { go(Routes.plans()) })
     if (pk.wantuch.spacebook.ui.assistant.Assistant.open) {
