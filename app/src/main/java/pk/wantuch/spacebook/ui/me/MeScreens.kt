@@ -401,6 +401,15 @@ fun SettingsScreen(app: AppViewModel, onBack: () -> Unit) {
                 })
             }
 
+            // Spaco's speech bubbles (ui/mascot): the same switch as in the drawer; off = no bubbles, the mascot still moves and reacts with faces
+            Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Spaco talks", style = MaterialTheme.typography.titleMedium)
+                    Text("Short, kind tips in a small bubble, not more than one every 45 seconds. Turn off to keep Spaco quiet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                androidx.compose.material3.Switch(checked = pk.wantuch.spacebook.ui.mascot.MascotHub.chatter, onCheckedChange = { pk.wantuch.spacebook.ui.mascot.MascotHub.setChatter(it) })
+            }
+
             if (BuildConfig.DEBUG) {   // a test-only site address: never in the app people download
                 Text("Server (for developers)", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 20.dp))
                 Text("Leave empty to use spacebook.pk. On the emulator, http://10.0.2.2:8790/ reaches the PHP server on your PC.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

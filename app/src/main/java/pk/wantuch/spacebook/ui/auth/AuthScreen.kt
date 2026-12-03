@@ -199,13 +199,6 @@ class AuthViewModel @Inject constructor(
  * Create account (name, email, WhatsApp number, password; the email is checked with a 6-digit code) and Demo user (no account:
  * Chapter 1 of every book and 10 test MCQs; a free account gets Chapters 1 and 2 and 50 MCQs).
  */
-/** invert + hue-rotate 180 (the CSS dark-mode trick): pale becomes dark, logo blue and orange stay blue and orange */
-private val HeroDark = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
-    0.574f, -1.430f, -0.144f, 0f, 255f,
-    -0.426f, -0.430f, -0.144f, 0f, 255f,
-    -0.426f, -1.430f, 0.856f, 0f, 255f,
-    0f, 0f, 0f, 1f, 0f,
-)))
 
 @Composable
 fun AuthScreen(onDone: () -> Unit, onBack: () -> Unit, vm: AuthViewModel = hiltViewModel(), startTab: Int = 0) {
@@ -254,9 +247,10 @@ fun AuthScreen(onDone: () -> Unit, onBack: () -> Unit, vm: AuthViewModel = hiltV
         )
     }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState())) {
-        Image(
-            painterResource(R.drawable.au_hero), "SpaceBook", Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.FillWidth,
-            colorFilter = if (pk.wantuch.spacebook.ui.home.HeaderLook.isLight) null else HeroDark,   // the artwork is drawn on pale blue: in the dark look its lightness is flipped (hues kept)
+        // the old picture is gone (Irfan, 2026-12): Spaco says hello instead, in the words of the tab that is open
+        pk.wantuch.spacebook.ui.mascot.MascotCorner(
+            if (tab == 1) pk.wantuch.spacebook.domain.mascot.MascotScreen.SIGNUP else pk.wantuch.spacebook.domain.mascot.MascotScreen.LOGIN,
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), size = 72.dp,
         )
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides navy) {
         Column(

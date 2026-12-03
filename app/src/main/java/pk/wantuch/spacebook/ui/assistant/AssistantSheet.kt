@@ -80,11 +80,10 @@ fun AssistantFab(modifier: Modifier = Modifier, onClick: () -> Unit) {
             .clip(CircleShape)
             .background(Gradient)
             .clickable(onClick = onClick)
-            .semantics { contentDescription = "Ask SpaceBook AI" },
+            .semantics { contentDescription = "Ask Spaco" },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.AutoMirrored.Rounded.Chat, null, tint = Color.White, modifier = Modifier.size(27.dp))
-        Icon(Icons.Rounded.AutoAwesome, null, tint = Color(0xFF2563EB), modifier = Modifier.size(11.dp).align(Alignment.Center).padding(bottom = 1.dp))
+        pk.wantuch.spacebook.ui.mascot.Spaco(pk.wantuch.spacebook.domain.mascot.MascotFace.HAPPY, size = 46.dp, description = null)
     }
 }
 
@@ -119,12 +118,12 @@ fun AssistantSheet(app: AppViewModel, onDismiss: () -> Unit, onSignIn: () -> Uni
                             }
                             Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-                                    Icon(Icons.AutoMirrored.Rounded.Chat, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                                    pk.wantuch.spacebook.ui.mascot.Spaco(pk.wantuch.spacebook.domain.mascot.MascotFace.TALK, size = 34.dp, description = null)
                                 }
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                                    Text("Ask SpaceBook", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                    Text("AI study assistant · Classes 1 to 12", color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp)
+                                    Text("Ask Spaco", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                    Text("Your SpaceBook study buddy · Classes 1 to 12", color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp)
                                 }
                                 IconButton(onClick = ::close) { Icon(SbIcons.Close, "Close the assistant", tint = Color.White) }
                             }

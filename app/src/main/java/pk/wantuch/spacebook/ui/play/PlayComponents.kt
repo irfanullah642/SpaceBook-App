@@ -159,7 +159,5 @@ fun StepBar(done: Int, total: Int, modifier: Modifier = Modifier, color: Color =
 
 @Composable
 fun Mascot(size: Dp = 56.dp, modifier: Modifier = Modifier) {
-    Box(modifier.size(size).background(Brush.linearGradient(listOf(Color(0xFFFFE08A), Color(0xFFFFB400))), CircleShape), contentAlignment = Alignment.Center) {
-        Text("🚀", fontSize = (size.value * .5f).sp)
-    }
+    pk.wantuch.spacebook.ui.mascot.Spaco(pk.wantuch.spacebook.domain.mascot.MascotFace.HAPPY, modifier, size)
 }
