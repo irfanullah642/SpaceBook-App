@@ -183,13 +183,17 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
     }
     // Like the website's landing page: every app start with no account signed in opens the sign-in screen first
     // (Login / Create account / Demo user); "Continue as demo user" goes back to Home. Signed-in users go straight in.
+    // the very first start: a plain cover hides Home until the start route is decided, so Home never flashes before the tour
+    var coverStart by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(openRequest == null && pk.wantuch.spacebook.ui.onboarding.OnboardingGate.pending(appContext)) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(4_000); coverStart = false }   // never stay covered if the start-up state does not arrive
+    androidx.compose.runtime.LaunchedEffect(route) { if (route == Routes.ONBOARDING || route == Routes.AUTH) coverStart = false }
     androidx.compose.runtime.LaunchedEffect(profile.installId, profile.user == null) {
         if (profile.installId.isNotEmpty() && !StartGate.decided) {
             StartGate.decided = true
             if (profile.user == null && openRequest == null) {
                 // the very first start shows the short tour (ui/onboarding) and then the sign-in screen
                 if (pk.wantuch.spacebook.ui.onboarding.OnboardingGate.pending(appContext)) go(Routes.ONBOARDING) else go(Routes.AUTH)
-            }
+            } else coverStart = false
         }
     }
     // the Study Plan page asked for a test's Create plan (FeatureScreen "testPlan"): Tests Preps opens on that test
@@ -479,6 +483,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
         }
     }
     } // ModalNavigationDrawer
+    if (coverStart && route != Routes.ONBOARDING) Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
     // over the screens that have no top bar (quiz, reader, downloads ...) Spaco shows a small bubble for a few seconds; it never takes a tap
     if (!(showBar && route != Routes.PRACTICE) && route != Routes.AUTH && route != Routes.AUTH_SIGNUP && route != Routes.ONBOARDING && !pk.wantuch.spacebook.ui.assistant.Assistant.open) {
         Box(Modifier.fillMaxSize()) {

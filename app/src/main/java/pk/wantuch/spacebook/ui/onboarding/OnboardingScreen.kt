@@ -163,7 +163,7 @@ private fun Art(art: OnbArt) {
         OnbArt.WELCOME -> ChipRow(listOf("Learn" to Color(0xFF0785FF), "Practice" to Mint, "Prepare" to Color(0xFFF58220)))
         OnbArt.PREP -> {
             ChipRow(listOf("PST" to Indigo, "CT" to Teal, "SST" to Amber))
-            ChipRow(listOf("ECAT" to Red, "MDCAT" to Cyan))
+            ChipRow(listOf("DM" to Red, "PET" to Cyan, "TT" to Blue, "AT" to Rose, "Qari" to Purple))
             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Node("1", Mint); Node("2", Color(0xFF0785FF)); Node("3", Color(0xFFB8C6DC))
             }
