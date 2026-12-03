@@ -113,7 +113,7 @@ internal fun AppDrawer(
             DrawerRow("Search", SbIcons.Search, p.text, p.menuIcon) { close(); onSearch() }
             DrawerSwitchRow(if (HeaderLook.isLight) "Light theme" else "Dark theme", if (HeaderLook.isLight) pk.wantuch.spacebook.ui.home.SunIcon else pk.wantuch.spacebook.ui.home.MoonIcon, p.text, p.menuIcon, !HeaderLook.isLight) { HeaderLook.toggle() }
             val chatter = pk.wantuch.spacebook.ui.mascot.MascotHub.chatter
-            DrawerSwitchRow("Spaco talks", SbIcons.Assistant, p.text, p.menuIcon, chatter) { pk.wantuch.spacebook.ui.mascot.MascotHub.setChatter(!chatter) }
+            DrawerSwitchRow("Spaco talks", SbIcons.Assistant, p.text, p.menuIcon, chatter) { pk.wantuch.spacebook.ui.mascot.MascotHub.turnChatter(!chatter) }
 
             sections.filter { it.items.isNotEmpty() }.forEach { s ->
                 Text(

@@ -52,7 +52,7 @@ object MascotHub {
         chatter = app!!.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(KEY_CHATTER, true)
     }
 
-    fun setChatter(on: Boolean) {
+    fun turnChatter(on: Boolean) {
         chatter = on
         app?.getSharedPreferences(FILE, Context.MODE_PRIVATE)?.edit()?.putBoolean(KEY_CHATTER, on)?.apply()
         if (!on) bubble = null

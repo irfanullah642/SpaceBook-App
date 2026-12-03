@@ -60,16 +60,10 @@ class GameLookTest {
     @Test fun the_id_file_round_trips_and_a_cut_file_is_not_trusted() {
         val m = linkedMapOf("cls1-eng" to listOf(1, 5, 9), "cls2-math" to listOf(40000, 3))
         assertEquals(m, IdCache.decode(IdCache.encode(m)))
-        assertNull(IdCache.decode(IdCache.encode(m).removeSuffix("#end
-")))
-        assertNull(IdCache.decode("cls1-eng	1,x
-#end
-"))
-        assertNull(IdCache.decode("#end
-"))
-        assertNotNull(IdCache.decode("cls1-eng	
-#end
-"))
+        assertNull(IdCache.decode(IdCache.encode(m).removeSuffix("#end\n")))
+        assertNull(IdCache.decode("cls1-eng\t1,x\n#end\n"))
+        assertNull(IdCache.decode("#end\n"))
+        assertNotNull(IdCache.decode("cls1-eng\t\n#end\n"))
     }
 
     @Test fun the_id_file_is_written_whole_and_read_back() {

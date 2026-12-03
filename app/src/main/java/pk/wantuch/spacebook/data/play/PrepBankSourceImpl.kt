@@ -98,19 +98,16 @@ class PrepBankSourceImpl @Inject constructor(@ApplicationContext private val con
 /** the ids of each book's MCQs as text: one line per book, "book<TAB>id,id,id" (pure, tested in PrepIdCacheTest) */
 internal object IdCache {
     fun encode(map: Map<String, List<Int>>): String = buildString {
-        for ((k, v) in map) { append(k).append('	'); v.forEachIndexed { i, id -> if (i > 0) append(','); append(id) }; append('
-') }
-        append("#end
-")      // a file cut short (app killed while writing) is not trusted
+        for ((k, v) in map) { append(k).append('\t'); v.forEachIndexed { i, id -> if (i > 0) append(','); append(id) }; append('\n') }
+        append("#end\n")      // a file cut short (app killed while writing) is not trusted
     }
 
     fun decode(text: String): Map<String, List<Int>>? {
-        if (!text.endsWith("#end
-")) return null
+        if (!text.endsWith("#end\n")) return null
         val out = LinkedHashMap<String, List<Int>>()
         for (line in text.lineSequence()) {
             if (line.isEmpty() || line == "#end") continue
-            val tab = line.indexOf('	')
+            val tab = line.indexOf('\t')
             if (tab <= 0) return null
             val ids = ArrayList<Int>()
             for (p in line.substring(tab + 1).split(',')) { if (p.isEmpty()) continue; ids += p.toIntOrNull() ?: return null }

@@ -407,7 +407,7 @@ fun SettingsScreen(app: AppViewModel, onBack: () -> Unit) {
                     Text("Spaco talks", style = MaterialTheme.typography.titleMedium)
                     Text("Short, kind tips in a small bubble, not more than one every 45 seconds. Turn off to keep Spaco quiet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                androidx.compose.material3.Switch(checked = pk.wantuch.spacebook.ui.mascot.MascotHub.chatter, onCheckedChange = { pk.wantuch.spacebook.ui.mascot.MascotHub.setChatter(it) })
+                androidx.compose.material3.Switch(checked = pk.wantuch.spacebook.ui.mascot.MascotHub.chatter, onCheckedChange = { pk.wantuch.spacebook.ui.mascot.MascotHub.turnChatter(it) })
             }
 
             if (BuildConfig.DEBUG) {   // a test-only site address: never in the app people download
