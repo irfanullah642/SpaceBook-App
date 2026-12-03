@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpaceBook 2.0 - Mascot "Spaco", top bar, bubble, onboarding (design for approval)</title>
+<style>
+:root{--bg:#F0F7FF;--card:#fff;--ink:#0B2056;--sub:#536B8E;--line:#D4E4F7;--pri:#0785FF;--navy:#0B2A6B;--bar:#fff;--soft:#E4F1FF;--ok:#22C7A0;--gold:#FFC53D;--org:#F58220}
+body.dark{--bg:#071A3A;--card:#0E2A57;--ink:#EAF2FF;--sub:#9DB5DC;--line:#1E3F78;--pri:#5AAEFF;--navy:#0A2150;--bar:#0A2150;--soft:#123A73}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#dfe9f7;color:#0B2056}
+body.dark{background:#020b1d}
+header.top{position:sticky;top:0;z-index:5;background:#0B2A6B;color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header.top h1{font-size:16px;margin:0;flex:1;min-width:220px}
+button.t{border:0;border-radius:99px;padding:8px 14px;font-weight:700;background:#fff;color:#0B2A6B;cursor:pointer}
+section{max-width:1200px;margin:0 auto;padding:22px 16px}
+h2{margin:0 0 4px;font-size:20px;color:var(--ink)}body.dark h2{color:#EAF2FF}
+p.note{margin:0 0 14px;color:#536B8E;font-size:14px}body.dark p.note{color:#9DB5DC}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.cell{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;text-align:center;color:var(--ink)}
+.cell b{display:block;font-size:12px;margin-top:4px}
+.phones{display:flex;gap:18px;flex-wrap:wrap}
+.phone{width:280px;height:560px;border-radius:30px;border:6px solid #12204a;background:var(--bg);overflow:hidden;position:relative;display:flex;flex-direction:column;color:var(--ink);box-shadow:0 8px 24px #0003}
+.sb{height:22px;font-size:10px;display:flex;justify-content:space-between;padding:6px 14px 0;color:var(--sub)}
+.skip{position:absolute;top:26px;right:14px;font-size:12px;font-weight:700;color:var(--pri)}
+.body{flex:1;display:flex;flex-direction:column;align-items:center;padding:34px 18px 8px;text-align:center;gap:8px}
+.body h3{margin:6px 0 0;font-size:22px;line-height:1.15}
+.body p{margin:0;font-size:13.5px;color:var(--sub);line-height:1.35}
+.dots{display:flex;gap:6px;justify-content:center;padding:6px}
+.dots i{width:7px;height:7px;border-radius:9px;background:var(--line)}.dots i.on{width:20px;background:var(--pri)}
+.cta{margin:6px 16px 16px;border-radius:16px;background:var(--pri);color:#fff;font-weight:800;text-align:center;padding:13px;font-size:15px;box-shadow:0 4px 0 #0560b8}
+body.dark .cta{color:#04204A;box-shadow:0 4px 0 #2c7fcc}
+.cta.ghost{background:transparent;color:var(--pri);box-shadow:none;border:2px solid var(--line);margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.chip{padding:6px 11px;border-radius:99px;font-weight:800;font-size:12.5px;color:#fff}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;text-align:left;width:100%;font-size:12.5px;color:var(--ink)}
+.tag{display:inline-block;font-size:10.5px;font-weight:800;border-radius:6px;padding:2px 7px;margin-bottom:4px}
+.tag.pp{background:#FFF1D6;color:#8A5200}.tag.sb{background:#DDF1FF;color:#064E96}
+body.dark .tag.pp{background:#4a3410;color:#FFD790}body.dark .tag.sb{background:#0f3a6e;color:#A9D7FF}
+.row{display:flex;gap:8px;width:100%}.row>*{flex:1}
+.stat{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px 4px;font-weight:800;font-size:18px}
+.stat small{display:block;font-size:10.5px;color:var(--sub);font-weight:700}
+/* top bar */
+.bar{background:var(--bar);height:56px;border-radius:14px;position:relative;display:flex;align-items:center;padding:0 10px;border:1px solid var(--line);margin-bottom:10px;overflow:visible}
+.menu{width:38px;height:38px;border-radius:50%;background:var(--soft);display:grid;place-items:center}
+.menu i{display:block;width:16px;height:2px;background:var(--pri);box-shadow:0 5px 0 var(--pri),0 -5px 0 var(--pri)}
+.stage{position:absolute;left:60px;right:10px;top:0;bottom:0}
+.bubble{position:absolute;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;font-size:11px;font-weight:600;padding:4px 9px;white-space:nowrap;box-shadow:0 2px 6px #0002}
+.bubble:after{content:"";position:absolute;left:14px;bottom:-6px;width:9px;height:9px;background:var(--card);border-right:1.5px solid var(--line);border-bottom:1.5px solid var(--line);transform:rotate(45deg)}
+.drawer{width:250px;border-radius:14px;background:var(--navy);color:#fff;padding:14px;font-size:13px}
+.drawer .it{padding:9px 6px;border-bottom:1px solid #ffffff22;display:flex;gap:10px;align-items:center}
+.drawer .sw{margin-left:auto;width:36px;height:20px;border-radius:20px;background:#ffffff44;position:relative}.drawer .sw:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.flex{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.path{display:flex;flex-direction:column;gap:6px;width:100%;align-items:center}
+.node{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800}
+</style></head><body>
+<header class="top"><h1>SpaceBook 2.0 · Mascot "Spaco" + new top bar + speech bubble + onboarding — DESIGN FOR APPROVAL (no code yet)</h1><button class="t" onclick="document.body.classList.toggle('dark')">☀ / ☾ Light / Dark</button></header>
+
+<section><h2>1 · Mascot "Spaco" — expressions</h2><p class="note">A friendly little blue planet-kid with an orange orbit ring, a gold star antenna and rosy cheeks. Pure vector (Canvas): tiny, sharp, animatable. Original character, not copied from anything.</p><div class="grid" id="expr"></div></section>
+
+<section><h2>2 · Top bar (new)</h2><p class="note">Only a small menu button + Spaco. No logo, no "SpaceBook / KPK PORTAL", no theme switch / search / profile (they move into the drawer). Spaco walks/glides to a spot, rests there, then goes elsewhere; blinks, looks at you / around. Tap Spaco = Ask SpaceBook (assistant). Taps anywhere else in the bar pass through.</p>
+<div class="flex"><div style="width:340px"><div class="bar"><div class="menu"><i></i></div><div class="stage" id="s1"></div></div><div class="bar"><div class="menu"><i></i></div><div class="stage" id="s2"></div></div><div class="bar"><div class="menu"><i></i></div><div class="stage" id="s3"></div></div><p class="note">Same bar, three moments: resting left, walked to the middle, resting right with a bubble.</p></div>
+<div><div class="drawer"><b style="font-size:15px">SpaceBook</b><div class="it">👤 My profile / Sign in</div><div class="it">🔍 Search</div><div class="it">🌙 Dark theme <span class="sw"></span></div><div class="it">💬 Mascot chat (talk bubbles) <span class="sw"></span></div><div class="it" style="opacity:.7">… the existing menu items …</div></div><p class="note" style="margin-top:6px">Drawer: theme, search, profile and the "Mascot chatter" switch (Settings) live here.</p></div></div></section>
+
+<section><h2>3 · Speech bubble</h2><p class="note">Small text (11sp), one short line, fades in for ~4 s, at most one every ~45 s and never the same line twice in a row. Kind tone; a low score is never shamed.</p>
+<div class="flex" id="bubbles"></div></section>
+
+<section><h2>4 · Onboarding (first run) — 8 short screens, one idea each</h2><p class="note">Plain background (the old picture is removed), big visual, progress dots, Skip on top, one big button. Spaco is on every screen with a different face. No prices, no payment info, no "official"/board claims.</p>
+<div class="phones" id="onb"></div></section>
+
+<script>
+function sp(o){o=Object.assign({eye:'open',mouth:'smile',px:0,py:0,brow:0,arms:'down',size:110,cheeks:true,zz:false,sweat:false,star:true},o);
+ const ink='#1B2347',E=(cx,k)=>{ // eye
+  const px=o.px*4,py=o.py*3;
+  if(k=='closed')return `<path d="M${cx-7} 53 Q${cx} 59 ${cx+7} 53" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if(k=='happy')return `<path d="M${cx-7} 56 Q${cx} 46 ${cx+7} 56" stroke="${ink}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+  if(k=='sleep')return `<path d="M${cx-7} 53 L${cx+7} 53" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`;
+  const r=k=='wide'?10.5:8.5,pr=k=='wide'?3.5:5;
+  return `<circle cx="${cx}" cy="52" r="${r}" fill="#fff"/><circle cx="${cx+px}" cy="${52+py}" r="${pr}" fill="${ink}"/><circle cx="${cx+px+1.6}" cy="${52+py-1.8}" r="1.5" fill="#fff"/>`};
+ const eyes=o.eye=='wink'?E(42,'open')+E(78,'happy'):E(42,o.eye)+E(78,o.eye);
+ const M={smile:`<path d="M50 72 Q60 82 70 72" stroke="${ink}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`,
+  big:`<path d="M46 70 Q60 92 74 70 Z" fill="${ink}"/><path d="M52 80 Q60 76 68 80 Q60 86 52 80Z" fill="#FF7A8A"/>`,
+  flat:`<path d="M52 76 L68 76" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`,
+  o:`<ellipse cx="60" cy="77" rx="5" ry="6.5" fill="${ink}"/>`,
+  frown:`<path d="M50 80 Q60 70 70 80" stroke="${ink}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`,
+  talk:`<ellipse cx="60" cy="76" rx="6.5" ry="5" fill="${ink}"/><ellipse cx="60" cy="78" rx="3.5" ry="2" fill="#FF7A8A"/>`,
+  think:`<path d="M54 76 Q62 74 68 72" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`}[o.mouth];
+ const br=o.brow==1?`<path d="M33 38 L50 41M87 38 L70 41" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`:o.brow==2?`<path d="M33 41 Q41 33 50 38M87 41 Q79 33 70 38" stroke="${ink}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`:o.brow==3?`<path d="M33 36 L50 40M87 41 L70 36" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`:'';
+ const arm={down:`<ellipse cx="22" cy="78" rx="7" ry="10" fill="#3F8EF0" transform="rotate(20 22 78)"/><ellipse cx="98" cy="78" rx="7" ry="10" fill="#3F8EF0" transform="rotate(-20 98 78)"/>`,
+  up:`<ellipse cx="18" cy="48" rx="7" ry="11" fill="#3F8EF0" transform="rotate(-25 18 48)"/><ellipse cx="102" cy="48" rx="7" ry="11" fill="#3F8EF0" transform="rotate(25 102 48)"/>`,
+  wave:`<ellipse cx="22" cy="78" rx="7" ry="10" fill="#3F8EF0" transform="rotate(20 22 78)"/><ellipse cx="104" cy="42" rx="7" ry="11" fill="#3F8EF0" transform="rotate(30 104 42)"/>`,
+  think:`<ellipse cx="22" cy="78" rx="7" ry="10" fill="#3F8EF0" transform="rotate(20 22 78)"/><ellipse cx="80" cy="86" rx="7" ry="10" fill="#3F8EF0" transform="rotate(60 80 86)"/>`}[o.arms];
+ return `<svg viewBox="0 0 120 120" width="${o.size}" height="${o.size}" xmlns="http://www.w3.org/2000/svg">
+ ${o.star?`<path d="M60 18 L60 6" stroke="#3F8EF0" stroke-width="3"/><path d="M60 -2 l3 6 6 1 -5 4 1 6 -5-3 -5 3 1-6 -5-4 6-1z" fill="#FFC53D" transform="translate(0 4)"/>`:''}
+ <ellipse cx="46" cy="108" rx="11" ry="6" fill="#1F5FB8"/><ellipse cx="74" cy="108" rx="11" ry="6" fill="#1F5FB8"/>
+ ${arm}
+ <circle cx="60" cy="62" r="44" fill="#4C9AFF"/><path d="M26 40 Q34 24 52 20" stroke="#fff" stroke-opacity=".45" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <ellipse cx="60" cy="90" rx="52" ry="9" fill="none" stroke="#FF9F1A" stroke-width="5" transform="rotate(-8 60 90)" clip-path="inset(0 0 0 0)"/>
+ ${o.cheeks?`<circle cx="30" cy="68" r="6" fill="#FF8FA3" opacity=".6"/><circle cx="90" cy="68" r="6" fill="#FF8FA3" opacity=".6"/>`:''}
+ ${eyes}${br}${M}
+ ${o.zz?`<text x="92" y="26" font-size="16" font-weight="800" fill="#7C8DB5">z</text><text x="102" y="14" font-size="11" font-weight="800" fill="#7C8DB5">z</text>`:''}
+ ${o.sweat?`<path d="M92 40 q5 8 0 11 q-5 -3 0 -11z" fill="#9AD7FF"/>`:''}
+ </svg>`}
+const X=[['Happy',{eye:'open',mouth:'smile'}],['Cheer',{eye:'happy',mouth:'big',arms:'up'}],['Sleepy',{eye:'sleep',mouth:'flat',zz:true}],['Thinking',{eye:'open',mouth:'think',px:-1,py:-1,brow:3,arms:'think'}],['Surprised',{eye:'wide',mouth:'o',brow:2}],['Sad (encouraging)',{eye:'open',mouth:'frown',brow:1,sweat:false,py:1}],['Wink',{eye:'wink',mouth:'smile'}],['Talking',{eye:'open',mouth:'talk'}],['Looks left',{eye:'open',mouth:'smile',px:-1}],['Looks right',{eye:'open',mouth:'smile',px:1}],['Looks at you',{eye:'open',mouth:'smile',px:0,py:0}],['Blink',{eye:'closed',mouth:'smile'}],['Waving',{eye:'happy',mouth:'big',arms:'wave'}],['Worried (offline)',{eye:'open',mouth:'flat',brow:1,sweat:true}]];
+expr.innerHTML=X.map(x=>`<div class="cell">${sp(Object.assign({size:96},x[1]))}<b>${x[0]}</b></div>`).join('');
+function place(id,left,o,txt){document.getElementById(id).innerHTML=`<div style="position:absolute;left:${left}px;top:3px">${sp(Object.assign({size:50},o))}</div>`+(txt?`<div class="bubble" style="left:${left+40}px;top:-6px">${txt}</div>`:'')}
+place('s1',0,{eye:'open'});place('s2',100,{eye:'open',px:-1});place('s3',210,{eye:'happy',mouth:'talk'},'Streak: 5 days! 🔥');
+const B=[['Home · new user','Welcome! Let\'s learn something small.',{mouth:'talk'}],['Home · goal left','3 answers to your goal today.',{mouth:'talk'}],['Quiz · wrong answer','Nice try! Look at the hint.',{eye:'open',mouth:'smile',brow:2}],['Quiz · right answer','Yes! That is correct!',{eye:'happy',mouth:'big'}],['Prep · exam date','28 days left. Keep going!',{mouth:'talk'}],['Offline','No internet. Downloaded books still work.',{eye:'open',mouth:'flat',brow:1}]];
+bubbles.innerHTML=B.map(b=>`<div class="cell" style="width:230px;text-align:left"><div style="display:flex;align-items:center;gap:4px">${sp(Object.assign({size:54},b[2]))}<div class="bubble" style="position:relative;white-space:normal;font-size:11px">${b[1]}</div></div><b>${b[0]}</b></div>`).join('');
+const dots=n=>`<div class="dots">${[0,1,2,3,4,5,6,7].map(i=>`<i class="${i==n?'on':''}"></i>`).join('')}</div>`;
+const scr=(n,mask,title,sub,mid,btn,skip=true)=>`<div class="phone"><div class="sb"><span>9:41</span><span>●●●</span></div>${skip?'<div class="skip">Skip</div>':''}<div class="body">${sp(Object.assign({size:104},mask))}<h3>${title}</h3><p>${sub}</p>${mid}</div>${dots(n)}<div class="cta">${btn}</div></div>`;
+const S=[
+scr(0,{eye:'happy',mouth:'big',arms:'wave'},'Assalam o Alaikum!<br>I am Spaco','Your study buddy for classes 1 to 12. Let me show you around - it takes 30 seconds.','<div class="chips"><span class="chip" style="background:#0785FF">Learn</span><span class="chip" style="background:#22C7A0">Practice</span><span class="chip" style="background:#F58220">Prepare</span></div>','Let\'s go'),
+scr(1,{eye:'open',mouth:'smile',px:1},'Prepare for your test','Step-by-step paths for the tests you are aiming at. Pick one and follow the path.','<div class="chips"><span class="chip" style="background:#6D5CFF">PST</span><span class="chip" style="background:#1FB89A">CT</span><span class="chip" style="background:#F59E0B">SST</span><span class="chip" style="background:#EF4444">ECAT</span><span class="chip" style="background:#0EA5A5">MDCAT</span></div><div class="path"><div class="node" style="background:#22C7A0;margin-right:50px">✓</div><div class="node" style="background:#0785FF;margin-left:50px">2</div><div class="node" style="background:#B8C6DC;margin-right:30px">3</div></div>','Next'),
+scr(2,{eye:'open',mouth:'smile',brow:2},'Real papers and ours','Practise on both. We always tell you which is which.','<div class="card"><span class="tag pp">Past paper</span><br><b>PST 2023 · Paper A</b><br><span style="color:var(--sub)">An earlier test paper, as it was asked</span></div><div class="card"><span class="tag sb">Made by SpaceBook</span><br><b>PST Practice Set 4</b><br><span style="color:var(--sub)">Questions written by our team</span></div>','Next'),
+scr(3,{eye:'happy',mouth:'smile',arms:'up'},'Books for every class','Study material and books for classes 1 to 12, even offline once downloaded.','<div class="chips"><span class="chip" style="background:#6D5CFF">1</span><span class="chip" style="background:#FF5C8A">2</span><span class="chip" style="background:#1FB89A">3</span><span class="chip" style="background:#2F8CFF">4</span><span class="chip" style="background:#F59E0B">5</span><span class="chip" style="background:#B249F8">6</span><span class="chip" style="background:#EF4444">7</span><span class="chip" style="background:#0EA5A5">8</span><span class="chip" style="background:#6D5CFF">9</span><span class="chip" style="background:#FF5C8A">10</span><span class="chip" style="background:#1FB89A">11</span><span class="chip" style="background:#2F8CFF">12</span></div><div class="card">📘 Physics · Class 9<br><span style="color:var(--sub)">Downloaded · works offline</span></div>','Next'),
+scr(4,{eye:'wide',mouth:'o',brow:2},'Small steps, big habit','Quick quizzes earn XP. Keep your streak and reach your daily goal.','<div class="row"><div class="stat">🔥 5<small>Streak</small></div><div class="stat">⭐ 120<small>XP</small></div><div class="stat">🎯 7/10<small>Goal</small></div></div><div class="card"><b>Quiz</b> · Which planet is the Red Planet?<br>◯ Venus &nbsp; ● Mars &nbsp; ◯ Earth</div>','Next'),
+scr(5,{eye:'happy',mouth:'big',arms:'up'},'Leagues and competitions','Collect XP each week and climb the league. Friendly competition, no chat, no strangers.','<div class="card">🥇 Bronze league · you are 4th<br><span style="color:var(--sub)">Weekly XP · resets on Monday</span></div><div class="chips"><span class="chip" style="background:#C77D3E">Bronze</span><span class="chip" style="background:#94A3B8">Silver</span><span class="chip" style="background:#E0A800">Gold</span></div>','Next'),
+scr(6,{eye:'open',mouth:'think',px:-1,py:-1,brow:3,arms:'think'},'Learn new words','See a word, hear it, use it. A few new words every day in English and Urdu.','<div class="card"><b>curious</b> &nbsp;·&nbsp; <span style="color:var(--sub)">/ˈkjʊəriəs/</span><br>wanting to know more · <b>تجسس</b></div><div class="card"><b>brave</b> · <span style="color:var(--sub)">/breɪv/</span><br>not afraid · <b>بہادر</b></div>','Next'),
+scr(7,{eye:'happy',mouth:'big',arms:'up'},'Ready to start?','Create a free account to save your progress, or log in if you already have one.','','Create account',false).replace('<div class="cta">','<div class="cta" style="margin-bottom:6px">').replace(/(<div class="cta"[^>]*>Create account<\/div>)/,'$1<div class="cta ghost">I already have an account</div>')
+];
+onb.innerHTML=S.join('');
+</script></body></html>
