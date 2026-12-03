@@ -623,6 +623,8 @@
   .sbx-app:not(.has-log) .sbtu-log{display:none}
   .sbx-app .sbx-tools,.sbx-app .sbtu-top{flex:none}
   .sbx-app .sbtu-dock{position:static;flex:none}
+  .sbx-off.on{background:var(--x-okbg);color:var(--x-tag)}
+  html:not(.sb-light) .sbtu.sbx-app .sbx-off.on{background:#0C3B3A!important;color:#7CF0CF!important}
 `;
   function addCss() { if (document.getElementById('sbtu-css')) return; const s = document.createElement('style'); s.id = 'sbtu-css'; s.textContent = CSS; document.head.appendChild(s); }
 
@@ -730,7 +732,7 @@
       const q = '<div class="sbtu-q" dir="' + dirOf(e.q) + '">' + esc(e.q) + '</div>';
       if (!e.r) return q + '<div class="sbx-row" data-i="' + i + '"><div class="sbx-av">' + spaco('think', 52) + '</div><div class="sbtu-a"><span class="sbtu-dots"><i></i><i></i><i></i></span> <b>Spaco is thinking…</b><div class="sbtu-src sbtu-prog">' + esc(e.progress || 'Looking in your books…') + '</div></div></div>';
       const r = e.r, bad = failed(r);
-      const pre = r.offline && !r.ai ? row('worried', '<b>No internet right now.</b><br>I can still answer from the books on this phone!', i, 'sbx-soft') : '';
+      const pre = r.offline && !r.ai ? row('smile', '<b>Offline: I answer from your books.</b><br>These are the books on this phone.', i, 'sbx-soft') : '';
       const face = e.gotit ? 'cheer' : r.ai ? 'happy' : r.notice ? 'worried' : bad ? 'sad' : 'smile';
       const btns = bad ? '<button type="button" class="sbx-big p" data-act="retry" data-a="' + i + '">🔄 Try again</button>' + (r.noBooks ? '<button type="button" class="sbx-big" data-act="books" data-a="' + i + '">📖 Look in my books</button>' : '') : '';
       return q + pre + row(face, answerHtml(r, i) + btns, i) + quickHtml(e, i);
@@ -840,8 +842,8 @@
   const noNet = () => isOffline() || (CFG.checked && !CFG.ai);
   function paintWelcome() {
     const hero = document.querySelector('.sbtu [data-hero]'), b = document.querySelector('.sbtu [data-bubble]'); if (!hero || !b) return;
-    hero.innerHTML = spaco(noNet() ? 'worried' : 'greet', 80, true);
-    b.textContent = noNet() ? 'No internet. I can still answer from your books!' : 'Hi! What do you want to learn today?';
+    hero.innerHTML = spaco(noNet() ? 'smile' : 'greet', 80, true);
+    b.textContent = noNet() ? 'Offline: I answer from your books' : 'Hi! What do you want to learn today?';
   }
   // ---------- the daily quest and what pays XP (only finishing a quiz on a topic does; asking never does) ----------
   const QUEST_KEY = 'sbtutor:quest:v1', QUEST_MAX = 3, QUIZ_MIN = 3, QUIZ_MAX = 5, SAVED_KEY = 'sbtutor:saved:v1', SAVED_MAX = 30;
@@ -962,7 +964,7 @@
     h.innerHTML = '<div class="sbtu' + (panel ? ' sbtu-panel' : '') + (app ? ' sbx-app' : '') + (S.log.length ? ' has-log' : '') + '">' +
       (panel || app ? '' : '<header class="sbtu-top"><span class="sbtu-av" aria-hidden="true">' + spaco('happy', 38) + '</span><div class="sbtu-tt"><b>ASK SPACO</b><small>Your study buddy · Classes 1 to 12</small></div></header>') +
       '<div class="sbx-tools"><button type="button" class="sbx-scope" data-act="scope" aria-label="Choose class and subject"><span aria-hidden="true">📘</span><span data-scope>All classes</span><span class="sbx-car" aria-hidden="true">▾</span></button>' +
-      '<span class="sbx-off" data-off hidden>Offline</span>' +
+      '<span class="sbx-off" data-off hidden></span>' +
       '<button type="button" class="sbx-sq" data-act="saved" data-savedbtn hidden aria-label="Saved answers" title="Saved answers">🔖</button>' +
       '<button type="button" class="sbx-sq" data-act="clear" aria-label="Start a new chat" title="New chat">＋</button>' +
       (window.SBApp || panel || app ? '' : '<button type="button" class="sbx-sq" data-act="save" aria-label="Keep the books on this device" title="Keep the files of the books on this device so Ask, Create Test and Grammar Stats work without internet">⬇</button>') + '<span class="sbtu-prog" data-save role="status"></span></div>' +
@@ -981,12 +983,12 @@
     ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } });
     ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 112) + 'px'; });
     root.querySelector('[data-file]').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) attachPicture(f); });
-    paintScope(); paintQuest(); paintSavedBtn(); paintLive(); paintLeft(); paintAtt(); checkLive();
+    paintScope(); paintQuest(); paintSavedBtn(); paintLive(); paintLeft(); paintAtt(); checkLive(); keepChecking();
   }
   // the badge: LIVE AI when the server answers (the administrator switched it on and gave a key), OFFLINE when only the books on the device can
   function paintLive() {
     const on = CFG.ai && !isOffline();
-    const off = document.querySelector('.sbtu [data-off]'); if (off) { off.hidden = !noNet(); off.title = 'Answering from the books on this phone'; }
+    const pill = document.querySelector('.sbtu [data-off]'); if (pill) { pill.hidden = !(CFG.checked || isOffline()); pill.textContent = on ? 'Online' : 'Offline'; pill.className = 'sbx-off' + (on ? ' on' : ''); pill.title = on ? 'Spaco can use the AI' : 'Offline: I answer from your books'; }
     paintWelcome();
     const pic = document.querySelector('.sbtu [data-act="pic"]'); if (pic) pic.hidden = !(on && CFG.images);
     if (!(on && CFG.images) && S.image) { S.image = ''; paintAtt(); }
@@ -997,7 +999,7 @@
   }
   async function checkLive() {
     let j = null;
-    if (typeof navigator === 'undefined' || navigator.onLine !== false) { try { const r = await fetch('api/ask.php?action=ping', {credentials: 'same-origin', headers: {'Accept': 'application/json'}}); j = await r.json(); } catch (e) { j = null; } }
+    if (typeof navigator === 'undefined' || navigator.onLine !== false) { try { const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = ctl ? setTimeout(() => ctl.abort(), 4000) : null; try { const r = await fetch('api/ask.php?action=ping', {credentials: 'same-origin', headers: {'Accept': 'application/json'}, signal: ctl ? ctl.signal : undefined}); j = await r.json(); } finally { if (tm) clearTimeout(tm); } } catch (e) { j = null; } }
     CFG.checked = true;
     CFG.ai = !!(j && j.ok && j.ai);
     if (j && j.ok) refreshPlans();
@@ -1321,8 +1323,8 @@
     try {
       state.page = 'assistant'; state.activeView = 'assistant';
       setActiveNav('assistant');
-      setDashHeader('🤖 Ask SpaceBook', 'Your AI study assistant for Classes 1 to 12');
-      setBreadcrumb([{label: 'Home', onclick: () => { setActiveNav('home'); renderHome(); }}, {label: 'Ask SpaceBook', active: true, onclick: () => {}}]);
+      setDashHeader('Ask Spaco', 'Your study buddy for Classes 1 to 12');
+      setBreadcrumb([{label: 'Home', onclick: () => { setActiveNav('home'); renderHome(); }}, {label: 'Ask Spaco', active: true, onclick: () => {}}]);
     } catch (e) { /* app helpers missing: the page still draws */ }
     addCss(); pickClass();
     build(); window.scrollTo(0, 0);
@@ -1336,7 +1338,9 @@
   }
   function focusInput() { const ta = document.querySelector('.sbtu textarea'); if (ta) try { ta.focus({preventScroll: true}); } catch (e) { ta.focus(); } }
   window.renderTutor = render;
-  try { ['online', 'offline'].forEach(ev => window.addEventListener(ev, () => { paintLive(); })); } catch (e) { /* no window events */ }
+  try { ['online', 'offline'].forEach(ev => window.addEventListener(ev, () => { if (ev === 'online') checkLive(); else paintLive(); })); } catch (e) { /* no window events */ }
+  let RETRY = 0;
+  function keepChecking() { if (RETRY) return; RETRY = setInterval(() => { if (!document.querySelector('.sbtu') || (CFG.ai && !isOffline())) return; checkLive(); }, 30000); }
   // keep the files of Ask, Create Test and Grammar Stats on the device: each is fetched once (the service worker keeps what is asked for by its hash URL)
   async function savePack(btn) {
     const out = document.querySelector('[data-save]'); if (btn) btn.disabled = true;
