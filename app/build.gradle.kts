@@ -44,6 +44,9 @@ android {
     // talks to the PHP API under this address, and the PHP side holds the DB credentials.
     buildTypes {
         debug {
+            // A test build must never replace the Play Store app on a phone: it has its own id (pk.wantuch.spacebook.debug) and name, so both can be installed together
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
             // Debug builds use the live site too, so a phone needs no cable and no PC server: with "localhost" as the address every page
             // whose files were not on the phone yet came up empty as soon as the USB tunnel was gone. To work against the PHP server on the PC:
             //   gradlew assembleDebug -Pspacebook.siteUrl=http://localhost:8790/     and on the phone     adb reverse tcp:8790 tcp:8790

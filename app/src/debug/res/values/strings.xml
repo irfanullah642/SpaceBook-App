@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the test build is named differently from the Play Store app, so the two cannot be mixed up on one phone -->
+    <string name="app_name">SpaceBook Debug</string>
+</resources>
