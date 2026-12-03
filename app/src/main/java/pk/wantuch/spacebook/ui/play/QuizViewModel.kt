@@ -43,6 +43,8 @@ data class QuizUi(
     val streak: Int = 0,
     /** ask once, after a first finished quiz, whether to remind the learner every day */
     val offerReminder: Boolean = false,
+    /** a Prep path step: what the result says about passing it, null for an ordinary quiz */
+    val prepResult: String? = null,
 )
 
 enum class QuizMode { MIXED, SUBJECT, MISTAKES }
@@ -51,9 +53,20 @@ enum class QuizMode { MIXED, SUBJECT, MISTAKES }
  * What the next Quick Quiz should be, asked for by the screen that opens it (the Learn path's subject quiz, the result's "Practise mistakes").
  * Read once by [QuizViewModel] when it starts, then cleared.
  */
+enum class PrepRunKind { STEP, TESTOUT, RESTUDY }
+
+/**
+ * A session of the Prep path (ui/prep): a step of a level (`set` is the step's required MCQs; the quiz asks the next 10 not yet answered), a level
+ * "test out" (`set` is its 15 MCQs, `pass` the pass mark) or Restudy (the wrong answers that are not mastered yet).
+ */
+data class PrepRun(val testId: String, val level: Int, val code: String, val kind: PrepRunKind, val title: String, val set: List<Int>, val pass: Int = 0)
+
 object QuizRequest {
     @Volatile var subjectId: String? = null
     @Volatile var mistakes: Boolean = false
+    @Volatile var prep: PrepRun? = null
+
+    fun takePrep(): PrepRun? { val p = prep; prep = null; return p }
 
     fun take(): Pair<String?, Boolean> { val r = subjectId to mistakes; subjectId = null; mistakes = false; return r }
 }
@@ -63,11 +76,12 @@ const val QUIZ_LENGTH = 5
 @HiltViewModel
 class QuizViewModel @Inject constructor(
     private val source: McqBankSource,
+    private val prepBank: pk.wantuch.spacebook.domain.repository.PrepBankSource,
     private val play: PlayStore,
     private val prefs: PreferencesRepository,
     private val mistakes: MistakeStore,
     private val reminders: ReminderScheduler,
-    @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
 
     private val asked = context.getSharedPreferences("sb_permissions", android.content.Context.MODE_PRIVATE)
@@ -77,10 +91,12 @@ class QuizViewModel @Inject constructor(
 
     private var seen = emptySet<Int>()
     private var subjectId: String? = null
+    private var prepRun: PrepRun? = null
 
     init {
         val (subject, wantMistakes) = QuizRequest.take()
         subjectId = subject
+        prepRun = QuizRequest.takePrep()
         if (wantMistakes) startMistakes() else start()
     }
 
@@ -92,11 +108,12 @@ class QuizViewModel @Inject constructor(
             val bank = source.bank()
             val random = Random(System.nanoTime())
             val sid = subjectId
-            val qs = if (sid != null) subjectQuestions(bank, sid, cls, random) else bank.pick(cls, QUIZ_LENGTH, random, notIds = seen)
+            val run = prepRun
+            val qs = if (run != null) prepSession(run) else if (sid != null) subjectQuestions(bank, sid, cls, random) else bank.pick(cls, QUIZ_LENGTH, random, notIds = seen)
             seen = seen + qs.map { it.id }
             if (seen.size > 120) seen = qs.map { it.id }.toSet()
-            val title = if (sid != null) qs.firstOrNull { it.subjectId == sid }?.subject?.let { "📚 $it quiz" } ?: "⚡ Quick Quiz" else "⚡ Quick Quiz"
-            _ui.value = QuizUi(loading = false, questions = qs, title = title, mode = if (sid != null) QuizMode.SUBJECT else QuizMode.MIXED, dueMistakes = mistakes.book().items.size)
+            val title = if (run != null) "🎯 ${run.title}" else if (sid != null) qs.firstOrNull { it.subjectId == sid }?.subject?.let { "📚 $it quiz" } ?: "⚡ Quick Quiz" else "⚡ Quick Quiz"
+            _ui.value = QuizUi(loading = false, questions = qs, title = title, mode = if (sid != null || run != null) QuizMode.SUBJECT else QuizMode.MIXED, dueMistakes = if (run != null) 0 else mistakes.book().items.size)
         }
     }
 
@@ -109,6 +126,40 @@ class QuizViewModel @Inject constructor(
             val due = mistakes.book().toPractise(today, QUIZ_LENGTH).mapNotNull { bank.items.getOrNull(it.id) }
             if (due.isEmpty()) { subjectId = null; start(); return@launch }
             _ui.value = QuizUi(loading = false, questions = due, title = "🔁 Practise mistakes", mode = QuizMode.MISTAKES, dueMistakes = mistakes.book().items.size)
+        }
+    }
+
+    /** the MCQs of a Prep session: a step's next 10 not yet answered (or a revision), a test-out's 15, or the Restudy ones */
+    private suspend fun prepSession(run: PrepRun): List<Mcq> {
+        val byId = prepBank.byId()
+        val ids = when (run.kind) {
+            PrepRunKind.STEP -> pk.wantuch.spacebook.domain.model.PrepPlan.nextSession(run.set, pk.wantuch.spacebook.ui.prep.PrepStore.answered(context, run.testId, run.level, run.code)).ids
+            PrepRunKind.RESTUDY -> pk.wantuch.spacebook.ui.prep.PrepStore.restudy(context, run.testId).keys.take(pk.wantuch.spacebook.domain.model.PrepPlan.SESSION)
+            PrepRunKind.TESTOUT -> run.set
+        }
+        return ids.mapNotNull { byId[it] }
+    }
+
+    /** a Prep answer: a step keeps it as answered, a wrong one goes to Restudy and two right ones in a row master it */
+    private fun prepAnswered(run: PrepRun, id: Int, right: Boolean) {
+        val store = pk.wantuch.spacebook.ui.prep.PrepStore
+        if (run.kind == PrepRunKind.STEP) store.addAnswered(context, run.testId, run.level, run.code, id)
+        if (right) store.restudyRight(context, run.testId, id) else store.restudyWrong(context, run.testId, id)
+    }
+
+    /** what the result says about a Prep session */
+    private fun prepSummary(run: PrepRun, correct: Int, total: Int): String {
+        val store = pk.wantuch.spacebook.ui.prep.PrepStore
+        val percent = if (total == 0) 0 else correct * 100 / total
+        return when (run.kind) {
+            PrepRunKind.STEP -> {
+                val p = pk.wantuch.spacebook.domain.model.PrepPlan.stepProgress(run.set, store.answered(context, run.testId, run.level, run.code))
+                if (p.complete) "Step complete: all ${p.total} MCQs answered." else "${run.code.uppercase()} step: ${p.done} of ${p.total} MCQs done (${p.percent}%)."
+            }
+            PrepRunKind.RESTUDY -> "Restudy: ${store.restudy(context, run.testId).size} left to master. Two right answers in a row master one."
+            PrepRunKind.TESTOUT ->
+                if (percent >= run.pass) { store.markTestedOut(context, run.testId, run.level); "Level ${run.level} tested out with $percent%. It is marked complete." }
+                else "$percent% right. You need ${run.pass}% to test out of Level ${run.level}. You can try again, or work through the steps."
         }
     }
 
@@ -138,7 +189,9 @@ class QuizViewModel @Inject constructor(
         _ui.update { it.copy(picked = option, correct = it.correct + if (right) 1 else 0, combo = if (right) it.combo + 1 else 0, xpGained = it.xpGained + if (right) XP_CORRECT else XP_TRY) }
         viewModelScope.launch {
             play.answer(right)
-            if (right) mistakes.right(q.id, todayNumber()) else mistakes.wrong(q.id, q.subjectId, todayNumber())
+            val run = prepRun
+            if (run != null) prepAnswered(run, q.id, right)
+            else if (right) mistakes.right(q.id, todayNumber()) else mistakes.wrong(q.id, q.subjectId, todayNumber())
         }
     }
 
@@ -147,13 +200,15 @@ class QuizViewModel @Inject constructor(
         if (s.picked == null) return
         if (s.index >= s.questions.lastIndex) {
             val bonus = s.correct * XP_STAR + if (s.questions.isNotEmpty() && s.correct == s.questions.size) 10 else 0
-            _ui.update { it.copy(finished = true, xpGained = it.xpGained + bonus) }
+            val run = prepRun
+            val prepResult = run?.let { prepSummary(it, s.correct, s.questions.size) }
+            _ui.update { it.copy(finished = true, xpGained = it.xpGained + bonus, prepResult = prepResult) }
             viewModelScope.launch {
                 play.finishQuiz(s.correct, s.questions.size)
                 val today = todayNumber()
                 val streak = play.state.first().streakAt(today)
                 val offer = !prefs.state.first().remindersOn && !asked.getBoolean("reminder_offered", false)
-                _ui.update { it.copy(streak = streak, dueMistakes = mistakes.book().items.size, offerReminder = offer) }
+                _ui.update { it.copy(streak = streak, dueMistakes = if (prepRun != null) 0 else mistakes.book().items.size, offerReminder = offer) }
             }
         } else {
             _ui.update { it.copy(index = it.index + 1, picked = null) }

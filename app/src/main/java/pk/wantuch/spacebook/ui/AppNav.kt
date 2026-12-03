@@ -70,6 +70,8 @@ object Routes {
     /** the WhatsApp message a young learner sends a parent (ui/plans/AskParentScreen) */
     const val PARENT = "parent"
     const val PRACTICE = "practice"
+    /** SpaceBook 2.0: the Prep tab, a Duolingo-style path for each test (ui/prep); the old Tests screens are in the drawer as "Papers and tests" */
+    const val PREP = "prep"
     const val TEST_PREP = "test-prep"
     const val PLAN = "plan"
     const val ME = "me"
@@ -108,6 +110,7 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 private val tabs = listOf(
     Tab(Routes.HOME, "Home", SbIcons.Home),
     Tab(Routes.LIBRARY, "Library", SbIcons.Library),
+    Tab(Routes.PREP, "Prep", SbIcons.TestsPreps),
     Tab(Routes.PRACTICE, "Tests", SbIcons.TestsPreps),   // was "Practice" (Irfan, 2026-11-22)
     Tab(Routes.PLAN, "Study Plan", SbIcons.StudyPlan),
     Tab(Routes.LEARN, "Learn", SbIcons.Learn),
@@ -160,7 +163,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
     val plansAsk by pk.wantuch.spacebook.billing.PlansRequest.pending.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(plansAsk) {
         // asked from the Tests tab (the test pages): the Test Prep Plan comes first, as it holds all Tests Preps (2026-11-28; it was the Teacher plan)
-        val fromTests = route == Routes.PRACTICE || route?.startsWith(Routes.TEST_PREP) == true
+        val fromTests = route == Routes.PREP || route == Routes.PRACTICE || route?.startsWith(Routes.TEST_PREP) == true
         plansAsk?.let { go(Routes.plans(it.cls, it.subject, it.plan.ifBlank { if (fromTests) "tests" else "" })); pk.wantuch.spacebook.billing.PlansRequest.handled() }
     }
     // Like the website's landing page: every app start with no account signed in opens the sign-in screen first
@@ -200,7 +203,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
         openSection = { key -> openSection(nav, key) },
         openClasses = { switchTab(nav, Routes.LIBRARY) },
         openClass = { id -> app.setClass(id); switchTab(nav, Routes.LIBRARY) },
-        openPractice = { switchTab(nav, Routes.PRACTICE) },
+        openPractice = { switchTab(nav, Routes.PREP) },
     )
 
     // The drawer (menu button of the top bar): what is not a bottom tab. It opens only from the button, not by an edge swipe, so it never
@@ -221,6 +224,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
             DrawerItem("My stats", SbIcons.Stats) { pk.wantuch.spacebook.ui.home.HubLinks.openMyStats(); go(Routes.FEED) },
         )),
         DrawerSection("Practice", listOfNotNull(
+            DrawerItem("Papers and tests", SbIcons.TestsPreps) { go(Routes.TEST_PREP) },
             if (Features.PAPERS) DrawerItem("Papers", SbIcons.Papers) { go(Routes.web("papers", "Papers")) } else null,
             if (Features.GAMES) DrawerItem("Games", SbIcons.Games) { go(Routes.web("games", "Games")) } else null,
         )),
@@ -298,10 +302,10 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                     colors = colors,
                 )
                 NavigationBarItem(
-                    selected = !asking && onTests,
-                    onClick = { tab(Routes.TEST_PREP) },
+                    selected = !asking && (route == Routes.PREP || onTests),
+                    onClick = { tab(Routes.PREP) },
                     icon = { Icon(SbIcons.TestsPreps, null) },
-                    label = { Text("Tests", maxLines = 1) },
+                    label = { Text("Prep", maxLines = 1) },
                     colors = colors,
                 )
                 NavigationBarItem(
@@ -351,11 +355,23 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                     ))
                 }
                 composable(Routes.FEED) { HomeScreen(app, actions) }
-                composable(Routes.JOBS) { pk.wantuch.spacebook.ui.jobs.JobsScreen(app, onBack = { nav.popBackStack() }, onPractise = { go(Routes.TEST_PREP) }) }
+                composable(Routes.JOBS) { pk.wantuch.spacebook.ui.jobs.JobsScreen(app, onBack = { nav.popBackStack() }, onPractise = { switchTab(nav, Routes.PREP) }) }
                 composable(Routes.LIBRARY) { pk.wantuch.spacebook.ui.library.LibraryTab(app, onOpenSubject = { go(Routes.subject(it)) }, onSearch = { go(Routes.SEARCH) }, onPlans = { go(Routes.plans(cls = it)) }) }
                 composable(Routes.LEARN) { pk.wantuch.spacebook.ui.learn.LearnScreen(app, onOpenChapter = { id, ch -> openReader(id, ch) }, onQuiz = { id -> pk.wantuch.spacebook.ui.play.QuizRequest.subjectId = id; go(Routes.QUIZ) }, onLibrary = { go(Routes.LIBRARY) }) }
                 composable(Routes.STREAK) { pk.wantuch.spacebook.ui.streak.StreakScreen(onBack = { nav.popBackStack() }) }
                 composable(Routes.LEAGUE) { pk.wantuch.spacebook.ui.league.LeagueScreen(app, onSignIn = { go(Routes.AUTH) }) }
+                composable(Routes.PREP) {
+                    val prepEnt by app.entitlements.collectAsStateWithLifecycle()
+                    pk.wantuch.spacebook.ui.prep.PrepScreen(
+                        paid = prepEnt.access.prep,
+                        onOpenChapter = { id, ch -> openReader(id, ch) },
+                        onQuiz = { go(Routes.QUIZ) },
+                        onWords = { go(Routes.web("word-bank", "Word Bank")) },
+                        onPapers = { go(Routes.TEST_PREP) },
+                        onStreak = { go(Routes.STREAK) },
+                        onUnlock = { go(Routes.plans(plan = "tests")) },
+                    )
+                }
                 composable(Routes.PRACTICE) { PracticeScreen(onOpen = { page, title -> if (page == "test-prep" || page == "tests-preps" || page.startsWith("tests-preps")) go(Routes.TEST_PREP) else go(Routes.web(page, title)) }) }
                 composable(Routes.TEST_PREP) { TestPrepMainScreen(onBack = { nav.popBackStack() }, onOpenBook = { s, c -> openReader(s, c) }, wordBank = { FeatureScreen(app, "word-bank", "Word Bank", onBack = null, onSignIn = { go(Routes.AUTH) }, onOpenOffline = { go(Routes.OFFLINE) }, embedded = true) }) }
                 composable(Routes.PLAN) { FeatureScreen(app, "study-plan", "Study Plan", onBack = null, onSignIn = { go(Routes.AUTH) }, onOpenOffline = { go(Routes.OFFLINE) }) }

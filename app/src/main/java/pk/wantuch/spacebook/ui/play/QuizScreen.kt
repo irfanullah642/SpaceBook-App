@@ -134,6 +134,7 @@ private fun QuizResult(ui: QuizUi, onAgain: () -> Unit, onReels: () -> Unit, onB
             repeat(3) { Text(if (it < stars) "⭐" else "☆", fontSize = 40.sp, color = Color.White.copy(alpha = if (it < stars) 1f else .5f)) }
         }
         StatPill("⭐", "+${ui.xpGained} XP earned", Sb.Gold, Sb.Ink)
+        ui.prepResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 10.dp)) }
         if (ui.streak > 0) Text("🔥 ${ui.streak}-day streak. Come back tomorrow to keep it.", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = .9f), modifier = Modifier.padding(top = 10.dp), textAlign = TextAlign.Center)
         Spacer(Modifier.height(22.dp))
         if (ui.offerReminder) { ReminderOffer(onReminder); Spacer(Modifier.height(12.dp)) }

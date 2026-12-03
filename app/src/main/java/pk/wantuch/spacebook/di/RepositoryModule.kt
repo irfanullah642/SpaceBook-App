@@ -7,6 +7,8 @@ import dagger.hilt.components.SingletonComponent
 import pk.wantuch.spacebook.data.Prefs
 import pk.wantuch.spacebook.data.offline.OfflineRepositoryImpl
 import pk.wantuch.spacebook.data.play.McqBankSourceImpl
+import pk.wantuch.spacebook.data.play.PrepBankSourceImpl
+import pk.wantuch.spacebook.domain.repository.PrepBankSource
 import pk.wantuch.spacebook.data.play.PlayStoreImpl
 import pk.wantuch.spacebook.data.offline.SiteStore
 import pk.wantuch.spacebook.data.prep.PrepReaderImpl
@@ -74,6 +76,7 @@ abstract class RepositoryModule {
     @Binds abstract fun appTuning(impl: pk.wantuch.spacebook.data.config.AppTuningStore): pk.wantuch.spacebook.domain.repository.AppTuningSource
 
     @Binds abstract fun mcqBanks(impl: McqBankSourceImpl): McqBankSource
+    @Binds abstract fun prepBanks(impl: PrepBankSourceImpl): PrepBankSource
 
     @Binds abstract fun reminders(impl: ReminderSchedulerImpl): ReminderScheduler
 
