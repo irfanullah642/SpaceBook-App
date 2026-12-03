@@ -170,7 +170,9 @@ class SiteStoreTest {
         // the page on the phone is answered at once (no waiting for the network); the newer one is fetched in the background for the next start
         assertTrue(req("lazy.html").text(store) != null)
         val until = System.currentTimeMillis() + 10_000
-        while (System.currentTimeMillis() < until && store.open("js/new_shell.js", "0123456789ab") == null) Thread.sleep(50)
+        // both the shell file and the entry page that names it must be kept: the page is saved after its files, so wait for the page too
+        fun kept() = store.open("js/new_shell.js", "0123456789ab") != null && req("lazy.html").text(store)?.contains("new_shell.js") == true
+        while (System.currentTimeMillis() < until && !kept()) Thread.sleep(50)
         server.shutdown()
         assertTrue("kept for next time", req("lazy.html").text(store)!!.contains("new_shell.js"))
         assertEquals("window.NEW=1;", req("js/new_shell.js?v=0123456789ab").text(store))

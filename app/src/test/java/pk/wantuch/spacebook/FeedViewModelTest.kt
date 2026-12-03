@@ -296,6 +296,7 @@ class FeedViewModelTest {
         until("the comments") { vm.comments.value.comments.size == 2 }
         vm.deleteComment(vm.comments.value.comments[0])
         until("the deletion") { vm.comments.value.comments.size == 1 }
+        until("the server's count") { vm.state.value.posts[0].comments == 1 }   // the count comes with the server's answer, after the comment left the list
         assertEquals(1, vm.state.value.posts[0].comments)
         vm.closeComments()
         assertNull(vm.comments.value.post)
