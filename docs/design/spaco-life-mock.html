@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpaceBook 2.0 - Spaco comes alive: icon, motion, mouth bubble (design for approval)</title>
+<style>
+:root{--ink:#0B2056;--sub:#536B8E;--line:#D4E4F7;--pri:#0785FF;--bg:#E6EEFA;--card:#fff}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header.top{background:#1D1A6E;color:#fff;padding:12px 18px}header.top h1{font-size:18px;margin:0}header.top p{margin:4px 0 0;font-size:13px;opacity:.92;max-width:980px}
+.wrap{display:flex;gap:22px;max-width:1500px;margin:0 auto;padding:16px;align-items:flex-start}
+main{flex:1;min-width:0}
+aside{position:sticky;top:10px;width:392px;flex:none}
+@media(max-width:1000px){.wrap{flex-direction:column}aside{position:static;width:100%}}
+section{background:var(--card);border-radius:16px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 4px #0001}
+h2{margin:0 0 4px;font-size:18px}h3{margin:14px 0 6px;font-size:14px}p.note{margin:0 0 10px;color:var(--sub);font-size:13px;max-width:900px}
+button{font:inherit;cursor:pointer;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:6px 10px;font-weight:700;color:var(--ink)}
+button:hover{border-color:var(--pri)}button.p{background:var(--pri);border-color:var(--pri);color:#fff}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+table{border-collapse:collapse;width:100%;font-size:12.5px}th,td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}th{color:var(--sub);font-size:11.5px}
+td button{padding:3px 8px}
+.k{font-size:11px;background:#EEF3FB;border-radius:6px;padding:1px 6px;color:#3B4F77;white-space:nowrap}
+label.sw{display:inline-flex;gap:6px;align-items:center;font-weight:700;margin-right:12px}
+.mood{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;margin:8px 0}
+.mood label{display:flex;flex-direction:column;font-weight:700;font-size:12px;gap:2px}.mood input[type=range]{width:100%}
+.meter{height:10px;border-radius:9px;background:#E3EAF6;overflow:hidden}.meter i{display:block;height:100%;background:linear-gradient(90deg,#FFB800,#FF7A00);width:50%}
+/* phone */
+.phone{width:360px;height:600px;border-radius:30px;border:6px solid #12204a;background:#F0F7FF;position:relative;overflow:hidden;margin:0 auto;box-shadow:0 8px 24px #0003;color:#0B2056;--c:#fff;--t:#0B2056;--l:#D4E4F7}
+.phone.dark{background:#071A3A;color:#EAF2FF;--c:#0E2A57;--t:#EAF2FF;--l:#1E3F78}
+.phone.rtl{direction:rtl}
+.bar{position:absolute;left:0;right:0;top:0;height:92px;padding-top:44px!important;border-bottom:1px solid var(--l);background:var(--c);display:flex;align-items:center;padding:0 10px;font-weight:900;font-size:17px;gap:10px}
+.bar .hb{width:40px;height:40px;border-radius:12px;border:1.5px solid var(--l);display:grid;place-items:center;font-size:18px}
+.card{position:absolute;left:16px;right:16px;border-radius:16px;background:var(--c);border:1.5px solid var(--l);padding:10px 12px;font-weight:800;font-size:13px}
+.card small{display:block;font-weight:600;opacity:.65;margin-top:2px}
+.cta{position:absolute;left:16px;right:16px;top:486px;height:46px;border-radius:14px;background:#0785FF;color:#fff;font-weight:900;display:grid;place-items:center;box-shadow:0 3px 0 #0560b8}
+.nav{position:absolute;left:0;right:0;bottom:0;height:56px;border-top:1px solid var(--l);background:var(--c);display:flex;justify-content:space-around;align-items:center;font-size:20px}
+@keyframes spot{0%,100%{box-shadow:0 0 0 0 #FFC53D88;transform:scale(1)}50%{box-shadow:0 0 0 8px #FFC53D00;transform:scale(1.025)}}
+.ko{position:absolute;border:1.5px dashed #ff3b6b;border-radius:10px;pointer-events:none;display:none}
+.showko .ko{display:block}
+#sprite{position:absolute;overflow:visible;touch-action:none;cursor:pointer;z-index:5}
+#shadow{position:absolute;border-radius:50%;background:#0003;z-index:4;pointer-events:none}
+#fx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:9}
+#bub{position:absolute;z-index:8;pointer-events:none;left:0;top:0;opacity:0}
+#bub svg{position:absolute;left:0;top:0;overflow:visible}
+#bub .tx{position:absolute;font:600 12.5px/1.25 system-ui,Roboto,sans-serif;color:#0B2056;white-space:normal}
+.phone.dark #bub .tx{color:#EAF2FF}
+.hud{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:8px 0 0;font-size:12px;font-weight:700;color:#3B4F77}
+.hud span{background:#fff;border-radius:8px;padding:3px 8px;box-shadow:0 1px 3px #0001}
+.chips{display:flex;gap:6px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+/* icons */
+.wp{display:flex;gap:10px;flex-wrap:wrap}
+.wall{border-radius:16px;padding:12px;display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.wall figure{margin:0;text-align:center;font-size:11px}.wall figcaption{margin-top:3px;font-weight:700}
+.sizes{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap;margin:6px 0}.sizes figure{margin:0;text-align:center;font-size:11px;color:var(--sub)}
+.statusbar{display:flex;gap:10px;align-items:center;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;width:260px;justify-content:space-between}
+.splash{width:150px;height:260px;border-radius:18px;display:grid;place-items:center;border:3px solid #12204a;position:relative;overflow:hidden}
+@keyframes splashpop{0%{transform:scale(.55);opacity:0}45%{transform:scale(1.08);opacity:1}70%{transform:scale(.97)}100%{transform:scale(1)}}
+.splash svg{animation:splashpop 1.4s cubic-bezier(.2,.9,.3,1.2) infinite}
+.ok{background:#E9FBF3;border:1.5px solid #22C7A0;border-radius:12px;padding:10px 12px;font-size:13px}
+ul.t{margin:6px 0 0 18px;padding:0}ul.t li{margin:3px 0}
+</style></head><body>
+<header class="top"><h1>Spaco comes alive: app icon + lively motion + speech from the mouth</h1>
+<p>Everything on this page really runs (springs, squash and stretch, blinking, eyes that follow your finger or mouse). Try the buttons, tap and long-press Spaco on the phone, move your mouse over it. After you say yes (or ask for changes) I write the Kotlin to match exactly.</p></header>
+<div class="wrap">
+<main>
+
+<section id="s1"><h2>1. Motion clips</h2>
+<p class="note">Each button plays one clip on the phone (right). Spaco is shown about 1.6x bigger than the 44 dp in the app so you can see the details. In the top bar he has little head room, so jumps are small there and the confetti falls down over the screen; in a corner (sign in, onboarding, quiz result) the jumps are big.</p>
+<h3>Moving</h3><div class="btns" id="b-move"></div>
+<h3>Idle behaviours (he does these by himself, rarely)</h3><div class="btns" id="b-idle"></div>
+<h3>Reactions to the learner</h3><div class="btns" id="b-react"></div>
+<h3>Moods that last</h3><div class="btns" id="b-mood"></div>
+<p class="note" style="margin-top:10px">Phone placement: <button onclick="setMode('bar')">Top bar (he walks)</button> <button onclick="setMode('corner')">Corner (sign in, onboarding)</button> <button onclick="setMode('left')">Far left</button> <button onclick="setMode('right')">Far right</button>
+&nbsp; <label class="sw"><input type="checkbox" id="ko" onchange="document.getElementById('phone').classList.toggle('showko',this.checked)"> show "keep clear" controls</label></p>
+</section>
+
+<section><h2>2. What changes his mood (PlayState)</h2>
+<p class="note">Streak, goal, level, exam date and network change his baseline face and energy (how often he moves, how high he jumps, how fast he breathes). Move the sliders; the phone changes at once.</p>
+<div class="mood">
+<label>Streak days: <b id="v-streak">3</b><input type="range" id="i-streak" min="0" max="30" value="3"></label>
+<label>Today's goal done: <b id="v-goal">40</b>%<input type="range" id="i-goal" min="0" max="100" step="10" value="40"></label>
+<label>Level: <b id="v-level">4</b><input type="range" id="i-level" min="1" max="30" value="4"></label>
+<label>Exam in: <b id="v-exam">none</b><input type="range" id="i-exam" min="0" max="61" value="0"></label>
+</div>
+<label class="sw"><input type="checkbox" id="i-risk"> streak at risk (evening, nothing answered)</label>
+<label class="sw"><input type="checkbox" id="i-off"> offline</label>
+<div style="display:flex;gap:12px;align-items:center;margin-top:8px"><b style="font-size:12px;width:60px">Energy</b><div class="meter" style="flex:1"><i id="en"></i></div><b id="en-v" style="width:40px">50%</b></div>
+<p class="note" style="margin-top:6px" id="baseline"></p>
+</section>
+
+<section><h2>3. Speech bubble from the mouth</h2>
+<p class="note">The tail points at the mouth and follows him. The mouth opens and closes with the letters while the words appear. The bubble pops in on a spring, fades out, never takes taps, and moves to another side (left/right, above/below) when it would leave the screen or cover a control (turn on "show keep clear controls" above). Max ~8 words, 12.5 sp text.</p>
+<div class="btns" id="b-say"></div>
+<p style="margin:10px 0 0">
+<label class="sw"><input type="checkbox" id="talks" checked> "Spaco talks" switch (Settings) - off: no bubbles, he still moves</label>
+<label class="sw"><input type="checkbox" id="cap"> apply the real cap (1 line / 45 s, 30 / hour) <small id="capmsg" style="color:#c0392b"></small></label><br>
+<label class="sw">Reveal: <select id="reveal"><option value="char">typewriter (letters)</option><option value="word">word by word</option></select></label>
+<label class="sw">Language: <select id="lang" onchange="setLang()"><option value="en">English (left to right)</option><option value="ur">اردو (right to left)</option></select></label>
+<label class="sw"><input type="checkbox" id="dark" onchange="document.getElementById('phone').classList.toggle('dark',this.checked)"> dark theme</label></p>
+</section>
+
+<section><h2>3b. Spaco floats around the screen and guides (NEW)</h2>
+<p class="note">Not only the top bar: when a screen needs explaining (first visit, a new feature, the first quiz, an empty list) Spaco leaves the bar, <b>flies</b> to the control, hovers beside it, points at it, and a bright outline pulses around the control. One short sentence per step (8 words max), "Next" and "Skip" always visible, 3 steps at most. The control underneath stays tappable (tapping it also finishes the step). Each guide shows once per screen; the learner can replay it from "Spaco help" in the drawer. After the last step (or Skip) he flies back to the bar and walks again.</p>
+<div class="btns"><button class="p" onclick="startGuide()">▶ Start the 3-step guide</button><button onclick="flyDemo(2)">Fly to Continue and back</button><button onclick="skipGuide()">Skip</button></div></section>
+<section><h2>4. Every trigger and what Spaco does</h2>
+<p class="note">Press ▶ to see the reaction. "Say" = the (optional) bubble line. Attention-seeking moves (hop, wave, dance, ring spin, stretch) share one hard cap: at most one every 20 s, never in the first 6 s of a screen, never while he is talking or the learner is busy answering.</p>
+<table id="trg"><thead><tr><th></th><th>Trigger</th><th>Reaction (motion + face)</th><th>Say</th><th>Power / cap</th></tr></thead><tbody></tbody></table>
+</section>
+
+<section><h2>5. Smooth on the 2 GB phone</h2>
+<ul class="t">
+<li><b>One Canvas</b>, vector shapes only, no images. Springs run on a fixed 1/120 s step inside a pure Kotlin class; the Canvas just reads numbers.</li>
+<li><b>Frame callbacks only when needed</b>: active (walk, clip, talk, particles) = every frame (60/90 Hz). Idle = ~12 fps (breathing and blinks only). Asleep = ~6 fps. App in background or Spaco off screen = <b>0</b> (the HUD under the phone shows the real number of drawn frames per second, try switching browser tabs).</li>
+<li><b>"Remove animations"</b> on the phone (or the switch below): no walk, jump, dance, squash, breathing, confetti, bubble pop. He only changes faces, blinks (lids only), looks at your finger. Try it: <label class="sw"><input type="checkbox" id="reduced" onchange="setReduced(this.checked)"> simulate "remove animations"</label></li>
+<li>Confetti: at most 28 pieces, 1.6 s, same Canvas. No per-frame allocation in the draw loop (arrays reused).</li>
+</ul></section>
+
+<section><h2>6. App icon set</h2>
+<p class="note">Spaco's face in his planet body with the orange ring and the gold star antenna, on a deep space-purple background (the old icon was a purple-pink gradient, so the brand colour stays). Strong silhouette: round planet + ring + star. One artwork, used for: adaptive icon (foreground + background), round, themed (monochrome), notification, splash, Play Store 512.</p>
+<h3>On wallpapers (as the launcher shows it: circle, squircle, rounded square)</h3>
+<div class="wp" id="walls"></div>
+<h3>Small sizes (real pixel size)</h3><div class="sizes" id="sizes"></div>
+<h3>Android 13+ themed icon (monochrome layer, takes the wallpaper colour)</h3><div class="wp" id="themed"></div>
+<h3>Notification (24 dp, white only; Android tints it)</h3><div id="notif"></div>
+<h3>Start screen (Android 12+ system splash: icon on the space colour, with a little pop; older phones show the plain window)</h3><div id="splashes" class="wp"></div>
+<h3>Google Play 512 x 512 (full square, Play rounds it itself)</h3><div id="play"></div>
+</section>
+
+<section><h2>7. Say yes, or tell me what to change</h2>
+<div class="ok"><b>When you approve I will build:</b><ul class="t">
+<li><code>domain/mascot/SpacoAnimator</code> (pure Kotlin: events + time in, a pose out: squash, stretch, lean, antenna and ring swing, arms, eyes, mouth, effects), <code>SpacoClips</code> (the clips above), <code>SpacoIdleDirector</code> (what he does when idle, with the attention cap), <code>BubblePlacement</code> (flip left/right/up/down, avoid controls, RTL) and <code>MascotMood</code> (PlayState to baseline); all with a fake clock in unit tests.</li>
+<li><code>ui/mascot</code>: one Canvas drawing the pose, one frame loop that sleeps when idle and in the background, bubble drawn with its tail at the mouth, touch handling (tap / long press / eyes follow).</li>
+<li>Icon files in <code>res/</code> (old PNG icons removed), SVG master in <code>docs/design/</code>, 512 PNG, <code>docs/MASCOT.md</code> updated.</li></ul>
+<b>Points I need you to decide (or just say "all as shown"):</b><ul class="t">
+<li>Icon background: deep purple (shown). Alternative: light sky blue.</li>
+<li>Spaco keeps tiny size (44 dp) in the top bar; bubble text 12 sp.</li>
+<li>Lines stay at most 8 words; I will shorten the ones in <code>MascotLines</code> that are longer.</li></ul></div></section>
+</main>
+
+<aside>
+<div class="phone" id="phone">
+ <div class="bar"><div class="hb">☰</div><span style="opacity:.0">SpaceBook</span></div>
+ <div class="card" style="top:108px"><span>🔥 Daily goal</span><small>Answer 10 questions · 4 done</small></div>
+ <div class="card" style="top:176px;height:112px"><span>📚 Path: Physics Class 9</span><small>Next: Motion, lesson 3</small></div>
+ <div class="card" style="top:300px;height:62px"><span>🏆 League</span><small>Silver · 3rd place</small></div>
+ <div class="card" style="top:374px;height:76px"><span>📝 Test prep</span><small>MDCAT mock tomorrow</small></div>
+ <div class="cta">Continue lesson</div>
+ <div class="nav"><span>🏠</span><span>📖</span><span>🎯</span><span>👤</span></div>
+ <div id="spot" style="position:absolute;display:none;z-index:7;pointer-events:none;border-radius:16px;border:3px solid #FFC53D;animation:spot 1s ease-in-out infinite"></div><div id="gbtns" style="position:absolute;display:none;z-index:9;gap:6px"><button class="p" style="padding:4px 12px;font-size:12px" onclick="guideNext()">Next ▸</button><button style="padding:4px 10px;font-size:12px" onclick="skipGuide()">Skip</button></div>
+ <div class="ko" style="left:8px;top:44px;width:48px;height:42px"></div>
+ <div class="ko" style="left:16px;top:486px;right:16px;height:46px"></div>
+ <div class="ko" style="left:0;right:0;bottom:0;height:56px"></div>
+ <div id="shadow"></div>
+ <svg id="sprite"></svg>
+ <div id="bub"><svg><path id="bpath" stroke-width="1.5"/></svg><div class="tx" id="btx"></div></div>
+ <canvas id="fx"></canvas>
+</div>
+<div class="hud"><span id="h-fps">draw: 0 fps</span><span id="h-mode">mode: -</span><span id="h-clip">clip: -</span><span id="h-cap">attention: ready</span></div>
+<div class="chips"><button onclick="trig('tapDemo')">👆 tap him</button><button onclick="trig('right')">✅ right</button><button onclick="trig('wrong')">❌ wrong</button><button onclick="trig('celebrate')">🎉 level up</button><button onclick="trig('sleep')">😴 sleep</button></div>
+</aside>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const U=0.56;                       // px per drawing unit (app: 44 dp / 128 = 0.34; shown 1.6x)
+const PHONE={w:348,h:588};          // inner size of the phone box
+/* ------------------------------------------------------------------ springs */
+class Spring{constructor(x,k,d){this.x=x;this.v=0;this.t=x;this.k=k;this.d=d}
+ step(dt){const a=this.k*(this.t-this.x)-this.d*this.v;this.v+=a*dt;this.x+=this.v*dt}
+ settled(){return Math.abs(this.x-this.t)<.002&&Math.abs(this.v)<.02}}
+const SP={sy:new Spring(1,300,15),rot:new Spring(0,160,11),ant:new Spring(0,95,4.2),ringw:new Spring(0,70,3.4),
+ aL:new Spring(0,230,17),aR:new Spring(0,230,17),px:new Spring(0,420,30),py:new Spring(0,420,30),mo:new Spring(0,560,42),
+ fx:new Spring(0,120,14),fy:new Spring(0,120,14),lid:new Spring(1,900,50)};
+/* ------------------------------------------------------------------ state */
+const B={cap:18,x:150,y:0,vy:0,vx:0,floor:52,flip:1,bob:0,phase:0,spin:0,spinV:0,air:false};
+const P={face:'HAPPY',sy:1,rot:0,ant:0,aL:null,aR:null,asleep:false,talk:false,extra:{},look:null,lookT:0,glow:0};
+let REDUCED=false,TS=1;
+const FACES={
+ HAPPY:{eye:'open',mouth:'smile',brow:0,aL:12,aR:12},
+ CHEER:{eye:'happy',mouth:'big',brow:0,aL:150,aR:150},
+ SLEEPY:{eye:'half',mouth:'flat',brow:0,aL:12,aR:12},
+ SLEEP:{eye:'sleep',mouth:'flat',brow:0,aL:12,aR:12,zz:1},
+ THINKING:{eye:'open',mouth:'think',brow:3,aL:12,aR:70,px:-1,py:-1},
+ SURPRISED:{eye:'wide',mouth:'o',brow:2,aL:30,aR:30},
+ SAD:{eye:'open',mouth:'frown',brow:1,aL:6,aR:6,py:1},
+ WINK:{eye:'wink',mouth:'smile',brow:0,aL:12,aR:12},
+ WAVE:{eye:'happy',mouth:'big',brow:0,aL:12,aR:140},
+ WORRIED:{eye:'open',mouth:'flat',brow:1,aL:40,aR:40,sweat:1},
+ /* new faces */
+ DETERMINED:{eye:'open',mouth:'smirk',brow:4,aL:70,aR:70},
+ CONFUSED:{eye:'open',mouth:'wavy',brow:5,aL:12,aR:100,q:1},
+ GIGGLE:{eye:'happy',mouth:'big',brow:0,aL:20,aR:20},
+ LOVE:{eye:'happy',mouth:'smile',brow:0,aL:60,aR:60,cheek:1},
+ YAWN:{eye:'closed',mouth:'yawn',brow:2,aL:150,aR:150},
+ THUMBS:{eye:'wink',mouth:'smile',brow:0,aL:12,aR:130},
+ TALK:{eye:'open',mouth:'talk',brow:0,aL:12,aR:12},
+};
+function baseFace(){
+ if(M.off)return'CONFUSED'; if(M.risk)return'WORRIED';
+ if(M.exam>0&&M.exam<=7)return'DETERMINED';
+ return'HAPPY';
+}
+/* ------------------------------------------------------------------ mood from PlayState (mirrors domain MascotMood) */
+const M={streak:3,goal:40,level:4,exam:0,risk:false,off:false,energy:.5};
+function moodUpdate(){
+ M.energy=clamp(.35+M.goal/100*.4+Math.min(M.streak,14)/14*.25-(M.risk?.15:0),.2,1);
+ $('en').style.width=Math.round(M.energy*100)+'%';$('en-v').textContent=Math.round(M.energy*100)+'%';
+ const bf=baseFace();
+ $('baseline').innerHTML='Baseline face: <b>'+bf+'</b>'+(M.goal>=100?' (+ proud sparkle now and then)':'')+' · idle gap ≈ '+Math.round(idleGap()/1000)+' s · jump height ×'+(.8+M.energy*.4).toFixed(2)+' · breathing '+(.7+M.energy*.6).toFixed(2)+'x';
+ if(!running&&!P.asleep)P.face=bf;
+}
+['streak','goal','level','exam'].forEach(k=>$('i-'+k).oninput=e=>{M[k]=+e.target.value;$('v-'+k).textContent=k==='exam'?(M.exam?M.exam+' days':'none'):(k==='goal'?M.goal:M[k]);moodUpdate()});
+$('i-risk').onchange=e=>{M.risk=e.target.checked;moodUpdate()};$('i-off').onchange=e=>{M.off=e.target.checked;moodUpdate();if(M.off)trig('offline')};
+const idleGap=()=>Math.round(20000+ (1-M.energy)*20000);
+/* ------------------------------------------------------------------ sprite svg */
+const sprite=$('sprite');
+sprite.setAttribute('viewBox','-40 -44 200 200');sprite.setAttribute('width',200*U);sprite.setAttribute('height',200*U);
+const C={body:'#4C9AFF',limb:'#3F8EF0',foot:'#1F5FB8',ring:'#FF9F1A',gold:'#FFC53D',ink:'#1B2347',cheek:'#FF8FA3'};
+const star=(cx,cy,ro,ri)=>{let d='';for(let i=0;i<10;i++){const a=(-90+i*36)*Math.PI/180,r=i%2?ri:ro;d+=(i?'L':'M')+(cx+r*Math.cos(a)).toFixed(2)+' '+(cy+r*Math.sin(a)).toFixed(2)}return d+'Z'};
+sprite.innerHTML=`<defs><radialGradient id="bg1" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#7DB8FF"/><stop offset=".55" stop-color="#4C9AFF"/><stop offset="1" stop-color="#3A82E6"/></radialGradient></defs>
+<g id="gFlip"><g id="gRoot"><g transform="translate(0 8)">
+ <g id="gAnt"><path d="M60 18 L60 9" stroke="${C.limb}" stroke-width="3" stroke-linecap="round"/><path id="gStar" d="${star(60,6,7.5,3.2)}" fill="${C.gold}"/></g>
+ <ellipse id="fL" cx="46" cy="108" rx="11" ry="6" fill="${C.foot}"/><ellipse id="fR" cx="74" cy="108" rx="11" ry="6" fill="${C.foot}"/>
+ <g id="armL"><ellipse cx="0" cy="12" rx="7" ry="11" fill="${C.limb}"/></g><g id="armR"><ellipse cx="0" cy="12" rx="7" ry="11" fill="${C.limb}"/></g>
+ <path id="ringBack" fill="none" stroke="${C.ring}" stroke-width="5" stroke-linecap="round"/>
+ <circle cx="60" cy="62" r="44" fill="url(#bg1)"/>
+ <path d="M26 40 Q34 24 52 20" stroke="#fff" stroke-opacity=".45" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <path id="ringFront" fill="none" stroke="${C.ring}" stroke-width="5" stroke-linecap="round"/>
+ <g id="gFace"><g id="cheeks"></g><g id="eyes"></g><g id="brows"></g><g id="mouth"></g><g id="extras"></g></g>
+ <circle id="anchor" cx="60" cy="80" r="1" fill="none"/>
+</g></g></g>`;
+const E={};['gFlip','gRoot','gAnt','fL','fR','armL','armR','ringBack','ringFront','gFace','cheeks','eyes','brows','mouth','extras','anchor'].forEach(i=>E[i]=$(i));
+/* ------------------------------------------------------------------ face drawing */
+const ln=(a,b,c,d,w,col)=>`<path d="M${a} ${b}L${c} ${d}" stroke="${col||C.ink}" stroke-width="${w}" stroke-linecap="round"/>`;
+const qd=(x0,y0,cx,cy,x1,y1,w,col)=>`<path d="M${x0} ${y0}Q${cx} ${cy} ${x1} ${y1}" stroke="${col||C.ink}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+function eyeSvg(kind,cx,o,i){
+ if(kind==='wink')kind=i===0?'open':'happy';
+ if(kind==='closed')return qd(cx-7,53,cx,59,cx+7,53,3);
+ if(kind==='happy')return qd(cx-7,56,cx,46,cx+7,56,3.2);
+ if(kind==='sleep')return ln(cx-7,53,cx+7,53,3);
+ const wide=kind==='wide',r=wide?10.5:8.5,pr=wide?3.5:5;
+ const lid=kind==='half'?.45:o.lid;
+ const px=cx+o.px*3.5,py=52+o.py*3;
+ return `<g transform="translate(${cx} 52) scale(1 ${Math.max(.08,lid)}) translate(${-cx} -52)"><circle cx="${cx}" cy="52" r="${r}" fill="#fff"/><circle cx="${px}" cy="${py}" r="${pr}" fill="${C.ink}"/><circle cx="${px+1.6}" cy="${py-1.8}" r="1.5" fill="#fff"/></g>`;
+}
+function mouthSvg(m,open){
+ switch(m){
+ case'smile':return qd(50,72,60,82,70,72,3.2);
+ case'big':return `<path d="M46 70Q60 92 74 70Z" fill="${C.ink}"/><path d="M52 80Q60 76 68 80Q60 86 52 80Z" fill="#FF7A8A"/>`;
+ case'flat':return ln(52,76,68,76,3);
+ case'o':return `<ellipse cx="60" cy="77" rx="5" ry="6.5" fill="${C.ink}"/>`;
+ case'frown':return qd(50,80,60,70,70,80,3.2);
+ case'think':return qd(54,76,62,74,68,72,3);
+ case'smirk':return qd(51,76,60,79,70,72,3.2);
+ case'wavy':return `<path d="M50 77Q55 72 60 77T70 77" stroke="${C.ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+ case'yawn':return `<ellipse cx="60" cy="78" rx="${6+open*3}" ry="${5+open*8}" fill="${C.ink}"/><ellipse cx="60" cy="${82+open*4}" rx="${3.5+open*2}" ry="${2+open*2}" fill="#FF7A8A"/>`;
+ case'talk':{const ry=1.3+open*6.2,rx=4.5+open*3;return `<ellipse cx="60" cy="${74+ry*.55}" rx="${rx}" ry="${ry}" fill="${C.ink}"/>`+(open>.3?`<ellipse cx="60" cy="${74+ry*1.15}" rx="${rx*.55}" ry="${ry*.38}" fill="#FF7A8A"/>`:'')}
+ }return''}
+function renderFace(){
+ const F=FACES[P.face]||FACES.HAPPY;
+ const o={px:SP.px.x,py:SP.py.x,lid:SP.lid.x};
+ E.eyes.innerHTML=[42,78].map((cx,i)=>eyeSvg(F.eye,cx,o,i)).join('');
+ E.cheeks.innerHTML=`<circle cx="30" cy="68" r="${F.cheek?8:6}" fill="${C.cheek}" fill-opacity="${F.cheek?.9:.6}"/><circle cx="90" cy="68" r="${F.cheek?8:6}" fill="${C.cheek}" fill-opacity="${F.cheek?.9:.6}"/>`;
+ const b=F.brow;
+ E.brows.innerHTML=b===1?ln(33,38,50,41,2.6)+ln(87,38,70,41,2.6):b===2?qd(33,41,41,33,50,38,2.6)+qd(87,41,79,33,70,38,2.6):b===3?ln(33,36,50,40,2.6)+ln(87,41,70,36,2.6):b===4?ln(32,36,50,42,3)+ln(88,36,70,42,3):b===5?ln(33,38,50,38,2.6)+qd(70,40,79,32,88,38,2.6):'';
+ const talking=P.talk;
+ E.mouth.innerHTML=talking?mouthSvg('talk',clamp(SP.mo.x,0,1.2)):mouthSvg(F.mouth,F.mouth==='yawn'?clamp(SP.mo.x,0,1):0);
+ let ex='';const t=now/1000;
+ if(P.face==='SLEEP'||P.face==='YAWN'&&0){}
+ if(F.sweat)ex+=`<path d="M92 40Q98 48 92 52Q86 48 92 40Z" fill="#9AD7FF" transform="translate(0 ${(Math.sin(t*5)*1.5).toFixed(1)})"/>`;
+ if(F.q)ex+=`<text x="96" y="30" font-size="26" font-weight="900" fill="#FFB800" stroke="#fff" stroke-width="1.5" paint-order="stroke" transform="rotate(${(Math.sin(t*3)*8).toFixed(1)} 96 30)">?</text>`;
+ E.extras.innerHTML=ex;
+ E.gFace.setAttribute('transform',`translate(${SP.fx.x.toFixed(2)} ${SP.fy.x.toFixed(2)})`);
+}
+/* ------------------------------------------------------------------ main step / render */
+let now=performance.now(),last=now,raf=0,draws=0,lastDrawCount=0,fpsT=now,mode='idle',nextBlink=now+2500;
+const tweens=[];const parts=[];
+function tween(ms,fn,ease=u=>u){const tk=token;return new Promise((res,rej)=>{tweens.push({t0:now,ms:Math.max(1,ms),fn,ease,res,rej,tk});wake()})}
+const wait=ms=>{const tk=token;return new Promise((res,rej)=>setTimeout(()=>tk===token?res():rej('cancel'),ms))};
+const easeIO=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+const GRAV=2600;
+let prevVx=0,prevVy=0,stepPhase=0;
+function step(dt){
+ // tweens
+ for(let i=tweens.length-1;i>=0;i--){const w=tweens[i];
+  if(w.tk!==token&&w.tk!==undefined&&w.bound!==false&&w.tk!==token){tweens.splice(i,1);w.rej('cancel');continue}
+  const u=clamp((now-w.t0)/w.ms,0,1);w.fn(w.ease(u),u);if(u>=1){tweens.splice(i,1);w.res()}}
+ // body ballistic
+ if(B.air||B.y>0||B.vy!==0){B.vy-=GRAV*dt;B.y+=B.vy*dt;
+  if(B.y<=0&&B.vy<0){const imp=-B.vy;B.y=0;B.vy=0;B.air=false;landed(imp)}}
+ // squash volume
+ const breath=REDUCED||P.asleep&&false?0:Math.sin(now/1000*2*Math.PI/(3.6/(.7+M.energy*.6)))*(P.asleep?.03:.012);
+ SP.sy.t=P.sy+(REDUCED?0:breath);
+ SP.rot.t=P.rot;SP.ant.t=P.ant;
+ const F=FACES[P.face]||FACES.HAPPY;
+ SP.aL.t=P.aL!=null?P.aL:F.aL;SP.aR.t=P.aR!=null?P.aR:F.aR;
+ // antenna drag from body acceleration
+ const ax=(B.vx-prevVx)/Math.max(dt,.001),ay=(B.vy-prevVy)/Math.max(dt,.001);prevVx=B.vx;prevVy=B.vy;
+ if(!REDUCED){SP.ant.v+=-ax*B.flip*.0035*dt*60*.5-(ay>-GRAV*.9?ay*.0006:0)*dt*60*.2;SP.ringw.v+=-ax*.0016*dt*60*.5+SP.sy.v*.35*dt*60*.02}
+ // gaze
+ const lk=P.look;
+ if(P.face==='SLEEP'){SP.px.t=0;SP.py.t=.5}
+ else{const px=lk?lk.x:(F.px||0),py=lk?lk.y:(F.py||0);SP.px.t=px;SP.py.t=py;SP.fx.t=px*2.2;SP.fy.t=py*1.2}
+ // blink
+ if(now>=nextBlink&&!P.asleep&&['open','half'].includes(F.eye)){SP.lid.t=0;setTimeout(()=>{SP.lid.t=1},95);
+   nextBlink=now+(Math.random()<.18?260:rnd(2200,5600)/(.8+M.energy*.4))}
+ else if(now>=nextBlink)nextBlink=now+1500;
+ // talk mouth is driven by say()
+ const n=Math.ceil(dt/(1/120));const h=dt/n;
+ for(let i=0;i<n;i++){for(const k in SP)SP[k].step(h);bubSpring.step(h)}
+ if(REDUCED){SP.sy.x=1;SP.sy.v=0;SP.rot.x=0;SP.ant.x=0;SP.ringw.x=0}
+ // particles
+ for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life+=dt;if(p.life>p.max){parts.splice(i,1);continue}
+  p.vy+=(p.g||0)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=(p.vr||0)*dt}
+ B.spin+=B.spinV*dt;B.bob=floating&&!REDUCED?(Math.sin(now/1000*3)*3+3):(B.bob||0);
+}
+function landed(imp){
+ if(REDUCED)return;
+ SP.sy.x=1-clamp(imp/1500,.04,.32);SP.sy.v=0;SP.ant.v+=imp*.02;SP.ringw.v+=imp*.012;
+}
+function render(){
+ const sy=SP.sy.x,sx=1/Math.sqrt(Math.max(.4,sy));
+ E.gFlip.setAttribute('transform',`translate(60 0) scale(${B.flip} 1) translate(-60 0)`);
+ E.gRoot.setAttribute('transform',`translate(60 114) rotate(${SP.rot.x.toFixed(2)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-60 -114)`);
+ E.gAnt.setAttribute('transform',`translate(60 18) rotate(${SP.ant.x.toFixed(2)}) scale(1 ${(1+(1-sy)*1.2).toFixed(3)}) translate(-60 -18)`);
+ // feet swing
+ const sw=Math.sin(B.phase*Math.PI)*4*(B.walking?1:0);
+ E.fL.setAttribute('cx',46+sw);E.fR.setAttribute('cx',74-sw);
+ // arms
+ E.armL.setAttribute('transform',`translate(28 64) rotate(${SP.aL.x.toFixed(1)})`);
+ E.armR.setAttribute('transform',`translate(92 64) rotate(${(-SP.aR.x).toFixed(1)})`);
+ // ring: tilt flip (spin) with front and back halves
+ const ct=Math.cos(B.spin*Math.PI/180),ry=Math.max(.8,Math.abs(9*ct)),rot=-8+SP.ringw.x;
+ const up=`M8 90A52 ${ry.toFixed(2)} 0 0 1 112 90`,dn=`M8 90A52 ${ry.toFixed(2)} 0 0 0 112 90`;
+ E.ringBack.setAttribute('d',ct>=0?up:dn);E.ringFront.setAttribute('d',ct>=0?dn:up);
+ const tr=`rotate(${rot.toFixed(2)} 60 90)`;E.ringBack.setAttribute('transform',tr);E.ringFront.setAttribute('transform',tr);
+ renderFace();
+ // sprite position
+ const px=B.x-(60+40)*U,py=B.floor-(122+44)*U-B.y-(B.bob||0);
+ sprite.style.left=px+'px';sprite.style.top=py+'px';
+ const sh=$('shadow');const k=clamp(1-B.y/160,.3,1);
+ sh.style.width=(64*U*1.6*k)+'px';sh.style.height=(8*k)+'px';sh.style.left=(B.x-32*U*1.6*k)+'px';sh.style.top=(B.floor-4)+'px';sh.style.opacity=.5*k;
+ renderFx();placeBubble();
+}
+const fx=$('fx'),fctx=fx.getContext('2d');
+function renderFx(){
+ const w=PHONE.w,h=PHONE.h,dpr=Math.min(2,devicePixelRatio||1);
+ if(fx.width!==w*dpr){fx.width=w*dpr;fx.height=h*dpr}
+ fctx.setTransform(dpr,0,0,dpr,0,0);fctx.clearRect(0,0,w,h);
+ for(const p of parts){const a=1-p.life/p.max;fctx.save();fctx.globalAlpha=Math.min(1,a*1.6);fctx.translate(p.x,p.y);fctx.rotate(p.r);
+  if(p.type==='conf'){fctx.fillStyle=p.col;fctx.fillRect(-3,-2,6,4)}
+  else if(p.type==='star'){fctx.fillStyle=p.col;fctx.beginPath();for(let i=0;i<10;i++){const an=(-90+i*36)*Math.PI/180,r=(i%2?2.2:5)*p.s;fctx[i?'lineTo':'moveTo'](r*Math.cos(an),r*Math.sin(an))}fctx.fill()}
+  else{fctx.fillStyle=p.col;fctx.font='900 '+(p.s*16)+'px system-ui';fctx.textAlign='center';fctx.fillText(p.ch,0,0)}
+  fctx.restore()}
+}
+function burst(kind,x,y,n){
+ if(REDUCED)return;
+ const cols=['#FF5C7A','#FFC53D','#22C7A0','#0785FF','#B45CFF','#FF9F1A'];
+ for(let i=0;i<n&&parts.length<28+8;i++){
+  if(kind==='conf'){const down=B.cap<30,a=down?rnd(Math.PI*.08,Math.PI*.92):rnd(-Math.PI*.95,-Math.PI*.05),s=rnd(down?80:120,down?220:300);parts.push({type:'conf',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,g:520,life:0,max:rnd(1.1,1.7),r:rnd(0,6),vr:rnd(-9,9),col:cols[i%6],s:1})}
+  else if(kind==='spark'){const a=rnd(0,Math.PI*2),s=rnd(40,110);parts.push({type:'star',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-30,g:60,life:0,max:rnd(.55,.95),r:0,vr:rnd(-4,4),col:i%2?'#FFC53D':'#fff',s:rnd(.8,1.5)})}
+ }
+ wake();
+}
+function glyph(ch,x,y,col,s,vx,vy,max){parts.push({type:'ch',ch,x,y,vx:vx||0,vy:vy||-30,g:0,life:0,max:max||1.4,r:0,vr:0,col,s:s||1});wake()}
+const headPos=()=>({x:B.x,y:B.floor-(B.y+(B.bob||0))-(60*U*sy())});
+const sy=()=>SP.sy.x;
+/* ------------------------------------------------------------------ frame loop */
+function settled(){for(const k in SP)if(!SP[k].settled())return false;return true}
+function busy(){return running||P.talk||tweens.length>0||parts.length>0||B.air||B.y>0||bubbleState!=='none'||!settled()||B.spinV!==0}
+function frame(t){
+ raf=0;
+ if(document.hidden){mode='background';updHud();return}
+ const isBusy=busy();
+ const gap=isBusy?0:(P.asleep?160:80);
+ mode=isBusy?'active':(P.asleep?'asleep (~6 fps)':'idle (~12 fps)');
+ if(t-last<gap){raf=requestAnimationFrame(frame);return}
+ const dt=Math.min((t-last)/1000,.05);last=t;now=t;
+ step(dt);render();draws++;
+ if(t-fpsT>=1000){lastDrawCount=draws;draws=0;fpsT=t;updHud()}
+ raf=requestAnimationFrame(frame);
+}
+function wake(){if(!raf&&!document.hidden){last=performance.now();raf=requestAnimationFrame(frame)}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){mode='background';lastDrawCount=0;updHud()}else wake()});
+function updHud(){$('h-fps').textContent='draw: '+(document.hidden?0:lastDrawCount)+' fps';$('h-mode').textContent='mode: '+(document.hidden?'background (0)':mode);
+ $('h-clip').textContent='clip: '+(running?curName:'-');
+ const left=Math.max(0,idleGap()-(performance.now()-lastAttention));
+ $('h-cap').textContent='attention: '+(left>0&&lastAttention>0?'cap '+Math.ceil(left/1000)+' s':'ready')}
+setInterval(updHud,500);
+/* ------------------------------------------------------------------ clip runner (priority) */
+let token=0,running=false,curPri=0,curName='',lastAttention=0,lastInteract=performance.now();
+async function play(name,pri,fn,opts={}){
+ if(running&&pri<curPri)return false;
+ token++;const my=token;running=true;curPri=pri;curName=name;lastInteract=performance.now();
+ P.talk=P.talk&&bubbleState!=='none';
+ wake();
+ try{ if(REDUCED&&!opts.always){ await reducedVersion(opts.face||'HAPPY',opts.ms||1200)} else await fn() }
+ catch(e){ if(e!=='cancel')throw e; return false }
+ finally{ if(my===token){running=false;curPri=0;curName='';resetPose()}}
+ return true;
+}
+async function reducedVersion(face,ms){P.face=face;await wait(ms)}
+function resetPose(){P.sy=1;P.rot=0;P.ant=0;P.aL=null;P.aR=null;P.look=null;B.spinV=0;B.walking=false;B.bob=0;P.asleep&&0;if(!P.asleep)P.face=baseFace()}
+function attentionOk(){return performance.now()-lastAttention>=idleGap()||lastAttention===0}
+/* ------------------------------------------------------------------ the clips */
+function launch(h){h=Math.min(h,B.cap);B.vy=Math.sqrt(2*GRAV*h*(.8+M.energy*.4));B.air=true}
+async function squat(a,ms){P.sy=a;await wait(ms)}
+async function jump(h,aL,aR){
+ await squat(.72,150);P.sy=1.18;if(aL!=null)P.aL=aL;if(aR!=null)P.aR=aR;SP.sy.v+=7;SP.ant.v-=40;launch(h);
+ await new Promise(r=>{const i=setInterval(()=>{if(!B.air){clearInterval(i);r()}},16);setTimeout(()=>clearInterval(i)||r(),2000)});
+ P.sy=1;await wait(220)}
+async function walkTo(tx,instant){
+ const x0=B.x;const dist=Math.abs(tx-x0);if(dist<10)return;
+ const dir=tx>x0?1:-1;B.flip=dir;
+ if(REDUCED){B.x=tx;return}
+ B.walking=true;P.sy=.9;P.rot=-dir*B.flip*4;await wait(130);P.rot=0;P.sy=1;
+ const dur=clamp(dist*4.4,650,2300);let lx=x0;
+ await tween(dur,(e,u)=>{const nx=x0+(tx-x0)*e;const vx=(nx-lx)/Math.max(.001,1/60);lx=nx;B.x=nx;B.vx=vx*dir*0+vx;
+   B.phase+=Math.abs(nx-(B.x-0))*0+Math.abs(vx)/60/17;
+   const sp=Math.min(1,Math.abs(vx)/260);B.bob=Math.abs(Math.sin(B.phase*Math.PI))*4.2*sp;
+   P.rot=clamp(vx/90,-5,5)*B.flip*B.flip;
+   const fs=Math.floor(B.phase);if(fs!==stepPhase){stepPhase=fs;SP.sy.v-=1.4*sp}
+  },easeIO);
+ B.vx=0;B.walking=false;B.bob=0;P.rot=0;SP.sy.x=.93;await wait(250);
+}
+const walkXY=()=>({min:62,max:PHONE.w-50});
+async function wander(){const {min,max}=walkXY();let tx;do{tx=rnd(min,max)}while(Math.abs(tx-B.x)<60);await walkTo(tx)}
+async function dance(beats){
+ P.face='CHEER';
+ for(let i=0;i<beats;i++){const s=i%2?1:-1;
+  P.rot=s*7;P.aL=s>0?150:30;P.aR=s>0?30:150;P.sy=.88;SP.ant.v+=s*70;SP.ringw.v+=s*60;
+  await wait(120);P.sy=1.08;SP.sy.v+=4;B.vy=300;B.air=true;
+  await wait(300)}
+ P.rot=0;await wait(80)}
+async function celebrate(){
+ P.face='CHEER';glyph('★',B.x,headPos().y-8,'#FFC53D',1.4,0,-70,1.1);
+ await squat(.7,160);P.sy=1.2;P.aL=P.aR=160;SP.sy.v+=8;launch(70);B.spinV=900;
+ setTimeout(()=>{const h=headPos();burst('conf',h.x,h.y+10,28);burst('spark',h.x,h.y,10)},260);
+ await new Promise(r=>{const i=setInterval(()=>{if(!B.air){clearInterval(i);r()}},16)});
+ B.spinV=0;B.spin=Math.round(B.spin/180)*180;
+ await wait(180);await jump(34,150,150);await dance(4)}
+async function rightAnswer(){
+ P.face='CHEER';await squat(.74,110);P.sy=1.16;P.aL=P.aR=140;SP.sy.v+=6;launch(34);
+ setTimeout(()=>{const h=headPos();burst('spark',h.x,h.y+4,12);glyph('+10',h.x+18,h.y-6,'#22C7A0',1.1,10,-50,1.1)},120);
+ await new Promise(r=>{const i=setInterval(()=>{if(!B.air){clearInterval(i);r()}},16)});P.sy=1;await wait(450)}
+async function wrongAnswer(){
+ P.face='SAD';P.sy=.9;P.rot=-3;P.ant=-38;P.aL=P.aR=0;SP.ant.v-=40;
+ await wait(900);P.face='THUMBS';P.sy=1;P.rot=0;P.ant=0;P.aR=130;await jump(14,null,130);await wait(500)}
+async function tapReact(kind){
+ if(kind==='poke'){P.face='WINK';SP.sy.x=.8;SP.ant.v+=60;SP.ringw.v-=40;await wait(520)}
+ else if(kind==='giggle'){P.face='GIGGLE';for(let i=0;i<8;i++){P.rot=i%2?4:-4;SP.ant.v+=30;await wait(70)}P.rot=0;glyph('♪',B.x+20,headPos().y-4,'#B45CFF',1,8,-40,1);await wait(200)}
+ else if(kind==='ring'){P.face='HAPPY';B.spinV=720;await wait(520);B.spinV=0;B.spin=Math.round(B.spin/180)*180;await wait(100)}
+ else if(kind==='hop'){P.face='HAPPY';await jump(18);}
+ else if(kind==='wave'){P.face='WAVE';P.aR=null;await tween(1100,(e)=>{P.aR=140+Math.sin(e*Math.PI*6)*22});P.aR=null}
+ else if(kind==='surprise'){P.face='SURPRISED';SP.sy.x=1.12;SP.ant.v+=-60;await wait(520);P.face='HAPPY';SP.sy.x=.95;await wait(260)}
+ else if(kind==='calm'){P.face='HAPPY';SP.sy.x=.97;await wait(260)}
+}
+const bag=[];let lastTap='';
+function nextTap(){if(!bag.length){bag.push(...['poke','giggle','ring','hop','wave','surprise'].sort(()=>Math.random()-.5));if(bag[bag.length-1]===lastTap)bag.unshift(bag.pop())}lastTap=bag.pop();return lastTap}
+const tapTimes=[];
+function onTap(){
+ lastInteract=performance.now();
+ if(P.asleep){return trig('wake')}
+ const t=performance.now();tapTimes.push(t);while(tapTimes.length&&t-tapTimes[0]>4000)tapTimes.shift();
+ if(tapTimes.length>3){play('tap (calm: too many taps)',3,()=>tapReact('calm'),{face:'HAPPY',ms:300});return}   // never annoying
+ const k=nextTap();play('tap: '+k,3,()=>tapReact(k),{face:'WINK',ms:700});
+}
+async function longPress(){
+ P.face='LOVE';P.look={x:0,y:.4};P.sy=.93;P.rot=3;
+ for(let i=0;i<4;i++){glyph('♥',B.x+rnd(-14,14),headPos().y-4,'#FF5C7A',1.1,rnd(-10,10),-45,1.4);await wait(300)}
+ await jump(16)}
+async function wave(){P.face='WAVE';P.aR=null;await jump(12);await tween(1800,e=>{P.aR=145+Math.sin(e*Math.PI*8)*24});P.aR=null}
+async function worried(){
+ P.face='WORRIED';glyph('!',B.x+20,headPos().y-2,'#E53935',1.3,0,-20,1.6);
+ for(let i=0;i<14;i++){P.rot=(i%2?1:-1)*1.8;P.look={x:i%6<3?-1:1,y:0};P.aL=P.aR=i%4<2?40:60;await wait(150)}
+ P.rot=0}
+async function determined(){
+ P.face='DETERMINED';P.aL=P.aR=75;await wait(300);
+ for(let k=0;k<2;k++){P.sy=.9;P.rot=0;await wait(160);P.sy=1;SP.sy.v+=3;await wait(240)}
+ burst('spark',B.x,headPos().y,6);await wait(600)}
+async function confused(){
+ P.face='CONFUSED';P.rot=8;P.ant=22;SP.ant.v+=40;
+ await tween(2200,e=>{P.look={x:Math.cos(e*Math.PI*4),y:Math.sin(e*Math.PI*4)*.6}});P.look=null;P.rot=0;await wait(200)}
+async function yawn(){
+ P.face='YAWN';SP.mo.t=1;await tween(1100,e=>{P.aL=P.aR=12+e*140;P.sy=1+e*.06});SP.mo.t=0;await wait(300)}
+async function sleep(){
+ await yawn();P.asleep=true;P.face='SLEEPY';P.sy=.95;await wait(500);P.face='SLEEP';P.sy=.92;P.rot=4;P.ant=14;P.aL=P.aR=8;
+ // snore Zzz while asleep, until woken
+ while(true){glyph('z',B.x+22,headPos().y-2,'#7C8DB5',1.1,10,-24,2.4);await wait(1300);glyph('Z',B.x+30,headPos().y-12,'#7C8DB5',1.5,12,-24,2.4);await wait(1500)}}
+async function wakeUp(){
+ P.asleep=false;P.face='SURPRISED';P.sy=1.1;P.rot=0;P.ant=0;SP.ant.v-=80;await wait(450);
+ P.face='YAWN';SP.mo.t=.7;await tween(700,e=>{P.aL=P.aR=12+e*130;P.sy=1+e*.05});SP.mo.t=0;P.face='HAPPY';await jump(14);}
+async function stretch(){P.face='YAWN';SP.mo.t=.6;await tween(1300,e=>{const s=Math.sin(e*Math.PI);P.aL=P.aR=12+s*150;P.sy=1+s*.1});SP.mo.t=0;P.face='HAPPY';await wait(200)}
+async function ringSpin(){P.face='HAPPY';B.spinV=540;await wait(700);B.spinV=0;B.spin=Math.round(B.spin/180)*180;await wait(100)}
+async function lookAround(){P.face='HAPPY';for(const x of[-1,.8,0]){P.look={x,y:rnd(-.3,.3)};await wait(650)}}
+async function milestoneDance(){await dance(6)}
+async function comeback(){await wave()}
+async function lessonDone(){P.face='CHEER';await squat(.75,130);P.sy=1.16;P.aL=P.aR=150;launch(46);B.spinV=720;setTimeout(()=>{const h=headPos();burst('spark',h.x,h.y,14)},200);
+ await new Promise(r=>{const i=setInterval(()=>{if(!B.air){clearInterval(i);r()}},16)});B.spinV=0;B.spin=Math.round(B.spin/180)*180;await wait(250);await wave()}
+async function pathNode(){P.face='CHEER';burst('spark',B.x,headPos().y+6,16);await jump(26,150,150);await wait(200)}
+async function sleepyLong(){await yawn();P.face='SLEEPY';P.sy=.95;await wait(2200)}
+/* ------------------------------------------------------------------ bubble from the mouth */
+const bub=$('bub'),btx=$('btx'),bpath=$('bpath');
+let bubbleState='none',bubText='',bubSpring=new Spring(0,430,17),bubShown=0,bubRect=null,bubPlace=null,bubTok=0,bubSize={w:0,h:0},lastLine='',spoken=[],bubOut=0;
+const LINES={en:['Great job!','Nice! Keep going.','Almost! Try again.','Welcome back! I missed you.','Your streak needs you today!','Exam soon. You can do it!','No internet. I am still here!','Zzz... five more minutes.','Tap me again, I like it!','One more question?'],
+ ur:['شاباش! بہت خوب!','پھر کوشش کریں!','خوش آمدید! آپ کی یاد آئی!','امتحان قریب ہے۔','انٹرنیٹ نہیں۔ میں یہیں ہوں!']};
+let lang='en',holdRes=null;
+function setLang(){lang=$('lang').value;$('phone').classList.toggle('rtl',lang==='ur')}
+function pickLine(list){let l;do{l=list[Math.floor(Math.random()*list.length)]}while(l===lastLine&&list.length>1);return l}
+async function say(text,opts={}){
+ if(!$('talks').checked){return false}
+ if($('cap').checked){const n=performance.now();const g=45000-(n-(spoken[spoken.length-1]||-1e9));
+   if(g>0){$('capmsg').textContent='capped, wait '+Math.ceil(g/1000)+' s';setTimeout(()=>$('capmsg').textContent='',2500);return false}
+   spoken.push(n)}
+ if(text===lastLine&&!opts.force){text=pickLine(LINES[lang])}
+ lastLine=text;
+ const my=++bubTok;bubText=text;bubbleState='in';bubPlace=null;
+ // measure at full size
+ btx.style.visibility='hidden';btx.style.width='max-content';btx.style.maxWidth='150px';btx.dir=lang==='ur'?'rtl':'ltr';btx.textContent=text;
+ const padX=11,padY=7;const r=btx.getBoundingClientRect();bubSize={w:Math.ceil(r.width)+padX*2,h:Math.ceil(r.height)+padY*2,padX,padY};
+ btx.style.visibility='visible';btx.textContent='';
+ bubSpring.x=0;bubSpring.v=0;bubSpring.t=1;bubOut=0;bub.style.opacity=1;P.talk=true;SP.mo.t=0;
+ wake();
+ // reveal + mouth
+ const units=$('reveal').value==='word'?text.split(/(\s+)/):[...text];
+ let shown='';
+ for(const u of units){if(my!==bubTok)return;shown+=u;btx.textContent=shown;
+  const ch=u.trim()?u.trim().slice(-1).toLowerCase():' ';
+  const open=!u.trim()?.05:('aeiouاوی'.includes(ch)?rnd(.8,1):(/[.!?,…]/.test(ch)?.1:rnd(.3,.55)));
+  SP.mo.t=open;await new Promise(r=>setTimeout(r,$('reveal').value==='word'?(u.trim()?170:10):(u.trim()?34:20)))}
+ SP.mo.t=0;P.talk=true;
+ if(opts.hold){await new Promise(r=>{holdRes=r})}else await new Promise(r=>setTimeout(r,Math.max(1800,text.length*55+900)));
+ if(my!==bubTok)return;
+ bubbleState='out';bubSpring.t=.88;const t0=performance.now();
+ await new Promise(r=>{const i=setInterval(()=>{const u=(performance.now()-t0)/240;bubOut=clamp(u,0,1);if(u>=1){clearInterval(i);r()}},16)});
+ if(my!==bubTok)return;
+ bubbleState='none';bub.style.opacity=0;P.talk=false;btx.textContent='';
+ return true}
+function hideBubble(){bubTok++;bubbleState='none';bub.style.opacity=0;P.talk=false;SP.mo.t=0}
+/* the pure placement rule (mirrors domain BubblePlacement; the Kotlin version has the unit tests) */
+const KEEP=[{x:8,y:44,w:48,h:42},{x:16,y:486,w:316,h:46},{x:0,y:532,w:348,h:56}];
+function overlap(a,b){const w=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),h=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);return w>0&&h>0?w*h:0}
+function place(anchor,size,bounds,keep,rtl,prev){
+ const TAIL=9,GAP=2,R=12,M=6;
+ const order=rtl?['aboveEnd','aboveStart','belowEnd','belowStart']:['aboveStart','aboveEnd','belowStart','belowEnd'];
+ const cands=order.map(n=>{
+  const above=n.startsWith('above');const startSide=n.endsWith('Start');
+  // "start" = the bubble grows toward the reading end (right for LTR, left for RTL)
+  const growRight=startSide!==rtl;
+  let x=growRight?anchor.x-R-4:anchor.x-size.w+R+4;
+  let y=above?anchor.y-GAP-TAIL-size.h:anchor.y+GAP+TAIL;
+  const ox=x;x=clamp(x,bounds.x+M,bounds.x+bounds.w-size.w-M);
+  const rect={x,y,w:size.w,h:size.h};
+  const fits=y>=bounds.y+M&&y+size.h<=bounds.y+bounds.h-M;
+  let ov=0;for(const k of keep)ov+=overlap(rect,k);
+  const shifted=Math.abs(x-ox);
+  const tailX=clamp(anchor.x,x+R+4,x+size.w-R-4);
+  return{n,above,rect,fits,ov,shifted,tailX}});
+ const ok=cands.filter(c=>c.fits&&c.ov===0&&c.shifted<=size.w*.55);
+ if(prev){const p=ok.find(c=>c.n===prev);if(p)return p}            // hysteresis: no flicker
+ if(ok.length)return ok[0];
+ const fit=cands.filter(c=>c.fits);const pool=fit.length?fit:cands;
+ return pool.reduce((a,b)=>(b.ov+b.shifted)<(a.ov+a.shifted)?b:a)}
+function placeBubble(){
+ if(bubbleState==='none'||!bubSize.w)return;
+ const pr=$('phone').getBoundingClientRect(),ar=E.anchor.getBoundingClientRect();
+ const anchor={x:ar.left+ar.width/2-pr.left-6,y:ar.top+ar.height/2-pr.top-6};   // mouth centre in phone coordinates (6 = border)
+ const sp=sprite.getBoundingClientRect();
+ const body={x:sp.left-pr.left-6+ (200*U-100*U)*.5- 6,y:sp.top-pr.top-6+36*U,w:100*U,h:120*U};
+ const keep=KEEP.concat($('ko').checked||true?[{x:anchor.x-30,y:anchor.y-34,w:60,h:50}]:[]);   // never cover his own face
+ const rtl=lang==='ur';
+ const c=place(anchor,bubSize,{x:0,y:0,w:PHONE.w,h:PHONE.h},KEEP,rtl,bubPlace&&bubPlace.n);
+ bubPlace=c;
+ const {rect}=c;
+ const tipY=c.above?anchor.y-3:anchor.y+9*0+3;
+ const tipX=anchor.x;
+ const w=rect.w,h=rect.h,tx=c.tailX-rect.x,tipx=tipX-rect.x,tipy=tipY-rect.y,r=12;
+ let d;
+ if(c.above){d=`M${r} 0H${w-r}Q${w} 0 ${w} ${r}V${h-r}Q${w} ${h} ${w-r} ${h}H${tx+6}L${tipx} ${tipy}L${tx-6} ${h}H${r}Q0 ${h} 0 ${h-r}V${r}Q0 0 ${r} 0Z`}
+ else{d=`M${r} 0H${tx-6}L${tipx} ${tipy}L${tx+6} 0H${w-r}Q${w} 0 ${w} ${r}V${h-r}Q${w} ${h} ${w-r} ${h}H${r}Q0 ${h} 0 ${h-r}V${r}Q0 0 ${r} 0Z`}
+ bpath.setAttribute('d',d);
+ const dark=$('phone').classList.contains('dark');
+ bpath.setAttribute('fill',dark?'#16366B':'#fff');bpath.setAttribute('stroke',dark?'#3C69B0':'#9DB9E2');
+ btx.style.left=bubSize.padX+'px';btx.style.top=bubSize.padY+'px';btx.style.width=(w-bubSize.padX*2)+'px';
+ const s=bubbleState==='out'?(1-bubOut*.12):clamp(bubSpring.x,0,1.3);
+ bub.style.left=rect.x+'px';bub.style.top=rect.y+'px';bub.style.width=w+'px';bub.style.height=h+'px';
+ bub.style.transformOrigin=tipx+'px '+tipy+'px';
+ bub.style.transform=`scale(${REDUCED?1:s})`;
+ bub.style.opacity=bubbleState==='out'?1-bubOut:(REDUCED?1:clamp(s*1.6,0,1));
+}
+/* ------------------------------------------------------------------ pointer: tap, long press, eyes follow */
+const phoneEl=$('phone');
+phoneEl.addEventListener('pointermove',e=>{
+ const r=sprite.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height*.5;
+ P.pointer={x:clamp((e.clientX-cx)/90,-1,1),y:clamp((e.clientY-cy)/90,-1,1),t:performance.now()};
+ if(!running||curPri<=2){P.look={x:P.pointer.x,y:P.pointer.y};P.lookT=performance.now()}
+ lastInteract=performance.now();wake();
+});
+phoneEl.addEventListener('pointerleave',()=>{if(curPri<=2)P.look=null});
+let lpTimer=0,lpFired=false;
+sprite.addEventListener('pointerdown',e=>{lpFired=false;lpTimer=setTimeout(()=>{lpFired=true;play('long press: hug',3,longPress,{face:'LOVE',ms:1200})},550)});
+sprite.addEventListener('pointerup',e=>{clearTimeout(lpTimer);if(!lpFired)onTap()});
+sprite.addEventListener('pointercancel',()=>clearTimeout(lpTimer));
+// the gaze fades back to "looking around" a couple of seconds after the finger leaves
+setInterval(()=>{if(P.look&&!running&&performance.now()-P.lookT>2500&&!P.asleep){P.look=null;wake()}},400);
+/* ------------------------------------------------------------------ idle director */
+let idleTimer=0;
+async function idleTick(){
+ idleTimer=setTimeout(idleTick,(1800+Math.random()*2200)/TS);
+ if(document.hidden||running||bubbleState!=='none'||REDUCED&&false)return;
+ const idle=(performance.now()-lastInteract);
+ if(P.asleep)return;
+ if(idle>45000/TS*(TS>1?1:1)&&!REDUCED){trig('sleep');return}
+ if(REDUCED){ // faces and tiny blinks only
+   if(Math.random()<.2){P.face=['WINK','HAPPY','THINKING'][Math.floor(Math.random()*3)];wake();setTimeout(()=>{if(!running)P.face=baseFace()},1400)}
+   return}
+ const r=Math.random();
+ if(r<.30){play('idle: look around',1,lookAround)}
+ else if(attentionOk()&&r<.30+.5*M.energy){
+   lastAttention=performance.now();
+   const pool=[['idle: hop',()=>jump(20)],['idle: wave',wave],['idle: spin ring',ringSpin],['idle: stretch',stretch],['idle: little dance',()=>dance(2)],['idle: walk',wander],['idle: walk',wander]];
+   const [n,f]=pool[Math.floor(Math.random()*pool.length)];play(n,1,f)
+ }else if(r<.8&&!B.walking&&B.floor===88){play('idle: walk',1,wander)}
+}
+/* ------------------------------------------------------------------ triggers */
+/* ---- floating guide ---- */
+const TARGETS=[{x:16,y:108,w:316,h:46,say:'This is your daily goal.'},{x:16,y:176,w:316,h:112,say:'Tap here to keep learning.'},{x:16,y:486,w:316,h:46,say:'Press Continue to start.'}];
+let guiding=false,gi=0,floating=false;
+async function flyTo(x,floorY,ms){
+ if(REDUCED){B.x=x;B.floor=floorY;return}
+ const x0=B.x,y0=B.floor;B.flip=x>x0?1:-1;
+ P.sy=.76;P.aL=P.aR=110;await wait(150);P.sy=1.15;SP.sy.v+=6;
+ let lx=x0,ly=y0,k=0;
+ await tween(ms,(e,u)=>{const nx=x0+(x-x0)*e,ny=y0+(floorY-y0)*e-Math.sin(e*Math.PI)*46;B.vx=(nx-lx)/(1/60);lx=nx;ly=ny;B.x=nx;B.floor=ny;
+   P.rot=clamp(B.vx/70,-12,12)*B.flip*B.flip;P.sy=1.08;if(++k%5===0)glyph('✦',nx-B.flip*10,ny-30*U*2,'#FFC53D',.8,rnd(-12,12),rnd(8,24),.6)},easeIO);
+ B.vx=0;P.rot=0;P.sy=.88;await wait(160);P.sy=1}
+function setSpot(t){const sp=$('spot');if(!t){sp.style.display='none';return}sp.style.display="block";sp.style.left=(t.x-4)+"px";sp.style.top=(t.y-4)+"px";sp.style.width=(t.w+8)+"px";sp.style.height=(t.h+8)+"px"}
+async function guideStep(i){
+ const t=TARGETS[i];gi=i;
+ await play('guide step '+(i+1),4,async()=>{
+  setSpot(null);$('gbtns').style.display='none';floating=true;
+  const sx=PHONE.w-56,sy=Math.min(t.y+t.h+28,PHONE.h-90);
+  await flyTo(sx,sy,900);setSpot(t);
+  P.face='WAVE';P.aR=125;P.aL=12;await wait(200);
+  say(t.say,{hold:true,force:true});
+  await new Promise(r=>{const i2=setInterval(()=>{if(bubbleState==='in'||bubbleState==='none'){}},80);window.__gwait=()=>{clearInterval(i2);r()};
+   showGbtns();setTimeout(()=>{},0)});
+ },{face:'WAVE',ms:600,always:true})}
+function showGbtns(){const iv=setInterval(()=>{if(!bubPlace||!guiding){if(!guiding)clearInterval(iv);return}const r=bubPlace.rect,g=$('gbtns');g.style.display='flex';g.style.left=r.x+'px';g.style.top=(bubPlace.above?r.y-30:r.y+r.h+4)+'px';if(!window.__gwait)clearInterval(iv)},100)}
+function startGuide(){if(guiding)return;guiding=true;hideBubble();guideStep(0)}
+function guideNext(){if(!guiding)return;const w=window.__gwait;window.__gwait=null;if(holdRes){holdRes();holdRes=null}hideBubble();$('gbtns').style.display='none';if(gi<TARGETS.length-1){token++;running=false;guideStep(gi+1)}else endGuide(true)}
+function skipGuide(){if(!guiding)return;endGuide(false)}
+async function endGuide(done){
+ guiding=false;window.__gwait=null;if(holdRes){holdRes();holdRes=null}hideBubble();setSpot(null);$('gbtns').style.display='none';token++;running=false;
+ await play('guide: fly home',4,async()=>{if(done){P.face='CHEER';await jump(14)}await flyTo(Math.max(70,Math.min(PHONE.w-60,B.x)),88,900);floating=false;B.cap=18},{face:'HAPPY',ms:600,always:true});
+ if(done)say('Great! You can ask me anytime.',{force:true})}
+async function flyDemo(i){const t=TARGETS[i];token++;running=false;await play('fly',4,async()=>{floating=true;await flyTo(PHONE.w-56,t.y-10,900);P.face='WAVE';P.aR=125;await wait(900);await flyTo(120,88,900);floating=false},{face:'HAPPY',ms:600,always:true})}
+const SAY={right:'Great job!',wrong:'Almost! Try again.',combo:'On fire! Keep going.',goal:'Daily goal done! Yay!',level:'Level up! Amazing!',lesson:'Lesson done! Well done!',node:'New step unlocked!',back:'Welcome back! I missed you.',risk:'Your streak needs you today!',exam:'Exam soon. You can do it!',offline:'No internet. I am still here!',sleepy:'Zzz... five more minutes.'};
+const T={
+ right:()=>{play('right answer',4,rightAnswer,{face:'CHEER',ms:900});say(lang==='ur'?'شاباش! بہت خوب!':SAY.right)},
+ wrong:()=>{play('wrong answer',4,wrongAnswer,{face:'SAD',ms:1000});say(lang==='ur'?'پھر کوشش کریں!':SAY.wrong)},
+ combo:()=>{play('combo (dance)',4,milestoneDance,{face:'CHEER',ms:1400});say(SAY.combo)},
+ streak:()=>{play('streak milestone (dance)',4,milestoneDance,{face:'CHEER',ms:1400});say('Streak kept! Keep it up!')},
+ goal:()=>{play('goal reached (celebrate)',5,celebrate,{face:'CHEER',ms:1500});say(SAY.goal)},
+ celebrate:()=>{play('level up (celebrate)',5,celebrate,{face:'CHEER',ms:1500});say(SAY.level)},
+ lesson:()=>{play('lesson finished',4,lessonDone,{face:'CHEER',ms:1300});say(SAY.lesson)},
+ node:()=>{play('path node done',4,pathNode,{face:'CHEER',ms:1000});say(SAY.node)},
+ back:()=>{play('welcome back (wave)',4,comeback,{face:'WAVE',ms:1500});say(lang==='ur'?'خوش آمدید! آپ کی یاد آئی!':SAY.back)},
+ risk:()=>{play('streak at risk (worried)',4,worried,{face:'WORRIED',ms:1500});say(SAY.risk)},
+ exam:()=>{play('exam near (determined)',4,determined,{face:'DETERMINED',ms:1500});say(lang==='ur'?'امتحان قریب ہے۔':SAY.exam)},
+ offline:()=>{play('offline (confused)',4,confused,{face:'CONFUSED',ms:1500});say(lang==='ur'?'انٹرنیٹ نہیں۔ میں یہیں ہوں!':SAY.offline)},
+ sleep:()=>{play('falling asleep',2,sleep,{face:'SLEEP',ms:1500,always:true});},
+ wake:()=>{play('wake up',4,wakeUp,{face:'HAPPY',ms:700})},
+ sleepy:()=>{play('long idle (sleepy)',2,sleepyLong,{face:'SLEEPY',ms:1500});say(SAY.sleepy)},
+ tapDemo:()=>onTap(),
+ long:()=>{play('long press: hug',3,longPress,{face:'LOVE',ms:1200})},
+ walk:()=>{play('walk',2,wander,{face:'HAPPY',ms:600})},
+ hop:()=>play('hop',2,()=>jump(26),{face:'HAPPY',ms:600}),
+ wavei:()=>play('wave',2,wave,{face:'WAVE',ms:900}),
+ dancei:()=>play('dance',2,()=>dance(6),{face:'CHEER',ms:900}),
+ ring:()=>play('spin the ring',2,ringSpin,{face:'HAPPY',ms:600}),
+ stretch:()=>play('stretch + yawn',2,stretch,{face:'YAWN',ms:900}),
+ look:()=>play('look around',2,lookAround,{face:'HAPPY',ms:600}),
+};
+function trig(k){lastInteract=performance.now();if(P.asleep&&k!=='wake'&&k!=='sleep'){token++;running=false;P.asleep=false;P.sy=1;P.rot=0;P.ant=0;P.aL=P.aR=null;T.wake();setTimeout(()=>T[k]&&T[k](),1900);return}T[k]()}
+function btn(host,label,k){const b=document.createElement('button');b.textContent=label;b.onclick=()=>trig(k);$(host).appendChild(b)}
+[['Walk to a new spot','walk'],['Hop','hop'],['Dance','dancei'],['Celebrate (confetti)','celebrate']].forEach(a=>btn('b-move',a[0],a[1]));
+[['Look around','look'],['Wave','wavei'],['Spin the ring','ring'],['Stretch + yawn','stretch'],['Fall asleep (Zzz)','sleep'],['Wake up','wake']].forEach(a=>btn('b-idle',a[0],a[1]));
+[['Tap (different each time)','tapDemo'],['Long press (hug)','long'],['Right answer','right'],['Wrong answer','wrong'],['Combo','combo'],['Streak milestone','streak'],['Goal reached','goal'],['Level up','celebrate'],['Lesson finished','lesson'],['Path node done','node'],['Welcome back','back']].forEach(a=>btn('b-react',a[0],a[1]));
+[['Streak at risk','risk'],['Exam near','exam'],['Offline','offline'],['Long idle (sleepy)','sleepy']].forEach(a=>btn('b-mood',a[0],a[1]));
+const sayBtns=[['Short line','en'],['Longest (8 words)','long8'],['اردو line','ur']];
+sayBtns.forEach(([l,k])=>{const b=document.createElement('button');b.textContent='Say: '+l;b.onclick=()=>{if(k==='long8'){lang='en';$('lang').value='en';setLang();say('Welcome back! I missed you so much.',{force:true})}else{if(k==='ur'){$('lang').value='ur'}else{$('lang').value='en'}setLang();say(pickLine(LINES[lang]))}};$('b-say').appendChild(b)});
+const rows=[
+ ['right','Right answer','Anticipation squat, jump with stretch, landing squash, antenna and ring swing, sparkles, "+10" floats up. Face: CHEER.','"Great job!"','Line cap 8 s in a quiz'],
+ ['wrong','Wrong answer','Soft slump: body sinks, antenna droops, sad face, 0.9 s. Then an encouraging look: wink, thumb up, small nod. Never scolds.','"Almost! Try again."','Line cap 8 s'],
+ ['combo','Combo (e.g. 5 right in a row)','Dance: sway, arms alternate, hops, ring wobble.','"On fire! Keep going."','Milestone: always allowed'],
+ ['streak','Streak milestone (3, 7, 14, 30 ...)','Dance + sparkle.','"Streak kept! Keep it up!"','Milestone'],
+ ['goal','Daily goal reached','Celebration: big jump with ring flip, confetti burst, second hop, dance.','"Daily goal done! Yay!"','Milestone, max 1 / goal'],
+ ['celebrate','Level up','Same celebration (bigger confetti).','"Level up! Amazing!"','Milestone'],
+ ['lesson','Lesson finished','Jump with spin, sparkles, then a wave.','"Lesson done! Well done!"','once per lesson'],
+ ['node','Path node finished','Hop with sparkle burst.','"New step unlocked!"','once per node'],
+ ['back','Back after days away','Hop and a long happy wave.','"Welcome back! I missed you."','once per app start'],
+ ['risk','Streak at risk (evening, nothing answered yet)','Worried: sweat drop, brows up, trembling, glances left and right, "!".','"Your streak needs you today!"','once per evening'],
+ ['exam','Exam date near (7 days or less)','Determined: fists up, brows down, nod twice, a few sparks. Baseline face becomes DETERMINED.','"Exam soon. You can do it!"','once per day'],
+ ['offline','Offline','Confused: head tilt, eyes wander in a circle, "?" bobbing, antenna droops. Baseline face CONFUSED while offline.','"No internet. I am still here!"','once per outage'],
+ ['sleep','Long idle (about 45 s with no touch)','Yawn (mouth opens wide, stretch), eyes close, slow deep breathing, Zzz floats up. Any touch or event wakes him: startle, stretch, hop.','"Zzz... five more minutes." (only when he drops off)','Asleep = 6 fps'],
+ ['tapDemo','Tap on him','Shuffle of 6: poke-squish with wink, giggle shake + note, ring spin, small hop, wave, surprise-then-relief. Never the same twice in a row. More than 3 taps in 4 s: only a calm blink and a soft squish, no speech.','none','Tap while asleep wakes him'],
+ ['long','Long press on him (0.55 s)','Hug: leans in, love eyes, hearts rise, then a happy hop on release.','none','-'],
+ ['look','Finger / mouse moves on screen','Pupils and the whole face slide toward the finger; he looks around by himself when there is none.','none','Only while frames run'],
+ ['walk','Idle: walk (top bar)','Anticipation, body bob, feet swap, forward lean, footfall squash, settle on arrival, turns to face the way he walks.','none','Attention cap'],
+ ['walk','Guide (new screen, first quiz, empty list)','Flies out of the bar to the control, hovers with a gentle bob, points, outline pulses around the control, one short line per step with Next / Skip, then flies home. Once per screen, replay from the drawer.','"This is your daily goal."','Max 3 steps; replaces idle moves'],
+ ['hop','Idle: hop / wave / ring spin / stretch / little dance','Picked by chance, weighted by his energy.','none','1 per 20 s (30 s when tired), max 12 / 10 min'],
+];
+$('trg').tBodies[0].innerHTML=rows.map(r=>`<tr><td><button onclick="trig('${r[0]}')">▶</button></td><td><b>${r[1]}</b></td><td>${r[2]}</td><td>${r[3]}</td><td><span class="k">${r[4]}</span></td></tr>`).join('');
+function setMode(m){
+ if(running)token++,running=false;hideBubble();
+ if(m==='bar'){B.floor=88;B.cap=18;walkTo(220)}
+ if(m==='corner'){B.floor=470;B.cap=90;B.x=PHONE.w-60;B.y=0}
+ if(m==='left'){B.floor=88;B.cap=18;B.x=62}
+ if(m==='right'){B.floor=88;B.cap=18;B.x=PHONE.w-50}
+ wake()}
+function setReduced(v){REDUCED=v;SP.sy.x=1;SP.rot.x=0;P.sy=1;wake()}
+/* ------------------------------------------------------------------ icon art (same art for every output) */
+function starPath(cx,cy,ro,ri,s){let d='';for(let i=0;i<10;i++){const a=(-90+i*36)*Math.PI/180,r=i%2?ri:ro;d+=(i?'L':'M')+(cx+r*Math.cos(a)).toFixed(2)+' '+(cy+r*Math.sin(a)).toFixed(2)}return d+'Z'}
+const ICON={cx:54,cy:62,r:21,ringCy:73,ringRx:32,ringRy:7.2,ringRot:-12};
+const icColor=(id)=>`<defs><radialGradient id="ib${id}" cx="30%" cy="22%" r="95%"><stop offset="0" stop-color="#7B63FF"/><stop offset=".55" stop-color="#3B2FB8"/><stop offset="1" stop-color="#17135C"/></radialGradient>
+<radialGradient id="ip${id}" cx="34%" cy="26%" r="78%"><stop offset="0" stop-color="#8CC2FF"/><stop offset=".55" stop-color="#4C9AFF"/><stop offset="1" stop-color="#2F73D6"/></radialGradient></defs>`;
+function iconBg(id){const st=[[20,26,1.1],[88,22,.9],[14,70,.8],[92,64,1.2],[30,92,.8],[78,94,1],[60,12,.7],[96,42,.7],[8,46,.9]];
+ return icColor(id)+`<rect width="108" height="108" fill="url(#ib${id})"/>`+st.map(s=>`<circle cx="${s[0]}" cy="${s[1]}" r="${s[2]}" fill="#fff" opacity=".8"/>`).join('')}
+function iconFg(id){const {cx,cy,r,ringCy,ringRx,ringRy,ringRot}=ICON;
+ const ring=`transform="rotate(${ringRot} ${cx} ${ringCy})"`;
+ return `<g transform="translate(0 -4)">
+ <path d="M${cx-ringRx} ${ringCy}A${ringRx} ${ringRy} 0 0 1 ${cx+ringRx} ${ringCy}" ${ring} fill="none" stroke="#FF9F1A" stroke-width="4.6" stroke-linecap="round"/>
+ <path d="M${cx} ${cy-r+1}L${cx} ${cy-r-8}" stroke="#3F8EF0" stroke-width="2.6" stroke-linecap="round"/>
+ <path d="${starPath(cx,cy-r-14,7.4,3.2)}" fill="#FFC53D" stroke="#FFD878" stroke-width=".6" transform="rotate(8 ${cx} ${cy-r-14})"/>
+ <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#ip${id})"/>
+ <path d="M${cx-r+4.5} ${cy-8}Q${cx-r+7} ${cy-r+4} ${cx-6} ${cy-r+2.5}" stroke="#fff" stroke-opacity=".5" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+ <path d="M${cx-ringRx} ${ringCy}A${ringRx} ${ringRy} 0 0 0 ${cx+ringRx} ${ringCy}" ${ring} fill="none" stroke="#FF9F1A" stroke-width="4.6" stroke-linecap="round"/>
+ <circle cx="${cx-14.5}" cy="${cy+6}" r="3.3" fill="#FF8FA3" opacity=".65"/><circle cx="${cx+14.5}" cy="${cy+6}" r="3.3" fill="#FF8FA3" opacity=".65"/>
+ <circle cx="${cx-7.6}" cy="${cy-1.5}" r="5.2" fill="#fff"/><circle cx="${cx+7.6}" cy="${cy-1.5}" r="5.2" fill="#fff"/>
+ <circle cx="${cx-7}" cy="${cy-1}" r="2.7" fill="#1B2347"/><circle cx="${cx+8.2}" cy="${cy-1}" r="2.7" fill="#1B2347"/>
+ <circle cx="${cx-6.2}" cy="${cy-2}" r=".9" fill="#fff"/><circle cx="${cx+9}" cy="${cy-2}" r=".9" fill="#fff"/>
+ <path d="M${cx-4.8} ${cy+7.4}Q${cx} ${cy+12.4} ${cx+4.8} ${cy+7.4}" stroke="#1B2347" stroke-width="2.2" fill="none" stroke-linecap="round"/></g>`}
+/* single-colour version (themed icon / notification): holes for eyes, smile and the ring crossing the body */
+function monoPaths(o){o=Object.assign({eye:2.8,smile:1.5,band:3.6,ant:2.6,star:7.4},o||{});
+ const {cx,cy,r,ringCy,ringRx,ringRy,ringRot}=ICON;
+ const rot=(x,y)=>{const a=ringRot*Math.PI/180,dx=x-cx,dy=y-ringCy;return[cx+dx*Math.cos(a)-dy*Math.sin(a),ringCy+dx*Math.sin(a)+dy*Math.cos(a)]};
+ const arc=(rx,ry,rev)=>{const pts=[];for(let i=0;i<=24;i++){const t=Math.PI*(rev?1-i/24:i/24);pts.push(rot(cx+rx*Math.cos(t),ringCy+ry*Math.sin(t)))}return pts};
+ const outer=arc(ringRx+o.band*.55,ringRy+o.band,false),inner=arc(ringRx-o.band*.7,Math.max(.6,ringRy-o.band*.9),true);
+ const band='M'+outer.concat(inner).map(p=>p[0].toFixed(2)+' '+p[1].toFixed(2)).join('L')+'Z';
+ const circ=(x,y,rr)=>`M${(x-rr).toFixed(2)} ${y.toFixed(2)}a${rr} ${rr} 0 1 0 ${(rr*2).toFixed(2)} 0a${rr} ${rr} 0 1 0 ${(-rr*2).toFixed(2)} 0Z`;
+ const sm=`M${cx-5.6} ${cy+6.4}Q${cx} ${cy+13.4} ${cx+5.6} ${cy+6.4}Q${cx} ${cy+6.4+o.smile*2.2} ${cx-5.6} ${cy+6.4}Z`;
+ const body=circ(cx,cy,r)+circ(cx-7.6,cy-1.5,o.eye)+circ(cx+7.6,cy-1.5,o.eye)+sm+band;
+ const ah=o.ant/2,top=cy-r-8;
+ const ant=`M${cx-ah} ${cy-r+2}H${cx+ah}V${top}H${cx-ah}Z`+starPath(cx,cy-r-14,o.star,o.star*.45);
+ return{body,ant}}
+function monoSvg(color,o){const m=monoPaths(o);return `<g transform="translate(0 -4)"><path d="${m.body}" fill="${color}" fill-rule="evenodd"/><path d="${m.ant}" fill="${color}"/></g>`}
+const shapes={circle:'<circle cx="54" cy="54" r="36"/>',squircle:'<path d="M54 18C80 18 90 28 90 54S80 90 54 90 18 80 18 54 28 18 54 18Z"/>',round:'<rect x="18" y="18" width="72" height="72" rx="18"/>'};
+let uid=0;
+function iconSvg(px,shape,kind,opt){const id=++uid;opt=opt||{};
+ const clip=`<clipPath id="cp${id}">${shapes[shape||'circle']}</clipPath>`;
+ let inner;
+ if(kind==='mono'){inner=`<rect width="108" height="108" fill="${opt.bg}"/>`+monoSvg(opt.fg)}
+ else inner=iconBg(id)+iconFg(id);
+ return `<svg width="${px}" height="${px}" viewBox="18 18 72 72" xmlns="http://www.w3.org/2000/svg"><defs>${clip}</defs><g clip-path="url(#cp${id})">${inner}</g></svg>`}
+const WALL=[['Light wallpaper','linear-gradient(135deg,#F4F1E8,#CFE3F4)','#0B2056'],['Dark wallpaper','linear-gradient(135deg,#0E1116,#1E2430)','#fff'],['Colourful wallpaper','linear-gradient(135deg,#FF8A5B,#E64A8C 50%,#5B4BE0)','#fff'],['Green wallpaper','linear-gradient(135deg,#1F6F54,#A7D8A0)','#fff']];
+$('walls').innerHTML=WALL.map(w=>`<div class="wall" style="background:${w[1]};color:${w[2]}">${['circle','squircle','round'].map(s=>`<figure>${iconSvg(72,s)}<figcaption>SpaceBook</figcaption></figure>`).join('')}</div>`).join('');
+$('sizes').innerHTML=[96,72,48,36,24].map(s=>`<figure>${iconSvg(s,'circle')}<br>${s} px</figure>`).join('')+[96,48,24].map(s=>`<figure>${iconSvg(s,'squircle')}<br>${s} px</figure>`).join('');
+$('themed').innerHTML=[['#D9E2FF','#0B1B4D','#001A41'],['#2B3042','#C3D3FF','#C3D3FF'],['#E4F5D6','#1E3A12','#1E3A12'],['#4A2E3C','#FFD7E6','#FFD7E6']].map(c=>`<div class="wall" style="background:${c[0]==='#D9E2FF'?'#EEF1FA':c[0]==='#2B3042'?'#12141C':c[0]==='#E4F5D6'?'#F2F9EA':'#2B1A24'}">${['circle','squircle'].map(s=>`<figure>${iconSvg(72,s,'mono',{bg:c[0],fg:c[1]})}<figcaption style="color:${c[1]}">SpaceBook</figcaption></figure>`).join('')}</div>`).join('');
+function notifSvg(px,color){const m=monoPaths({eye:3.4,smile:2.6,band:4.4,ant:3.6,star:8.4});return `<svg width="${px}" height="${px}" viewBox="18 14 72 72" xmlns="http://www.w3.org/2000/svg"><g transform="translate(0 -4)"><path d="${m.body}" fill="${color}" fill-rule="evenodd"/><path d="${m.ant}" fill="${color}"/></g></svg>`}
+$('notif').innerHTML=`<div class="wp"><div class="statusbar" style="background:#1B1F2A;color:#fff">${notifSvg(24,'#fff')}<span>SpaceBook: your streak needs you</span><span>12:30</span></div>
+<div class="statusbar" style="background:#E8EAF0;color:#1B1F2A">${notifSvg(24,'#1B1F2A')}<span>SpaceBook: your streak needs you</span><span>12:30</span></div>
+<div style="display:flex;gap:14px;align-items:flex-end;background:#1B1F2A;padding:8px 12px;border-radius:8px">${notifSvg(48,'#fff')}${notifSvg(24,'#fff')}${notifSvg(16,'#fff')}</div></div>`;
+$('splashes').innerHTML=[['#2A2480','Light phone'],['#17135C','Dark phone']].map(c=>`<div><div class="splash" style="background:radial-gradient(circle at 30% 20%,#7B63FF,${c[0]} 60%,#0F0C45)"><svg width="110" height="110" viewBox="18 18 72 72"><g>${iconFg('s'+c[0].slice(1))}</g></svg></div><div style="text-align:center;font-size:11px;margin-top:4px;color:#536B8E">${c[1]}</div></div>`).join('')
+ .replace(/<defs>[\s\S]*?<\/defs>/g,m=>m)+'';
+// splash needs gradients defined: add once
+document.getElementById('splashes').insertAdjacentHTML('afterbegin',`<svg width="0" height="0" style="position:absolute"><defs><radialGradient id="ips2A2480" cx="34%" cy="26%" r="78%"><stop offset="0" stop-color="#8CC2FF"/><stop offset=".55" stop-color="#4C9AFF"/><stop offset="1" stop-color="#2F73D6"/></radialGradient><radialGradient id="ips17135C" cx="34%" cy="26%" r="78%"><stop offset="0" stop-color="#8CC2FF"/><stop offset=".55" stop-color="#4C9AFF"/><stop offset="1" stop-color="#2F73D6"/></radialGradient></defs></svg>`);
+$('play').innerHTML=`<svg width="256" height="256" viewBox="14 14 80 80" style="border-radius:52px;box-shadow:0 4px 16px #0004" xmlns="http://www.w3.org/2000/svg">${iconBg('play')}${iconFg('play')}</svg><div style="font-size:12px;color:#536B8E;margin-top:4px">Shown at 256 px; the PNG is 512 x 512, full square, rendered from <code>docs/design/spacebook-icon.svg</code>.</div>`;
+/* ------------------------------------------------------------------ start */
+B.x=150;B.floor=88;P.face='HAPPY';moodUpdate();render();wake();
+setTimeout(idleTick,2500);
+setTimeout(()=>say('Hi! I am Spaco.'),1200);
+</script></body></html>
