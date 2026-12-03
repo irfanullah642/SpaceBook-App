@@ -103,6 +103,15 @@ class HubActions(
     val openStreak: () -> Unit = {},
     /** the plans screen (Google Play) */
     val openPlans: () -> Unit = {},
+    /** Home v3: the League tab, the sign-in screen, the Prep tab (tests), the offline books screen */
+    val openLeague: () -> Unit = {},
+    val openSignIn: () -> Unit = {},
+    val openPrep: () -> Unit = {},
+    val openOffline: () -> Unit = {},
+    /** a quiz: true = the learner's mistakes, false = a quick quiz */
+    val openQuiz: (Boolean) -> Unit = {},
+    /** opens a book at a chapter and page (continue reading) */
+    val openReader: (String, Int, Int) -> Unit = { _, _, _ -> },
 )
 
 private val HubNavy: Color get() = ti(0xFF0B2056)
@@ -113,51 +122,9 @@ private val HubLine = Color(0xFFE6EDF7)
 private val HubGold = Color(0xFFFFC21A)
 private val DotGold = Color(0xFFF5A300)
 
+/** Home: the new Home (HomeV3.kt, design docs/design/home-v3-mock.html). The old hub below is kept only for [HubContent]'s screenshot test. */
 @Composable
-fun HubScreen(app: AppViewModel, actions: HubActions, vm: HomeViewModel = hiltViewModel()) {
-    val context = LocalContext.current
-    val prep by vm.prep.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
-    var papers by remember { mutableStateOf<List<Pair<String, PastPaperRef>>?>(null) }
-    LaunchedEffect(Unit) { papers = PastPapers.all(context) }
-    val numbers = remember(prep) { prep?.let { MyNumbers.of(it) } }
-    // a student who has bought classes sees them first ("Continue studying"), not only Test Preparation
-    val state by app.state.collectAsStateWithLifecycle()
-    val entitlements by app.entitlements.collectAsStateWithLifecycle()
-    val catalog by app.catalog.collectAsStateWithLifecycle()
-    val mine = remember(state.user, entitlements, catalog) {
-        if (state.user == null) emptyList() else {
-            val names = catalog?.classes.orEmpty().associate { it.id to it.name }
-            entitlements.subscriptions.filter { it.status == "active" }.flatMap { it.ent?.classes.orEmpty() }.distinct().mapNotNull { names[it] }
-        }
-    }
-    // SpaceBook 2.0: the learner's level, streak, goal and quests, and the one next step (PlayHome.kt)
-    val play by vm.playState.collectAsStateWithLifecycle()
-    var goalOpen by remember { mutableStateOf(false) }
-    var chestXp by remember { mutableStateOf<Int?>(null) }
-    val scope = rememberCoroutineScope()
-    if (goalOpen) GoalDialog(play.dailyGoal, onPick = { vm.setGoal(it); goalOpen = false }, onDismiss = { goalOpen = false })
-    chestXp?.let { xp -> ChestDialog(xp) { chestXp = null } }
-    val className = remember(state.classId, catalog) { catalog?.cls(state.classId)?.name.orEmpty() }
-    val playSection: @Composable () -> Unit = {
-        PlayHomeSection(
-            play, todayNumber(), state.user?.name.orEmpty(), state.coins, continueSub = if (className.isNotEmpty()) "Your next lesson · $className" else "Choose your class and start",
-            onContinue = actions.openLearn, onChest = { scope.launch { chestXp = vm.openChest() } }, onGoal = { goalOpen = true }, onStreak = actions.openStreak,
-            wordsToday = prep?.words?.today ?: 0, onWords = { actions.openSection("word-bank") },
-        )
-    }
-    val readiness by vm.readiness.collectAsStateWithLifecycle()
-    val readinessNow = readiness
-    val readinessSection: (@Composable () -> Unit)? = if (readinessNow == null) null else {
-        val section: @Composable () -> Unit = { ReadinessCard(readinessNow, paid = entitlements.access.prep, onPractise = actions.openTestPrep, onUnlock = actions.openPlans) }
-        section
-    }
-    var showOffline by remember { mutableStateOf(false) }
-    if (showOffline) pk.wantuch.spacebook.ui.offline.OfflineBooksDialog(onOpen = { actions.openSubject(it.id) }, onClose = { showOffline = false })
-    HubContent(numbers, papers, actions, mine, showEarn = state.user != null, offlineSection = {
-        pk.wantuch.spacebook.ui.offline.HomeOfflineBooks(onOpen = { actions.openSubject(it.id) }, onSeeAll = { showOffline = true })
-    }, playSection = playSection, readinessSection = readinessSection)
-}
+fun HubScreen(app: AppViewModel, actions: HubActions, vm: HomeViewModel = hiltViewModel()) = HomeV3(app, actions, vm)
 
 /**
  * Everything the hub draws, with no view model (the screenshot test draws it too). Irfan's design (2026-11-22), its pictures cropped into

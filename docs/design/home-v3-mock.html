@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpaceBook Home – design mock (not the app)</title>
+<style>
+:root{--bg:#F3F7FD;--sf:#fff;--sv:#EAF0F9;--ink:#1C2A44;--mu:#5B6B86;--ol:#DDE6F3;--gr:#3FB950;--grd:#2E9440;--fl:#FF9F1A;--go:#F5C542;--bl:#4C9AFF;--rd:#E5534B;--pu:#8E6CF0}
+.dark{--bg:#0F1623;--sf:#18212F;--sv:#222D3F;--ink:#E8EEFC;--mu:#9AA8C2;--ol:#2B374B}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#cfd8e6;color:#222}
+.top{padding:14px 20px;background:#0B2056;color:#fff;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.top button{padding:8px 14px;border-radius:20px;border:0;font-weight:700;cursor:pointer}
+.top small{opacity:.8}
+.row{display:flex;gap:22px;padding:22px;overflow-x:auto;align-items:flex-start}
+.col{flex:0 0 360px}.col h3{margin:0 0 8px;font-size:15px;color:#0B2056}.col p{margin:0 0 10px;font-size:12.5px;color:#34435f;max-width:360px}
+.ph{width:360px;height:760px;overflow-y:auto;background:var(--bg);color:var(--ink);border-radius:26px;border:8px solid #111;padding:10px;display:flex;flex-direction:column;gap:10px}
+.ph::-webkit-scrollbar{width:0}
+.bar{height:22px;font-size:11px;color:var(--mu);display:flex;justify-content:space-between;padding:0 6px;flex:none}
+.card{background:var(--sf);border:1px solid var(--ol);border-radius:18px;padding:12px;flex:none}
+.tap{cursor:pointer;min-height:48px}
+.stats{display:flex;gap:6px;align-items:center;justify-content:space-between;flex:none}
+.pill{display:flex;align-items:center;gap:5px;min-height:48px;padding:0 10px;border-radius:24px;background:var(--sf);border:1px solid var(--ol);font-weight:800;font-size:15px}
+.ring{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:800;background:conic-gradient(var(--gr) calc(var(--p)*1%),var(--sv) 0)}
+.ring i{width:24px;height:24px;border-radius:50%;background:var(--sf);display:grid;place-items:center;font-style:normal}
+.guide{display:flex;gap:10px;align-items:center}
+.mas{width:64px;height:64px;border-radius:50%;background:linear-gradient(#7fb8ff,#4C9AFF);display:grid;place-items:center;font-size:34px;flex:none;position:relative}
+.mas:after{content:"placeholder";position:absolute;bottom:-12px;font-size:8px;color:var(--mu)}
+.bub{background:var(--sv);border-radius:14px;padding:9px 11px;font-size:13px;line-height:1.35;position:relative}
+.cta{display:block;width:100%;margin-top:14px;min-height:56px;border:0;border-radius:16px;background:var(--gr);color:#06240F;font-weight:900;font-size:16px;box-shadow:0 4px 0 var(--grd);text-align:center;padding:8px}
+.cta small{display:block;font-weight:600;font-size:12px}
+.h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:800;font-size:14px}
+.h span{font-weight:600;font-size:12px;color:var(--mu)}
+.q{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--ol);cursor:pointer}
+.q:first-of-type{border-top:0}
+.q .ic{font-size:20px;width:26px;text-align:center}
+.q .t{flex:1;font-size:13px}.q .t b{display:block;font-size:13.5px}
+.mb{height:7px;border-radius:4px;background:var(--sv);margin-top:4px;overflow:hidden}.mb i{display:block;height:100%;background:var(--gr)}
+.go{font-size:12px;font-weight:800;color:var(--bl)}.dn{color:var(--gr);font-weight:900}
+.week{display:flex;justify-content:space-between}
+.d{width:38px;text-align:center;font-size:11px;color:var(--mu)}
+.d i{display:grid;place-items:center;width:30px;height:30px;margin:3px auto 0;border-radius:50%;background:var(--sv);font-style:normal;font-size:15px}
+.d.on i{background:var(--fl)}.d.fz i{background:#9fd4ff}.d.td i{outline:2px solid var(--bl)}
+.exam{background:linear-gradient(135deg,#1C6410,#3F9A1D);color:#fff;border:0}
+.exam .big{font-size:30px;font-weight:900;line-height:1}
+.exam .bar2{height:8px;background:rgba(255,255,255,.3);border-radius:4px;margin-top:8px}.exam .bar2 i{display:block;height:100%;background:#FFC21A;border-radius:4px}
+.lg{display:flex;align-items:center;gap:10px}.lg .rk{font-size:26px;font-weight:900;color:var(--go)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}
+.tile{background:var(--sf);border:1px solid var(--ol);border-radius:16px;padding:10px;min-height:76px;cursor:pointer;font-size:12px;color:var(--mu)}
+.tile b{display:block;color:var(--ink);font-size:14px;margin:3px 0 1px}
+.tile .n{font-size:22px}
+.tile.red{border-color:#f3b8b4}
+.chip{display:inline-block;font-size:10px;font-weight:800;padding:2px 7px;border-radius:9px;margin-right:6px}
+.cp{background:#E3EDFF;color:#1554E0}.cs{background:#FFF0C7;color:#8A5A00}.dark .cp{background:#1d3566;color:#9cc2ff}.dark .cs{background:#4a3a0a;color:#ffd773}
+.li{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--ol);font-size:13px;cursor:pointer}.li:first-of-type{border-top:0}.li .t{flex:1}
+.cover{width:34px;height:44px;border-radius:5px;background:linear-gradient(135deg,#1554E0,#2F8CFF);flex:none}
+.words{display:flex;gap:6px;flex-wrap:wrap}.words span{background:var(--sv);padding:6px 10px;border-radius:14px;font-size:12.5px;font-weight:600}
+.note{font-size:11px;color:var(--mu);text-align:center;flex:none}
+.soft{opacity:.55}
+</style></head><body>
+<div class="top"><b>SpaceBook · New Home (design mock only)</b>
+<button onclick="document.body.classList.toggle('dark');document.querySelectorAll('.ph').forEach(p=>p.classList.toggle('dark'))">Light / Dark</button>
+<small>Har phone ke andar scroll karein. Yeh sirf design hai, app abhi nahi badli.</small></div>
+<div class="row" id="r"></div>
+<script>
+const week=(a)=>`<div class="week">${['M','T','W','T','F','S','S'].map((l,i)=>`<div class="d ${a[i]||''}">${l}<i>${a[i]=='on'?'🔥':a[i]=='fz'?'🧊':a[i]=='td'?'':''}</i></div>`).join('')}</div>`;
+const quest=(ic,t,sub,pct,st,done)=>`<div class="q"><div class="ic">${ic}</div><div class="t"><b>${t}</b>${sub}${pct!=null?`<div class="mb"><i style="width:${pct}%"></i></div>`:''}</div>${done?'<span class="dn">✓</span>':`<span class="go">${st}</span>`}</div>`;
+function phone(o){return `<div class="ph"><div class="bar"><span>9:41</span><span>SpaceBook ▸ top bar (mascot session)</span></div>
+<div class="stats">
+ <div class="pill tap">🔥 ${o.streak}</div>
+ <div class="pill tap">⭐ ${o.xp}<span style="font-size:11px;color:var(--mu);font-weight:600">Lv ${o.lv}</span></div>
+ <div class="pill tap"><div class="ring" style="--p:${o.goalPct}"><i>${o.goalPct>=100?'✓':o.goalTxt}</i></div></div>
+ ${o.coins!=null?`<div class="pill tap">🪙 ${o.coins}</div>`:''}
+</div>
+<div class="card"><div class="guide"><div class="mas">${o.face}</div><div class="bub">${o.say}</div></div>
+<button class="cta">${o.cta}<small>${o.ctaSub}</small></button></div>
+<div class="card"><div class="h">Today's quests <span>${o.qdone}/${o.qtot} done</span></div>${o.quests}</div>
+<div class="card"><div class="h">This week <span>${o.weekTxt}</span></div>${week(o.week)}</div>
+${o.exam||''}
+${o.league}
+<div class="tiles">
+ <div class="tile ${o.mist?'red':''}"><div class="n">🧠</div><b>Practise mistakes</b>${o.mistTxt}</div>
+ <div class="tile"><div class="n">⚡</div><b>Quick quiz</b>5 questions · 2 minutes</div>
+</div>
+<div class="card"><div class="h">Words of the day <span>Word Bank ›</span></div>${o.words}</div>
+<div class="tiles">
+ <div class="tile"><div class="n">🏆</div><b>Test preparation</b>PST, CT, SST … levels</div>
+ <div class="tile"><div class="n">📚</div><b>My class books</b>${o.cls}</div>
+</div>
+${o.book||''}
+<div class="card"><div class="h">Papers & study material</div>
+ <div class="li"><span class="chip cp">Past paper</span><span class="t">PST 2023 · Paper 1</span>›</div>
+ <div class="li"><span class="chip cs">Made by SpaceBook</span><span class="t">PST practice paper · set 4</span>›</div>
+ <div class="li"><span class="t">📥 Saved for offline</span>›</div></div>
+<div class="note">— end of Home —</div></div>`}
+const E=(d)=>`<div class="card exam tap"><div class="h" style="color:#fff">🎯 PST test<span style="color:#e8f6df">Prep ›</span></div><div class="big">${d} days</div><div style="font-size:12.5px;margin-top:4px">to your PST. Ready: 62% · 3 steps left this week</div><div class="bar2"><i style="width:62%"></i></div></div>`;
+const L=(rk)=>`<div class="card tap lg"><div class="rk">#${rk}</div><div style="flex:1"><b style="font-size:14px">Silver league</b><div style="font-size:12px;color:var(--mu)">Top 5 move up · 3 days left</div></div><span class="go">Open ›</span></div>`;
+const W=`<div class="words"><span>abundant</span><span>reluctant</span><span>ancient</span><span>+2 more</span></div>`;
+const S=[
+{t:'1 · New learner',d:'Pehli baar: koi streak nahi, koi data nahi. Mascot dosti se bolta hai, bara hara button ek hi kaam batata hai. League/exam/mistakes ke card tab tak chupe jab tak data na ho.',
+ o:{streak:0,xp:0,lv:1,goalPct:0,goalTxt:'0/10',coins:null,face:'🙂',say:'Salam! Chalo shuru karein: 10 sawal aur tumhari pehli streak shuru.',cta:'Start learning',ctaSub:'Choose your class and begin',qdone:0,qtot:4,
+ quests:quest('🎯','Answer 10 questions','',0,'0/10')+quest('📖','Finish 1 lesson','',0,'Start')+quest('📝','Learn new words','',null,'Open')+quest('🎁','Daily chest','Finish a quest to open it',null,'Locked'),
+ weekTxt:'Start today',week:['','','td','','','',''],league:`<div class="card tap lg soft"><div style="font-size:26px">🏅</div><div style="flex:1"><b style="font-size:14px">Weekly league</b><div style="font-size:12px;color:var(--mu)">Answer your first questions to join</div></div></div>`,
+ mist:0,mistTxt:'Nothing yet — good start',words:`<div style="font-size:12.5px;color:var(--mu)">Your first words will show here.</div>`,cls:'Pick your class'}},
+{t:'2 · Mid-streak learner',d:'Roz ka asli din: 12 din streak, goal adha. Continue button "agla lesson" batata hai, mistakes ka lal-halka card, league rank, aur aakhir mein parhi hui kitab.',
+ o:{streak:12,xp:1840,lv:13,goalPct:60,goalTxt:'6/10',coins:35,face:'😄',say:'Salam Ayesha! 4 more questions keep your 12-day streak going.',cta:'Continue',ctaSub:'Your next lesson · Class 7 · English',qdone:1,qtot:4,
+ quests:quest('🎯','Answer 10 questions','',60,'6/10')+quest('📖','Finish 1 lesson','',null,'',1)+quest('📝','Learn new words','',0,'Open')+quest('🎁','Daily chest','Finish 3 quests to open',null,'1 more'),
+ weekTxt:'5 days in a row',week:['on','on','on','on','on','td',''],league:L(3),mist:1,mistTxt:'7 to review today',words:W,cls:'Class 7 · 5 subjects',
+ book:`<div class="card"><div class="h">Continue reading</div><div class="li" style="border:0"><div class="cover"></div><div class="t"><b>English · Unit 4</b><div style="font-size:12px;color:var(--mu)">Page 18 of 40</div></div>›</div></div>`}},
+{t:'3 · Goal reached',d:'Goal poora: mascot khushi manata hai, ring hari ✓, chest "ready" aur sab se upar. Koi dabao nahi — "aur parhna chaho to" button halka hai.',
+ o:{streak:13,xp:1900,lv:13,goalPct:100,goalTxt:'',coins:45,face:'🥳',say:'Goal reached! Your 13-day streak is safe. Well done!',cta:'Open your chest 🎁',ctaSub:'Then keep going if you like',qdone:3,qtot:4,
+ quests:quest('🎯','Answer 10 questions','',100,'',1)+quest('📖','Finish 1 lesson','',null,'',1)+quest('📝','Learn new words','',100,'',1)+quest('🎁','Daily chest','+55 XP waiting',null,'Open ›'),
+ weekTxt:'6 days in a row',week:['on','on','on','on','on','on',''].map((x,i)=>i==5?'on td':x),league:L(2),mist:1,mistTxt:'7 to review today',words:W,cls:'Class 7 · 5 subjects',
+ book:`<div class="card"><div class="h">Continue reading</div><div class="li" style="border:0"><div class="cover"></div><div class="t"><b>English · Unit 4</b><div style="font-size:12px;color:var(--mu)">Page 18 of 40</div></div>›</div></div>`}},
+{t:'4 · Exam in 14 days',d:'Jab learner ne test ki date rakhi ho to ek bara hara countdown card quests ke neeche aa jata hai (tap = Prep). Date na ho to card nahi, sirf "date lagao" ek chhoti line.',
+ o:{streak:5,xp:620,lv:5,goalPct:30,goalTxt:'3/10',coins:10,face:'😊',say:'Salam! 14 days to PST. A little each day is enough.',cta:'Continue',ctaSub:'PST · Level 3 · Step 2',qdone:0,qtot:4,
+ quests:quest('🎯','Answer 10 questions','',30,'3/10')+quest('📖','Finish 1 lesson','',null,'Start')+quest('📝','Learn new words','',0,'Open')+quest('🎁','Daily chest','Finish 3 quests to open',null,'3 more'),
+ weekTxt:'Keep it going',week:['on','on','fz','on','on','td',''],exam:E(14),league:L(7),mist:0,mistTxt:'All caught up 👍',words:W,cls:'Class 9 · 6 subjects'}},
+{t:'5 · Guest (not signed in)',d:'Bina login bhi poori Home chalti hai (streak/quests phone par). League ki jagah kind sa "Sign in to join the league" card; koi dabao ya qeemat nahi.',
+ o:{streak:2,xp:80,lv:1,goalPct:40,goalTxt:'4/10',coins:null,face:'🙂',say:'Salam! 6 more questions to finish today\'s goal.',cta:'Continue',ctaSub:'Choose your class and start',qdone:0,qtot:4,
+ quests:quest('🎯','Answer 10 questions','',40,'4/10')+quest('📖','Finish 1 lesson','',null,'Start')+quest('📝','Learn new words','',null,'Open')+quest('🎁','Daily chest','Finish 3 quests to open',null,'3 more'),
+ weekTxt:'2 days',week:['','','','on','on','td',''],league:`<div class="card tap lg"><div style="font-size:26px">🏅</div><div style="flex:1"><b style="font-size:14px">Weekly league</b><div style="font-size:12px;color:var(--mu)">Sign in to compete with other learners</div></div><span class="go">Sign in ›</span></div>`,mist:0,mistTxt:'Nothing yet',words:`<div style="font-size:12.5px;color:var(--mu)">Your first words will show here.</div>`,cls:'Pick your class'}}
+];
+document.getElementById('r').innerHTML=S.map(s=>`<div class="col"><h3>${s.t}</h3><p>${s.d}</p>${phone(s.o)}</div>`).join('');
+</script></body></html>

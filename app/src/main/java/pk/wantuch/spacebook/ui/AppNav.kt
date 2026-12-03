@@ -73,6 +73,11 @@ object Routes {
     /** SpaceBook 2.0: the Prep tab, a Duolingo-style path for each test (ui/prep); the old Tests screens are in the drawer as "Papers and tests" */
     const val PREP = "prep"
     const val TEST_PREP = "test-prep"
+    /** a deep link into the old Tests screen: ONE section of ONE test (and one paper), Back returns to the caller (domain/model/TestLink.kt) */
+    const val TEST_FOCUS = pk.wantuch.spacebook.domain.model.TestLink.PATTERN
+    /** the learner's private downloads: papers and chapter PDFs kept inside the app (ui/downloads) */
+    const val DOWNLOADS = "downloads"
+    const val DOWNLOAD_VIEW = "download-view/{id}"
     const val PLAN = "plan"
     const val ME = "me"
     const val AUTH = "auth"
@@ -95,6 +100,9 @@ object Routes {
     /** the app's own Google Play plans screen (ui/plans); cls / subject: the class or subject already chosen */
     const val PLANS = "plans?cls={cls}&subject={subject}&plan={plan}"
 
+    /** the test section as its own screen; an argument the scheme does not allow opens the full Tests screen instead */
+    fun testFocus(test: String, section: String, paper: String = "") = pk.wantuch.spacebook.domain.model.TestLink.route(test, section, paper) ?: TEST_PREP
+    fun downloadView(id: String) = "download-view/${Uri.encode(id)}"
     fun subject(id: String) = "subject/${Uri.encode(id)}"
     fun reader(id: String, chapter: Int, page: Int = 0, tab: String = "") = "reader/${Uri.encode(id)}/$chapter/$page?tab=${Uri.encode(tab)}"
     fun web(page: String, title: String) = "web/${Uri.encode(page)}/${Uri.encode(title)}"
@@ -163,7 +171,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
     val plansAsk by pk.wantuch.spacebook.billing.PlansRequest.pending.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(plansAsk) {
         // asked from the Tests tab (the test pages): the Test Prep Plan comes first, as it holds all Tests Preps (2026-11-28; it was the Teacher plan)
-        val fromTests = route == Routes.PREP || route == Routes.PRACTICE || route?.startsWith(Routes.TEST_PREP) == true
+        val fromTests = route == Routes.PREP || route == Routes.PRACTICE || route?.startsWith(Routes.TEST_PREP) == true || route == Routes.TEST_FOCUS
         plansAsk?.let { go(Routes.plans(it.cls, it.subject, it.plan.ifBlank { if (fromTests) "tests" else "" })); pk.wantuch.spacebook.billing.PlansRequest.handled() }
     }
     // Like the website's landing page: every app start with no account signed in opens the sign-in screen first
@@ -352,6 +360,12 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                         openLearn = { switchTab(nav, Routes.LEARN) },
                         openStreak = { go(Routes.STREAK) },
                         openPlans = { go(Routes.plans()) },
+                        openLeague = { switchTab(nav, Routes.LEAGUE) },
+                        openSignIn = { go(Routes.AUTH) },
+                        openPrep = { switchTab(nav, Routes.PREP) },
+                        openOffline = { go(Routes.OFFLINE) },
+                        openQuiz = { mistakes -> pk.wantuch.spacebook.ui.play.QuizRequest.mistakes = mistakes; go(Routes.QUIZ) },
+                        openReader = { id, ch, page -> openReader(id, ch, page) },
                     ))
                 }
                 composable(Routes.FEED) { HomeScreen(app, actions) }
