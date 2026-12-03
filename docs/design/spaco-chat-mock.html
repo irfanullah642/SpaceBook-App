@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpaceBook 2.0 - Ask Spaco chat screen (design for approval)</title>
+<style>
+:root{--pri:#0785FF}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#dfe9f7;color:#0B2056}
+header.top{background:#0B2A6B;color:#fff;padding:12px 16px}header.top h1{font-size:17px;margin:0}header.top p{margin:4px 0 0;font-size:13px;opacity:.9}
+section{max-width:1500px;margin:0 auto;padding:20px 16px}
+h2{margin:0 0 4px;font-size:19px}p.note{margin:0 0 12px;color:#536B8E;font-size:13.5px;max-width:900px}
+.row{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start}
+.col{width:300px}.col h4{margin:0 0 6px;font-size:13px;color:#0B2056}
+.phone{--bg:#F0F7FF;--card:#fff;--ink:#0B2056;--sub:#536B8E;--line:#D4E4F7;--pri:#0785FF;--soft:#E4F1FF;--ok:#22C7A0;--okbg:#DDF7EF;--warnbg:#FFF4D6;--warn:#7A4B00;--userbg:#0785FF;--userink:#fff;
+ width:300px;height:620px;border-radius:30px;border:6px solid #12204a;background:var(--bg);overflow:hidden;position:relative;display:flex;flex-direction:column;color:var(--ink);box-shadow:0 8px 24px #0003;font-size:14px}
+.phone.dark{--bg:#071A3A;--card:#0E2A57;--ink:#EAF2FF;--sub:#9DB5DC;--line:#1E3F78;--pri:#5AAEFF;--soft:#123A73;--okbg:#0C3B3A;--warnbg:#4a3410;--warn:#FFD790;--userbg:#2D7FE0}
+.sheethead{background:linear-gradient(135deg,#2563EB,#7C3AED);color:#fff;padding:8px 10px;display:flex;align-items:center;gap:8px;flex:none}
+.sheethead b{font-size:14px;display:block}.sheethead small{font-size:10px;opacity:.9}.sheethead .x{margin-left:auto;font-size:18px;padding:0 6px}
+.sheethead .ico{width:34px;height:34px;border-radius:11px;background:#ffffff2e;display:grid;place-items:center}
+.tools{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px 4px}
+.scope{flex:1;min-height:40px;border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:0 12px;display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px}
+.scope small{color:var(--sub);font-weight:600}.scope .car{margin-left:auto;color:var(--sub)}
+.sq{width:40px;height:40px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:17px}
+.pill{font-size:11px;font-weight:800;border-radius:99px;padding:3px 9px}.pill.off{background:var(--warnbg);color:var(--warn)}
+.scroll{flex:1;overflow:hidden;padding:4px 12px;display:flex;flex-direction:column;gap:8px}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding-top:2px}
+.bubble{position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:8px 12px;font-weight:700;font-size:15px;line-height:1.25;max-width:250px}
+.bubble:before{content:"";position:absolute;left:50%;top:-7px;width:11px;height:11px;margin-left:-6px;background:var(--card);border-left:1.5px solid var(--line);border-top:1.5px solid var(--line);transform:rotate(45deg)}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.game{border-radius:18px;padding:10px 8px 9px;color:#fff;font-weight:800;text-align:center;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px}
+.game .ic{font-size:26px;line-height:1}.game small{font-weight:600;font-size:11px;opacity:.95}
+.quest{border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:9px 11px;display:flex;gap:9px;align-items:center}
+.quest .t{flex:1;font-weight:800;font-size:13px}.quest .t small{display:block;font-weight:600;color:var(--sub);font-size:11.5px;margin-top:1px}
+.bar{height:9px;border-radius:9px;background:var(--line);margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:#FFB800;border-radius:9px}
+.xp{background:#FFF1C7;color:#7A4B00;font-weight:900;border-radius:99px;font-size:11.5px;padding:3px 8px;white-space:nowrap}
+.dock{flex:none;padding:8px 10px 10px;border-top:1.5px solid var(--line);background:var(--card)}
+.inp{display:flex;gap:7px;align-items:center}
+.mic{width:48px;height:48px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:20px;flex:none;border:1.5px solid var(--line)}
+.tb{flex:1;min-height:48px;border:2px solid var(--line);border-radius:24px;padding:0 14px;display:flex;align-items:center;color:var(--sub);font-size:15px;background:var(--bg)}
+.send{width:48px;height:48px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:18px;flex:none;box-shadow:0 3px 0 #0560b8}
+.phone.dark .send{color:#04204A;box-shadow:0 3px 0 #2c7fcc}.send.dis{opacity:.45}
+.foot{font-size:10px;color:var(--sub);text-align:center;margin-top:5px}
+.me{align-self:flex-end;background:var(--userbg);color:var(--userink);padding:9px 14px;border-radius:18px 18px 4px 18px;font-size:15px;font-weight:600;max-width:85%}
+.ai{display:flex;gap:6px;align-items:flex-start}.ai>.av{flex:none;margin-top:-2px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px 18px 18px 4px;padding:10px 12px;flex:1;min-width:0}
+.card .ans{font-size:17px;line-height:1.5;font-weight:600}
+.card .ans b{color:var(--pri)}
+.src{font-size:11.5px;color:var(--sub);margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tagb{background:var(--okbg);color:#0A7A5E;font-weight:800;border-radius:6px;padding:2px 7px;font-size:11px}.phone.dark .tagb{color:#7CF0CF}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.qb{min-height:40px;border-radius:14px;padding:0 11px;display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:13px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.qb.g{background:#22C7A0;border-color:#22C7A0;color:#fff;box-shadow:0 3px 0 #139878}.qb.p{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 3px 0 #0560b8}
+.phone.dark .qb.p{color:#04204A;box-shadow:0 3px 0 #2c7fcc}
+.qb .xp{padding:1px 6px;font-size:10.5px}
+.rep{margin-left:auto;font-size:11px;color:var(--sub);font-weight:700}
+.rtl{direction:rtl;text-align:right;font-size:19px}
+.dots i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--pri);margin-right:4px;opacity:.5}.dots i:nth-child(2){opacity:.75}.dots i:nth-child(3){opacity:1}
+.softcard{background:var(--soft);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;font-size:13.5px;font-weight:600;line-height:1.35}
+.warncard{background:var(--warnbg);color:var(--warn);border-radius:16px;padding:10px 12px;font-size:13.5px;font-weight:700;line-height:1.35}
+.big{min-height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:900;font-size:15px;margin-top:8px}
+.big.p{background:var(--pri);color:#fff;box-shadow:0 4px 0 #0560b8}.phone.dark .big.p{color:#04204A;box-shadow:0 4px 0 #2c7fcc}
+.big.o{border:2px solid var(--line);color:var(--pri);background:var(--card)}
+.opt{min-height:46px;border:2px solid var(--line);background:var(--card);border-radius:14px;display:flex;align-items:center;gap:9px;padding:0 12px;font-weight:700;font-size:15px;margin-top:6px}
+.opt i{font-style:normal;width:26px;height:26px;border-radius:8px;background:var(--soft);display:grid;place-items:center;font-size:13px;font-weight:900}
+.opt.ok{border-color:#22C7A0;background:var(--okbg)}.opt.bad{border-color:#F25C54;background:#F25C5422}
+.prog{height:10px;border-radius:10px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:var(--ok)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}.ch{min-width:44px;min-height:38px;border-radius:12px;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;font-weight:800;padding:0 10px;font-size:14px}
+.ch.on{background:var(--pri);border-color:var(--pri);color:#fff}.phone.dark .ch.on{color:#04204A}
+.ovl{position:absolute;inset:0;background:#0007;display:flex;align-items:flex-end}
+.sheet2{background:var(--bg);width:100%;border-radius:22px 22px 0 0;padding:12px 14px 12px}.sheet2 .big{margin-top:6px;min-height:44px}
+.sheet2 h5{margin:0 0 2px;font-size:15px}.sheet2 small{color:var(--sub)}
+.n{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#FF4D8D;color:#fff;font-size:10.5px;font-weight:900;margin-right:4px;vertical-align:middle;flex:none}
+ol.legend{margin:8px 0 0;padding:0;list-style:none;font-size:12px;color:#33496e;line-height:1.35}ol.legend li{margin:3px 0}
+.dk ol.legend{color:#b9cbea}
+.dk{background:#020b1d;border-radius:20px;padding:14px;margin-top:6px}.dk h4{color:#EAF2FF}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+.rules li{margin:5px 0}
+</style></head><body>
+<header class="top"><h1>SpaceBook 2.0 · "Ask Spaco" chat screen: new design for approval</h1><p>This is the page inside the "Ask Spaco" bottom sheet. Every state in light and dark. Under each light phone: one note per element, from top to bottom. No code is written until you say yes.</p></header>
+<div id="app"></div>
+<script>
+function sp(o){o=Object.assign({eye:'open',mouth:'smile',px:0,py:0,brow:0,arms:'down',size:110,cheeks:true,zz:false,sweat:false,star:true},o);
+ const ink='#1B2347',E=(cx,k)=>{ // eye
+  const px=o.px*4,py=o.py*3;
+  if(k=='closed')return `<path d="M${cx-7} 53 Q${cx} 59 ${cx+7} 53" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  if(k=='happy')return `<path d="M${cx-7} 56 Q${cx} 46 ${cx+7} 56" stroke="${ink}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+  if(k=='sleep')return `<path d="M${cx-7} 53 L${cx+7} 53" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`;
+  const r=k=='wide'?10.5:8.5,pr=k=='wide'?3.5:5;
+  return `<circle cx="${cx}" cy="52" r="${r}" fill="#fff"/><circle cx="${cx+px}" cy="${52+py}" r="${pr}" fill="${ink}"/><circle cx="${cx+px+1.6}" cy="${52+py-1.8}" r="1.5" fill="#fff"/>`};
+ const eyes=o.eye=='wink'?E(42,'open')+E(78,'happy'):E(42,o.eye)+E(78,o.eye);
+ const M={smile:`<path d="M50 72 Q60 82 70 72" stroke="${ink}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`,
+  big:`<path d="M46 70 Q60 92 74 70 Z" fill="${ink}"/><path d="M52 80 Q60 76 68 80 Q60 86 52 80Z" fill="#FF7A8A"/>`,
+  flat:`<path d="M52 76 L68 76" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`,
+  o:`<ellipse cx="60" cy="77" rx="5" ry="6.5" fill="${ink}"/>`,
+  frown:`<path d="M50 80 Q60 70 70 80" stroke="${ink}" stroke-width="3.2" fill="none" stroke-linecap="round"/>`,
+  talk:`<ellipse cx="60" cy="76" rx="6.5" ry="5" fill="${ink}"/><ellipse cx="60" cy="78" rx="3.5" ry="2" fill="#FF7A8A"/>`,
+  think:`<path d="M54 76 Q62 74 68 72" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`}[o.mouth];
+ const br=o.brow==1?`<path d="M33 38 L50 41M87 38 L70 41" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`:o.brow==2?`<path d="M33 41 Q41 33 50 38M87 41 Q79 33 70 38" stroke="${ink}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`:o.brow==3?`<path d="M33 36 L50 40M87 41 L70 36" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`:'';
+ const arm={down:`<ellipse cx="22" cy="78" rx="7" ry="10" fill="#3F8EF0" transform="rotate(20 22 78)"/><ellipse cx="98" cy="78" rx="7" ry="10" fill="#3F8EF0" transform="rotate(-20 98 78)"/>`,
+  up:`<ellipse cx="18" cy="48" rx="7" ry="11" fill="#3F8EF0" transform="rotate(-25 18 48)"/><ellipse cx="102" cy="48" rx="7" ry="11" fill="#3F8EF0" transform="rotate(25 102 48)"/>`,
+  wave:`<ellipse cx="22" cy="78" rx="7" ry="10" fill="#3F8EF0" transform="rotate(20 22 78)"/><ellipse cx="104" cy="42" rx="7" ry="11" fill="#3F8EF0" transform="rotate(30 104 42)"/>`,
+  think:`<ellipse cx="22" cy="78" rx="7" ry="10" fill="#3F8EF0" transform="rotate(20 22 78)"/><ellipse cx="80" cy="86" rx="7" ry="10" fill="#3F8EF0" transform="rotate(60 80 86)"/>`}[o.arms];
+ return `<svg viewBox="0 0 120 120" width="${o.size}" height="${o.size}" xmlns="http://www.w3.org/2000/svg">
+ ${o.star?`<path d="M60 18 L60 6" stroke="#3F8EF0" stroke-width="3"/><path d="M60 -2 l3 6 6 1 -5 4 1 6 -5-3 -5 3 1-6 -5-4 6-1z" fill="#FFC53D" transform="translate(0 4)"/>`:''}
+ <ellipse cx="46" cy="108" rx="11" ry="6" fill="#1F5FB8"/><ellipse cx="74" cy="108" rx="11" ry="6" fill="#1F5FB8"/>
+ ${arm}
+ <circle cx="60" cy="62" r="44" fill="#4C9AFF"/><path d="M26 40 Q34 24 52 20" stroke="#fff" stroke-opacity=".45" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <ellipse cx="60" cy="90" rx="52" ry="9" fill="none" stroke="#FF9F1A" stroke-width="5" transform="rotate(-8 60 90)" clip-path="inset(0 0 0 0)"/>
+ ${o.cheeks?`<circle cx="30" cy="68" r="6" fill="#FF8FA3" opacity=".6"/><circle cx="90" cy="68" r="6" fill="#FF8FA3" opacity=".6"/>`:''}
+ ${eyes}${br}${M}
+ ${o.zz?`<text x="92" y="26" font-size="16" font-weight="800" fill="#7C8DB5">z</text><text x="102" y="14" font-size="11" font-weight="800" fill="#7C8DB5">z</text>`:''}
+ ${o.sweat?`<path d="M92 40 q5 8 0 11 q-5 -3 0 -11z" fill="#9AD7FF"/>`:''}
+ </svg>`}
+const N=i=>`<span class="n">${i}</span>`;
+const head=`<div class="sheethead"><div class="ico">${sp({size:32,eye:'open',mouth:'talk',star:false})}</div><div><b>Ask Spaco</b><small>Your SpaceBook study buddy</small></div><span class="x">✕</span></div>`;
+const tools=(o={})=>`<div class="tools"><div class="scope">📘 <span>${o.scope||'Class 9 · Science'}</span><span class="car">▾</span></div>${o.offline?'<span class="pill off">Offline</span>':''}<div class="sq">＋</div></div>`;
+const dock=(o={})=>`<div class="dock"><div class="inp"><div class="mic">🎤</div><div class="tb">${o.txt||'Ask Spaco…'}</div><div class="send ${o.dis?'dis':''}">➤</div></div><div class="foot">Answers come from your SpaceBook books.</div></div>`;
+const av=(o,s=44)=>`<div class="av">${sp(Object.assign({size:s,star:false},o))}</div>`;
+const phone=(dark,inner,extra='')=>`<div class="phone ${dark?'dark':''}">${head}${inner}${extra}</div>`;
+const L=a=>`<ol class="legend">${a.map((t,i)=>`<li>${N(i+1)}${t}</li>`).join('')}</ol>`;
+const games=`<div class="games">
+<div class="game" style="background:#2F8CFF"><span class="ic">➗</span>Maths<small>Ask a sum</small></div>
+<div class="game" style="background:#1FB89A"><span class="ic">🔬</span>Science<small>Ask why</small></div>
+<div class="game" style="background:#F58220"><span class="ic">📖</span>English<small>Ask a word</small></div>
+<div class="game" style="background:#7C5CFF"><span class="ic">🎯</span>My test<small>Get ready</small></div></div>`;
+const S={};
+S.empty=d=>[phone(d,`${tools()}<div class="scroll"><div class="hero">${sp({size:76,eye:'happy',mouth:'big',arms:'wave'})}<div class="bubble">Hi! What do you want to learn today?</div></div>${games}<div class="quest"><div style="font-size:24px">🎁</div><div class="t">Daily quest<small>Ask, then take a quiz</small><div class="bar"><i style="width:0%"></i></div></div><span class="xp">+10 XP</span></div></div>${dock()}`),
+ L(['Class and subject are one small chip, set by itself from the learner\'s class and from the screen they came from (for example the book being read). Tap to change. No more two dropdowns.','New chat is just a "＋" button. The "CHECKING" chip is gone: the face and a small "Offline" pill (only when offline) tell the story.','Spaco waves with a short, kind greeting. The long explanation and the English/Urdu/Pashto/Arabic list are gone (any language still works).','Four colourful game cards with subject icons. Tap one: Spaco asks a small starter question of that subject in the box, or "My test" explains the learner\'s chosen test. One tap, no typing.','Daily quest: a simple bar. XP is paid only when a Quiz-me finishes, never for asking.','Big mic (48dp), big text box, big send. Same as before, just bigger.'])];
+S.pick=d=>[phone(d,`${tools()}<div class="scroll"><div class="hero">${sp({size:70,eye:'open',mouth:'talk'})}</div></div>${dock()}`,`<div class="ovl"><div class="sheet2"><h5>Look in</h5><small>Spaco picked this for you. Change it if you want.</small><div class="chips"><span class="ch">All</span><span class="ch">1</span><span class="ch">2</span><span class="ch">3</span><span class="ch">4</span><span class="ch">5</span><span class="ch">6</span><span class="ch">7</span><span class="ch">8</span><span class="ch on">9</span><span class="ch">10</span><span class="ch">11</span><span class="ch">12</span></div><div class="chips"><span class="ch on">All subjects</span><span class="ch">Maths</span><span class="ch">Science</span><span class="ch">English</span><span class="ch">Urdu</span></div><div class="big p">Done</div></div></div>`),
+ L(['The picker is hidden until the chip is tapped: a small sheet with big class numbers and subject chips (subjects of that class only). "All" keeps today\'s "All classes".','Chips are 40dp+ tall, so small fingers can hit them.'])];
+S.think=d=>[phone(d,`${tools()}<div class="scroll"><div class="me">Why do plants need sunlight?</div><div class="ai">${av({eye:'open',mouth:'think',px:-1,py:-1,brow:3,arms:'think'},52)}<div class="card"><div class="dots"><i></i><i></i><i></i></div> <span style="color:var(--sub);font-weight:700">Spaco is thinking…</span><div class="src">Looking in your Science book</div></div></div></div>${dock({dis:1})}`),
+ L(['Spaco\'s face is THINKING (eyes up, hand on chin) while the answer comes. This replaces the plain dots.','The child\'s question stays in a blue bubble, large text.','The send button greys out until the answer arrives, so questions are not sent twice.'])];
+S.ans=d=>[phone(d,`${tools()}<div class="scroll"><div class="me">Why do plants need sunlight?</div><div class="ai">${av({eye:'happy',mouth:'smile',arms:'up'},52)}<div class="card"><div class="ans">Plants use <b>sunlight</b> to make their own food. This is called <b>photosynthesis</b>. 🌱<br>Light + water + air → food + oxygen</div><div class="src"><span class="tagb">📖 Science · Ch 3</span><span class="rep">⚑ Report</span></div></div></div><div class="quick"><span class="qb g">👍 Got it</span><span class="qb">🧒 Simpler</span><span class="qb p">🎯 Quiz me <span class="xp">+XP</span></span><span class="qb">🔖 Save</span></div></div>${dock()}`),
+ L(['Spaco is HAPPY (arms up) beside the answer card.','Answer text is big (17sp), short lines, key words in colour. Urdu / Pashto / Arabic answers flip right-to-left automatically (see the Urdu phone).','Source tag shows where it came from (book and chapter); tapping it opens the chapter, like today.','Quick buttons, each 40dp+: Got it (Spaco cheers), Simpler (asks again in easier words), Quiz me (3 to 5 questions on this topic, can earn XP), Save (keeps it in the learner\'s saved list on this device).','"⚑ Report" stays on every answer (wrong, unsafe or unkind), small but always there.'])];
+S.urdu=d=>[phone(d,`${tools({scope:'Class 6 · Urdu'})}<div class="scroll"><div class="me rtl">نمک کیا ہے؟</div><div class="ai">${av({eye:'happy',mouth:'smile'},52)}<div class="card"><div class="ans rtl">نمک ایک مرکب ہے جو <b>سوڈیم</b> اور <b>کلورین</b> سے بنتا ہے۔</div><div class="src"><span class="tagb">📖 Urdu book</span><span class="rep">⚑ Report</span></div></div></div><div class="quick"><span class="qb g">👍 Got it</span><span class="qb">🧒 Simpler</span><span class="qb p">🎯 Quiz me <span class="xp">+XP</span></span><span class="qb">🔖 Save</span></div></div>${dock()}`),
+ L(['Right-to-left answers and questions keep working, with a slightly bigger font for Urdu/Arabic script. The buttons stay in English/short labels and keep the same place.'])];
+S.quiz=d=>[phone(d,`${tools()}<div class="scroll"><div class="ai">${av({eye:'wide',mouth:'smile',brow:2},44)}<div class="card"><b>Quiz time: photosynthesis</b><div class="prog" style="margin:7px 0 4px"><i style="width:50%"></i></div><div class="src" style="margin:0">Question 2 of 4</div><div style="font-weight:800;font-size:16px;margin-top:8px">What gas do plants give out?</div><div class="opt"><i>A</i>Carbon dioxide</div><div class="opt ok"><i>B</i>Oxygen ✓</div><div class="opt"><i>C</i>Nitrogen</div></div></div><div class="softcard">✨ Right! Plants give out oxygen.</div></div>${dock()}`),
+ L(['Quiz me opens 3 to 5 multiple-choice questions made from the same topic, right inside the chat (no new screen). Same question engine and rules as the app\'s quizzes.','Big answer buttons (46dp). A wrong answer is kind: Spaco shows the right one and a hint, never blames.','At the end: score, Spaco CHEERS, XP appears (below). XP comes from the normal quiz scoring, through the one progress engine.'])];
+S.quizend=d=>[phone(d,`${tools()}<div class="scroll"><div class="hero">${sp({size:92,eye:'happy',mouth:'big',arms:'up'})}<div class="bubble" style="font-size:17px">3 out of 4! Great job!</div></div><div class="quest" style="justify-content:center;gap:14px"><span class="xp" style="font-size:16px;padding:6px 14px">⭐ +14 XP</span><span class="xp" style="background:#DDF7EF;color:#0A7A5E;font-size:14px;padding:6px 12px">🎁 Daily quest done +10</span></div><div class="big p">Ask another question</div><div class="big o">Try the quiz again</div></div>${dock()}`),
+ L(['Result page: Spaco cheers, plain "3 out of 4", never a failing label.','XP chips: normal quiz XP plus the daily quest bonus (only once a day).','Two big buttons to keep going.'])];
+S.off=d=>[phone(d,`${tools({offline:1})}<div class="scroll"><div class="ai">${av({eye:'open',mouth:'flat',brow:1,sweat:true},50)}<div class="softcard" style="flex:1"><b>No internet right now.</b><br>I can still answer from the books on this phone!</div></div><div class="me">What is a noun?</div><div class="ai">${av({eye:'open',mouth:'smile'},44)}<div class="card"><div class="ans">A <b>noun</b> is the name of a person, place or thing.</div><div class="src"><span class="tagb">📴 From your books</span><span class="rep">⚑ Report</span></div></div></div><div class="quick"><span class="qb g">👍 Got it</span><span class="qb p">🎯 Quiz me</span><span class="qb">🔖 Save</span></div></div>${dock()}`),
+ L(['When there is no internet Spaco looks WORRIED (sweat drop) but kind: "I can still answer from the books on this phone". The small orange "Offline" pill shows at the top.','Answers from the books are labelled "From your books". "Simpler" is hidden offline (it needs the AI), "Quiz me" and "Save" still work.'])];
+S.err=d=>[phone(d,`${tools()}<div class="scroll"><div class="me">Explain gravity</div><div class="ai">${av({eye:'open',mouth:'frown',brow:1,py:1},52)}<div class="card"><div class="ans" style="font-size:16px">Oops! I could not answer just now. It is not your fault.</div><div class="big p">🔄 Try again</div><div class="big o">📖 Look in my books</div></div></div></div>${dock()}`),
+ L(['Spaco looks sorry but encouraging. Short sentence, never blames the child.','Two big buttons: Try again (asks the same question), or Look in my books (uses the offline search, so the child always gets something).','Daily-limit or "sign in" notices use the same soft card with Spaco and one big button, no prices.'])];
+const row=(k,title)=>`<div class="col"><h4>${title}</h4>`;
+const order=[['empty','1 · Empty / new learner'],['pick','2 · Class and subject picker (hidden by default)'],['think','3 · Spaco is thinking'],['ans','4 · Answer with quick buttons'],['urdu','5 · Urdu answer (right-to-left)'],['quiz','6 · Quiz me (inside the chat)'],['quizend','7 · Quiz finished + XP'],['off','8 · Offline'],['err','9 · Error']];
+let h='';
+for(const dark of [false,true]){
+ h+=`<section class="${dark?'dk':''}"><h2>${dark?'Dark mode':'Light mode'}</h2>${dark?'':'<p class="note">The sheet header (blue-purple strip with "Ask Spaco") is the existing app header and stays. Everything below it is the redesigned page.</p>'}<div class="row">`;
+ for(const [k,t] of order){const [ph,lg]=S[k](dark);h+=`<div class="col"><h4>${t}</h4>${ph}${dark?'':lg}</div>`}
+ h+='</div></section>';
+}
+h+=`<section><h2>Choices for you (my pick is marked ✅)</h2><div class="opts">
+<div><b>A · Quick buttons under an answer</b><p class="note">✅ <b>A1:</b> four buttons in a row (Got it, Simpler, Quiz me, Save): everything visible, one tap. <b>A2:</b> only "Got it" and "Quiz me" big, the rest behind "⋯ More". A2 is calmer but hides "Simpler" and "Save".</p></div>
+<div><b>B · Example cards</b><p class="note">✅ <b>B1:</b> 2×2 colourful game cards (as in the mock). <b>B2:</b> one row of 4 small round icons. B1 is bigger and easier for children.</p></div>
+<div><b>C · Class and subject</b><p class="note">✅ <b>C1:</b> automatic + one small tap-to-change chip. <b>C2:</b> automatic only, no chip (simplest, but a learner cannot look at another class). I suggest C1.</p></div>
+</div></section>
+<section><h2>Rules behind the screen</h2><ul class="rules note">
+<li><b>XP only for learning:</b> asking a question gives 0 XP. XP comes only when a "Quiz me" mini-quiz is finished, through the normal quiz scoring (PlayState). The daily quest bonus (+10) is paid once a day. At most 3 rewarded mini-quizzes a day, and the same topic is rewarded once a day, so asking cannot be farmed.</li>
+<li><b>Child safe:</b> Spaco never asks for name, phone, address or photos of people. Report button on every answer. Kind words, no price talk. The existing limits and safety rules of the assistant stay as they are.</li>
+<li><b>Offline:</b> still answers from the books on the phone, quiz and save still work. The status chip "CHECKING" is replaced by a face and an "Offline" pill.</li>
+<li><b>Kept as today:</b> mic, picture button when available, the book context (open book), right-to-left, "See it in the books" details, the Open chapter and Make a test links.</li>
+</ul></section>`;
+app.innerHTML=h;
+</script></body></html>
