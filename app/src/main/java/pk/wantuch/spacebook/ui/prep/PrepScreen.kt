@@ -54,6 +54,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import pk.wantuch.spacebook.domain.model.LevelStatus
@@ -122,6 +124,11 @@ class PrepViewModel @Inject constructor(
 
     private var books: List<PrepBook> = emptyList()
     private var ids: Map<String, List<Int>> = emptyMap()
+    private var bankReady = false
+    private val bankLock = Mutex()
+    private val computeLock = Mutex()
+    /** a test's step sets never change, so they are worked out once */
+    private val setsCache = HashMap<String, Map<Int, Map<String, List<Int>>>>()
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
     init { viewModelScope.launch { load() } }
@@ -144,13 +151,17 @@ class PrepViewModel @Inject constructor(
     fun idsForMap(): Map<String, List<Int>> = ids
 
     private suspend fun ensureBank() {
-        if (books.isNotEmpty()) return
-        val idx = ClassTests.index(context)
-        books = idx.classes.flatMap { (c, list) -> list.map { b -> PrepBook(c.toIntOrNull() ?: 0, b.s, b.s.removePrefix("cls$c-"), b.name, b.bank) } }
-        ids = bank.idsBySubject()
+        if (bankReady) return
+        bankLock.withLock {
+            if (bankReady) return
+            val idx = ClassTests.index(context)
+            val b = idx.classes.flatMap { (c, list) -> list.map { x -> PrepBook(c.toIntOrNull() ?: 0, x.s, x.s.removePrefix("cls$c-"), x.name, x.bank) } }
+            val i = bank.idsBySubject()
+            books = b; ids = i; bankReady = true       // set together, only once the MCQs are loaded: nothing is built from half a bank
+        }
     }
 
-    private fun levelSets(t: PolicyTest) = (1..(policy?.levels ?: 12)).associateWith { PrepPlan.levelSets(t, it, books, ids) }
+    private fun levelSets(t: PolicyTest) = setsCache.getOrPut(t.key) { (1..(policy?.levels ?: 12)).associateWith { PrepPlan.levelSets(t, it, books, ids) } }
 
     private fun answeredMap(t: PolicyTest) = buildMap {
         for (l in 1..(policy?.levels ?: 12)) for (s in t.steps) put("$l:${s.code}", PrepStore.answered(context, t.key, l, s.code))
@@ -158,26 +169,29 @@ class PrepViewModel @Inject constructor(
 
     private suspend fun recompute() {
         val pol = policy ?: return
-        working = true
-        withContext(Dispatchers.Default) {
-            ensureBank()
-            val pcts = HashMap<String, Int>(); val cur = HashMap<String, Int>()
-            for (t in pol.tests) {
-                if (!PrepStore.hasAny(context, t.key)) { pcts[t.key] = 0; cur[t.key] = 1; continue }
-                val m = buildMap(t)
-                pcts[t.key] = PrepPlan.testPercent(m.map { it.percent })
-                cur[t.key] = m.firstOrNull { it.status != LevelStatus.DONE }?.level ?: pol.levels
+        computeLock.withLock {
+            working = true
+            withContext(Dispatchers.Default) {
+                ensureBank()
+                val chosen = test(selected)
+                // the chosen test first, so the screen is right as soon as possible
+                if (chosen != null) {
+                    val m = buildMap(chosen)
+                    map = m
+                    exam = PrepMap.examRoom(pathRuns(TestSessions.all(context).filter { it.test == appTestId(chosen.key) }), open = m.all { it.status == LevelStatus.DONE })
+                    restudyCount = PrepStore.restudy(context, chosen.key).size
+                }
+                val pcts = HashMap<String, Int>(); val cur = HashMap<String, Int>()
+                for (t in pol.tests) {
+                    if (!PrepStore.hasAny(context, t.key)) { pcts[t.key] = 0; cur[t.key] = 1; continue }
+                    val m = buildMap(t)
+                    pcts[t.key] = PrepPlan.testPercent(m.map { it.percent })
+                    cur[t.key] = m.firstOrNull { it.status != LevelStatus.DONE }?.level ?: pol.levels
+                }
+                percents = pcts; currentLevels = cur
             }
-            percents = pcts; currentLevels = cur
-            val t = test(selected)
-            if (t != null) {
-                val m = buildMap(t)
-                map = m
-                exam = PrepMap.examRoom(pathRuns(TestSessions.all(context).filter { it.test == appTestId(t.key) }), open = m.all { it.status == LevelStatus.DONE })
-                restudyCount = PrepStore.restudy(context, t.key).size
-            }
+            working = false
         }
-        working = false
     }
 
     private suspend fun buildMap(t: PolicyTest): List<MapLevel> {
@@ -197,7 +211,8 @@ class PrepViewModel @Inject constructor(
         for (l in 1..pol.levels) {
             val id = PrepPlan.paperId(t, l) ?: continue
             val ref = refs.firstOrNull { it.id == id }
-            out[l] = PaperLite(if (ref != null) "${ref.board} · ${ref.date}" else id, answers.keys.count { it.startsWith("p:$id:") }, ref?.n ?: 0)
+            val label = when { ref == null -> id; !ref.date.isNullOrBlank() -> "${ref.board} · ${ref.date}"; !ref.title.isNullOrBlank() -> ref.title; else -> ref.board }
+            out[l] = PaperLite(label, answers.keys.count { it.startsWith("p:$id:") }, ref?.n ?: 0)
         }
         return out
     }
@@ -450,9 +465,9 @@ private fun Node(n: MapNode, shift: Int, locked: Boolean, onClick: () -> Unit) {
     val done = n.state == NodeState.DONE
     val bg = when { done -> Green; cur -> Blue; else -> MaterialTheme.colorScheme.surfaceVariant }
     val fg = when { done -> Color(0xFF06240F); cur -> Color.White; else -> MaterialTheme.colorScheme.onSurface }
-    Row(Modifier.fillMaxWidth().padding(start = shift.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = n.title, onClick = onClick).padding(start = shift.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.size(if (cur) 60.dp else 50.dp).clip(CircleShape).background(bg).clickable(role = Role.Button, onClickLabel = n.title, onClick = onClick),
+            Modifier.size(if (cur) 60.dp else 50.dp).clip(CircleShape).background(bg),
             contentAlignment = Alignment.Center,
         ) { Text(if (done) "✓" else if (locked) "🔒" else icon(n.kind), color = fg, fontWeight = FontWeight.Bold, fontSize = if (cur) 24.sp else 20.sp) }
         Spacer(Modifier.width(12.dp))

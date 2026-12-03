@@ -56,7 +56,7 @@ class PrepBankSourceImpl @Inject constructor(@ApplicationContext private val con
                             if (r.q.isBlank() || r.options.size < 2) continue
                             val id = if (r.id >= 0) r.id else n
                             items[id] = Mcq(
-                                id = id, subjectId = r.subjectId, subject = r.category.replaceFirstChar { it.uppercase() }, cls = r.cls, category = r.category,
+                                id = id, subjectId = r.subjectId, subject = (r.category.ifBlank { r.subjectId.substringAfter('-') }).replaceFirstChar { it.uppercase() }, cls = r.cls, category = r.category,
                                 q = r.q, options = r.options, answer = r.answer, explanation = r.explanation, urdu = r.urdu,
                                 rtl = r.q.any { it in '؀'..'ۿ' },
                             )
