@@ -32,7 +32,7 @@ object StudyNotifications {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         nm.notify(key.hashCode(), NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.mipmap.ic_launcher).setContentTitle(title).setContentText(body.lineSequence().firstOrNull().orEmpty())
+            .setSmallIcon(R.drawable.ic_stat_spaco).setContentTitle(title).setContentText(body.lineSequence().firstOrNull().orEmpty())
             .setStyle(NotificationCompat.BigTextStyle().bigText(body)).setContentIntent(open).setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER).setPriority(NotificationCompat.PRIORITY_HIGH).build())
     }

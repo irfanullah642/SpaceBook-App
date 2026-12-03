@@ -25,9 +25,9 @@ object MascotLines {
         MascotScreen.ONBOARDING to listOf(l("Swipe to see what SpaceBook has.", MascotFace.WAVE), l("Tap Skip any time.", MascotFace.HAPPY)),
         MascotScreen.LOGIN to listOf(l("Welcome back! Log in to continue.", MascotFace.WAVE), l("Forgot your password? Tap the link below.", MascotFace.THINKING)),
         MascotScreen.SIGNUP to listOf(l("A free account saves your progress.", MascotFace.HAPPY), l("Use a password you can remember.", MascotFace.THINKING)),
-        MascotScreen.HOME to listOf(l("Ready to learn something small today?", MascotFace.HAPPY), l("Tap me to ask a question.", MascotFace.WINK), l("A few answers a day make a big habit.", MascotFace.HAPPY)),
+        MascotScreen.HOME to listOf(l("Ready to learn something small today?", MascotFace.HAPPY), l("Double tap me to ask a question.", MascotFace.WINK), l("A few answers a day build a habit.", MascotFace.HAPPY)),
         MascotScreen.LEARN to listOf(l("Pick a chapter. One step at a time.", MascotFace.HAPPY), l("Short lessons are easier to remember.", MascotFace.THINKING)),
-        MascotScreen.PREP to listOf(l("Pick your test and follow the path.", MascotFace.HAPPY), l("Past papers and our own sets are labelled.", MascotFace.THINKING), l("Step by step is the best way to prepare.", MascotFace.HAPPY)),
+        MascotScreen.PREP to listOf(l("Pick your test and follow the path.", MascotFace.HAPPY), l("Past papers and our own sets are labelled.", MascotFace.THINKING), l("Step by step is the best way.", MascotFace.HAPPY)),
         MascotScreen.LIBRARY to listOf(l("Books for every class are here.", MascotFace.HAPPY), l("Download a book to read it offline.", MascotFace.WINK)),
         MascotScreen.QUIZ to listOf(l("Take your time. Think first!", MascotFace.THINKING), l("Mistakes help us learn.", MascotFace.HAPPY)),
         MascotScreen.QUIZ_RESULT to listOf(l("Every quiz makes you stronger.", MascotFace.HAPPY), l("Want to try the tricky ones again?", MascotFace.WINK)),
@@ -35,11 +35,11 @@ object MascotLines {
         MascotScreen.STREAK to listOf(l("A streak grows one day at a time.", MascotFace.HAPPY), l("A freeze can protect a missed day.", MascotFace.THINKING)),
         MascotScreen.PAPERS to listOf(l("Past paper means an earlier real paper.", MascotFace.THINKING), l("Made by SpaceBook means our own set.", MascotFace.THINKING)),
         MascotScreen.DOWNLOADS to listOf(l("Downloaded books work without internet.", MascotFace.HAPPY), l("Large downloads are best on Wi-Fi.", MascotFace.WINK)),
-        MascotScreen.READER to listOf(l("Tap a word to learn what it means.", MascotFace.THINKING), l("Take a short break if your eyes are tired.", MascotFace.SLEEPY)),
+        MascotScreen.READER to listOf(l("Tap a word to learn what it means.", MascotFace.THINKING), l("Rest your eyes if they feel tired.", MascotFace.SLEEPY)),
         MascotScreen.SETTINGS to listOf(l("Make the app yours here.", MascotFace.HAPPY), l("You can turn my chatter off here.", MascotFace.WINK)),
         MascotScreen.ERROR to listOf(l("Oops, that did not work. Try again?", MascotFace.WORRIED), l("Do not worry, it is not your fault.", MascotFace.SAD)),
         MascotScreen.EMPTY to listOf(l("Nothing here yet. Let us start!", MascotFace.HAPPY), l("This space is waiting for you.", MascotFace.WINK)),
-        MascotScreen.OTHER to listOf(l("Tap me if you need help.", MascotFace.WINK), l("You are doing great!", MascotFace.HAPPY)),
+        MascotScreen.OTHER to listOf(l("Double tap me if you need help.", MascotFace.WINK), l("You are doing great!", MascotFace.HAPPY)),
     )
 
     private val newUserLines = listOf(
@@ -68,10 +68,17 @@ object MascotLines {
         MascotEvent.WENT_OFFLINE to listOf(l("No internet. Downloaded books still work.", MascotFace.WORRIED)),
         MascotEvent.BACK_ONLINE to listOf(l("Back online!", MascotFace.HAPPY)),
         MascotEvent.DOWNLOAD_DONE to listOf(l("Downloaded! It works offline now.", MascotFace.CHEER)),
+        MascotEvent.COMBO to listOf(l("On fire! Keep going!", MascotFace.CHEER), l("What a run of right answers!", MascotFace.CHEER), l("You are on a roll!", MascotFace.CHEER)),
+        MascotEvent.LESSON_DONE to listOf(l("Lesson done! Well done!", MascotFace.CHEER), l("Great lesson! Take a bow.", MascotFace.CHEER)),
+        MascotEvent.NODE_DONE to listOf(l("New step unlocked!", MascotFace.CHEER), l("Step done! On to the next.", MascotFace.HAPPY)),
+        MascotEvent.COMEBACK to listOf(l("Welcome back! I missed you.", MascotFace.WAVE), l("You are back! Let us learn.", MascotFace.WAVE)),
+        MascotEvent.STREAK_RISK to listOf(l("Your streak needs you today!", MascotFace.WORRIED), l("One quick answer saves your streak.", MascotFace.WORRIED)),
+        MascotEvent.EXAM_NEAR to listOf(l("Exam soon. You can do it!", MascotFace.HAPPY), l("Almost time. Small steps count.", MascotFace.HAPPY)),
     )
 
     /** events that are always spoken (rare and happy); the others (right/wrong answer) follow the faster gap in [MascotPacing] */
-    val milestones = setOf(MascotEvent.STREAK_KEPT, MascotEvent.GOAL_REACHED, MascotEvent.LEVEL_UP, MascotEvent.DOWNLOAD_DONE)
+    val milestones = setOf(MascotEvent.STREAK_KEPT, MascotEvent.GOAL_REACHED, MascotEvent.LEVEL_UP, MascotEvent.DOWNLOAD_DONE, MascotEvent.COMBO, MascotEvent.LESSON_DONE,
+        MascotEvent.NODE_DONE, MascotEvent.COMEBACK, MascotEvent.STREAK_RISK, MascotEvent.EXAM_NEAR)
 
     /** one line for the screen and state. [recent] are the lines said lately (newest last); the last one is never repeated. */
     fun forScreen(f: MascotFacts, recent: List<String>, random: Random): MascotLine {

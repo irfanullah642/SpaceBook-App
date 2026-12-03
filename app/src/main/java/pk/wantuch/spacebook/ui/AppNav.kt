@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
+import pk.wantuch.spacebook.ui.mascot.mascotGaze
+import pk.wantuch.spacebook.ui.mascot.mascotTarget
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.rememberDrawerState
 import kotlinx.coroutines.launch
@@ -264,6 +266,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
     }
     val drawerSections = pk.wantuch.spacebook.domain.model.DrawerPlan.groups(Features.PAPERS, Features.GAMES).map { g -> DrawerSection(g.title, g.keys.map { drawerItem(it) }) }
     ModalNavigationDrawer(
+        modifier = Modifier.mascotGaze(),   // Spaco's eyes follow the finger (it only watches, every touch still goes through)
         drawerState = drawerState,
         gesturesEnabled = drawerState.isOpen,
         drawerContent = {
@@ -311,6 +314,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                     onClick = { tab(Routes.HOME) },
                     icon = { Icon(SbIcons.Home, null) },
                     label = { Text("Home", maxLines = 1) },
+                    modifier = Modifier.mascotTarget("tab.home"),
                     colors = colors,
                 )
                 NavigationBarItem(
@@ -318,6 +322,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                     onClick = { tab(Routes.LEARN) },
                     icon = { Icon(SbIcons.Learn, null) },
                     label = { Text("Learn", maxLines = 1) },
+                    modifier = Modifier.mascotTarget("tab.learn"),
                     colors = colors,
                 )
                 NavigationBarItem(
@@ -325,6 +330,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                     onClick = { tab(Routes.PREP) },
                     icon = { Icon(SbIcons.TestsPreps, null) },
                     label = { Text("Prep", maxLines = 1) },
+                    modifier = Modifier.mascotTarget("tab.prep"),
                     colors = colors,
                 )
                 NavigationBarItem(
@@ -332,6 +338,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                     onClick = { tab(Routes.LEAGUE) },
                     icon = { Icon(SbIcons.League, null) },
                     label = { Text("League", maxLines = 1) },
+                    modifier = Modifier.mascotTarget("tab.league"),
                     colors = colors,
                 )
                 NavigationBarItem(
@@ -339,6 +346,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                     onClick = { pk.wantuch.spacebook.ui.assistant.Assistant.open = true },
                     icon = { pk.wantuch.spacebook.ui.mascot.Spaco(pk.wantuch.spacebook.domain.mascot.MascotFace.HAPPY, size = 30.dp, description = null) },
                     label = { Text("Ask Spaco", maxLines = 1) },
+                    modifier = Modifier.mascotTarget("tab.ask"),
                     colors = colors,
                 )
             }
@@ -492,6 +500,9 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
             else pk.wantuch.spacebook.ui.mascot.MascotToast(Modifier.align(androidx.compose.ui.Alignment.TopCenter))
         }
     }
+    // the one living Spaco over the whole app (the top bar slot, the guide flights, the speech bubble); it draws nothing where there is no bar
+    androidx.compose.runtime.LaunchedEffect(pk.wantuch.spacebook.ui.assistant.Assistant.open) { pk.wantuch.spacebook.ui.mascot.MascotStage.blocked = pk.wantuch.spacebook.ui.assistant.Assistant.open }
+    pk.wantuch.spacebook.ui.mascot.MascotOverlay()
     Nudges.Host(app, profile.user, paid = profile.user?.paid == true || ownerOn, browsing = showBar, onPlans = { go(Routes.plans()) })
     if (pk.wantuch.spacebook.ui.assistant.Assistant.open) {
         pk.wantuch.spacebook.ui.assistant.AssistantSheet(

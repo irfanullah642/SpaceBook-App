@@ -396,7 +396,7 @@ object StudyPlans {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         nm.notify(key.hashCode(), NotificationCompat.Builder(c, StudyNotifications.CHANNEL)
-            .setSmallIcon(R.mipmap.ic_launcher).setContentTitle(title).setContentText(body)
+            .setSmallIcon(R.drawable.ic_stat_spaco).setContentTitle(title).setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body)).setContentIntent(open).setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER).setPriority(NotificationCompat.PRIORITY_HIGH).build())
     }

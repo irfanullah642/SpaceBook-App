@@ -1,0 +1,10 @@
+<resources>
+    <!-- Android 12+: the start screen shows Spaco on the icon's purple instead of the plain default icon. -->
+    <style name="Theme.SpaceBook" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/sb_bg</item>
+        <item name="android:windowSplashScreenBackground">#3B2FB8</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+</resources>
