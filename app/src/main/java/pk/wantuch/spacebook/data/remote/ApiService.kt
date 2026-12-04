@@ -66,6 +66,22 @@ interface ApiService {
     @GET("api/auth.php?action=me")
     suspend fun me(): Response<AuthResponse>
 
+    // Moving the account to this phone by an email code, and "My devices" (access/DeviceSwap.kt; server: app/Domain/Identity/DeviceSwap.php)
+    @POST("api/auth.php?action=device_swap_send")
+    suspend fun deviceSwapSend(@Body body: pk.wantuch.spacebook.access.SwapSendBody): Response<pk.wantuch.spacebook.access.SwapReply>
+
+    @POST("api/auth.php?action=device_swap_confirm")
+    suspend fun deviceSwapConfirm(@Body body: pk.wantuch.spacebook.access.SwapConfirmBody): Response<pk.wantuch.spacebook.access.SwapReply>
+
+    @POST("api/auth.php?action=device_swap_review")
+    suspend fun deviceSwapReview(@Body body: pk.wantuch.spacebook.access.SwapReviewBody): Response<pk.wantuch.spacebook.access.SwapReply>
+
+    @GET("api/auth.php?action=my_devices")
+    suspend fun myDevices(): Response<pk.wantuch.spacebook.access.MyDevicesDto>
+
+    @POST("api/auth.php?action=device_remove")
+    suspend fun deviceRemove(@Body body: pk.wantuch.spacebook.access.DeviceRemoveBody): Response<pk.wantuch.spacebook.access.SwapReply>
+
     /** Deletes the signed-in account and everything in it (the device token says who); see app/Domain/Identity/AccountDeletion.php */
     @POST("api/auth.php?action=delete_account")
     suspend fun deleteAccount(@Body body: DeleteAccountBody): Response<OkResponse>

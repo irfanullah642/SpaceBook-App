@@ -107,6 +107,23 @@ class AuthRepositoryImpl @Inject constructor(
         return finish(apiCall(json) { api.socialLogin(pk.wantuch.spacebook.data.remote.SocialLoginBody(accessToken = idToken, name = name, deviceName = device, ref = ref?.takeIf { it.isNotBlank() })) })
     }
 
+    override suspend fun swapDevice(ticket: String, code: String, ref: String): ApiResult<Unit> {
+        val name = deviceName()
+        val signIn = ticket.isNotBlank()
+        val r = apiCall(json) { api.deviceSwapConfirm(pk.wantuch.spacebook.access.SwapConfirmBody(ticket, code, ref, wantDevice = signIn, deviceName = name)) }
+        if (r is ApiResult.Failure) return r
+        val body = (r as ApiResult.Success).value
+        if (!body.ok) return ApiResult.Failure(body.error ?: "That did not work. Try again.")
+        if (signIn) {
+            val user = body.user
+            val device = body.device
+            if (user == null || device == null) return ApiResult.Failure("Could not sign in. Please try again.")
+            endpoint.token = device.token
+            prefs.setSession(user, device)
+        }
+        return ApiResult.Success(Unit)
+    }
+
     /** Step 1 of a new account: the server emails a 6-digit code to [email]. */
     override suspend fun sendSignupCode(email: String, name: String): ApiResult<pk.wantuch.spacebook.domain.model.SendOtpResponse> {
         deviceName()

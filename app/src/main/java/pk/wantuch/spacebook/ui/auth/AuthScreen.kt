@@ -421,7 +421,10 @@ private fun GoogleButton(vm: AuthViewModel, busy: Boolean) {
                         vm.googleLogin(g.idToken, g.displayName, pk.wantuch.spacebook.referral.InstallRef.code(context))
                     } else vm.fail("Google sign-in did not work. Please try again.")
                 } catch (e: androidx.credentials.exceptions.GetCredentialCancellationException) {
-                    // the person closed the Google window
+                    // The person closed the Google window, OR Google refused after the account was picked (Android reports error 16 / a wrong signing key as "cancelled").
+                    // Saying nothing looked like a silent failure, so say what to do.
+                    android.util.Log.w("SpaceBookGoogle", "cancelled: " + e.message)
+                    vm.fail("Google sign-in was cancelled. If you chose an account and came back here, use your email and password for now and tell us - this app copy may not be registered with Google yet.")
                 } catch (e: androidx.credentials.exceptions.NoCredentialException) {
                     vm.fail("No Google account found on this phone. Add one in Settings, or use your email and password.")
                 } catch (e: Exception) {

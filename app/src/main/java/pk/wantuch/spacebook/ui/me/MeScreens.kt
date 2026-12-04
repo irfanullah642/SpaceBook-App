@@ -105,10 +105,12 @@ fun MeScreen(app: AppViewModel, onSignIn: () -> Unit, onSaved: () -> Unit, onSet
     val entitlements by app.entitlements.collectAsStateWithLifecycle()
     var deleting by remember { mutableStateOf(false) }
     var signingOut by remember { mutableStateOf(false) }
+    var devices by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
     MeContent(state.user, state.coins, catalog?.classes.orEmpty(), state.classId, onPickClass = { app.setClass(it) }, onSignIn = onSignIn, onSignOut = { signingOut = true }, onSaved = onSaved, onSettings = onSettings, onOffline = onOffline, onAccount = onAccount,
         plans = if (state.user != null) entitlements.subscriptions else emptyList(), pendingPayments = 0, onPlans = onPlans, onMyPlans = onMyPlans, onPrivacy = onPrivacy, onTerms = onTerms, onContact = onContact, onAbout = onAbout,
-        onDeleteAccount = { deleting = true }, onAffiliate = onAffiliate)
+        onDeleteAccount = { deleting = true }, onAffiliate = onAffiliate, onDevices = { devices = true })
+    if (devices) pk.wantuch.spacebook.access.MyDevicesDialog(onClose = { devices = false })
     if (signingOut) androidx.compose.material3.AlertDialog(
         onDismissRequest = { signingOut = false },
         title = { Text("Sign out?") },
@@ -224,6 +226,7 @@ internal fun MeContent(
     onAbout: () -> Unit = {},
     onDeleteAccount: () -> Unit = {},
     onAffiliate: () -> Unit = {},
+    onDevices: () -> Unit = {},
 ) {
     val navy = ti(0xFF0B2056)
     val line = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD7E6F8))
@@ -275,6 +278,7 @@ internal fun MeContent(
                 MenuRow(SbIcons.Saved, "Saved", Color(0xFFE8304F), onSaved)
                 MenuRow(SbIcons.Download, "Books on this phone", Color(0xFF7A3FE0), onOffline)
                 MenuRow(SbIcons.StudyPlan, "My Plans", Color(0xFF12A05C), onMyPlans)
+                if (user != null) MenuRow(SbIcons.User, "My Devices", Color(0xFF6D28D9), onDevices)
                 MenuRow(androidx.compose.material.icons.Icons.Rounded.Share, "Affiliate Program: earn by sharing", ti(0xFF047857), onAffiliate)
                 MenuRow(SbIcons.Settings, "Settings", Color(0xFFF58220), onSettings)
                 MenuRow(SbIcons.Privacy, "Privacy Policy", Color(0xFF475569), onPrivacy)

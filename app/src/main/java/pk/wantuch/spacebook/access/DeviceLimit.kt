@@ -36,10 +36,10 @@ import kotlinx.serialization.Serializable
 import java.security.MessageDigest
 
 /**
- * One computer + one mobile per account with a paid plan (the server decides: App\Domain\Identity\DeviceGuard).
+ * 3 computers + 2 phones per account (the server decides: App\Domain\Identity\DeviceGuard).
  * The app tells the server which phone it is (X-SB-Device: a SHA-256 of this phone's Android ID for this app, the same after a
- * reinstall, never the advertising ID). When the server stops a sign-in or a paid answer on a third device, [DeviceLimitBus] gets the
- * warning and [DeviceLimitDialog] shows it over every screen, in English and Urdu, with the WhatsApp button (same text as the website).
+ * reinstall, never the advertising ID). When the server stops a sign-in or a paid answer on a device over the limit, [DeviceLimitBus] gets the
+ * warning and [DeviceLimitDialog] shows it over every screen, in English and Urdu, with the email-code swap (DeviceSwap.kt; no WhatsApp).
  */
 object DeviceId {
     @SuppressLint("HardwareIds")
@@ -72,6 +72,8 @@ data class DeviceLimitDto(
     val policy: Map<String, Int> = emptyMap(),
     val whatsapp: String = "",
     val accountId: Int = 0,
+    /** the way out of a full list: remove an old device with an email code (access/DeviceSwap.kt) */
+    val swap: SwapOfferDto? = null,
 )
 
 @Serializable
@@ -102,7 +104,6 @@ fun DeviceLimitHost() {
 
 @Composable
 fun DeviceLimitDialog(d: DeviceLimitDto, onClose: () -> Unit) {
-    val ctx = LocalContext.current
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("⚠️ " + d.title, color = Color(0xFFB91C1C), fontWeight = FontWeight.Bold) },
@@ -118,24 +119,25 @@ fun DeviceLimitDialog(d: DeviceLimitDto, onClose: () -> Unit) {
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("💻 ${d.policy["pc"] ?: 1} PC", style = MaterialTheme.typography.labelLarge)
-                    Text("📱 ${d.policy["mobile"] ?: 1} mobile", style = MaterialTheme.typography.labelLarge)
+                    Text("💻 ${d.policy["pc"] ?: 3} PC", style = MaterialTheme.typography.labelLarge)
+                    Text("📱 ${d.policy["mobile"] ?: 2} mobile", style = MaterialTheme.typography.labelLarge)
                 }
                 if (d.devices.isNotEmpty()) {
                     Text("Registered devices on this account:", fontWeight = FontWeight.SemiBold)
                     d.devices.forEach { Text((if (it.kind == "pc") "💻 " else "📱 ") + it.label, style = MaterialTheme.typography.bodySmall) }
                 }
-                if (d.thisDevice.isNotBlank()) Text("This device: ${d.thisDevice}" + (if (d.requestRef.isNotBlank()) " · request ${d.requestRef}" + (if (d.requestPending) " (waiting for approval)" else "") else ""),
+                if (d.thisDevice.isNotBlank()) Text("This device: ${d.thisDevice}",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Changed or lost your phone? Our team can move your plan to the new device. Write to us on WhatsApp.", style = MaterialTheme.typography.bodySmall)
+                // no WhatsApp: the person removes an old device here, with a code sent to the account email (access/DeviceSwap.kt)
+                val swap = d.swap
+                if (d.reason == "limit" && swap != null) {
+                    Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
+                        Column(Modifier.padding(10.dp).fillMaxWidth()) { SwapSection(swap, onDone = onClose) }
+                    }
+                }
             }
         },
-        confirmButton = {
-            if (d.whatsapp.isNotBlank()) Button(
-                onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(d.whatsapp)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366), contentColor = Color.White),
-            ) { Text("Contact on WhatsApp") }
-        },
+        confirmButton = {},
         dismissButton = { TextButton(onClick = onClose) { Text("Close") } },
     )
 }

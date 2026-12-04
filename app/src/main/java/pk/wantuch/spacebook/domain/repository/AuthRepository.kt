@@ -9,6 +9,12 @@ import pk.wantuch.spacebook.domain.model.UserDto
 interface AuthRepository {
     suspend fun login(whatsapp: String, password: String): ApiResult<UserDto>
     suspend fun googleLogin(idToken: String, name: String?, ref: String? = null): ApiResult<UserDto>
+
+    /**
+     * The sign-in was stopped (device limit): remove the old device [ref] with the emailed [code] and sign this phone in.
+     * An empty [ticket] means this phone is already signed in (nothing to sign in again).
+     */
+    suspend fun swapDevice(ticket: String, code: String, ref: String): ApiResult<Unit>
     suspend fun sendSignupCode(email: String, name: String): ApiResult<SendOtpResponse>
     suspend fun sendResetCode(email: String): ApiResult<SendOtpResponse>
     suspend fun resetPassword(email: String, code: String, password: String): ApiResult<UserDto>
