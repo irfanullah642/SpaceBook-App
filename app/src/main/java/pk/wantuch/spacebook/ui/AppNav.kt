@@ -72,6 +72,7 @@ object Routes {
     const val ACHIEVEMENTS = "achievements"
     const val CHALLENGE = "challenge"
     const val LIVE = "live"
+    const val LEAGUE_PLAN = "league-plan"
     /** the WhatsApp message a young learner sends a parent (ui/plans/AskParentScreen) */
     const val PARENT = "parent"
     const val PRACTICE = "practice"
@@ -153,6 +154,11 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
         !(route == Routes.WEB && (webPage == "assistant" || webPage.startsWith("plans") || webPage == "my-plans" || webPage == "account")))
 
     fun go(r: String) = nav.navigate(r) { launchSingleTop = true }
+    /** where League sends the learner: plans of their class, the parent message, the plan page, a subject's chapters, Tests Prep */
+    fun leagueLinks() = pk.wantuch.spacebook.ui.live.LeagueLinks(
+        onPlans = { go(Routes.plans(cls = app.state.value.classId)) }, onParent = { go(Routes.PARENT) }, onManifest = { go(Routes.LEAGUE_PLAN) },
+        onSubject = { go("subject/$it") }, onPrep = { go(Routes.PREP) },
+    )
     // SpaceBook 2.0: a locked chapter first shows what a plan opens (UnlockDialog); "Earn with SpaceBook" is for adults only (EarnGate)
     var unlock by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<pk.wantuch.spacebook.ui.plans.UnlockTarget?>(null) }
     var adultAsk by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -402,7 +408,11 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                     val cat by app.catalog.collectAsStateWithLifecycle()
                     pk.wantuch.spacebook.ui.streak.AchievementsScreen(onBack = { nav.popBackStack() }, nameOf = { id -> cat?.classes?.flatMap { it.subjects }?.firstOrNull { it.id == id }?.name ?: id })
                 }
-                composable(Routes.LIVE) { pk.wantuch.spacebook.ui.live.LiveScreen(onBack = { nav.popBackStack() }) }
+                composable(Routes.LIVE) {
+                    val cat by app.catalog.collectAsStateWithLifecycle()
+                    pk.wantuch.spacebook.ui.live.LiveScreen(onBack = { nav.popBackStack() }, links = leagueLinks(), nameOf = { id -> cat?.classes?.flatMap { it.subjects }?.firstOrNull { it.id == id }?.name ?: id })
+                }
+                composable(Routes.LEAGUE_PLAN) { pk.wantuch.spacebook.ui.live.LeaguePlanScreen(onBack = { nav.popBackStack() }, links = leagueLinks()) }
                 composable(Routes.CHALLENGE) { pk.wantuch.spacebook.ui.streak.ChallengeScreen(onBack = { nav.popBackStack() }) }
                 composable(Routes.LEAGUE) { pk.wantuch.spacebook.ui.league.LeagueScreen(app, onSignIn = { go(Routes.AUTH) }, onLive = { go(Routes.LIVE) }) }
                 composable(Routes.PREP) {

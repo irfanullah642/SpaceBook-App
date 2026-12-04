@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import pk.wantuch.spacebook.data.remote.CupsDto
 import pk.wantuch.spacebook.data.remote.LiveDto
 import pk.wantuch.spacebook.data.remote.toDomain
 import pk.wantuch.spacebook.domain.model.LivePhase
@@ -30,5 +31,18 @@ class LiveModelsTest {
     @Test fun unknownPhaseFallsBackToWaiting() {
         assertEquals(LivePhase.WAITING, LivePhase.of("something-new"))
         assertEquals(LivePhase.REVEAL, LivePhase.of("reveal"))
+    }
+
+    @Test fun leagueCupsShowLevelPerksAndLockedSubjects() {
+        val c = json.decodeFromString<CupsDto>(
+            """{"ok":true,"class":9,"level":{"name":"Board","questions":15,"seconds":12,"speedBonus":150},"perks":{"detail":false,"subjectCups":false,"tips":false,"prep":false,"plan":"free"},
+            "class_cup":{"ok":true,"class":9,"participants":3,"top":[],"played":false,"code":"","myRank":0,"myPoints":0},
+            "subjects":[{"id":"cls9-bio","name":"Biology","questions":296,"open":false,"played":false,"participants":0}]}""",
+        ).toDomain()
+        assertEquals(15, c.level.questions)
+        assertTrue(!c.perks.paid)
+        assertEquals("Free", c.perks.planLabel)
+        assertTrue(!c.subjects[0].open)
+        assertEquals(3, c.classCup.participants)
     }
 }

@@ -121,6 +121,12 @@ interface ApiService {
     @POST("api/v2/live.php")
     suspend fun liveTrophies(@Body body: LiveBody): Response<TrophiesDto>
 
+    @POST("api/v2/live.php")
+    suspend fun liveCups(@Body body: LiveBody): Response<CupsDto>
+
+    @POST("api/v2/live.php")
+    suspend fun livePreview(@Body body: LiveBody): Response<PreviewDto>
+
     @GET("api/v2/entitlements.php")
     suspend fun entitlements(): Response<EntitlementsDto>
 

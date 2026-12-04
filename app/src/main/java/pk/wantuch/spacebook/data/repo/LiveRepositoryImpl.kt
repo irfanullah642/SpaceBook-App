@@ -30,7 +30,15 @@ class LiveRepositoryImpl @Inject constructor(private val api: ApiService, privat
         is ApiResult.Success -> if (r.value.ok) ApiResult.Success(r.value.toDomain()) else ApiResult.Failure(r.value.error ?: "Something went wrong.")
         is ApiResult.Failure -> r
     }
-    override suspend fun playCup(classNo: Int) = call(LiveBody("cupplay", `class` = classNo)).map { it.code }
+    override suspend fun playCup(classNo: Int, subject: String?) = call(LiveBody("cupplay", `class` = classNo, subject = subject)).map { it.code }
+    override suspend fun cups(classNo: Int): ApiResult<pk.wantuch.spacebook.domain.model.LeagueCups> = when (val r = apiCall(json) { api.liveCups(LiveBody("cups", `class` = classNo)) }) {
+        is ApiResult.Success -> if (r.value.ok) ApiResult.Success(r.value.toDomain()) else ApiResult.Failure(r.value.error ?: "Something went wrong.")
+        is ApiResult.Failure -> r
+    }
+    override suspend fun preview(classNo: Int, subject: String): ApiResult<List<pk.wantuch.spacebook.domain.model.PreviewQuestion>> = when (val r = apiCall(json) { api.livePreview(LiveBody("preview", `class` = classNo, subject = subject)) }) {
+        is ApiResult.Success -> if (r.value.ok) ApiResult.Success(r.value.questions.map { pk.wantuch.spacebook.domain.model.PreviewQuestion(it.q, it.options, it.answer, it.rtl, it.urdu) }) else ApiResult.Failure(r.value.error ?: "Something went wrong.")
+        is ApiResult.Failure -> r
+    }
     override suspend fun trophies(): ApiResult<List<pk.wantuch.spacebook.domain.model.Trophy>> = when (val r = apiCall(json) { api.liveTrophies(LiveBody("trophies")) }) {
         is ApiResult.Success -> ApiResult.Success(r.value.trophies.map { pk.wantuch.spacebook.domain.model.Trophy(it.week, it.classNo, it.rank, it.points) })
         is ApiResult.Failure -> r

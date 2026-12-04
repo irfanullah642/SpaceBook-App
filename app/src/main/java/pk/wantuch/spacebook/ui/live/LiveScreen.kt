@@ -47,15 +47,15 @@ import pk.wantuch.spacebook.ui.play.OptionState
 
 /** Live play: a quick duel, or a class room with a 4-letter code. Free, nicknames only, no chat. */
 @Composable
-fun LiveScreen(onBack: () -> Unit, vm: LiveViewModel = hiltViewModel()) {
+fun LiveScreen(onBack: () -> Unit, links: LeagueLinks = LeagueLinks(), nameOf: (String) -> String = { it }, vm: LiveViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val s = ui.state
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         TextButton(onClick = { if (ui.code != null) vm.leave() else onBack() }) { Text(if (ui.code != null) "‹ Leave" else "‹ Back", fontSize = 15.sp) }
         if (ui.reconnecting) Text("Reconnecting…", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
         when {
-            ui.code == null -> Lobby(ui.busy, ui.error, vm)
-            s != null && s.kind == "cup" && s.phase == LivePhase.DONE -> CupResult(s, vm)
+            ui.code == null -> Lobby(ui.busy, ui.error, vm, links, nameOf)
+            s != null && s.kind == "cup" && s.phase == LivePhase.DONE -> CupResult(s, vm, links)
             s == null -> Text("Connecting…", color = MaterialTheme.colorScheme.onSurfaceVariant)
             else -> Game(s, ui.readAt, ui.localChoice, vm)
         }
@@ -63,7 +63,7 @@ fun LiveScreen(onBack: () -> Unit, vm: LiveViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun Lobby(busy: Boolean, error: String?, vm: LiveViewModel) {
+private fun Lobby(busy: Boolean, error: String?, vm: LiveViewModel, links: LeagueLinks, nameOf: (String) -> String) {
     var code by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { vm.loadMenu() }
     val cup by vm.cup.collectAsStateWithLifecycle()
@@ -71,7 +71,14 @@ private fun Lobby(busy: Boolean, error: String?, vm: LiveViewModel) {
     Text("⚔️ Live", fontSize = 28.sp, fontWeight = FontWeight.Bold)
     Text("Race your friends on the same questions, at the same time. Free. Only nicknames are shown, there is no chat.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold) }
-    cup?.let { CupCard(it, busy) { vm.playCup() } }
+    val cups by vm.cups.collectAsStateWithLifecycle()
+    val weak by vm.weak.collectAsStateWithLifecycle()
+    val taste by vm.preview.collectAsStateWithLifecycle()
+    cups?.let { LevelAndPlan(it, links) }
+    cup?.let { CupCard(it, cups?.level?.questions ?: 10, busy) { vm.playCup() } }
+    cups?.let { c -> SubjectCups(c, busy, onPlay = { vm.playCup(it.id) }, onTaste = { vm.openPreview(it) }) }
+    cups?.let { TipsCard(it.perks, weak, nameOf, links) }
+    taste?.let { (cupOf, qs) -> TasteDialog(cupOf, qs, links) { vm.closePreview() } }
     if (trophies.isNotEmpty()) Text("Your trophies: " + trophies.take(6).joinToString("  ") { "${it.medal} ${weekLabel(it.week)}" }, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Button(onClick = { vm.quickDuel() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp), shape = RoundedCornerShape(16.dp)) {
         Text("⚡ Quick duel (1 vs 1)", fontWeight = FontWeight.Bold, fontSize = 17.sp)
@@ -164,6 +171,7 @@ private fun Question(s: LiveState, left: Long, localChoice: Pair<Int, Int>?, vm:
     if (reveal) {
         Text(if (mine == null) "⏱ Time is up" else if (mine == s.answer) "🎉 Correct!" else "Not this time", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         if (s.explanation.isNotBlank()) Text(s.explanation, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else if (s.explanationLocked) Text("🔒 The explanation of this answer opens with a plan for your class.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Board(s)
 }
@@ -218,11 +226,11 @@ private fun daysLeftText(endsAt: String): String {
 
 /** this week's cup: everybody of the class gets the same ten questions, one try, a table, and a trophy for the top three */
 @Composable
-private fun CupCard(c: pk.wantuch.spacebook.domain.model.CupInfo, busy: Boolean, onPlay: () -> Unit) {
+private fun CupCard(c: pk.wantuch.spacebook.domain.model.CupInfo, questions: Int, busy: Boolean, onPlay: () -> Unit) {
     Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(2.dp, androidx.compose.ui.graphics.Color(0xFFF5C542))) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("🏆 Weekly Cup · Class ${c.classNo}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            Text("Same 10 questions for the whole class. One try. Top 3 win a trophy. " + daysLeftText(c.endsAt) + " · ${c.participants} played", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Same $questions questions for the whole class. One try. Top 3 win a trophy. " + daysLeftText(c.endsAt) + " · ${c.participants} played", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             c.top.take(5).forEach { r ->
                 Row(Modifier.fillMaxWidth()) {
                     Text(when (r.rank) { 1 -> "🥇"; 2 -> "🥈"; 3 -> "🥉"; else -> "${r.rank}" }, Modifier.padding(end = 10.dp))
@@ -239,8 +247,12 @@ private fun CupCard(c: pk.wantuch.spacebook.domain.model.CupInfo, busy: Boolean,
 }
 
 @Composable
-private fun CupResult(s: LiveState, vm: LiveViewModel) {
+private fun CupResult(s: LiveState, vm: LiveViewModel, links: LeagueLinks) {
     val me = s.me
+    val perks = vm.cups.collectAsStateWithLifecycle().value?.perks
+    var dialog by remember(perks) { mutableStateOf(perks != null && !perks.detail) }
+    val allowed = rememberUpsellOnce(dialog)
+    if (dialog && allowed) UpsellDialog("Why did you miss some?", listOf("A plan for your class shows the explanation after every question.", "It also opens the subject cups of your class and tells you your weakest subject.", "League itself stays free for you either way."), links) { dialog = false }
     Text("🏆 Cup run finished", fontSize = 28.sp, fontWeight = FontWeight.Bold)
     Text(if (me != null) "${me.score} points, ${me.right} of ${s.nQ} right." else "", fontSize = 16.sp)
     Text("The table updates as others play. Top 3 of the week win a trophy when the week ends.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
