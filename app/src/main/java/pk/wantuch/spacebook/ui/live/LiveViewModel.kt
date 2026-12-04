@@ -38,12 +38,23 @@ class LiveViewModel @Inject constructor(
 ) : ViewModel() {
     private val _ui = MutableStateFlow(LiveUi())
     val ui: StateFlow<LiveUi> = _ui
+    private val _cup = MutableStateFlow<pk.wantuch.spacebook.domain.model.CupInfo?>(null)
+    val cup: StateFlow<pk.wantuch.spacebook.domain.model.CupInfo?> = _cup
+    private val _trophies = MutableStateFlow<List<pk.wantuch.spacebook.domain.model.Trophy>>(emptyList())
+    val trophies: StateFlow<List<pk.wantuch.spacebook.domain.model.Trophy>> = _trophies
     private var poll: Job? = null
     private var credited = HashSet<Int>()
     private var misses = 0
 
     private suspend fun classNo() = classNumber(prefs.state.first().classId).let { if (it > 0) it else 9 }
 
+    /** the weekly cup card and the trophy shelf of the menu */
+    fun loadMenu() {
+        viewModelScope.launch { (repo.cup(classNo()) as? ApiResult.Success)?.let { _cup.value = it.value } }
+        viewModelScope.launch { (repo.trophies() as? ApiResult.Success)?.let { _trophies.value = it.value } }
+    }
+
+    fun playCup() = open { repo.playCup(classNo()) }
     fun quickDuel() = open { repo.duel(classNo()) }
     fun createRoom(n: Int = 10) = open { repo.createRoom(classNo(), n) }
     fun joinRoom(code: String) = open { repo.join(code.trim().uppercase()) }

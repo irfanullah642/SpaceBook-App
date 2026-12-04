@@ -61,7 +61,13 @@ sealed interface LeagueUi {
 class LeagueViewModel @Inject constructor(
     private val repo: LeagueRepository,
     private val tuning: AppTuningSource,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
+    private val saved = context.getSharedPreferences("spacebook_store", android.content.Context.MODE_PRIVATE)
+    /** the group as it was at the last look (kept on the phone), the baseline the moves are measured from for this visit */
+    private var baseline: Pair<Int, List<String>>? = saved.getString("league_snap", null)?.split(";")?.takeIf { it.size == 2 }?.let { (it[0].toIntOrNull() ?: 0) to it[1].split(",").filter { n -> n.isNotBlank() } }
+    private val _move = MutableStateFlow<pk.wantuch.spacebook.domain.model.LeagueMove?>(null)
+    val move: StateFlow<pk.wantuch.spacebook.domain.model.LeagueMove?> = _move
     private val _ui = MutableStateFlow<LeagueUi>(LeagueUi.Loading)
     val ui: StateFlow<LeagueUi> = _ui
 
@@ -70,6 +76,13 @@ class LeagueViewModel @Inject constructor(
             if (!tuning.current.feature("league", default = true)) { _ui.value = LeagueUi.Off; return@launch }
             if (_ui.value !is LeagueUi.Ready) _ui.value = LeagueUi.Loading
             val standing = repo.standing()
+            if (standing != null) {
+                val b = baseline
+                val m = if (b != null) pk.wantuch.spacebook.domain.model.LeagueMove.between(b.second, b.first, standing) else null
+                if (m != null && m.any) _move.value = m
+                if (b == null || b.first != standing.week) baseline = standing.week to standing.members.sortedBy { it.rank }.map { it.nickname }
+                saved.edit().putString("league_snap", "${standing.week};" + standing.members.sortedBy { it.rank }.joinToString(",") { it.nickname }).apply()
+            }
             _ui.value = if (standing != null) LeagueUi.Ready(standing) else LeagueUi.Failed("Could not load the league. Check your internet connection and try again.")
         }
     }
@@ -88,7 +101,8 @@ private val Blue = Color(0xFF4C9AFF)
 fun LeagueScreen(app: AppViewModel, onSignIn: () -> Unit, onLive: () -> Unit = {}, vm: LeagueViewModel = hiltViewModel()) {
     val state by app.state.collectAsStateWithLifecycle()
     val ui by vm.ui.collectAsStateWithLifecycle()
-    LaunchedEffect(state.signedIn) { if (state.signedIn) vm.refresh() }
+    LaunchedEffect(state.signedIn) { if (state.signedIn) { vm.refresh(); while (true) { kotlinx.coroutines.delay(20_000); vm.refresh() } } }   // live: the table is read again every 20 seconds while this screen is open
+    val move by vm.move.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize()) {
         when {
             !state.signedIn -> Message("Join the weekly league", "Sign in to compete with other learners this week. You only ever appear with a made-up nickname.", "Sign in", onSignIn)
@@ -96,7 +110,7 @@ fun LeagueScreen(app: AppViewModel, onSignIn: () -> Unit, onLive: () -> Unit = {
                 LeagueUi.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 LeagueUi.Off -> Message("The league is resting", "It is switched off for now. Keep learning: your XP still counts.", null, {})
                 is LeagueUi.Failed -> Message("Something went wrong", u.message, "Try again") { vm.refresh() }
-                is LeagueUi.Ready -> Board(u.league, onLive)
+                is LeagueUi.Ready -> Board(u.league, move, onLive)
             }
         }
     }
@@ -113,7 +127,7 @@ private fun Message(title: String, text: String, button: String?, onClick: () ->
 }
 
 @Composable
-private fun Board(l: LeagueStanding, onLive: () -> Unit) {
+private fun Board(l: LeagueStanding, move: pk.wantuch.spacebook.domain.model.LeagueMove?, onLive: () -> Unit) {
     val days = daysLeft(l.endsAt)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
@@ -124,6 +138,15 @@ private fun Board(l: LeagueStanding, onLive: () -> Unit) {
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (l.promoteTop > 0) Text("Top ${l.promoteTop} move up next week", fontSize = 12.sp, color = Green, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+        if (move != null && move.any) item {
+            Surface(shape = RoundedCornerShape(14.dp), color = (if (move.places >= 0) Green else Red).copy(alpha = .16f)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    if (move.places != 0) Text(if (move.places > 0) "▲ Up ${move.places} ${if (move.places == 1) "place" else "places"} since you last looked" else "▼ Down ${-move.places} ${if (move.places == -1) "place" else "places"}", fontWeight = FontWeight.Bold)
+                    if (move.passed.isNotEmpty()) Text("You passed " + move.passed.take(3).joinToString(), fontSize = 13.sp)
+                    if (move.passedBy.isNotEmpty()) Text(move.passedBy.take(3).joinToString() + " passed you. Learn a little to get back up!", fontSize = 13.sp)
+                }
             }
         }
         item {

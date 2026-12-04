@@ -28,3 +28,22 @@ fun LiveDto.toDomain() = LiveState(
     players.map { LivePlayer(it.nickname, it.bot, it.score, it.right, it.answered, it.me, it.rank) },
     question?.let { LiveQuestion(it.q, it.options, it.rtl, it.urdu, it.subject) }, myChoice, answer, explanation,
 )
+
+@Serializable
+data class CupRowDto(val rank: Int = 0, val nickname: String = "", val points: Int = 0, val right: Int = 0, val me: Boolean = false)
+
+@Serializable
+data class CupDto(
+    val ok: Boolean = false, val error: String? = null, @kotlinx.serialization.SerialName("class") val classNo: Int = 0, val endsAt: String = "", val participants: Int = 0,
+    val top: List<CupRowDto> = emptyList(), val played: Boolean = false, val code: String = "", val myRank: Int = 0, val myPoints: Int = 0,
+)
+
+@Serializable
+data class TrophyDto(val week: Int = 0, @kotlinx.serialization.SerialName("class") val classNo: Int = 0, val rank: Int = 0, val points: Int = 0)
+
+@Serializable
+data class TrophiesDto(val ok: Boolean = false, val error: String? = null, val trophies: List<TrophyDto> = emptyList())
+
+fun CupDto.toDomain() = pk.wantuch.spacebook.domain.model.CupInfo(
+    classNo, endsAt, participants, top.map { pk.wantuch.spacebook.domain.model.CupRow(it.rank, it.nickname, it.points, it.right, it.me) }, played, code, myRank, myPoints,
+)

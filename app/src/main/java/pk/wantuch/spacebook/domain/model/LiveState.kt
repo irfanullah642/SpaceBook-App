@@ -18,3 +18,16 @@ data class LiveState(
     /** the other player of a duel */
     val rival: LivePlayer? get() = players.firstOrNull { !it.me }
 }
+
+/** One line of the weekly cup's table */
+data class CupRow(val rank: Int, val nickname: String, val points: Int, val right: Int, val me: Boolean)
+
+/** This week's cup of the learner's class (server: Live::cup) */
+data class CupInfo(
+    val classNo: Int, val endsAt: String, val participants: Int, val top: List<CupRow>, val played: Boolean, val code: String, val myRank: Int, val myPoints: Int,
+)
+
+/** a top-three place of a past week */
+data class Trophy(val week: Int, val classNo: Int, val rank: Int, val points: Int) {
+    val medal get() = when (rank) { 1 -> "🥇"; 2 -> "🥈"; else -> "🥉" }
+}

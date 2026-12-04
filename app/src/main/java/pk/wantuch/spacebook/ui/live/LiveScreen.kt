@@ -55,6 +55,7 @@ fun LiveScreen(onBack: () -> Unit, vm: LiveViewModel = hiltViewModel()) {
         if (ui.reconnecting) Text("Reconnecting…", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
         when {
             ui.code == null -> Lobby(ui.busy, ui.error, vm)
+            s != null && s.kind == "cup" && s.phase == LivePhase.DONE -> CupResult(s, vm)
             s == null -> Text("Connecting…", color = MaterialTheme.colorScheme.onSurfaceVariant)
             else -> Game(s, ui.readAt, ui.localChoice, vm)
         }
@@ -64,9 +65,14 @@ fun LiveScreen(onBack: () -> Unit, vm: LiveViewModel = hiltViewModel()) {
 @Composable
 private fun Lobby(busy: Boolean, error: String?, vm: LiveViewModel) {
     var code by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) { vm.loadMenu() }
+    val cup by vm.cup.collectAsStateWithLifecycle()
+    val trophies by vm.trophies.collectAsStateWithLifecycle()
     Text("⚔️ Live", fontSize = 28.sp, fontWeight = FontWeight.Bold)
     Text("Race your friends on the same questions, at the same time. Free. Only nicknames are shown, there is no chat.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold) }
+    cup?.let { CupCard(it, busy) { vm.playCup() } }
+    if (trophies.isNotEmpty()) Text("Your trophies: " + trophies.take(6).joinToString("  ") { "${it.medal} ${weekLabel(it.week)}" }, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Button(onClick = { vm.quickDuel() }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp), shape = RoundedCornerShape(16.dp)) {
         Text("⚡ Quick duel (1 vs 1)", fontWeight = FontWeight.Bold, fontSize = 17.sp)
     }
@@ -196,4 +202,47 @@ private fun Result(s: LiveState, vm: LiveViewModel) {
         Text(if (s.isDuel) "Play another duel" else "Back", fontWeight = FontWeight.Bold)
     }
     if (s.isDuel) OutlinedButton(onClick = { vm.leave() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp)) { Text("Back to Live") }
+}
+
+/** 20261130 -> "30 Nov" */
+private fun weekLabel(week: Int): String {
+    val m = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+    return "${week % 100} ${m.getOrElse((week / 100) % 100 - 1) { "" }}"
+}
+
+private fun daysLeftText(endsAt: String): String {
+    val end = runCatching { java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", java.util.Locale.US).parse(endsAt)?.time }.getOrNull() ?: return ""
+    val d = ((end - System.currentTimeMillis()) / 86_400_000L).toInt()
+    return if (d < 1) "ends today" else "$d days left"
+}
+
+/** this week's cup: everybody of the class gets the same ten questions, one try, a table, and a trophy for the top three */
+@Composable
+private fun CupCard(c: pk.wantuch.spacebook.domain.model.CupInfo, busy: Boolean, onPlay: () -> Unit) {
+    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(2.dp, androidx.compose.ui.graphics.Color(0xFFF5C542))) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("🏆 Weekly Cup · Class ${c.classNo}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text("Same 10 questions for the whole class. One try. Top 3 win a trophy. " + daysLeftText(c.endsAt) + " · ${c.participants} played", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            c.top.take(5).forEach { r ->
+                Row(Modifier.fillMaxWidth()) {
+                    Text(when (r.rank) { 1 -> "🥇"; 2 -> "🥈"; 3 -> "🥉"; else -> "${r.rank}" }, Modifier.padding(end = 10.dp))
+                    Text(r.nickname + if (r.me) " (you)" else "", Modifier.weight(1f), fontWeight = if (r.me) FontWeight.Bold else FontWeight.Normal)
+                    Text("${r.points}", fontWeight = FontWeight.Bold)
+                }
+            }
+            if (c.played && c.myRank > 5) Text("You are #${c.myRank} with ${c.myPoints} points", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Button(onClick = onPlay, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp)) {
+                Text(if (c.played) "See my run" else "Play the cup", fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CupResult(s: LiveState, vm: LiveViewModel) {
+    val me = s.me
+    Text("🏆 Cup run finished", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+    Text(if (me != null) "${me.score} points, ${me.right} of ${s.nQ} right." else "", fontSize = 16.sp)
+    Text("The table updates as others play. Top 3 of the week win a trophy when the week ends.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Button(onClick = { vm.leave() }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp)) { Text("See the table", fontWeight = FontWeight.Bold) }
 }

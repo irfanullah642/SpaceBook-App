@@ -11,5 +11,9 @@ interface LiveRepository {
     suspend fun join(code: String): ApiResult<String>
     suspend fun start(code: String): ApiResult<String>
     suspend fun state(code: String): ApiResult<LiveState>
+    suspend fun cup(classNo: Int): ApiResult<pk.wantuch.spacebook.domain.model.CupInfo>
+    /** this week's cup of the class: the code of the learner's run (the same run again if it was started) */
+    suspend fun playCup(classNo: Int): ApiResult<String>
+    suspend fun trophies(): ApiResult<List<pk.wantuch.spacebook.domain.model.Trophy>>
     suspend fun answer(code: String, q: Int, choice: Int): ApiResult<Unit>
 }

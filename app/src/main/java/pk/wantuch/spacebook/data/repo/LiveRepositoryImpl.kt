@@ -26,5 +26,14 @@ class LiveRepositoryImpl @Inject constructor(private val api: ApiService, privat
     override suspend fun join(code: String) = call(LiveBody("join", code = code)).map { it.code }
     override suspend fun start(code: String) = call(LiveBody("start", code = code)).map { it.code }
     override suspend fun state(code: String): ApiResult<LiveState> = call(LiveBody("state", code = code)).map { it.toDomain() }
+    override suspend fun cup(classNo: Int): ApiResult<pk.wantuch.spacebook.domain.model.CupInfo> = when (val r = apiCall(json) { api.liveCup(LiveBody("cup", `class` = classNo)) }) {
+        is ApiResult.Success -> if (r.value.ok) ApiResult.Success(r.value.toDomain()) else ApiResult.Failure(r.value.error ?: "Something went wrong.")
+        is ApiResult.Failure -> r
+    }
+    override suspend fun playCup(classNo: Int) = call(LiveBody("cupplay", `class` = classNo)).map { it.code }
+    override suspend fun trophies(): ApiResult<List<pk.wantuch.spacebook.domain.model.Trophy>> = when (val r = apiCall(json) { api.liveTrophies(LiveBody("trophies")) }) {
+        is ApiResult.Success -> ApiResult.Success(r.value.trophies.map { pk.wantuch.spacebook.domain.model.Trophy(it.week, it.classNo, it.rank, it.points) })
+        is ApiResult.Failure -> r
+    }
     override suspend fun answer(code: String, q: Int, choice: Int) = call(LiveBody("answer", code = code, q = q, choice = choice)).map { }
 }
