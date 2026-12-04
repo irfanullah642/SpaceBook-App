@@ -2,6 +2,9 @@ package pk.wantuch.spacebook.ui.live
 
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,37 +59,43 @@ fun upsellAllowedToday(ctx: Context): Boolean {
 
 @Composable
 fun LevelAndPlan(c: LeagueCups, links: LeagueLinks) {
-    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("🎯 Class ${c.classNo} · " + levelLine(c.level), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Text(
-                if (c.perks.paid) "Your plan: ${c.perks.planLabel}. League shows you more detail." else "League is free. A plan adds explanations, subject cups and study tips.",
-                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            TextButton(onClick = links.onManifest, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text("What does my plan give in League?", fontSize = 13.sp) }
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).clickable(onClick = links.onManifest).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(if (c.perks.paid) "🎫" else "🎁", fontSize = 24.sp, modifier = Modifier.padding(end = 10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(if (c.perks.paid) "Your plan: ${c.perks.planLabel}" else "League is free for you", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(if (c.perks.paid) "Explanations, subject cups and study tips are on." else "A plan adds explanations, subject cups and study tips.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        Text("What do I get? ›", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
     }
 }
 
-/** the weekly cups of the subjects of the class: open ones can be played, the others give a three-question taste */
+/** the weekly cups of the subjects of the class as colourful tiles: open ones are played, the others give a three-question taste */
 @Composable
 fun SubjectCups(c: LeagueCups, busy: Boolean, onPlay: (SubjectCup) -> Unit, onTaste: (SubjectCup) -> Unit) {
     if (c.subjects.isEmpty()) return
-    Text("📚 Subject cups", fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(top = 4.dp))
-    Text("One cup a week for each book with enough questions. Same questions for everybody in the class.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    c.subjects.forEach { s ->
-        Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text((if (s.open) "" else "🔒 ") + s.name, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        if (s.played) "You are #${s.myRank} · ${s.myPoints} points" else "${s.participants} played" + if (!s.open) " · opens with your class or this subject's plan" else "",
-                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Text("📚 Subject cups", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, modifier = Modifier.padding(top = 6.dp))
+    Text("A new cup every week for each book. Same questions for the whole class.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    c.subjects.chunked(2).forEachIndexed { row, pair ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            pair.forEachIndexed { k, s ->
+                val colors = LeagueColors.tiles[(row * 2 + k) % LeagueColors.tiles.size].let { if (s.open) it else it.map { c2 -> c2.copy(alpha = 0.55f) } }
+                GradientCard(colors, Modifier.weight(1f), onClick = { if (s.open) { if (!busy) onPlay(s) } else onTaste(s) }) {
+                    Text(subjectEmoji(s.name), fontSize = 34.sp)
+                    Text(s.name, color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, maxLines = 2)
+                    Chip(
+                        when {
+                            !s.open -> "🔒 Try 3 free"
+                            s.played -> "#${s.myRank} · ${s.myPoints} pts"
+                            else -> "▶ Play now"
+                        },
                     )
+                    Text("${s.participants} played", color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f), fontSize = 11.sp)
                 }
-                if (s.open) Button(onClick = { onPlay(s) }, enabled = !busy, shape = RoundedCornerShape(12.dp)) { Text(if (s.played) "See" else "Play") }
-                else OutlinedButton(onClick = { onTaste(s) }, shape = RoundedCornerShape(12.dp)) { Text("Try 3") }
             }
+            if (pair.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
         }
     }
 }
