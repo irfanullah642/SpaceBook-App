@@ -38,7 +38,7 @@ data class LeagueLevel(val name: String, val questions: Int, val seconds: Int, v
 /** what the learner's plans add in League (server: Levels::perks); the server decides, the phone only shows */
 data class LeaguePerks(val detail: Boolean, val subjectCups: Boolean, val tips: Boolean, val prep: Boolean, val plan: String) {
     val paid get() = plan != "free"
-    val planLabel get() = when (plan) { "ultimate" -> "Ultimate"; "class" -> "your class plan"; "subject" -> "your subject plan"; "prep" -> "Tests Prep"; else -> "Free" }
+    val planLabel get() = when (plan) { "ultimate" -> "Ultimate"; "class" -> "Class plan"; "subject" -> "Subject plan"; "prep" -> "Tests Prep"; else -> "Free" }
 }
 
 /** a weekly cup of one subject of the class */
