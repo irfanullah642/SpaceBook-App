@@ -84,5 +84,6 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         lock = gate.check()
+        app.onForeground()   // a plan bought on the website (or approved later) and other changes on the site show without closing the app
     }
 }

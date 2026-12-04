@@ -119,6 +119,28 @@ class AppViewModel @Inject constructor(
         }
     }
 
+    private var lastForeground = 0L
+    private var lastCatalog = 0L
+
+    /**
+     * The app comes back to the front (MainActivity.onResume). The plan, the account and the saved progress are read from the site again,
+     * at most once in 20 seconds; the book list at most once in 10 minutes. Without this a plan bought on the website stayed locked in the
+     * app until the app was closed completely, because the plan answer was only read when the app started.
+     */
+    fun onForeground() {
+        val now = System.currentTimeMillis()
+        if (!started || now - lastForeground < 20_000L) return
+        lastForeground = now
+        val withCatalog = now - lastCatalog > 600_000L
+        if (withCatalog) lastCatalog = now
+        viewModelScope.launch {
+            launch { entitlementsRepo.refresh() }
+            launch { auth.refreshUser() }
+            launch { sync.flush(); sync.pull() }
+            if (withCatalog) launch { catalogRepo.refresh() }
+        }
+    }
+
     fun refresh() {
         viewModelScope.launch {
             launch { catalogRepo.refresh() }
