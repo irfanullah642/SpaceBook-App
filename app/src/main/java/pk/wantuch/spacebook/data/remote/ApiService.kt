@@ -111,6 +111,10 @@ interface ApiService {
     @GET("api/v2/league.php")
     suspend fun league(): Response<LeagueDto>
 
+    /** live duels and class rooms (app/Domain/Live/Live.php) */
+    @POST("api/v2/live.php")
+    suspend fun live(@Body body: LiveBody): Response<LiveDto>
+
     @GET("api/v2/entitlements.php")
     suspend fun entitlements(): Response<EntitlementsDto>
 

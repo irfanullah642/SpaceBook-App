@@ -85,7 +85,7 @@ private val Blue = Color(0xFF4C9AFF)
  * Only made-up nicknames are shown, there is no chat, and the XP is counted by the server from the learner's synced progress.
  */
 @Composable
-fun LeagueScreen(app: AppViewModel, onSignIn: () -> Unit, vm: LeagueViewModel = hiltViewModel()) {
+fun LeagueScreen(app: AppViewModel, onSignIn: () -> Unit, onLive: () -> Unit = {}, vm: LeagueViewModel = hiltViewModel()) {
     val state by app.state.collectAsStateWithLifecycle()
     val ui by vm.ui.collectAsStateWithLifecycle()
     LaunchedEffect(state.signedIn) { if (state.signedIn) vm.refresh() }
@@ -96,7 +96,7 @@ fun LeagueScreen(app: AppViewModel, onSignIn: () -> Unit, vm: LeagueViewModel = 
                 LeagueUi.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 LeagueUi.Off -> Message("The league is resting", "It is switched off for now. Keep learning: your XP still counts.", null, {})
                 is LeagueUi.Failed -> Message("Something went wrong", u.message, "Try again") { vm.refresh() }
-                is LeagueUi.Ready -> Board(u.league)
+                is LeagueUi.Ready -> Board(u.league, onLive)
             }
         }
     }
@@ -113,7 +113,7 @@ private fun Message(title: String, text: String, button: String?, onClick: () ->
 }
 
 @Composable
-private fun Board(l: LeagueStanding) {
+private fun Board(l: LeagueStanding, onLive: () -> Unit) {
     val days = daysLeft(l.endsAt)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
@@ -125,6 +125,9 @@ private fun Board(l: LeagueStanding) {
                 )
                 if (l.promoteTop > 0) Text("Top ${l.promoteTop} move up next week", fontSize = 12.sp, color = Green, modifier = Modifier.padding(top = 4.dp))
             }
+        }
+        item {
+            Button(onClick = onLive, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp)) { Text("⚔️ Live duel and class rooms", fontWeight = FontWeight.Bold) }
         }
         items(l.members, key = { it.rank }) { m ->
             val demote = l.demoteBottom > 0 && m.rank > l.size - l.demoteBottom

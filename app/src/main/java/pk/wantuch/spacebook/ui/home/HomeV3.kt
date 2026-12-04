@@ -165,6 +165,7 @@ fun HomeV3(app: AppViewModel, actions: HubActions, vm: HomeViewModel = hiltViewM
                 MoreRow("🧠", "Mistakes", if (mistakes.second > 0) "${mistakes.second}" else "", BadgeKind.WARM) { actions.openQuiz(true) }
                 MoreRow("⚡", "Quick quiz", "", BadgeKind.PLAIN) { actions.openQuiz(false) }
                 MoreRow("📝", "Words", prep?.words?.today?.takeIf { it > 0 }?.let { "$it today" } ?: "", BadgeKind.PLAIN) { actions.openSection("word-bank") }
+                MoreRow("⚔️", "Live duel and rooms", "New", BadgeKind.WARM, actions.openLive)
                 MoreRow("🧩", "Daily challenge", if (play.challengeDone(today)) "Done ✓" else "+15 XP", BadgeKind.WARM, actions.openChallenge)
                 MoreRow("🏆", "Achievements", "${play.badges.size}" + if (play.newBadges.isNotEmpty()) " · new!" else "", BadgeKind.PLAIN, actions.openAchievements)
                 MoreRow("📅", "This week", play.streakAt(today).takeIf { it > 0 }?.let { daysText(it) } ?: "", BadgeKind.PLAIN, actions.openStreak)

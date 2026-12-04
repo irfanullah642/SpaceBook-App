@@ -71,6 +71,7 @@ object Routes {
     const val STREAK = "streak"
     const val ACHIEVEMENTS = "achievements"
     const val CHALLENGE = "challenge"
+    const val LIVE = "live"
     /** the WhatsApp message a young learner sends a parent (ui/plans/AskParentScreen) */
     const val PARENT = "parent"
     const val PRACTICE = "practice"
@@ -382,6 +383,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                         openStreak = { go(Routes.STREAK) },
                         openAchievements = { go(Routes.ACHIEVEMENTS) },
                         openChallenge = { go(Routes.CHALLENGE) },
+                        openLive = { go(Routes.LIVE) },
                         openPlans = { go(Routes.plans()) },
                         openLeague = { switchTab(nav, Routes.LEAGUE) },
                         openSignIn = { go(Routes.AUTH) },
@@ -400,8 +402,9 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                     val cat by app.catalog.collectAsStateWithLifecycle()
                     pk.wantuch.spacebook.ui.streak.AchievementsScreen(onBack = { nav.popBackStack() }, nameOf = { id -> cat?.classes?.flatMap { it.subjects }?.firstOrNull { it.id == id }?.name ?: id })
                 }
+                composable(Routes.LIVE) { pk.wantuch.spacebook.ui.live.LiveScreen(onBack = { nav.popBackStack() }) }
                 composable(Routes.CHALLENGE) { pk.wantuch.spacebook.ui.streak.ChallengeScreen(onBack = { nav.popBackStack() }) }
-                composable(Routes.LEAGUE) { pk.wantuch.spacebook.ui.league.LeagueScreen(app, onSignIn = { go(Routes.AUTH) }) }
+                composable(Routes.LEAGUE) { pk.wantuch.spacebook.ui.league.LeagueScreen(app, onSignIn = { go(Routes.AUTH) }, onLive = { go(Routes.LIVE) }) }
                 composable(Routes.PREP) {
                     val prepEnt by app.entitlements.collectAsStateWithLifecycle()
                     pk.wantuch.spacebook.ui.prep.PrepScreen(

@@ -103,6 +103,7 @@ class HubActions(
     val openStreak: () -> Unit = {},
     val openAchievements: () -> Unit = {},
     val openChallenge: () -> Unit = {},
+    val openLive: () -> Unit = {},
     /** the plans screen (Google Play) */
     val openPlans: () -> Unit = {},
     /** Home v3: the League tab, the sign-in screen, the Prep tab (tests), the offline books screen */
