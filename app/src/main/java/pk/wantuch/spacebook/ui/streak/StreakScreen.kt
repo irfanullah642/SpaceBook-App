@@ -59,6 +59,7 @@ import javax.inject.Inject
 class StreakViewModel @Inject constructor(private val play: PlayStore) : ViewModel() {
     val state: StateFlow<PlayState> = play.state.stateIn(viewModelScope, SharingStarted.Eagerly, PlayState())
     fun setGoal(answers: Int) { viewModelScope.launch { play.setGoal(answers) } }
+    fun badgesSeen() { viewModelScope.launch { play.markBadgesSeen() } }
 }
 
 private val Flame = Color(0xFFFF9F1A)
@@ -70,7 +71,7 @@ private val Ice = Color(0xFF4C9AFF)
  * every 7 days of streak and keeps the streak alive over one missed day (domain.model.PlayState). Nothing here can be bought.
  */
 @Composable
-fun StreakScreen(onBack: () -> Unit, vm: StreakViewModel = hiltViewModel()) {
+fun StreakScreen(onBack: () -> Unit, onAchievements: () -> Unit = {}, vm: StreakViewModel = hiltViewModel()) {
     val play by vm.state.collectAsStateWithLifecycle()
     val today = todayNumber()
     val streak = play.streakAt(today)
@@ -141,6 +142,7 @@ fun StreakScreen(onBack: () -> Unit, vm: StreakViewModel = hiltViewModel()) {
         Button(onClick = { shareStreak(context, streak, play.level) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp)) {
             Text("Share my streak", fontWeight = FontWeight.Bold)
         }
+        OutlinedButton(onClick = onAchievements, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp)) { Text("🏆 Achievements (${play.badges.size})", fontWeight = FontWeight.Bold) }
         Spacer(Modifier.width(1.dp))
     }
 }

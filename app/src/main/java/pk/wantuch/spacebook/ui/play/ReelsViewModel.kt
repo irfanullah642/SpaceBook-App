@@ -70,6 +70,6 @@ class ReelsViewModel @Inject constructor(
         if (s.picks.containsKey(page)) return
         val right = option == q.answer
         _ui.update { it.copy(picks = it.picks + (page to option), inARow = if (right) it.inARow + 1 else 0, xp = it.xp + if (right) XP_CORRECT else XP_TRY) }
-        viewModelScope.launch { play.answer(right) }
+        viewModelScope.launch { play.answer(right, q.subjectId) }
     }
 }

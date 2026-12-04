@@ -77,6 +77,7 @@ fun QuizContent(ui: QuizUi, onPick: (Int) -> Unit, onNext: () -> Unit, onAgain: 
 @Composable
 private fun QuizQuestion(ui: QuizUi, q: Mcq, onPick: (Int) -> Unit, onNext: () -> Unit) {
     val haptic = LocalHapticFeedback.current
+    val fxCtx = androidx.compose.ui.platform.LocalContext.current
     val answered = ui.picked != null
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         StepBar(done = ui.index + if (answered) 1 else 0, total = ui.questions.size)
@@ -101,7 +102,7 @@ private fun QuizQuestion(ui: QuizUi, q: Mcq, onPick: (Int) -> Unit, onNext: () -
                 i == q.answer -> OptionState.Missed
                 else -> OptionState.Dimmed
             }
-            OptionButton(i, text, st, rtl = q.rtl, onDark = true, onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onPick(i) })
+            OptionButton(i, text, st, rtl = q.rtl, onDark = true, onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); if (i == q.answer) pk.wantuch.spacebook.ui.Fx.right(fxCtx) else pk.wantuch.spacebook.ui.Fx.wrong(fxCtx); onPick(i) })
         }
         if (answered) {
             val right = ui.picked == q.answer

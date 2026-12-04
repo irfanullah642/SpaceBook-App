@@ -414,6 +414,15 @@ fun SettingsScreen(app: AppViewModel, onBack: () -> Unit) {
                 androidx.compose.material3.Switch(checked = pk.wantuch.spacebook.ui.mascot.MascotHub.chatter, onCheckedChange = { pk.wantuch.spacebook.ui.mascot.MascotHub.turnChatter(it) })
             }
 
+            var fxOn by remember { mutableStateOf(pk.wantuch.spacebook.ui.Fx.enabled(ctx)) }
+            Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Game sounds", style = MaterialTheme.typography.titleMedium)
+                    Text("A short happy sound for a right answer, a soft one for a wrong answer, and a cheer for a new badge.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                androidx.compose.material3.Switch(checked = fxOn, onCheckedChange = { fxOn = it; pk.wantuch.spacebook.ui.Fx.setEnabled(ctx, it); if (it) pk.wantuch.spacebook.ui.Fx.right(ctx) })
+            }
+
             if (BuildConfig.DEBUG) {   // a test-only site address: never in the app people download
                 Text("Server (for developers)", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 20.dp))
                 Text("Leave empty to use spacebook.pk. On the emulator, http://10.0.2.2:8790/ reaches the PHP server on your PC.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

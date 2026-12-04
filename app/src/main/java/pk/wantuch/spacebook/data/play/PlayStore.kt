@@ -7,6 +7,9 @@ import pk.wantuch.spacebook.domain.model.openLesson
 import pk.wantuch.spacebook.domain.model.addFreeze
 import pk.wantuch.spacebook.domain.model.withGoal
 import pk.wantuch.spacebook.domain.model.recordAnswer
+import pk.wantuch.spacebook.domain.model.markBadgesSeen
+import pk.wantuch.spacebook.domain.model.completeChallenge
+import pk.wantuch.spacebook.domain.model.creditChapters
 import pk.wantuch.spacebook.domain.model.todayNumber
 import android.content.Context
 import androidx.datastore.preferences.core.edit
@@ -42,7 +45,14 @@ class PlayStoreImpl @Inject constructor(
         }
     }
 
-    override suspend fun answer(correct: Boolean) = update { it.recordAnswer(correct, todayNumber(), tuning.current.answerXpCap) }
+    override suspend fun answer(correct: Boolean, subjectId: String) = update { it.recordAnswer(correct, todayNumber(), tuning.current.answerXpCap, subjectId) }
+    override suspend fun markBadgesSeen() = update { it.markBadgesSeen() }
+    override suspend fun dailyChallenge(correct: Boolean, subjectId: String) = update { it.completeChallenge(correct, todayNumber(), subjectId, tuning.current.answerXpCap) }
+    override suspend fun creditChapters(keys: List<String>): Int {
+        var paid = 0
+        update { val (s, p) = it.creditChapters(keys, todayNumber()); paid = p; s }
+        return paid
+    }
     override suspend fun finishQuiz(correct: Int, total: Int) = update { it.finishQuiz(correct, total, todayNumber()) }
     override suspend fun openLesson() = update { it.openLesson(todayNumber()) }
     override suspend fun setGoal(answers: Int) = update { it.withGoal(answers) }

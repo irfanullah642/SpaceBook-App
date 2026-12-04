@@ -69,6 +69,8 @@ object Routes {
     const val LEAGUE = "league"
     /** the streak screen (ui/streak) */
     const val STREAK = "streak"
+    const val ACHIEVEMENTS = "achievements"
+    const val CHALLENGE = "challenge"
     /** the WhatsApp message a young learner sends a parent (ui/plans/AskParentScreen) */
     const val PARENT = "parent"
     const val PRACTICE = "practice"
@@ -378,6 +380,8 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                         openSubject = { go(Routes.subject(it)) },
                         openLearn = { switchTab(nav, Routes.LEARN) },
                         openStreak = { go(Routes.STREAK) },
+                        openAchievements = { go(Routes.ACHIEVEMENTS) },
+                        openChallenge = { go(Routes.CHALLENGE) },
                         openPlans = { go(Routes.plans()) },
                         openLeague = { switchTab(nav, Routes.LEAGUE) },
                         openSignIn = { go(Routes.AUTH) },
@@ -391,7 +395,12 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                 composable(Routes.JOBS) { pk.wantuch.spacebook.ui.jobs.JobsScreen(app, onBack = { nav.popBackStack() }, onPractise = { switchTab(nav, Routes.PREP) }) }
                 composable(Routes.LIBRARY) { pk.wantuch.spacebook.ui.library.LibraryTab(app, onOpenSubject = { go(Routes.subject(it)) }, onSearch = { go(Routes.SEARCH) }, onPlans = { go(Routes.plans(cls = it)) }) }
                 composable(Routes.LEARN) { pk.wantuch.spacebook.ui.learn.LearnScreen(app, onOpenChapter = { id, ch -> openReader(id, ch) }, onQuiz = { id -> pk.wantuch.spacebook.ui.play.QuizRequest.subjectId = id; go(Routes.QUIZ) }, onLibrary = { go(Routes.LIBRARY) }) }
-                composable(Routes.STREAK) { pk.wantuch.spacebook.ui.streak.StreakScreen(onBack = { nav.popBackStack() }) }
+                composable(Routes.STREAK) { pk.wantuch.spacebook.ui.streak.StreakScreen(onBack = { nav.popBackStack() }, onAchievements = { go(Routes.ACHIEVEMENTS) }) }
+                composable(Routes.ACHIEVEMENTS) {
+                    val cat by app.catalog.collectAsStateWithLifecycle()
+                    pk.wantuch.spacebook.ui.streak.AchievementsScreen(onBack = { nav.popBackStack() }, nameOf = { id -> cat?.classes?.flatMap { it.subjects }?.firstOrNull { it.id == id }?.name ?: id })
+                }
+                composable(Routes.CHALLENGE) { pk.wantuch.spacebook.ui.streak.ChallengeScreen(onBack = { nav.popBackStack() }) }
                 composable(Routes.LEAGUE) { pk.wantuch.spacebook.ui.league.LeagueScreen(app, onSignIn = { go(Routes.AUTH) }) }
                 composable(Routes.PREP) {
                     val prepEnt by app.entitlements.collectAsStateWithLifecycle()

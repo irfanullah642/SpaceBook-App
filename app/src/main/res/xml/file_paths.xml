@@ -3,4 +3,5 @@
     <!-- exports/: the files the student shares from the app (the data download); nothing else is shared -->
     <cache-path name="exports" path="exports/" />
     <cache-path name="reports" path="reports/" />
+    <cache-path name="share" path="share/" />
 </paths>

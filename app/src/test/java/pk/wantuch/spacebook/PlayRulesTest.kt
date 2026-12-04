@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import pk.wantuch.spacebook.domain.model.Badge
+import pk.wantuch.spacebook.domain.model.SubjectStat
 import pk.wantuch.spacebook.domain.model.GOAL_REGULAR
 import pk.wantuch.spacebook.domain.model.McqBank
 import pk.wantuch.spacebook.domain.model.PlayState
@@ -88,7 +89,10 @@ class PlayRulesTest {
 
     @Test fun badgesAreEarnedFromTheNumbers() {
         assertTrue(PlayState().badges.isEmpty())
-        val s = PlayState(totalAnswered = 120, totalCorrect = 60, bestStreak = 7, chests = 5, xp = 700)
+        val s = PlayState(
+            totalAnswered = 1200, totalCorrect = 1150, bestStreak = 100, chests = 5, quizzes = 10, freezesUsed = 1, xp = 1_000_000, challengeDay = 5,
+            subjectStats = mapOf("m" to SubjectStat(300, 290)), readChapters = (1..10).map { "s:$it" },
+        )
         assertEquals(Badge.entries.toSet(), s.badges.toSet())
     }
 

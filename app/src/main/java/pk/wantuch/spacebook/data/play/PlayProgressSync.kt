@@ -70,8 +70,11 @@ class PlayProgressPush @Inject constructor(
         last = value
     }
 
-    /** what the server gets: the state without the phone-only owner */
-    fun payload(s: PlayState): JsonObject = JsonObject((json.encodeToJsonElement(PlayState.serializer(), s) as JsonObject) - "owner")
+    /** what the server gets: the state without the phone-only owner and the newer phone-only fields (crowns, day log, reading, challenge); the server's check knows only the older ones */
+    fun payload(s: PlayState): JsonObject = JsonObject((json.encodeToJsonElement(PlayState.serializer(), s) as JsonObject) - PHONE_ONLY)
 
-    companion object { const val DEBOUNCE_MS = 30_000L }
+    companion object {
+        const val DEBOUNCE_MS = 30_000L
+        private val PHONE_ONLY = setOf("owner", "subjectStats", "days", "seenBadges", "challengeDay", "readChapters", "chapterXpDay", "chapterXpToday")
+    }
 }

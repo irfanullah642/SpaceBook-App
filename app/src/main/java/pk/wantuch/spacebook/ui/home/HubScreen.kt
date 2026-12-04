@@ -101,6 +101,8 @@ class HubActions(
     val openLearn: () -> Unit = {},
     /** the streak screen (SpaceBook 2.0) */
     val openStreak: () -> Unit = {},
+    val openAchievements: () -> Unit = {},
+    val openChallenge: () -> Unit = {},
     /** the plans screen (Google Play) */
     val openPlans: () -> Unit = {},
     /** Home v3: the League tab, the sign-in screen, the Prep tab (tests), the offline books screen */

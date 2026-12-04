@@ -188,7 +188,7 @@ class QuizViewModel @Inject constructor(
         val right = option == q.answer
         _ui.update { it.copy(picked = option, correct = it.correct + if (right) 1 else 0, combo = if (right) it.combo + 1 else 0, xpGained = it.xpGained + if (right) XP_CORRECT else XP_TRY) }
         viewModelScope.launch {
-            play.answer(right)
+            play.answer(right, q.subjectId)
             val run = prepRun
             if (run != null) prepAnswered(run, q.id, right)
             else if (right) mistakes.right(q.id, todayNumber()) else mistakes.wrong(q.id, q.subjectId, todayNumber())

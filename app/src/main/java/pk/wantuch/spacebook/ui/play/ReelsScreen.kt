@@ -55,11 +55,12 @@ import pk.wantuch.spacebook.ui.theme.Sb
 fun ReelsScreen(onBack: () -> Unit, vm: ReelsViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val pager = rememberPagerState { ui.items.size }
+    val fxCtx = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(pager.currentPage, ui.items.size) { if (ui.items.isNotEmpty() && pager.currentPage >= ui.items.size - 6) vm.more() }
     Box(Modifier.fillMaxSize().background(Color(0xFF0F0D1E))) {
         if (ui.loading) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color.White) }
         else VerticalPager(pager, Modifier.fillMaxSize()) { page ->
-            ReelCard(ui.items[page], picked = ui.picks[page], page = page + 1, onPick = { vm.pick(page, it) })
+            ReelCard(ui.items[page], picked = ui.picks[page], page = page + 1, onPick = { o -> if (o == ui.items[page].answer) pk.wantuch.spacebook.ui.Fx.right(fxCtx) else pk.wantuch.spacebook.ui.Fx.wrong(fxCtx); vm.pick(page, o) })
         }
         ReelsTopBar(ui, onBack)
     }

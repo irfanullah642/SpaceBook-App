@@ -38,6 +38,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.alpha
+import kotlinx.coroutines.flow.stateIn
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,7 +65,11 @@ import pk.wantuch.spacebook.ui.prep.subjectLook
 import javax.inject.Inject
 
 @HiltViewModel
-class LearnViewModel @Inject constructor(private val library: LibraryRepository) : ViewModel() {
+class LearnViewModel @Inject constructor(private val library: LibraryRepository, private val play: pk.wantuch.spacebook.domain.repository.PlayStore) : ViewModel() {
+    val playState: kotlinx.coroutines.flow.StateFlow<pk.wantuch.spacebook.domain.model.PlayState> =
+        play.state.stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, pk.wantuch.spacebook.domain.model.PlayState())
+    /** finished chapters pay reading XP once (domain.model.creditChapters); the badge "Bookworm" counts them */
+    fun creditDone(keys: List<String>) { if (keys.isNotEmpty()) viewModelScope.launch { play.creditChapters(keys) } }
     /** where the learner stopped in a subject (null: not started) */
     suspend fun position(subjectId: String): ReadingPosition? = library.position(subjectId)
 }
@@ -101,6 +109,13 @@ fun LearnScreen(
     val next = LearnPath.next(nodes)
     val locked = LearnPath.firstLocked(nodes)
     val (done, total) = LearnPath.progress(nodes)
+    val playNow by vm.playState.collectAsStateWithLifecycle()
+    val stat = playNow.subjectStats[subject?.id.orEmpty()] ?: pk.wantuch.spacebook.domain.model.SubjectStat()
+    val crowns = pk.wantuch.spacebook.domain.model.crownsOf(stat)
+    androidx.compose.runtime.LaunchedEffect(subject?.id, done) {
+        val s = subject ?: return@LaunchedEffect
+        vm.creditDone(nodes.filter { it.state == NodeState.DONE && !it.isQuiz }.map { "${s.id}:${it.index}" })
+    }
 
     var askKey by remember { mutableStateOf<PathNode?>(null) }
     askKey?.let { k -> KeyDialog("The next chapters open with a SpaceBook plan.", onGet = { askKey = null; onOpenChapter(subject?.id.orEmpty(), k.index) }, onDismiss = { askKey = null }) }
@@ -135,6 +150,7 @@ fun LearnScreen(
                 }
                 item {
                     IslandCard("${subject.name} · ${cls.name} book", "$done of $total chapters done", if (total > 0) "${done * 100 / total}%" else "", look, modifier = Modifier.padding(top = 8.dp))
+                    CrownsRow(stat, crowns)
                 }
                 items(nodes, key = { it.index }) { n ->
                     val shift = listOf(0, 40, 80, 40)[n.index % 4]
@@ -175,6 +191,19 @@ fun LearnScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CrownsRow(stat: pk.wantuch.spacebook.domain.model.SubjectStat, crowns: Int) {
+    val more = pk.wantuch.spacebook.domain.model.nextCrownIn(stat)
+    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        repeat(pk.wantuch.spacebook.domain.model.MAX_CROWNS) { i -> Text("👑", fontSize = 20.sp, modifier = Modifier.padding(end = 2.dp).alpha(if (i < crowns) 1f else .22f)) }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            if (crowns >= pk.wantuch.spacebook.domain.model.MAX_CROWNS) "Subject master!" else if (more > 0) "$more more right answers for the next crown" else "Get 60% right to earn the next crown",
+            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

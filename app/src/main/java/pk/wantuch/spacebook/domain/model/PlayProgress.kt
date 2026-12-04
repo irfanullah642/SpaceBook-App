@@ -39,7 +39,25 @@ fun PlayState.mergeWith(other: PlayState, preferOtherGoal: Boolean = false): Pla
         quizzes = maxOf(quizzes, other.quizzes), chests = maxOf(chests, other.chests),
         dailyGoal = if (preferOtherGoal) other.dailyGoal else dailyGoal,
         freezes = freezesNow, freezesUsed = maxOf(freezesUsed, other.freezesUsed),
+        subjectStats = mergeStats(subjectStats, other.subjectStats),
+        days = mergeDays(days, other.days),
+        seenBadges = (seenBadges + other.seenBadges).distinct(),
+        challengeDay = maxOf(challengeDay, other.challengeDay),
+        readChapters = (readChapters + other.readChapters).distinct().takeLast(400),
+        chapterXpDay = maxOf(chapterXpDay, other.chapterXpDay),
+        chapterXpToday = if (chapterXpDay == other.chapterXpDay) maxOf(chapterXpToday, other.chapterXpToday) else if (other.chapterXpDay > chapterXpDay) other.chapterXpToday else chapterXpToday,
     )
+}
+
+/** per subject the larger counts (both only go up) */
+private fun mergeStats(a: Map<String, SubjectStat>, b: Map<String, SubjectStat>): Map<String, SubjectStat> =
+    (a.keys + b.keys).associateWith { k -> SubjectStat(maxOf(a[k]?.answered ?: 0, b[k]?.answered ?: 0), maxOf(a[k]?.correct ?: 0, b[k]?.correct ?: 0)) }
+
+/** per day the larger counts, the last [DAY_LOG_DAYS] days */
+private fun mergeDays(a: List<DayLog>, b: List<DayLog>): List<DayLog> {
+    val byDay = (a + b).groupBy { it.day }.map { (d, v) -> DayLog(d, v.maxOf { it.answered }, v.maxOf { it.correct }.coerceAtMost(v.maxOf { it.answered })) }
+    val last = byDay.maxOfOrNull { it.day } ?: return emptyList()
+    return byDay.filter { it.day > last - DAY_LOG_DAYS }.sortedBy { it.day }
 }
 
 /**
