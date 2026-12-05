@@ -270,7 +270,7 @@ fun PlansScreen(app: AppViewModel, startClass: String, startSubject: String, sta
                             modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFF16A34A), disabledContainerColor = c1.copy(alpha = .35f)),
                         ) {
                             Text(when {
-                                state.user == null -> "Sign in to buy undefined"
+                                state.user == null -> "Sign in to buy"
                                 !playLoaded -> "Connecting to Google Play…"
                                 !here -> "Not available in Google Play yet"
                                 else -> "Buy " + (priceText?.let { "· $it" } ?: p.title)
