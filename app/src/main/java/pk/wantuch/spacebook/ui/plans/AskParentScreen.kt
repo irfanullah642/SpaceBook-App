@@ -78,7 +78,7 @@ fun AskParentScreen(app: AppViewModel, onBack: () -> Unit, vm: AskParentViewMode
                 Fact("Answered right", if (play.totalAnswered > 0) "${Math.round(100f * play.totalCorrect / play.totalAnswered)}%" else "-")
             }
         }
-        Text("Payment happens only inside the app, with Google Play. There is no link to pay, and you never enter any card or account details.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Your parent buys the plan inside the SpaceBook app, with their own Google Play account. Google Play shows the price and asks for their approval.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Button(
             onClick = { sendWhatsApp(context, message) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF25D366), contentColor = Color(0xFF04230F)),
@@ -99,7 +99,7 @@ fun parentMessage(play: PlayState, today: Int, className: String): String {
     val streak = play.streakAt(today)
     val progress = if (streak > 0) "I have a $streak-day streak (level ${play.level})." else "I am on level ${play.level}."
     val what = if (className.isNotBlank()) "the next chapters of $className" else "the next chapters"
-    return "Assalam o Alaikum. I am learning on SpaceBook. $progress To open $what, please come to my phone and tap Unlock. Google Play will ask for your approval."
+    return "Assalam o Alaikum. I am learning on SpaceBook. $progress To open $what I need a plan. Please buy it for me in the SpaceBook app on Google Play: on my phone tap Unlock, or open SpaceBook on your phone and sign in with my account. Google Play asks for your approval, and the plan starts at once."
 }
 
 private fun sendWhatsApp(context: android.content.Context, text: String) {

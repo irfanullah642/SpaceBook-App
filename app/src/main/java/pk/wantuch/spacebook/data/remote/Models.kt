@@ -27,7 +27,6 @@ data class SocialLoginBody(
     val name: String? = null,
     @SerialName("want_device") val wantDevice: Boolean = true,
     @SerialName("device_name") val deviceName: String = "SpaceBook Android",
-    val ref: String? = null,
 )
 
 @Serializable
@@ -50,8 +49,6 @@ data class RegisterBody(
     @SerialName("confirm_password") val confirmPassword: String = password,
     @SerialName("want_device") val wantDevice: Boolean = true,
     @SerialName("device_name") val deviceName: String = "SpaceBook Android",
-    /** an affiliate's referral code typed in the sign-up form: links this account to that affiliate (no cookie in the app) */
-    val ref: String = "",
 )
 
 /** Forgot password, step 2: the emailed code and the new password (api/auth.php?action=reset_password); the answer signs the person in. */
@@ -207,7 +204,6 @@ data class DeleteAccountBody(
 data class PlayVerifyBody(
     val productId: String,
     val purchaseToken: String,
-    val ref: String? = null, // an affiliate referral code typed on the Plans screen (the server checks it)
 )
 
 @Serializable

@@ -110,7 +110,7 @@ class AuthViewModel @Inject constructor(
     fun login(id: String, password: String) = run { auth.login(id, password) }
 
     /** Sign in with Google: [idToken] from Credential Manager; the server confirms it with Google. */
-    fun googleLogin(idToken: String, name: String?, ref: String? = null) = run { auth.googleLogin(idToken, name, ref) }
+    fun googleLogin(idToken: String, name: String?) = run { auth.googleLogin(idToken, name) }
     fun fail(message: String) { _ui.value = _ui.value.copy(error = message, busy = false) }
 
     /** Create account, step 1: check the details here, then the server emails a 6-digit code. */
@@ -135,8 +135,8 @@ class AuthViewModel @Inject constructor(
     }
 
     /** Create account, step 2: the code from the email. */
-    fun register(name: String, email: String, whatsapp: String, password: String, code: String, ref: String = "") = run {
-        auth.register(name, email, whatsapp, password, code, ref).also {
+    fun register(name: String, email: String, whatsapp: String, password: String, code: String) = run {
+        auth.register(name, email, whatsapp, password, code).also {
             if (it is ApiResult.Success) pk.wantuch.spacebook.ui.Nudges.markNewSignup(context)   // the welcome plans dialog shows once
         }
     }
@@ -210,8 +210,6 @@ fun AuthScreen(onDone: () -> Unit, onBack: () -> Unit, vm: AuthViewModel = hiltV
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
-    val appCtx = androidx.compose.ui.platform.LocalContext.current
-    var refCode by rememberSaveable { mutableStateOf(pk.wantuch.spacebook.referral.InstallRef.code(appCtx)) }
     var show by remember { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
     var forgot by rememberSaveable { mutableStateOf(false) }
@@ -342,9 +340,6 @@ fun AuthScreen(onDone: () -> Unit, onBack: () -> Unit, vm: AuthViewModel = hiltV
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next))
                     pwField("Password (at least 6 characters)", password) { password = it }
                     pwField("Confirm password", confirm) { confirm = it }
-                    OutlinedTextField(refCode, { v -> refCode = v.filter { it.isLetterOrDigit() }.take(20).uppercase() }, Modifier.fillMaxWidth(), shape = fieldShape, colors = fieldColors,
-                        label = { Text("Referral code (optional)") }, singleLine = true,
-                        supportingText = { Text("If a friend or teacher gave you a code, enter it here") })
                     ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
                     Button(
                         onClick = { vm.sendCode(name, email, whatsapp, password, confirm) }, enabled = !ui.busy,
@@ -364,7 +359,7 @@ fun AuthScreen(onDone: () -> Unit, onBack: () -> Unit, vm: AuthViewModel = hiltV
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done))
                     ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
                     Button(
-                        onClick = { vm.register(name, email, whatsapp, password, code, refCode) }, enabled = !ui.busy && code.length == 6,
+                        onClick = { vm.register(name, email, whatsapp, password, code) }, enabled = !ui.busy && code.length == 6,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp), shape = fieldShape, colors = ButtonDefaults.buttonColors(containerColor = green),
                     ) {
                         if (ui.busy) CircularProgressIndicator(Modifier.height(24.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
@@ -418,7 +413,7 @@ private fun GoogleButton(vm: AuthViewModel, busy: Boolean) {
                     val cred = result.credential
                     if (cred is androidx.credentials.CustomCredential && cred.type == com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                         val g = com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(cred.data)
-                        vm.googleLogin(g.idToken, g.displayName, pk.wantuch.spacebook.referral.InstallRef.code(context))
+                        vm.googleLogin(g.idToken, g.displayName)
                     } else vm.fail("Google sign-in did not work. Please try again.")
                 } catch (e: androidx.credentials.exceptions.GetCredentialCancellationException) {
                     // The person closed the Google window, OR Google refused after the account was picked (Android reports error 16 / a wrong signing key as "cancelled").

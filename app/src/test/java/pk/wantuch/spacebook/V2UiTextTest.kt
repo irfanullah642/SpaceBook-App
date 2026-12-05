@@ -75,7 +75,7 @@ class V2UiTextTest {
         assertFalse(m.contains("http", ignoreCase = true))
         assertFalse(m.contains("www.", ignoreCase = true))
         assertFalse(m.contains("Rs", ignoreCase = false))
-        assertFalse(m.contains("easypaisa", ignoreCase = true) || m.contains("jazzcash", ignoreCase = true))
+        assertFalse(m.contains("wallet", ignoreCase = true) || m.contains("transfer", ignoreCase = true))
         val fresh = parentMessage(PlayState(), d, "")
         assertTrue(fresh.contains("level 1"))
         assertTrue(fresh.contains("the next chapters"))

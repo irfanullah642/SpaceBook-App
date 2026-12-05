@@ -40,7 +40,7 @@ import javax.inject.Singleton
 
 /** A plan chosen on the Plans screen (a plan is bought as it is: no class or books are chosen). */
 @Serializable
-data class PlanChoice(val plan: String, val ref: String? = null) // ref: an affiliate referral code (no discount on Google Play)
+data class PlanChoice(val plan: String)
 
 /**
  * Google Play Billing, the only way to buy a plan inside the app (the website keeps its own payment).
@@ -80,6 +80,8 @@ class PlayBilling @Inject constructor(
     sealed interface Status {
         data object Idle : Status
         data object Working : Status
+        /** Google Play is still taking the payment (for example cash or a bank): the plan starts when it is complete */
+        data class Pending(val message: String) : Status
         data class Done(val message: String) : Status
         data class Failed(val message: String) : Status
     }
@@ -179,7 +181,7 @@ class PlayBilling @Inject constructor(
 
     private suspend fun handle(purchase: Purchase) = mutex.withLock {
         if (purchase.purchaseState == Purchase.PurchaseState.PENDING) {
-            _status.value = Status.Done("The payment is pending in Google Play. Your plan starts when it is complete.")
+            _status.value = Status.Pending("Your plan starts as soon as Google Play completes it.")
             return@withLock
         }
         if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) return@withLock
@@ -189,7 +191,7 @@ class PlayBilling @Inject constructor(
         val choice = store.getString("choice_$productId", null)?.let { runCatching { json.decodeFromString<PlanChoice>(it) }.getOrNull() }
         // the product id already says which plan was bought (a reinstall, or "already owned", leaves no stored choice): the server needs only the product and the token
         _status.value = Status.Working
-        when (val r = apiCall(json) { api.playVerify(PlayVerifyBody(productId, purchase.purchaseToken, ref = choice?.ref)) }) {
+        when (val r = apiCall(json) { api.playVerify(PlayVerifyBody(productId, purchase.purchaseToken)) }) {
             is ApiResult.Success -> if (r.value.ok) {
                 consume(purchase)
                 store.edit().remove("choice_$productId").apply()

@@ -152,7 +152,6 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play)
     implementation(libs.googleid)
-    implementation(libs.installreferrer)
 
     // Google Play Billing
     implementation(libs.google.play.billing)
