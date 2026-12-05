@@ -155,8 +155,6 @@ fun PlansScreen(app: AppViewModel, startClass: String, startSubject: String, sta
     // the introduction is a dialog that opens with the screen (the owner, 2026-11-29), not when someone arrives for one particular plan; "How it works" opens it again
     var intro by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(startPlan.isBlank()) }
     if (intro) IntroDialog { intro = false }
-    val refCtx = androidx.compose.ui.platform.LocalContext.current
-    var refCode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(pk.wantuch.spacebook.referral.InstallRef.code(refCtx)) } // an affiliate's referral code (optional)
     gate?.let { (choice, uid) ->
         ParentalGate(onPass = { gate = null; activity?.let { vm.billing.buy(it, choice, uid) } }, onCancel = { gate = null })
     }
@@ -190,7 +188,7 @@ fun PlansScreen(app: AppViewModel, startClass: String, startSubject: String, sta
         val chosen = current != null
         val mine = if (state.user != null) entitlements.subscriptions else emptyList()
         val active = mine.any { it.status == "active" }
-        val step = when { status is PlayBilling.Status.Done || (active && plan.isBlank()) -> 4; status is PlayBilling.Status.Working -> 3; chosen -> 2; else -> 1 }
+        val step = when { status is PlayBilling.Status.Done || (active && plan.isBlank()) -> 4; status is PlayBilling.Status.Working || status is PlayBilling.Status.Pending -> 3; chosen -> 2; else -> 1 }
         val white = androidx.compose.ui.graphics.Color.White
 
         LazyColumn(Modifier.fillMaxSize().padding(pad), state = list, contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -205,7 +203,7 @@ fun PlansScreen(app: AppViewModel, startClass: String, startSubject: String, sta
             // 2. steps
             item {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Card).padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    listOf("Choose Plan" to "پلان منتخب کریں", "Pay with Google Play" to "ادائیگی", "Verify" to "تصدیق", "Activated" to "فعال").forEachIndexed { i, (en, ur) ->
+                    listOf("Choose Plan" to "پلان منتخب کریں", "Pay with Google Play" to "ادائیگی", "Confirm" to "تصدیق", "Activated" to "فعال").forEachIndexed { i, (en, ur) ->
                         val n = i + 1
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(Modifier.size(30.dp).clip(CircleShape).background(if (n < step || (n == 4 && step == 4)) Mint else if (n == step) androidx.compose.ui.graphics.Color(0x3322C55E) else androidx.compose.ui.graphics.Color(0x14FFFFFF))
@@ -259,13 +257,26 @@ fun PlansScreen(app: AppViewModel, startClass: String, startSubject: String, sta
                             Row { Text("✓ ", color = Mint, fontWeight = FontWeight.Bold); Column { Text(f, color = white, fontSize = 14.sp); p.includesUr.getOrNull(i)?.let { Ur(it, size = 13) } } }
                         }
                         p.excludes.forEach { Text("– $it", color = Soft, fontSize = 13.sp) }
-                        Button(onClick = {
-                            plan = p.id
-                            scope.launch { list.animateScrollToItem(4 + (if (mine.isNotEmpty()) 1 else 0) + d.plans.size - (if (d.plans.size <= 4) 0 else 1)) }
-                        }, modifier = Modifier.fillMaxWidth().height(50.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = if (on) androidx.compose.ui.graphics.Color(0xFF16A34A) else c1)) {
-                            Text(if (on) "✓ Selected · ${p.title}" else "Choose ${p.title}", fontWeight = FontWeight.Bold)
+                        val here = PlayBilling.PRODUCTS[p.id]?.let { it in products } == true
+                        val busy = status is PlayBilling.Status.Working
+                        val priceText = vm.billing.price(p.id)
+                        Button(
+                            enabled = !busy && activity != null && (state.user == null || (playLoaded && here)),
+                            onClick = {
+                                plan = p.id
+                                val u = state.user
+                                if (u == null) onSignIn() else gate = PlanChoice(p.id) to u.id
+                            },
+                            modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFF16A34A), disabledContainerColor = c1.copy(alpha = .35f)),
+                        ) {
+                            Text(when {
+                                state.user == null -> "Sign in to buy undefined"
+                                !playLoaded -> "Connecting to Google Play…"
+                                !here -> "Not available in Google Play yet"
+                                else -> "Buy " + (priceText?.let { "· $it" } ?: p.title)
+                            }, fontWeight = FontWeight.Bold)
                         }
+                        if (state.user != null && playLoaded && here) Text("Paid with Google Play · one purchase, no auto-renewal", color = Soft, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -291,45 +302,23 @@ fun PlansScreen(app: AppViewModel, startClass: String, startSubject: String, sta
                     }
                 }
             }
-            // 6. payment
+            // 6. purchase status: the result of a Google Play purchase is shown where the person is looking
             item {
-                // the result of a purchase is shown where the person is looking: bring the payment card into view when it changes
-                LaunchedEffect(status) { if (status is PlayBilling.Status.Working || status is PlayBilling.Status.Done || status is PlayBilling.Status.Failed) list.animateScrollToItem(4 + (if (mine.isNotEmpty()) 1 else 0) + d.plans.size - (if (d.plans.size <= 4) 0 else 1)) }
-                val productThere = current != null && (PlayBilling.PRODUCTS[current.id]?.let { it in products } == true || pk.wantuch.spacebook.BuildConfig.DEBUG)
+                LaunchedEffect(status) { if (status !is PlayBilling.Status.Idle) list.animateScrollToItem(4 + (if (mine.isNotEmpty()) 1 else 0) + d.plans.size - (if (d.plans.size <= 4) 0 else 1)) }
                 Glass(border = androidx.compose.ui.graphics.Color(0x6622C55E)) {
-                    Text("🔒 Pay with Google Play", color = white, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text("🔒 Safe payment with Google Play", color = white, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Ur("ادائیگی گوگل پلے کے ذریعے محفوظ طریقے سے ہوتی ہے۔")
-                    Text(if (current == null) "Choose a plan above." else "${current.title} · " + (vm.billing.price(current.id) ?: "PKR %,d".format(current.price)) + " · " + current.duration, color = Soft)
-                    if (state.user != null && current != null) androidx.compose.material3.OutlinedTextField(
-                        value = refCode, onValueChange = { v -> refCode = v.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(24) },
-                        label = { Text("Referral code (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                        supportingText = { Text("Got a code from a SpaceBook affiliate? Enter it here. Google Play prices stay the same.", color = Soft, fontSize = 12.sp) },
-                        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedTextColor = white, unfocusedTextColor = white, focusedLabelColor = Mint, unfocusedLabelColor = Soft),
-                    )
-                    when {
-                        state.user == null -> Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("Sign in to buy a plan") }
-                        current == null -> {}
-                        !playLoaded -> Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(20.dp)); Text("  Connecting to Google Play…", color = Soft) }
-                        !productThere -> Text("This plan is not available in Google Play yet. Please check again soon, or contact us on WhatsApp.", color = Soft)
-                        else -> Button(
-                            enabled = chosen && status !is PlayBilling.Status.Working && activity != null,
-                            onClick = {
-                                val u = state.user ?: return@Button
-                                gate = PlanChoice(current.id, refCode.trim().uppercase().takeIf { Regex("^[A-Z0-9_-]{3,24}$").matches(it) }) to u.id
-                            },
-                            modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFF16A34A)),
-                        ) { Text("Buy ${current.title} with Google Play", fontWeight = FontWeight.Bold) }
-                    }
                     when (val s = status) {
-                        is PlayBilling.Status.Working -> Text("Verifying your purchase…", color = Soft)
-                        is PlayBilling.Status.Done -> Text("✅ " + s.message, color = Mint)
-                        is PlayBilling.Status.Failed -> Text(s.message, color = androidx.compose.ui.graphics.Color(0xFFFCA5A5))
-                        else -> {}
+                        is PlayBilling.Status.Working -> Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(20.dp)); Text("  Working on your purchase…", color = Soft) }
+                        is PlayBilling.Status.Pending -> Text("⏳ Payment pending. " + s.message, color = Gold)
+                        is PlayBilling.Status.Done -> Text("✅ Purchased. " + s.message, color = Mint, fontWeight = FontWeight.Bold)
+                        is PlayBilling.Status.Failed -> Text("⚠️ " + s.message, color = androidx.compose.ui.graphics.Color(0xFFFCA5A5))
+                        else -> Text("Choose a plan above and tap Buy. Google Play shows the price and asks you to confirm.", color = Soft)
                     }
                     if (state.user != null) OutlinedButton(onClick = { vm.billing.restore() }, modifier = Modifier.fillMaxWidth()) { Text("Restore purchases", color = white) }
+                    Text("Bought a plan before, or on another phone? Tap Restore purchases, or sign in with the same account and it opens here too.", color = Soft, fontSize = 12.sp)
                     Text("👪 Ask a parent or guardian before buying.", color = Soft, fontSize = 13.sp)
                     Ur("خریدنے سے پہلے والدین یا سرپرست سے پوچھیں۔", size = 13)
-                    Text("Already have a plan on this account? Sign in with the same account and it opens here too.", color = Soft, fontSize = 12.sp)
                 }
             }
             // 7. devices

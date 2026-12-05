@@ -6,7 +6,6 @@ enum class DrawerKey(val label: String) {
     TESTS("Papers and tests"), PAPER_STUDIO("Paper Studio"), GAMES("Games"),
     SAVED("Saved"), DOWNLOADS("Downloads"), OFFLINE("Offline books"), WORD_BANK("Word Bank"),
     GRAMMAR("Grammar stats"), MY_STATS("My stats"),
-    EARN("Earn with SpaceBook"),
     ACCOUNT("My account"), PLANS("My plans"), SETTINGS("Settings"),
     REPORT("Report a problem"), CONTACT("Contact us"), ABOUT("About SpaceBook"), PRIVACY("Privacy policy"), TERMS("Terms of service"),
 }
@@ -23,7 +22,6 @@ object DrawerPlan {
         Group("Practice", listOfNotNull(DrawerKey.TESTS, DrawerKey.PAPER_STUDIO.takeIf { paperStudio }, DrawerKey.GAMES.takeIf { games })),
         Group("My stuff", listOf(DrawerKey.SAVED, DrawerKey.DOWNLOADS, DrawerKey.OFFLINE, DrawerKey.WORD_BANK)),
         Group("Progress", listOf(DrawerKey.GRAMMAR, DrawerKey.MY_STATS)),
-        Group("Earn", listOf(DrawerKey.EARN)),
         Group("Account", listOf(DrawerKey.ACCOUNT, DrawerKey.PLANS, DrawerKey.SETTINGS)),
         Group("Help", listOf(DrawerKey.REPORT, DrawerKey.CONTACT, DrawerKey.ABOUT, DrawerKey.PRIVACY, DrawerKey.TERMS)),
     )

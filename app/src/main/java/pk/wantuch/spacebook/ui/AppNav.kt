@@ -98,7 +98,6 @@ object Routes {
     const val CONTACT = "contact"
     const val TERMS = "terms"
     const val ABOUT = "about"
-    const val AFFILIATE = "affiliate"
     /** Home > Jobs (the website's Jobs feed on /jobs/app); the old News Feed screen (FEED) is kept for My Stats / Project Stats */
     const val JOBS = "jobs"
     const val QUIZ = "quiz"
@@ -150,7 +149,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
     // the mascot (ui/mascot): wired once to the learner's play state and the network, and told which screen is open
     pk.wantuch.spacebook.ui.mascot.MascotBinder()
     androidx.compose.runtime.LaunchedEffect(route, webPage) { pk.wantuch.spacebook.ui.mascot.MascotHub.setScreen(pk.wantuch.spacebook.ui.mascot.mascotScreenFor(route, webPage)) }
-    val barHere = showBar || (route != null && !pk.wantuch.spacebook.ui.practice.testprep.TestWorkspace.on && route !in setOf(Routes.READER, Routes.TEST_FOCUS, Routes.DOWNLOAD_VIEW, Routes.AUTH, Routes.AUTH_SIGNUP, Routes.ONBOARDING, Routes.QUIZ, Routes.REELS, Routes.PRIVACY, Routes.TERMS, Routes.CONTACT, Routes.ABOUT, Routes.PLANS, Routes.AFFILIATE) &&
+    val barHere = showBar || (route != null && !pk.wantuch.spacebook.ui.practice.testprep.TestWorkspace.on && route !in setOf(Routes.READER, Routes.TEST_FOCUS, Routes.DOWNLOAD_VIEW, Routes.AUTH, Routes.AUTH_SIGNUP, Routes.ONBOARDING, Routes.QUIZ, Routes.REELS, Routes.PRIVACY, Routes.TERMS, Routes.CONTACT, Routes.ABOUT, Routes.PLANS) &&
         !(route == Routes.WEB && (webPage == "assistant" || webPage.startsWith("plans") || webPage == "my-plans" || webPage == "account")))
 
     fun go(r: String) = nav.navigate(r) { launchSingleTop = true }
@@ -159,11 +158,9 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
         onPlans = { go(Routes.plans(cls = app.state.value.classId)) }, onParent = { go(Routes.PARENT) }, onManifest = { go(Routes.LEAGUE_PLAN) },
         onSubject = { go("subject/$it") }, onPrep = { go(Routes.PREP) },
     )
-    // SpaceBook 2.0: a locked chapter first shows what a plan opens (UnlockDialog); "Earn with SpaceBook" is for adults only (EarnGate)
+    // SpaceBook 2.0: a locked chapter first shows what a plan opens (UnlockDialog)
     var unlock by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<pk.wantuch.spacebook.ui.plans.UnlockTarget?>(null) }
-    var adultAsk by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val appContext = androidx.compose.ui.platform.LocalContext.current
-    fun openEarn() { if (pk.wantuch.spacebook.ui.affiliate.EarnGate.confirmed(appContext)) go(Routes.AFFILIATE) else adultAsk = true }
     /** Chapter 1 of every subject is free; a later chapter without a plan opens the app's Plans screen (Google Play) instead of the reader. */
     var pendingOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<Any>?>(null) }
     fun openReader(id: String, chapter: Int, page: Int = 0, tab: String = "") {
@@ -262,7 +259,6 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
             pk.wantuch.spacebook.domain.model.DrawerKey.WORD_BANK -> DrawerItem(label, SbIcons.News) { go(Routes.web("word-bank", "Word Bank")) }
             pk.wantuch.spacebook.domain.model.DrawerKey.GRAMMAR -> DrawerItem(label, SbIcons.GrammarStats) { go(Routes.web("grammar-stats", "Grammar Stats")) }
             pk.wantuch.spacebook.domain.model.DrawerKey.MY_STATS -> DrawerItem(label, SbIcons.Stats) { pk.wantuch.spacebook.ui.home.HubLinks.openMyStats(); go(Routes.FEED) }
-            pk.wantuch.spacebook.domain.model.DrawerKey.EARN -> DrawerItem(label, SbIcons.Project) { openEarn() }
             pk.wantuch.spacebook.domain.model.DrawerKey.ACCOUNT -> DrawerItem(label, SbIcons.User) { go(Routes.web("account", "My account")) }
             pk.wantuch.spacebook.domain.model.DrawerKey.PLANS -> DrawerItem(label, SbIcons.Terms) { go(Routes.plans()) }
             pk.wantuch.spacebook.domain.model.DrawerKey.SETTINGS -> DrawerItem(label, SbIcons.Settings) { go(Routes.SETTINGS) }
@@ -373,9 +369,6 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                     u, onPlans = { unlock = null; go(Routes.plans(app.classOf(u.subjectId), u.subjectId)) }, onParent = { unlock = null; go(Routes.PARENT) }, onDismiss = { unlock = null; pendingOpen = null },
                 )
             }
-            if (adultAsk) pk.wantuch.spacebook.ui.affiliate.EarnGateDialog(
-                onYes = { pk.wantuch.spacebook.ui.affiliate.EarnGate.confirm(appContext); adultAsk = false; go(Routes.AFFILIATE) }, onNo = { adultAsk = false },
-            )
             NavHost(nav, startDestination = Routes.HOME) {
                 composable(Routes.HOME) {
                     pk.wantuch.spacebook.ui.home.HubScreen(app, pk.wantuch.spacebook.ui.home.HubActions(
@@ -383,7 +376,6 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                         openTestPrep = { go(Routes.TEST_PREP) },
                         openSection = { openSection(nav, it) },
                         openMyStats = { pk.wantuch.spacebook.ui.home.HubLinks.openMyStats(); go(Routes.FEED) },
-                        openAffiliate = { openEarn() },
                         openSubject = { go(Routes.subject(it)) },
                         openLearn = { switchTab(nav, Routes.LEARN) },
                         openStreak = { go(Routes.STREAK) },
@@ -444,9 +436,8 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                     pk.wantuch.spacebook.ui.downloads.DownloadViewScreen(e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() })
                 }
                 composable(Routes.PLAN) { FeatureScreen(app, "study-plan", "Study Plan", onBack = null, onSignIn = { go(Routes.AUTH) }, onOpenOffline = { go(Routes.OFFLINE) }) }
-                composable(Routes.ME) { MeScreen(app, onSignIn = { go(Routes.AUTH) }, onSaved = { go(Routes.SAVED) }, onSettings = { go(Routes.SETTINGS) }, onOffline = { go(Routes.OFFLINE) }, onAccount = { go(Routes.web("account", "My account")) }, onPlans = { go(Routes.plans()) }, onMyPlans = { go(Routes.plans()) }, onPrivacy = { go(Routes.PRIVACY) }, onTerms = { go(Routes.TERMS) }, onContact = { go(Routes.CONTACT) }, onAbout = { go(Routes.ABOUT) }, onAffiliate = { go(Routes.AFFILIATE) }) }
+                composable(Routes.ME) { MeScreen(app, onSignIn = { go(Routes.AUTH) }, onSaved = { go(Routes.SAVED) }, onSettings = { go(Routes.SETTINGS) }, onOffline = { go(Routes.OFFLINE) }, onAccount = { go(Routes.web("account", "My account")) }, onPlans = { go(Routes.plans()) }, onMyPlans = { go(Routes.plans()) }, onPrivacy = { go(Routes.PRIVACY) }, onTerms = { go(Routes.TERMS) }, onContact = { go(Routes.CONTACT) }, onAbout = { go(Routes.ABOUT) }) }
                 composable(Routes.PARENT) { pk.wantuch.spacebook.ui.plans.AskParentScreen(app, onBack = { nav.popBackStack() }) }
-                composable(Routes.AFFILIATE) { pk.wantuch.spacebook.ui.affiliate.AffiliateScreen(app, onBack = { nav.popBackStack() }) }
                 composable(
                     Routes.PLANS,
                     listOf("cls", "subject", "plan").map { n -> navArgument(n) { type = NavType.StringType; defaultValue = "" } },

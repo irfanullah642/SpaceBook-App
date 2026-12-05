@@ -93,8 +93,6 @@ class HubActions(
     val openTestPrep: () -> Unit,
     val openSection: (String) -> Unit,
     val openMyStats: () -> Unit,
-    /** the "Earn with SpaceBook" card (a signed-in person only): the affiliate program */
-    val openAffiliate: (() -> Unit)? = null,
     /** a book saved for offline reading (the "My Offline Books" grid): opens that book by its subject id */
     val openSubject: (String) -> Unit = {},
     /** the Learn tab: the learning path of the learner's class (SpaceBook 2.0) */
@@ -135,7 +133,7 @@ fun HubScreen(app: AppViewModel, actions: HubActions, vm: HomeViewModel = hiltVi
  * own artwork; on a phone the same photos with live text, so the words stay readable.
  */
 @Composable
-internal fun HubContent(numbers: MyNumbers?, papers: List<Pair<String, PastPaperRef>>?, actions: HubActions, myClasses: List<String> = emptyList(), showEarn: Boolean = false, offlineSection: @Composable () -> Unit = {}, playSection: (@Composable () -> Unit)? = null, readinessSection: (@Composable () -> Unit)? = null) {
+internal fun HubContent(numbers: MyNumbers?, papers: List<Pair<String, PastPaperRef>>?, actions: HubActions, myClasses: List<String> = emptyList(), offlineSection: @Composable () -> Unit = {}, playSection: (@Composable () -> Unit)? = null, readinessSection: (@Composable () -> Unit)? = null) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(ti(0xFFEEF4FD), ti(0xFFF6F9FF))))) {
         val wide = maxWidth >= 700.dp
         val twoCards = maxWidth >= 1000.dp
@@ -174,7 +172,6 @@ internal fun HubContent(numbers: MyNumbers?, papers: List<Pair<String, PastPaper
                 if (twoCards) Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     test(Modifier.weight(720f)); stu(Modifier.weight(684f))
                 } else { test(Modifier.fillMaxWidth()); stu(Modifier.fillMaxWidth()) }
-                if (showEarn) actions.openAffiliate?.let { EarnCard(it) }
                 if (playSection == null) Progress(numbers, wide)   // the new section above shows the learner's progress, from the one progress engine
                 offlineSection()
                 Stories(wide)
@@ -275,7 +272,7 @@ private fun BigCard(
             modifier = modifier.aspectRatio(fullRatio).clip(shape).clickable(role = Role.Button, onClick = onClick))
         return
     }
-    // a phone (2026-11-29, the owner): the photo beside the text, so Test Preparation, Students and Earn fit one screen without scrolling
+    // a phone (2026-11-29, the owner): the photo beside the text, so Test Preparation, and Students fit one screen without scrolling
     Row(modifier.clip(shape).background(Brush.linearGradient(bg)).clickable(role = Role.Button, onClick = onClick).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
         Box(Modifier.weight(0.37f).fillMaxHeight().heightIn(min = 144.dp)) {
             Image(painterResource(photo), null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
@@ -494,41 +491,6 @@ private fun ContinueCard(classes: List<String>, onOpen: () -> Unit) {
     }
 }
 
-/** "Earn with SpaceBook" (the affiliate program): the same card as the website's Home (public/sb-nudges.js earnCard). */
-@Composable
-private fun EarnCard(onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
-    Row(
-        Modifier.fillMaxWidth().clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFF062E5F), Color(0xFF0B5A63), Color(0xFF0F8F5F))))
-            .border(1.dp, Color.White.copy(alpha = 0.22f), shape)
-            .clickable(role = Role.Button, onClickLabel = "Earn with SpaceBook, the affiliate program", onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(Modifier.size(46.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Color(0xFFFDE68A), Color(0xFFF59E0B)))), contentAlignment = Alignment.Center) {
-            Text("💰", fontSize = 23.sp)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("Earn with SpaceBook", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-            Text("Get paid for every sale you bring", color = Color.White.copy(alpha = 0.92f), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                listOf("Easypaisa · JazzCash", "Free to join").forEach { chip ->
-                    Text(chip, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                        modifier = Modifier.background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(20.dp)).border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(20.dp)).padding(horizontal = 8.dp, vertical = 3.dp))
-                }
-            }
-        }
-        Surface(shape = RoundedCornerShape(40.dp), color = Color(0xFFFBBF24), shadowElevation = 3.dp) {
-            Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Join", color = Color(0xFF4A3200), fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
-                Spacer(Modifier.width(2.dp))
-                Icon(SbIcons.Forward, null, tint = Color(0xFF4A3200), modifier = Modifier.size(16.dp))
-            }
-        }
-    }
-}
-
 // ── Success stories (the owner, 2026-11-29) ─────────────────────────────────
 // SAMPLE STORIES: SpaceBook has no real ones yet, so these are written examples and each slide says "Sample story" while demo = true. To use real ones, replace the entries
 // (name, place, words the person agreed to) and set demo = false. The same list is on the website (public/sb-hub.js STORIES): change both. Nothing here is a real person.
@@ -544,17 +506,12 @@ private val STORIES = listOf(
     Story(1, true, "Ihsanullah", "CT test ki tayyari", "Kohat", "Daily MCQs", "School ke baad roz pachaas MCQs jawab ke saath karta hoon. Progress ring mujhe har roz himmat deti hai."),
     Story(1, true, "روبینہ نور", "ایس ایس ٹی ٹیسٹ کی تیاری", "ڈیرہ اسماعیل خان", "ورڈ بینک", "ورڈ بینک میں انگریزی الفاظ کے اردو معنی اور جملہ مل جاتا ہے۔ ٹیسٹ اور میری اپنی کلاس، دونوں کے لیے بہت فائدہ مند ہے۔"),
     Story(1, true, "فضل رحیم", "د پي ایس ټي ازموینې تیاری", "لکي مروت", "پخوانی پېپرونه", "د پخوانیو پېپرونو او مشقي ازموینو زما کمزورۍ راته وښودلې. اوس پوهېږم چې بل ځل کوم مضمون ډېر تمرین کړم."),
-    Story(2, true, "Zeeshan Ahmad", "SpaceBook affiliate", "Peshawar", "Easypaisa payout", "I shared my link in my class WhatsApp group. When people bought a plan I could see it in my dashboard, and I received my first payout."),
-    Story(2, true, "Madiha Shah", "SpaceBook affiliate", "Mansehra", "Plan pictures", "Ready-made plan pictures se sharing bohat aasan ho gayi. Dashboard mein har click aur sign-up imaandari se nazar aata hai."),
-    Story(2, true, "نور محمد", "د سپیس بوک ملګری", "پېښور", "لومړی تادیه", "ما خپل لینک د ټولګي په واټساپ ګروپ کې ولېږه. کله چې خلکو پلان واخیست، په ډشبورډ کې مې ولیده او لومړی تادیه مې ترلاسه کړه."),
-    Story(2, true, "Bakht Zada", "SpaceBook affiliate", "Mardan", "Dashboard", "Ma khpal link da class pa WhatsApp group ke warkar. Che khalko plan akhista, ma pa dashboard ke wolidal ao awal adaigi mi wakhista."),
 )
 
-/** kind -> label, icon, gradient (student blue, test preparation green, affiliate amber): the same colours as the website. */
+/** kind -> label, icon, gradient (student blue, test preparation green): the same colours as the website. */
 private val STORY_KIND = listOf(
     Triple("Student", "🎓", listOf(Color(0xFF1D4ED8), Color(0xFF38BDF8))),
     Triple("Test preparation", "🏆", listOf(Color(0xFF166534), Color(0xFF4D9A1D))),
-    Triple("Affiliate", "🤝", listOf(Color(0xFF92400E), Color(0xFFD97706))),
 )
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)

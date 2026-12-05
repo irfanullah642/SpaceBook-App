@@ -102,9 +102,9 @@ class AuthRepositoryImpl @Inject constructor(
         return finish(apiCall(json) { api.login(LoginBody(whatsapp.trim(), password, deviceName = name)) })
     }
 
-    override suspend fun googleLogin(idToken: String, name: String?, ref: String?): ApiResult<UserDto> {
+    override suspend fun googleLogin(idToken: String, name: String?): ApiResult<UserDto> {
         val device = deviceName()
-        return finish(apiCall(json) { api.socialLogin(pk.wantuch.spacebook.data.remote.SocialLoginBody(accessToken = idToken, name = name, deviceName = device, ref = ref?.takeIf { it.isNotBlank() })) })
+        return finish(apiCall(json) { api.socialLogin(pk.wantuch.spacebook.data.remote.SocialLoginBody(accessToken = idToken, name = name, deviceName = device)) })
     }
 
     override suspend fun swapDevice(ticket: String, code: String, ref: String): ApiResult<Unit> {
@@ -147,9 +147,9 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     /** Step 2: one general account with name, email (checked with the emailed [code]), WhatsApp number and password. The plan is chosen when buying. */
-    override suspend fun register(name: String, email: String, whatsapp: String, password: String, code: String, ref: String): ApiResult<UserDto> {
+    override suspend fun register(name: String, email: String, whatsapp: String, password: String, code: String): ApiResult<UserDto> {
         val device = deviceName()
-        return finish(apiCall(json) { api.register(RegisterBody(name.trim(), email.trim().lowercase(), whatsapp.trim(), password, code.trim(), deviceName = device, ref = ref.trim())) })
+        return finish(apiCall(json) { api.register(RegisterBody(name.trim(), email.trim().lowercase(), whatsapp.trim(), password, code.trim(), deviceName = device)) })
     }
 
     /** A signed-in person confirms (or adds) their email: a 6-digit code goes to it. */

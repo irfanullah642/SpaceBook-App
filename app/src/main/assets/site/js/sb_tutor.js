@@ -1185,7 +1185,7 @@
   const HELP = [
     {id: 'hello', rx: /^\s*(hi+|hello|hey|salam|assalam\w*|aoa|slam|السلام\w*|سلام|thanks?|thank you|shukri\w*|شکریہ|مننه|jazak\w*)\b[\s!.?]*$/i},
     {id: 'plans', rx: /\b(plans?|price|prices|fee|fees|cost|subscri\w*|premium|unlock\w*|buy|purchase|kharid\w*|qeemat|qimat|kitne ka|kitna)\b|پلان|قیمت|فیس|خرید|سبسکرپشن/i},
-    {id: 'pay', rx: /\b(pay|payment|paid|easypaisa|easy paisa|jazzcash|tid|transaction|activat\w*|approve\w*|whatsapp)\b|ادائیگی|ایزی ?پیسہ|پیسے/i},
+    {id: 'pay', rx: /\b(pay|payment|paid|activat\w*|approve\w*|whatsapp)\b|ادائیگی|پیسے/i},
     {id: 'start', rx: /\b(start|begin|open|read)\b.*\b(course|book|chapter|class|subject|lesson|study)\b|\b(how (to|do i|can i) (use|study|read))\b|\b(course|kitab|kitaab)\b.*\b(start|shuru|kaise|kesay|kese)\b|shuru|کورس|کتاب.*(کیسے|شروع)|شروع/i},
     {id: 'account', rx: /\b(account|sign ?up|sign ?in|log ?in|register|password|demo user|demo|profile)\b|اکاؤنٹ|پاسورڈ|لاگ ان/i},
     {id: 'offline', rx: /\b(offline|download|without internet|no internet|internet ke baghair|save (the )?books?)\b|آف ?لائن|ڈاؤن ?لوڈ|انٹرنیٹ/i},
@@ -1198,27 +1198,20 @@
     const hit = HELP.find(h => h.rx.test(t)); if (!hit) return null;
     const P = cachedPlans(), app = inApp();
     const plans = P ? P.plans.map(p => '**' + p.title + '**: ' + pkr(p.price) + ' for ' + p.duration + '. ' + p.tagline + '.') : [];
-    const pay = P && P.payment ? P.payment : null;
     const free = P && P.free ? P.free : null;
     let lines = [], act = '';
     switch (hit.id) {
       case 'hello': lines = ['Hello! 👋 Ask me about any lesson, word or exercise of your books, or about using SpaceBook.']; break;
       case 'plans':
-        lines = plans.length ? plans.concat([app ? 'Open **Plans** (Me tab, or tap a locked chapter), choose a plan and buy it with **Google Play**.' : 'Open **Plans** (account menu, or tap a locked chapter), choose a plan, pay and submit the receipt\'s Transaction ID.']) : ['Open **Plans** from the account menu, or tap a locked chapter, to see the plans and prices.'];
+        lines = plans.length ? plans.concat(['Open **Plans** (Me tab, or tap a locked chapter), choose a plan and buy it with **Google Play**.']) : ['Open **Plans** from the account menu, or tap a locked chapter, to see the plans and prices.'];
         if (free && free.chapters) lines.push('Free account: Chapters 1' + (free.chapters > 1 ? ' to ' + free.chapters : '') + ' of every subject.');
         act = 'plans'; break;
       case 'pay':
-        lines = app ? [
+        lines = [
           '1. Open **Plans** and choose a level pack (Primary, Middle, High or Secondary), the Test Prep Plan, or the Full Prep Plan.',
           '2. Tap **Buy with Google Play** on the plan you chose.',
           '3. Your plan starts as soon as Google Play confirms the payment.',
-        ] : [
-          '1. Open **Plans** and choose a level pack (Primary, Middle, High or Secondary), the Test Prep Plan, or the Full Prep Plan.',
-          !pay ? '2. Pay the amount shown there.' : '2. Pay by ' + (pay.method || 'Easypaisa') + ' to **' + pay.number + '**' + (pay.title ? ' (' + pay.title + ')' : '') + '.',
-          '3. Type the Transaction ID (TID) from your receipt and submit.',
-          pay && pay.verifyNote ? '4. ' + pay.verifyNote : '4. Activation takes about 1 hour.',
         ];
-        if (pay && pay.whatsapp && !app) lines.push('Questions before buying? WhatsApp ' + pay.whatsapp + '.');
         act = 'plans'; break;
       case 'start': lines = ['1. Open **' + (app ? 'Library' : 'Subjects') + '** and choose your class.', '2. Choose a subject, then a chapter.', '3. Read the lesson; the chapter also has its exercises with answers, SLOs and MCQs.', 'Tap a word to see its meaning in English, Urdu, Pashto and Arabic.']; break;
       case 'account': lines = ['**Create account**: name, email, WhatsApp and a password; a code is sent to your email to confirm it.', '**Login**: with your email or WhatsApp and password. Forgot it? Use "Forgot password" for an email code.', '**Demo user**: try SpaceBook without an account (fewer free chapters and questions).']; act = 'signin'; break;

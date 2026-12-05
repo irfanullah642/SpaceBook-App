@@ -33,7 +33,6 @@ class SpaceBookApp : Application(), Configuration.Provider {
         appScope.launch { runCatching { tuning.refresh() } }
         // a learner who has used Prep: the question ids of its path are made ready a little after start, so the tab opens at once (data/play/PrepBankSourceImpl.kt)
         if (pk.wantuch.spacebook.ui.prep.PrepStore.lastTest(this) != null) appScope.launch { kotlinx.coroutines.delay(8_000); runCatching { prepBank.idsBySubject() } }
-        pk.wantuch.spacebook.referral.InstallRef.capture(this)   // the affiliate's Play link, once (referral/InstallRef.kt)
         // which phone this is, for one PC + one mobile per paid plan (the server decides; access/DeviceLimit.kt)
         runCatching { pk.wantuch.spacebook.data.remote.Endpoint.deviceId = pk.wantuch.spacebook.access.DeviceId.of(this); pk.wantuch.spacebook.data.remote.Endpoint.deviceName = pk.wantuch.spacebook.access.DeviceId.name() }
         val prefs = getSharedPreferences("spacebook_store", android.content.Context.MODE_PRIVATE)

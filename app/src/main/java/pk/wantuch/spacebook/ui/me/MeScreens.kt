@@ -99,7 +99,7 @@ import javax.inject.Inject
 // SavedViewModel now lives in SavedViewModel.kt and depends on the domain's use-cases only.
 
 @Composable
-fun MeScreen(app: AppViewModel, onSignIn: () -> Unit, onSaved: () -> Unit, onSettings: () -> Unit, onOffline: () -> Unit, onAccount: () -> Unit = {}, onPlans: () -> Unit = {}, onMyPlans: () -> Unit = {}, onPrivacy: () -> Unit = {}, onTerms: () -> Unit = {}, onContact: () -> Unit = {}, onAbout: () -> Unit = {}, onAffiliate: () -> Unit = {}) {
+fun MeScreen(app: AppViewModel, onSignIn: () -> Unit, onSaved: () -> Unit, onSettings: () -> Unit, onOffline: () -> Unit, onAccount: () -> Unit = {}, onPlans: () -> Unit = {}, onMyPlans: () -> Unit = {}, onPrivacy: () -> Unit = {}, onTerms: () -> Unit = {}, onContact: () -> Unit = {}, onAbout: () -> Unit = {}) {
     val state by app.state.collectAsStateWithLifecycle()
     val catalog by app.catalog.collectAsStateWithLifecycle()
     val entitlements by app.entitlements.collectAsStateWithLifecycle()
@@ -109,7 +109,7 @@ fun MeScreen(app: AppViewModel, onSignIn: () -> Unit, onSaved: () -> Unit, onSet
     val context = androidx.compose.ui.platform.LocalContext.current
     MeContent(state.user, state.coins, catalog?.classes.orEmpty(), state.classId, onPickClass = { app.setClass(it) }, onSignIn = onSignIn, onSignOut = { signingOut = true }, onSaved = onSaved, onSettings = onSettings, onOffline = onOffline, onAccount = onAccount,
         plans = if (state.user != null) entitlements.subscriptions else emptyList(), pendingPayments = 0, onPlans = onPlans, onMyPlans = onMyPlans, onPrivacy = onPrivacy, onTerms = onTerms, onContact = onContact, onAbout = onAbout,
-        onDeleteAccount = { deleting = true }, onAffiliate = onAffiliate, onDevices = { devices = true })
+        onDeleteAccount = { deleting = true }, onDevices = { devices = true })
     if (devices) pk.wantuch.spacebook.access.MyDevicesDialog(onClose = { devices = false })
     if (signingOut) androidx.compose.material3.AlertDialog(
         onDismissRequest = { signingOut = false },
@@ -225,7 +225,6 @@ internal fun MeContent(
     onContact: () -> Unit = {},
     onAbout: () -> Unit = {},
     onDeleteAccount: () -> Unit = {},
-    onAffiliate: () -> Unit = {},
     onDevices: () -> Unit = {},
 ) {
     val navy = ti(0xFF0B2056)
@@ -279,7 +278,6 @@ internal fun MeContent(
                 MenuRow(SbIcons.Download, "Books on this phone", Color(0xFF7A3FE0), onOffline)
                 MenuRow(SbIcons.StudyPlan, "My Plans", Color(0xFF12A05C), onMyPlans)
                 if (user != null) MenuRow(SbIcons.User, "My Devices", Color(0xFF6D28D9), onDevices)
-                MenuRow(androidx.compose.material.icons.Icons.Rounded.Share, "Affiliate Program: earn by sharing", ti(0xFF047857), onAffiliate)
                 MenuRow(SbIcons.Settings, "Settings", Color(0xFFF58220), onSettings)
                 MenuRow(SbIcons.Privacy, "Privacy Policy", Color(0xFF475569), onPrivacy)
                 MenuRow(SbIcons.Terms, "Terms of Service", ti(0xFF0F766E), onTerms)
