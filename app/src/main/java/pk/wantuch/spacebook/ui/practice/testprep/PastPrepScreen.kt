@@ -115,7 +115,7 @@ fun PastPrepScreen(vm: PastPrepViewModel, track: TestTrack, tracks: List<TestTra
         mutableStateOf(if (StudyPlans.pendingResume == track.id && !holdResume) 2 else 0)   // 0 hub, 1 setup, 2 test
     }
     val wsSec = WsState.section(LocalContext.current)
-    var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(if (deepLink != null) deepLink.section else if (holdResume) "PLAN" else (wsSec ?: "DASH")) }   // the workspace section: DASH | REAL | PRAC | CLASS | SUBJECT | WORDS | PLAN | STATS | RESTUDY
+    var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(if (deepLink != null) deepLink.section else StudyPlans.pendingSection?.also { StudyPlans.pendingSection = null } ?: if (holdResume) "PLAN" else (wsSec ?: "DASH")) }   // the workspace section: DASH | REAL | PRAC | CLASS | SUBJECT | WORDS | PLAN | STATS | RESTUDY
     val appCtx = LocalContext.current
     LaunchedEffect(section, stage) { if (stage == 0 && deepLink == null) WsState.saveSection(appCtx, section) }   // a deep-linked section is not the workspace the learner left
     var side by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("real") }       // the past tab: "real" = the real past paper test, "prac" = the practice test

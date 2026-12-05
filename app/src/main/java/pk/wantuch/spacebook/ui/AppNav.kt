@@ -381,6 +381,8 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                     pk.wantuch.spacebook.ui.home.HubScreen(app, pk.wantuch.spacebook.ui.home.HubActions(
                         openStudents = { switchTab(nav, Routes.LIBRARY) },
                         openTestPrep = { go(Routes.TEST_PREP) },
+                        openClassTests = { pk.wantuch.spacebook.ui.practice.testprep.StudyPlans.pendingSection = "CLASS"; go(Routes.TEST_PREP) },
+                        openPastPapers = { pk.wantuch.spacebook.ui.practice.testprep.StudyPlans.pendingSection = "REAL"; go(Routes.TEST_PREP) },
                         openSection = { openSection(nav, it) },
                         openMyStats = { pk.wantuch.spacebook.ui.home.HubLinks.openMyStats(); go(Routes.FEED) },
                         openAffiliate = { openEarn() },

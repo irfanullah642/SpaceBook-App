@@ -159,7 +159,7 @@ fun HomeV3(app: AppViewModel, actions: HubActions, vm: HomeViewModel = hiltViewM
                 MyTests(testRows) { row ->
                     when (row.kind) {
                         TestRowKind.PREP -> actions.openPrep()
-                        TestRowKind.CLASS_TEST -> actions.openTestPrep()
+                        TestRowKind.CLASS_TEST -> actions.openClassTests()
                         TestRowKind.CHALLENGE -> actions.openChallenge()
                         TestRowKind.WEAK -> actions.openQuiz(true)
                     }
@@ -171,7 +171,7 @@ fun HomeV3(app: AppViewModel, actions: HubActions, vm: HomeViewModel = hiltViewM
                     subjectName.ifBlank { "Your book" },
                     onRead = { actions.openReader(r.subjectId, r.chapterIndex, r.page) },
                     onPractise = { actions.openSubjectQuiz(r.subjectId) },
-                    onPaper = actions.openTestPrep,
+                    onPaper = actions.openPastPapers,
                 )
             }
         }

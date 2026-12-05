@@ -77,6 +77,11 @@ fun TestPrepMainScreen(
         val want = StudyPlans.pendingOpen ?: return@LaunchedEffect
         if (tracks.any { it.id == want }) { StudyPlans.pendingOpen = null; StudyPlans.pendingResume = want; openTest = want }
     }
+    // Home: "Class 9 tests" / "Past papers" open the first test straight on that section
+    LaunchedEffect(StudyPlans.pendingSection, tracks) {
+        if (StudyPlans.pendingSection == null || StudyPlans.pendingOpen != null || tracks.isEmpty()) return@LaunchedEffect
+        openTest = (tracks.firstOrNull { it.id == "pst" } ?: tracks.first()).id
+    }
     // the workspace the student was in comes back after the app was closed (All tests clears it)
     LaunchedEffect(tracks) { if (openTest == null) WsState.test(context)?.let { id -> if (tracks.any { it.id == id }) openTest = id } }
     LaunchedEffect(openTest) { openTest?.let { WsState.saveTest(context, it) } }
