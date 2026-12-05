@@ -105,15 +105,13 @@ internal fun AppDrawer(
                 )
             }
 
-            // moved here from the top bar: search, the theme switch, and the mascot's chatter (the profile is the card above)
+            // moved here from the top bar: search and the theme switch (Spaco chatter is in Settings) (the profile is the card above)
             Text(
                 "QUICK", color = p.sub, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.9.sp,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
             )
             DrawerRow("Search", SbIcons.Search, p.text, p.menuIcon) { close(); onSearch() }
             DrawerSwitchRow(if (HeaderLook.isLight) "Light theme" else "Dark theme", if (HeaderLook.isLight) pk.wantuch.spacebook.ui.home.SunIcon else pk.wantuch.spacebook.ui.home.MoonIcon, p.text, p.menuIcon, !HeaderLook.isLight) { HeaderLook.toggle() }
-            val chatter = pk.wantuch.spacebook.ui.mascot.MascotHub.chatter
-            DrawerSwitchRow("Spaco talks", SbIcons.Assistant, p.text, p.menuIcon, chatter) { pk.wantuch.spacebook.ui.mascot.MascotHub.turnChatter(!chatter) }
 
             sections.filter { it.items.isNotEmpty() }.forEach { s ->
                 Text(
