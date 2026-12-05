@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pk.wantuch.spacebook.domain.model.DownloadProgress
+import pk.wantuch.spacebook.domain.model.ReaderFetch
 
 /**
  * Shown instead of a blank page when the book's files are not on the phone and there is no way to fetch them right now.
@@ -80,6 +81,54 @@ fun MissingBookPanel(
                 }
             }
             OutlinedButton(onClick = onOpenOffline, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(50.dp)) { Text("Books on this phone") }
+        }
+    }
+}
+
+/**
+ * The chapter is being fetched by itself: a short friendly loading state with progress, in place of the old "download it first" dead end.
+ * What it shows comes from domain.model.ChapterFetch (Fetching / Offline / AskMobile / Failed); the files themselves are the same ones as before.
+ */
+@Composable
+fun ChapterFetchPanel(
+    state: ReaderFetch,
+    bytes: Long,
+    progress: DownloadProgress?,
+    onTryAgain: () -> Unit,
+    onUseMobile: () -> Unit,
+    onOpenOffline: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        val (icon, title, body) = when (state) {
+            ReaderFetch.Offline -> Triple("📡", "You are offline", "This chapter is not saved on your phone yet. Connect to the internet and it opens by itself.")
+            ReaderFetch.AskMobile -> Triple("📶", "Use mobile data?", "This chapter needs ${formatBytes(bytes)}. It is saved on your phone, so you read it again with no internet.")
+            ReaderFetch.Failed -> Triple("😕", "Could not get this chapter", "The connection dropped. Check your internet and try again.")
+            else -> Triple("📖", "Getting your chapter ready…", "Only the first time. It is saved on your phone after this.")
+        }
+        Text(icon, fontSize = 56.sp)
+        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+        Text(body, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 20.dp))
+        when (state) {
+            ReaderFetch.AskMobile -> {
+                Button(onClick = onUseMobile, modifier = Modifier.fillMaxWidth().height(54.dp)) { Text("Download now (${formatBytes(bytes)})") }
+                OutlinedButton(onClick = onOpenOffline, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(50.dp)) { Text("Wait for Wi-Fi: books on this phone") }
+            }
+            ReaderFetch.Failed -> {
+                Button(onClick = onTryAgain, modifier = Modifier.fillMaxWidth().height(54.dp)) { Text("Try again") }
+                OutlinedButton(onClick = onOpenOffline, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(50.dp)) { Text("Books on this phone") }
+            }
+            ReaderFetch.Offline -> {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp))
+                OutlinedButton(onClick = onOpenOffline, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("Books on this phone") }
+            }
+            else -> {
+                val p = progress?.takeIf { !it.finished && it.totalBytes > 0 }
+                if (p != null) {
+                    LinearProgressIndicator(progress = { (p.doneBytes.toFloat() / p.totalBytes).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+                    Text("${(p.doneBytes * 100 / p.totalBytes).coerceIn(0, 100)}%  ·  ${formatBytes(p.doneBytes)} of ${formatBytes(p.totalBytes)}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                } else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
         }
     }
 }

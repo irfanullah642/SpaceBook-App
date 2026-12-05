@@ -405,6 +405,16 @@ fun SettingsScreen(app: AppViewModel, onBack: () -> Unit) {
                 })
             }
 
+            // class books prepared in the background on Wi-Fi (domain.model.ChapterFetch, work/DownloadWorker): the learner's opt-out
+            var prepOn by remember { mutableStateOf(pk.wantuch.spacebook.platform.AutoPrepare.isOn(ctx)) }
+            Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Get my class books ready", style = MaterialTheme.typography.titleMedium)
+                    Text("Saves your class books over Wi-Fi only and keeps them up to date, so chapters open at once. Turn off to save space. Books you open are still fetched when needed.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                androidx.compose.material3.Switch(checked = prepOn, onCheckedChange = { prepOn = it; pk.wantuch.spacebook.platform.AutoPrepare.set(ctx, it) })
+            }
+
             // Spaco's speech bubbles (ui/mascot): the same switch as in the drawer; off = no bubbles, the mascot still moves and reacts with faces
             Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

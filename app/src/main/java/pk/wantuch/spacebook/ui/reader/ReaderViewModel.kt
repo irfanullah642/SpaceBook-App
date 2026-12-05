@@ -76,6 +76,13 @@ class ReaderViewModel @Inject constructor(
         return path in s.chapters.getOrElse(chapter) { emptyList() } || s.chapters.none { path in it }
     }
 
+    /** the next chapter, early and quietly (no bar, no blocking): only when domain.model.ChapterFetch.prefetchNext says yes */
+    suspend fun prefetchNext(subjectId: String, nextChapter: Int, net: pk.wantuch.spacebook.domain.model.Net, autoOn: Boolean) {
+        val has = offline.map().subjects[subjectId]?.chapters?.let { nextChapter in it.indices } == true
+        val missing = if (has) chapterMissingBytes(subjectId, nextChapter) else null
+        if (pk.wantuch.spacebook.domain.model.ChapterFetch.prefetchNext(missing, net, has, autoOn)) offline.startQuiet(listOf(subjectId), nextChapter)
+    }
+
     fun downloadChapter(subjectId: String, name: String, chapter: Int) = offline.start(listOf(subjectId), name, chapter)
 
     suspend fun position(subjectId: String): ReadingPosition? = library.position(subjectId)

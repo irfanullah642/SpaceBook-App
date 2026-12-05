@@ -139,6 +139,38 @@ class OfflineRepositoryImpl @Inject constructor(
         WorkManager.getInstance(context).enqueueUniqueWork("offline-download", ExistingWorkPolicy.KEEP, req)
     }
 
+    override fun startQuiet(subjectIds: Collection<String>, chapter: Int) {
+        val data = Data.Builder()
+            .putString(DownloadWorker.KEY_SUBJECTS, subjectIds.joinToString(","))
+            .putInt(DownloadWorker.KEY_CHAPTER, chapter)
+            .putBoolean(DownloadWorker.KEY_QUIET, true)
+            .build()
+        val req = OneTimeWorkRequestBuilder<DownloadWorker>()
+            .setInputData(data)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork("offline-prefetch-next", ExistingWorkPolicy.KEEP, req)
+    }
+
+    override fun scheduleClassPrefetch(classId: String) {
+        if (classId.isBlank()) return
+        val data = Data.Builder().putString(DownloadWorker.KEY_CLASS, classId).putBoolean(DownloadWorker.KEY_QUIET, true).build()
+        // Wi-Fi only, not on a low battery or a full phone
+        val wifi = Constraints.Builder().setRequiredNetworkType(NetworkType.UNMETERED).setRequiresBatteryNotLow(true).setRequiresStorageNotLow(true).build()
+        val wm = WorkManager.getInstance(context)
+        wm.enqueueUniqueWork("class-prefetch-now", ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<DownloadWorker>().setInputData(data).setConstraints(wifi).build())
+        // a changed class replaces the daily job; the same class keeps it
+        wm.enqueueUniquePeriodicWork(
+            "class-prefetch-daily", androidx.work.ExistingPeriodicWorkPolicy.UPDATE,
+            androidx.work.PeriodicWorkRequestBuilder<DownloadWorker>(1, java.util.concurrent.TimeUnit.DAYS).setInputData(data).setConstraints(wifi).build(),
+        )
+    }
+
+    override fun cancelClassPrefetch() {
+        val wm = WorkManager.getInstance(context)
+        wm.cancelUniqueWork("class-prefetch-now"); wm.cancelUniqueWork("class-prefetch-daily")
+    }
+
     override fun cancel() {
         WorkManager.getInstance(context).cancelUniqueWork("offline-download")
         _progress.value = null

@@ -99,6 +99,12 @@ import pk.wantuch.spacebook.ui.components.EmptyState
 import pk.wantuch.spacebook.ui.components.LoadingPanel
 import pk.wantuch.spacebook.ui.components.rememberLoadPercent
 import pk.wantuch.spacebook.ui.offline.MissingBookPanel
+import pk.wantuch.spacebook.ui.offline.ChapterFetchPanel
+import pk.wantuch.spacebook.domain.model.ChapterFetch
+import pk.wantuch.spacebook.domain.model.Net
+import pk.wantuch.spacebook.domain.model.ReaderFetch
+import pk.wantuch.spacebook.platform.AutoPrepare
+import pk.wantuch.spacebook.platform.NetKind
 import pk.wantuch.spacebook.ui.theme.Sb
 import pk.wantuch.spacebook.ui.web.SbWebView
 
@@ -170,11 +176,7 @@ fun ReaderScreen(
     }
 
     // the chapter's place in the book (the number in its call, "selectSubjectChapter('urdu', 4, 'cls9')"): offline_map chapters[] index
-    val bookChapter = remember(chapterDto?.o, chapter) {
-        val call = chapterDto?.o.orEmpty()
-        (Regex("""selectSubjectChapter\(\s*'[^']*'\s*,\s*(\d+)""").find(call) ?: Regex("""selectMathChapter\(\s*(\d+)""").find(call))
-            ?.groupValues?.get(1)?.toIntOrNull() ?: chapter
-    }
+    val bookChapter = remember(chapterDto?.o, chapter) { ChapterFetch.bookChapterOf(chapterDto?.o.orEmpty(), chapter) }
     // chapter files already reported missing on this screen (chapterMissing below)
     val reportedMissing = remember(chapter) { mutableSetOf<String>() }
     controller.onAction = { name, detail ->
@@ -215,6 +217,39 @@ fun ReaderScreen(
         preMissing = runCatching { vm.chapterMissingBytes(subjectId, bookChapter) }.getOrNull() ?: 0L
     }
     val notOnPhone = (preMissing ?: 0L) > 0L
+
+    // A chapter that is not stored yet is fetched by itself (domain.model.ChapterFetch decides): a friendly loading panel with progress,
+    // never a "download it first" dead end. Mobile data + a big download asks first; offline and failures say so with Try again.
+    var net by remember { mutableStateOf(NetKind.current(context)) }
+    var tries by remember(subjectId, chapter) { mutableIntStateOf(0) }
+    var mobileOk by remember(subjectId, chapter) { mutableStateOf(false) }
+    val mine = finishedDownload?.takeIf { it.label == subject?.name }
+    val fetchState = ChapterFetch.readerDecision(
+        preMissing, net, running = mine != null && !mine.finished, failedNow = mine?.finished == true && mine.failed > 0,
+        tries = tries, finishedOk = mine?.finished == true && mine.failed == 0, mobileAllowed = mobileOk,
+    )
+    fun fetchNow() { subject?.let { tries += 1; vm.downloadChapter(it.id, it.name, bookChapter) } }
+    // a finished download of this book from an earlier chapter must not look like this chapter's result
+    LaunchedEffect(subjectId, chapter) { if (finishedDownload?.finished == true && finishedDownload?.label == subject?.name) vm.offline.report(null) }
+    LaunchedEffect(preMissing) { net = NetKind.current(context) }
+    LaunchedEffect(preMissing, net, mobileOk) { if (fetchState == ReaderFetch.Fetch) fetchNow() }
+    // offline: look again every few seconds; the chapter starts loading by itself the moment the connection is back
+    LaunchedEffect(fetchState == ReaderFetch.Offline) {
+        if (fetchState == ReaderFetch.Offline) while (true) {
+            kotlinx.coroutines.delay(2500)
+            val n = NetKind.current(context)
+            if (n != Net.OFFLINE) { net = n; break }
+        }
+    }
+    // while the learner reads, the next chapter is prepared quietly (Wi-Fi, or a small one on mobile data; never when they switched it off)
+    LaunchedEffect(controller.ready, preMissing, chapter, subject?.id) {
+        val s = subject
+        if (controller.ready && preMissing == 0L && s != null && chapter < s.chapters.lastIndex) {
+            kotlinx.coroutines.delay(4000)   // the page draws first
+            val next = ChapterFetch.bookChapterOf(s.chapters[chapter + 1].o, chapter + 1)
+            runCatching { vm.prefetchNext(s.id, next, NetKind.current(context), AutoPrepare.isOn(context)) }
+        }
+    }
 
     // open the chapter as soon as the page's bridge is ready (and the book is on the phone), and again whenever the chapter changes
     LaunchedEffect(controller.ready, chapter, subject?.id, preMissing) {
@@ -428,7 +463,16 @@ fun ReaderScreen(
                     }
                 }
             }
-            if (notOnPhone || (controller.missing != null && controller.error == null)) {
+            if (notOnPhone) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    ChapterFetchPanel(
+                        state = fetchState, bytes = preMissing ?: 0L, progress = mine,
+                        onTryAgain = { tries = 0; fetchNow() },
+                        onUseMobile = { mobileOk = true },
+                        onOpenOffline = onOpenOffline,
+                    )
+                }
+            } else if (controller.missing != null && controller.error == null) {
                 val dl by vm.offline.progress.collectAsStateWithLifecycle()
                 var need by remember { mutableStateOf<Long?>(null) }
                 LaunchedEffect(subjectId, controller.missing, preMissing) { need = vm.missingBytes(subjectId) }

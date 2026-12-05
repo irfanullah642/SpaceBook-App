@@ -35,17 +35,25 @@ class DownloadWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         if (pk.wantuch.spacebook.expiry.ExpiryGate.forApp(applicationContext).check() is pk.wantuch.spacebook.expiry.LockState.Locked) return Result.success()
         val label = inputData.getString(KEY_LABEL) ?: "books"
-        val ids = inputData.getString(KEY_SUBJECTS).orEmpty().split(',').filter { it.isNotEmpty() }
+        val quiet = inputData.getBoolean(KEY_QUIET, false)
+        val classId = inputData.getString(KEY_CLASS).orEmpty()
+        val map = offline.map(refresh = true)
+        // a class prepared in the background: all its books (the list is fresh, so a changed book is fetched again = kept up to date)
+        val ids = if (classId.isNotEmpty()) offline.subjectIdsOfClass(map, classId)
+                  else inputData.getString(KEY_SUBJECTS).orEmpty().split(',').filter { it.isNotEmpty() }
+        // nobody is watching a quiet download: no progress is reported (the reader's bar belongs to the chapter the learner asked for)
+        fun report(p: DownloadProgress) { if (!quiet) offline.report(p) }
 
         // one chapter of one book ("Download this chapter"), or whole books
         val chapter = inputData.getInt(KEY_CHAPTER, -1)
 
-        val map = offline.map(refresh = true)
         val wanted = if (chapter >= 0 && ids.size == 1) offline.chapterItems(map, ids[0], chapter) else offline.items(map, ids)
         val todo = wanted.filter { !store.has(it.path, it.v) }
         val total = todo.sumOf { it.bytes }
+        // a whole class only when free space stays to spare (the learner's phone is not filled by a background job)
+        if (classId.isNotEmpty() && todo.isNotEmpty() && !pk.wantuch.spacebook.domain.model.ChapterFetch.classPrefetchFits(true, classId, total, applicationContext.filesDir.usableSpace)) return Result.success()
         if (todo.isEmpty()) {
-            offline.report(DownloadProgress(label, total, total, finished = true, subjects = ids.joinToString(",")))
+            report(DownloadProgress(label, total, total, finished = true, subjects = ids.joinToString(",")))
             offline.touch()
             return Result.success()
         }
@@ -57,7 +65,7 @@ class DownloadWorker @AssistedInject constructor(
             val now = System.currentTimeMillis()
             if (!force && now - lastShown < 700) return
             lastShown = now
-            offline.report(DownloadProgress(label, done.get(), total, failed.get(), subjects = ids.joinToString(",")))
+            report(DownloadProgress(label, done.get(), total, failed.get(), subjects = ids.joinToString(",")))
         }
         publish(true)
 
@@ -84,14 +92,17 @@ class DownloadWorker @AssistedInject constructor(
                 }
             }.awaitAll()
         }
-        offline.report(DownloadProgress(label, done.get().coerceAtMost(total), total, failed.get(), finished = true, subjects = ids.joinToString(",")))
+        report(DownloadProgress(label, done.get().coerceAtMost(total), total, failed.get(), finished = true, subjects = ids.joinToString(",")))
         offline.touch()
-        return if (failed.get() == 0) Result.success() else Result.failure()
+        // a background preparation that missed a file tries again later (WorkManager back-off); a watched download shows its failure
+        return if (failed.get() == 0) Result.success() else if (quiet) Result.retry() else Result.failure()
     }
 
     companion object {
         const val KEY_SUBJECTS = "subjects"
         const val KEY_LABEL = "label"
         const val KEY_CHAPTER = "chapter"
+        const val KEY_QUIET = "quiet"
+        const val KEY_CLASS = "class"
     }
 }

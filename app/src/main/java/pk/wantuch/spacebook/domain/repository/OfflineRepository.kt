@@ -21,6 +21,11 @@ interface OfflineRepository {
     fun stat(map: OfflineMap, subjectIds: Collection<String>, known: MutableMap<String, Boolean>? = null): OfflineStat
     suspend fun remove(map: OfflineMap, subjectIds: Collection<String>)
     fun start(subjectIds: Collection<String>, label: String, chapter: Int = -1)
+    /** a download nobody watches (the next chapter, early): no progress, never blocks a download the learner asked for */
+    fun startQuiet(subjectIds: Collection<String>, chapter: Int)
+    /** prepares every book of [classId] on Wi-Fi in the background, now and then once a day to keep them up to date */
+    fun scheduleClassPrefetch(classId: String)
+    fun cancelClassPrefetch()
     fun cancel()
     fun usedBytes(): Long
 }

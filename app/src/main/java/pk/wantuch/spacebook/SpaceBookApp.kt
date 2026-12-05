@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -18,8 +20,13 @@ class SpaceBookApp : Application(), Configuration.Provider {
     @Inject lateinit var prepBank: pk.wantuch.spacebook.domain.repository.PrepBankSource
     @Inject lateinit var privateFiles: pk.wantuch.spacebook.domain.repository.PrivateFileStore
 
+    @Inject lateinit var offlineBooks: pk.wantuch.spacebook.domain.repository.OfflineRepository
+    @Inject lateinit var appPrefs: pk.wantuch.spacebook.domain.repository.PreferencesRepository
+
     override fun onCreate() {
         super.onCreate()
+        // the learner's class books are prepared on Wi-Fi in the background (and kept up to date), unless they switched it off
+        pk.wantuch.spacebook.platform.AutoPrepare.init(this)
         // downloaded papers and chapter PDFs stay inside the app: PdfSave and the WebView bridge reach the store through this holder
         pk.wantuch.spacebook.domain.repository.PrivateDownloads.store = privateFiles
         runCatching { privateFiles.clearTemp(); java.io.File(cacheDir, "private-make").deleteRecursively() }   // a decrypted copy the viewer left behind (app killed while viewing), a half-made PDF
@@ -27,6 +34,10 @@ class SpaceBookApp : Application(), Configuration.Provider {
         // the learner's XP and streak follow the account: sent a little after they change (data/play/PlayProgressSync.kt)
         val appScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
         playPush.start(appScope)
+        appScope.launch {
+            kotlinx.coroutines.flow.combine(appPrefs.state.map { it.classId }.distinctUntilChanged(), pk.wantuch.spacebook.platform.AutoPrepare.enabled) { c, on -> c to on }
+                .collect { (classId, on) -> runCatching { if (on && classId.isNotBlank()) offlineBooks.scheduleClassPrefetch(classId) else offlineBooks.cancelClassPrefetch() } }
+        }
         // the home-screen widget follows the same progress (ui/widget/StreakWidget.kt)
         appScope.launch { playStore.state.collect { runCatching { pk.wantuch.spacebook.ui.widget.StreakWidget.push(this@SpaceBookApp, it) } } }
         // the numbers the server may tune (api/v2/app-config.php): the saved ones are used at once, a fresh answer is asked for in the background
