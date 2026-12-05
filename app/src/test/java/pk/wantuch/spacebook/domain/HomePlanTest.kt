@@ -15,6 +15,13 @@ import pk.wantuch.spacebook.domain.model.examCardOf
 import pk.wantuch.spacebook.domain.model.homeCta
 import pk.wantuch.spacebook.domain.model.homeQuests
 import pk.wantuch.spacebook.domain.model.homeSay
+import pk.wantuch.spacebook.domain.model.TestRowKind
+import pk.wantuch.spacebook.domain.model.SubjectStat
+import pk.wantuch.spacebook.domain.model.chestChip
+import pk.wantuch.spacebook.domain.model.homeTestRows
+import pk.wantuch.spacebook.domain.model.isNewLearner
+import pk.wantuch.spacebook.domain.model.startSteps
+import pk.wantuch.spacebook.domain.model.weakSubject
 import pk.wantuch.spacebook.domain.model.moreHint
 import pk.wantuch.spacebook.domain.model.leagueCardOf
 import pk.wantuch.spacebook.domain.model.openChest
@@ -83,7 +90,7 @@ class HomePlanTest {
 
     @Test fun the_big_button_continues_the_book_where_the_learner_stopped_else_the_class() {
         assertEquals("English · Unit 4", homeCta(answered(3), d, "Class 7", "English · Unit 4", null).sub)
-        val c = homeCta(answered(3), d, "Class 7", "", null)
+        val c = homeCta(answered(10), d, "Class 7", "", null)
         assertEquals("Continue", c.title)
         assertEquals("Class 7", c.sub)
     }
@@ -98,11 +105,59 @@ class HomePlanTest {
         assertEquals("Test day. Good luck!", homeCta(PlayState(), d, "", "", examCardOf("PST", d, d, null)).sub)
     }
 
-    @Test fun reaching_the_goal_turns_the_button_into_the_chest_then_back() {
-        val goal = answered(10)
-        assertEquals(CtaKind.CHEST, homeCta(goal, d, "Class 7", "", exam14).kind)      // even with a test near: the gift first
-        assertEquals(CtaKind.PREP, homeCta(goal.openChest(d).first, d, "Class 7", "", exam14).kind)
+    @Test fun an_open_goal_with_a_class_and_no_book_sends_the_button_to_todays_questions() {
+        val c = homeCta(answered(3), d, "Class 7", "", null)
+        assertEquals(CtaKind.QUIZ, c.kind)
+        assertEquals("Today's questions", c.title)
+        assertEquals("7 to go", c.sub)
+        assertEquals("Class 7", homeCta(answered(10), d, "Class 7", "", null).sub)      // goal done: back to the class
     }
+
+    @Test fun the_chest_is_a_chip_not_the_big_button() {
+        val goal = answered(10)
+        assertTrue(chestChip(goal, d))
+        assertEquals(CtaKind.PREP, homeCta(goal, d, "Class 7", "", exam14).kind)        // a near test still owns the button
+        assertTrue(!chestChip(goal.openChest(d).first, d))
+        assertTrue(!chestChip(answered(3), d))
+    }
+
+    @Test fun a_new_learner_gets_three_start_steps_that_tick_off() {
+        assertTrue(isNewLearner(PlayState(), false))
+        assertTrue(!isNewLearner(PlayState(), true))
+        assertTrue(!isNewLearner(answered(1), false))
+        val s = startSteps("", false, 0)
+        assertEquals(3, s.size)
+        assertTrue(s.none { it.done })
+        assertEquals(listOf(true, true, false), startSteps("Class 7", true, 0).map { it.done })
+    }
+
+    @Test fun the_weakest_subject_needs_enough_answers_and_a_low_score() {
+        fun st(vararg p: Triple<String, Int, Int>) = PlayState(subjectStats = p.associate { it.first to SubjectStat(it.second, it.third) })
+        assertNull(weakSubject(PlayState()))
+        assertNull(weakSubject(st(Triple("phy", 4, 0))))                               // too few answers
+        assertNull(weakSubject(st(Triple("phy", 10, 9))))                              // doing well
+        assertEquals("chem", weakSubject(st(Triple("phy", 10, 6), Triple("chem", 8, 2), Triple("eng", 10, 10))))
+        assertEquals("a", weakSubject(st(Triple("b", 10, 5), Triple("a", 10, 5))))     // a tie: the same one every time
+    }
+
+    @Test fun my_tests_has_one_job_per_row_and_only_real_extras() {
+        val noExtras = homeTestRows(null, null, "", PlayState(), d, null, 0)
+        assertEquals(listOf(TestRowKind.PREP, TestRowKind.CLASS_TEST, TestRowKind.CHALLENGE), noExtras.map { it.kind })
+        assertEquals("Class tests", noExtras[1].title)
+        assertEquals("+15 XP", noExtras[2].sub)
+        val full = homeTestRows(exam14, "PST", "Class 9", PlayState(challengeDay = d), d, "Chemistry", 8)
+        assertEquals(4, full.size)
+        assertEquals("PST test", full[0].title)
+        assertEquals("14 days to go", full[0].sub)
+        assertEquals("62%", full[0].badge)
+        assertEquals("Class 9 tests", full[1].title)
+        assertEquals("Done ✓", full[2].sub)
+        assertEquals("Practise Chemistry", full[3].title)
+        assertEquals("8 mistakes", full[3].badge)
+        assertEquals("Fix your mistakes", homeTestRows(null, "PST", "Class 9", PlayState(), d, null, 3)[3].title)
+        assertEquals("Continue your path", homeTestRows(null, "PST", "Class 9", PlayState(), d, null, 0)[0].sub)
+    }
+
 
     // ---------- the line above the button ----------
     @Test fun the_line_above_the_button_is_short_and_kind() {

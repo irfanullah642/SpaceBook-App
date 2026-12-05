@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,14 +50,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import pk.wantuch.spacebook.domain.model.CtaKind
 import pk.wantuch.spacebook.domain.model.ExamCard
-import pk.wantuch.spacebook.domain.model.HomeQuest
+import pk.wantuch.spacebook.domain.model.HomeTestRow
+import pk.wantuch.spacebook.domain.model.StartStep
+import pk.wantuch.spacebook.domain.model.TestRowKind
+import pk.wantuch.spacebook.domain.model.chestChip
+import pk.wantuch.spacebook.domain.model.homeTestRows
+import pk.wantuch.spacebook.domain.model.isNewLearner
+import pk.wantuch.spacebook.domain.model.startSteps
+import pk.wantuch.spacebook.domain.model.weakSubject
 import pk.wantuch.spacebook.domain.model.LeagueCard
 import pk.wantuch.spacebook.domain.model.PlayState
-import pk.wantuch.spacebook.domain.model.QuestKind
-import pk.wantuch.spacebook.domain.model.daysText
 import pk.wantuch.spacebook.domain.model.examCardOf
 import pk.wantuch.spacebook.domain.model.homeCta
-import pk.wantuch.spacebook.domain.model.homeQuests
 import pk.wantuch.spacebook.domain.model.homeSay
 import pk.wantuch.spacebook.domain.model.leagueCardOf
 import pk.wantuch.spacebook.domain.model.moreHint
@@ -122,12 +125,19 @@ fun HomeV3(app: AppViewModel, actions: HubActions, vm: HomeViewModel = hiltViewM
         lastRead?.let { r -> "${catalog?.subject(r.subjectId)?.name ?: "Your book"} · ${r.chapterTitle.ifBlank { "Chapter ${r.chapterIndex + 1}" }}" }.orEmpty()
     }
     val cta = remember(play, today, className, reading, exam) { homeCta(play, today, className, reading, exam) }
-    val quests = remember(play, today) { homeQuests(play, today) }
+    val newLearner = remember(play, lastRead) { isNewLearner(play, lastRead != null) }
+    val chip = remember(play, today) { chestChip(play, today) }
+    val weakName = remember(play, catalog) { weakSubject(play)?.let { id -> catalog?.subject(id)?.name ?: id } }
+    val testRows = remember(exam, ready, className, play, today, weakName, mistakes) {
+        homeTestRows(exam, ready?.title, className, play, today, weakName, mistakes.second)
+    }
+    val steps = remember(className, lastRead, play.totalAnswered) { startSteps(className, lastRead != null, play.totalAnswered) }
+    val subjectName = remember(lastRead, catalog) { lastRead?.let { catalog?.subject(it.subjectId)?.name }.orEmpty() }
     val onGo: () -> Unit = {
         val r = lastRead
         when {
-            cta.kind == CtaKind.CHEST -> openChest()
             cta.kind == CtaKind.PREP -> actions.openPrep()
+            cta.kind == CtaKind.QUIZ -> actions.openQuiz(false)
             r != null && reading.isNotBlank() -> actions.openReader(r.subjectId, r.chapterIndex, r.page)
             else -> actions.openLearn()
         }
@@ -139,21 +149,36 @@ fun HomeV3(app: AppViewModel, actions: HubActions, vm: HomeViewModel = hiltViewM
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = "numbers") { Numbers(play, today, actions.openStreak) { goalOpen = true } }
-        item(key = "hero") { Hero(homeSay(play, today, exam), cta.title, cta.sub, onGo) }
-        item(key = "quests") {
-            Quests(quests) { q ->
-                when (q.kind) {
-                    QuestKind.ANSWERS -> actions.openQuiz(false)
-                    QuestKind.LESSON -> actions.openLearn()
-                    QuestKind.CHEST -> openChest()
+        item(key = "hero") { Hero(homeSay(play, today, exam), cta.title, cta.sub, onGo, chip, openChest) }
+        if (newLearner) item(key = "steps") {
+            StartSteps(steps) { n ->
+                when (n) { 1 -> actions.openStudents(); 2 -> actions.openLearn(); else -> actions.openQuiz(false) }
+            }
+        } else {
+            item(key = "tests") {
+                MyTests(testRows) { row ->
+                    when (row.kind) {
+                        TestRowKind.PREP -> actions.openPrep()
+                        TestRowKind.CLASS_TEST -> actions.openTestPrep()
+                        TestRowKind.CHALLENGE -> actions.openChallenge()
+                        TestRowKind.WEAK -> actions.openQuiz(true)
+                    }
                 }
+            }
+            val r = lastRead
+            if (r != null) item(key = "chain") {
+                BookChain(
+                    subjectName.ifBlank { "Your book" },
+                    onRead = { actions.openReader(r.subjectId, r.chapterIndex, r.page) },
+                    onPractise = { actions.openSubjectQuiz(r.subjectId) },
+                    onPaper = actions.openTestPrep,
+                )
             }
         }
         item(key = "more") { MoreHeader(moreHint(exam, league, mistakes.second), moreOpen) { moreOpen = !moreOpen } }
         if (moreOpen) item(key = "more-list") {
             MoreList {
-                if (exam != null) MoreRow("🎯", "${exam.title} test", examBadge(exam), BadgeKind.GOOD, actions.openPrep)
-                else if (ready != null) Box(Modifier.heightIn(min = 56.dp), contentAlignment = Alignment.CenterStart) {
+                if (exam == null && ready != null) Box(Modifier.heightIn(min = 56.dp), contentAlignment = Alignment.CenterStart) {
                     ExamRow(ready.title, null) { ExamDates.set(context, ready.testId, it); resumes++ }
                 }
                 when (val l = league) {
@@ -162,16 +187,9 @@ fun HomeV3(app: AppViewModel, actions: HubActions, vm: HomeViewModel = hiltViewM
                     LeagueCard.SignIn -> MoreRow("🏅", "League", "Sign in", BadgeKind.PLAIN, actions.openSignIn)
                     null -> {}
                 }
-                MoreRow("🧠", "Mistakes", if (mistakes.second > 0) "${mistakes.second}" else "", BadgeKind.WARM) { actions.openQuiz(true) }
-                MoreRow("⚡", "Quick quiz", "", BadgeKind.PLAIN) { actions.openQuiz(false) }
-                MoreRow("📝", "Words", prep?.words?.today?.takeIf { it > 0 }?.let { "$it today" } ?: "", BadgeKind.PLAIN) { actions.openSection("word-bank") }
                 MoreRow("⚔️", "Live duel and rooms", "New", BadgeKind.WARM, actions.openLive)
-                MoreRow("🧩", "Daily challenge", if (play.challengeDone(today)) "Done ✓" else "+15 XP", BadgeKind.WARM, actions.openChallenge)
                 MoreRow("🏆", "Achievements", "${play.badges.size}" + if (play.newBadges.isNotEmpty()) " · new!" else "", BadgeKind.PLAIN, actions.openAchievements)
-                MoreRow("📅", "This week", play.streakAt(today).takeIf { it > 0 }?.let { daysText(it) } ?: "", BadgeKind.PLAIN, actions.openStreak)
-                // the two kinds of paper are always labelled apart: a real board's paper, and a practice paper SpaceBook made itself
-                MoreRow("📄", "Past papers", "Past paper", BadgeKind.PLAIN, actions.openTestPrep)
-                MoreRow("🧪", "Practice papers", "Made by SpaceBook", BadgeKind.WARM, actions.openPrep)
+                MoreRow("📝", "Words", prep?.words?.today?.takeIf { it > 0 }?.let { "$it today" } ?: "", BadgeKind.PLAIN) { actions.openSection("word-bank") }
                 MoreRow("📥", "Saved offline", "", BadgeKind.PLAIN, actions.openOffline)
             }
         }
@@ -222,10 +240,9 @@ private fun NumberBox(modifier: Modifier, label: String, onClick: () -> Unit, co
         ) { content() }
     }
 }
-
-/** one short line and the one big button (a green key with a darker edge below it) */
+/** one short line and the one big button (a green key with a darker edge below it); the chest is a small chip under it once the goal is reached */
 @Composable
-private fun Hero(say: String, title: String, sub: String, onGo: () -> Unit) {
+private fun Hero(say: String, title: String, sub: String, onGo: () -> Unit, chest: Boolean, onChest: () -> Unit) {
     Card {
         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(say, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface)
@@ -240,30 +257,86 @@ private fun Hero(say: String, title: String, sub: String, onGo: () -> Unit) {
                     }
                 }
             }
+            if (chest) Surface(
+                Modifier.padding(top = 10.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).clickable(role = Role.Button, onClickLabel = "Open chest", onClick = onChest),
+                shape = RoundedCornerShape(24.dp), color = Flame.copy(alpha = 0.2f),
+            ) {
+                Box(Modifier.padding(horizontal = 18.dp), contentAlignment = Alignment.Center) { Text("🎁 Open your chest", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = Amber) }
+            }
+        }
+    }
+}
+
+/** the 3-step start of a new learner: each step is a 64dp row, done ones are ticked */
+@Composable
+private fun StartSteps(steps: List<StartStep>, onStep: (Int) -> Unit) {
+    Card {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Text("Start here", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, modifier = Modifier.padding(vertical = 6.dp))
+            steps.forEach { s ->
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClickLabel = s.title) { onStep(s.no) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(if (s.done) "✅" else "${s.no}", Modifier.width(38.dp), fontSize = if (s.done) 24.sp else 20.sp, fontWeight = FontWeight.ExtraBold, color = Blue)
+                    Text(s.title, Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("›", fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+/** "My tests": the star of Home, at most four rows (rules: domain/model/HomePlan.kt homeTestRows) */
+@Composable
+private fun MyTests(rows: List<HomeTestRow>, onTap: (HomeTestRow) -> Unit) {
+    Card {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Text("My tests", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, modifier = Modifier.padding(vertical = 6.dp))
+            rows.forEach { r ->
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClickLabel = r.title) { onTap(r) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(r.icon, Modifier.width(38.dp), fontSize = 26.sp)
+                    Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(r.title, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(r.sub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (r.badge.isNotEmpty()) Surface(shape = RoundedCornerShape(12.dp), color = Blue.copy(alpha = 0.16f)) {
+                        Text(r.badge, Modifier.padding(horizontal = 10.dp, vertical = 3.dp), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Blue)
+                    } else Text("›", fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+/** read this subject -> practise it -> its past papers: three big buttons for the book the learner is in (one subject, honest words) */
+@Composable
+private fun BookChain(subject: String, onRead: () -> Unit, onPractise: () -> Unit, onPaper: () -> Unit) {
+    Card {
+        Column(Modifier.padding(14.dp)) {
+            Text(subject, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChainStep(Modifier.weight(1f), "📖", "Read", onRead)
+                ChainStep(Modifier.weight(1f), "✏️", "Practise", onPractise)
+                ChainStep(Modifier.weight(1f), "📄", "Past papers", onPaper)
+            }
         }
     }
 }
 
 @Composable
-private fun Quests(quests: List<HomeQuest>, onTap: (HomeQuest) -> Unit) {
-    Card {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
-            quests.forEach { q ->
-                val rowMod = Modifier.fillMaxWidth().heightIn(min = 60.dp).let { if (q.tappable) it.clickable(role = Role.Button, onClickLabel = q.title) { onTap(q) } else it }
-                Row(rowMod, verticalAlignment = Alignment.CenterVertically) {
-                    Text(q.icon, Modifier.width(38.dp), fontSize = 26.sp)
-                    Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                        Text(q.title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        q.progress?.let {
-                            LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth().padding(top = 5.dp).height(8.dp).clip(RoundedCornerShape(4.dp)), color = Green, trackColor = MaterialTheme.colorScheme.surfaceVariant, gapSize = 0.dp, drawStopIndicator = {})
-                        }
-                    }
-                    Text(
-                        if (q.done) "✓" else q.status, fontWeight = FontWeight.ExtraBold, fontSize = if (q.done) 22.sp else 14.sp,
-                        color = if (q.done) Green else if (q.tappable) Blue else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+private fun ChainStep(modifier: Modifier, icon: String, label: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Surface(modifier, shape = shape, color = MaterialTheme.colorScheme.surfaceVariant) {
+        Column(
+            Modifier.clip(shape).clickable(role = Role.Button, onClickLabel = label, onClick = onClick).heightIn(min = 72.dp).padding(vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+        ) {
+            Text(icon, fontSize = 24.sp)
+            Text(label, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
         }
     }
 }

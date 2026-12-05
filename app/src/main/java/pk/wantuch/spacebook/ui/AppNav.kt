@@ -396,6 +396,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                         openPrep = { switchTab(nav, Routes.PREP) },
                         openOffline = { go(Routes.OFFLINE) },
                         openQuiz = { mistakes -> pk.wantuch.spacebook.ui.play.QuizRequest.mistakes = mistakes; go(Routes.QUIZ) },
+                        openSubjectQuiz = { id -> pk.wantuch.spacebook.ui.play.QuizRequest.subjectId = id; go(Routes.QUIZ) },
                         openReader = { id, ch, page -> openReader(id, ch, page) },
                     ))
                 }

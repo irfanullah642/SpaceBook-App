@@ -113,6 +113,8 @@ class HubActions(
     val openOffline: () -> Unit = {},
     /** a quiz: true = the learner's mistakes, false = a quick quiz */
     val openQuiz: (Boolean) -> Unit = {},
+    /** a quiz on one subject (the book the learner is in): Home "Practise" */
+    val openSubjectQuiz: (String) -> Unit = {},
     /** opens a book at a chapter and page (continue reading) */
     val openReader: (String, Int, Int) -> Unit = { _, _, _ -> },
 )
