@@ -27,10 +27,12 @@ class V2DownloadsTest {
     // ---- drawer
     @Test fun drawerOrderIsTheApprovedMock() {
         val g = DrawerPlan.groups(paperStudio = true, games = true)
-        assertEquals(listOf("Study", "Practice", "My stuff", "Progress", "Account", "Help"), g.map { it.title })
+        assertEquals(listOf("Study", "Practice", "My progress", "My stuff", "Account", "Help"), g.map { it.title })
         assertEquals(listOf(DrawerKey.LIBRARY, DrawerKey.STUDY_PLAN, DrawerKey.JOBS), g[0].keys)
         assertEquals(listOf(DrawerKey.TESTS, DrawerKey.PAPER_STUDIO, DrawerKey.GAMES), g[1].keys)
-        assertEquals(listOf(DrawerKey.SAVED, DrawerKey.DOWNLOADS, DrawerKey.OFFLINE, DrawerKey.WORD_BANK), g[2].keys)
+        assertEquals(listOf(DrawerKey.MY_STATS, DrawerKey.GRAMMAR, DrawerKey.WORD_BANK), g[2].keys)
+        assertEquals(listOf(DrawerKey.SAVED, DrawerKey.DOWNLOADS), g[3].keys)
+        assertEquals("Plans", DrawerKey.PLANS.label)
     }
 
     @Test fun switchedOffPartsAreNotInTheDrawer() {

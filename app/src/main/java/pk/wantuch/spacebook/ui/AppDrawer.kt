@@ -96,6 +96,14 @@ internal fun AppDrawer(
                     )
                 }
             }
+            if (user == null) {
+                Text(
+                    "Sign in", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(12.dp)).background(HdrBlueLight.copy(alpha = .9f))
+                        .clickable(role = Role.Button) { close(); onSignIn() }.padding(vertical = 13.dp),
+                )
+            }
             if (user != null && !paid) {
                 Text(
                     "See plans and upgrade", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
@@ -105,15 +113,13 @@ internal fun AppDrawer(
                 )
             }
 
-            // moved here from the top bar: search, the theme switch, and the mascot's chatter (the profile is the card above)
+            // moved here from the top bar: search and the theme switch (Spaco chatter is in Settings) (the profile is the card above)
             Text(
                 "QUICK", color = p.sub, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.9.sp,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
             )
             DrawerRow("Search", SbIcons.Search, p.text, p.menuIcon) { close(); onSearch() }
             DrawerSwitchRow(if (HeaderLook.isLight) "Light theme" else "Dark theme", if (HeaderLook.isLight) pk.wantuch.spacebook.ui.home.SunIcon else pk.wantuch.spacebook.ui.home.MoonIcon, p.text, p.menuIcon, !HeaderLook.isLight) { HeaderLook.toggle() }
-            val chatter = pk.wantuch.spacebook.ui.mascot.MascotHub.chatter
-            DrawerSwitchRow("Spaco talks", SbIcons.Assistant, p.text, p.menuIcon, chatter) { pk.wantuch.spacebook.ui.mascot.MascotHub.turnChatter(!chatter) }
 
             sections.filter { it.items.isNotEmpty() }.forEach { s ->
                 Text(

@@ -255,7 +255,6 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
             pk.wantuch.spacebook.domain.model.DrawerKey.GAMES -> DrawerItem(label, SbIcons.Games) { go(Routes.web("games", "Games")) }
             pk.wantuch.spacebook.domain.model.DrawerKey.SAVED -> DrawerItem(label, SbIcons.Saved) { go(Routes.SAVED) }
             pk.wantuch.spacebook.domain.model.DrawerKey.DOWNLOADS -> DrawerItem(label, SbIcons.Download) { go(Routes.DOWNLOADS) }
-            pk.wantuch.spacebook.domain.model.DrawerKey.OFFLINE -> DrawerItem(label, SbIcons.Library) { go(Routes.OFFLINE) }
             pk.wantuch.spacebook.domain.model.DrawerKey.WORD_BANK -> DrawerItem(label, SbIcons.News) { go(Routes.web("word-bank", "Word Bank")) }
             pk.wantuch.spacebook.domain.model.DrawerKey.GRAMMAR -> DrawerItem(label, SbIcons.GrammarStats) { go(Routes.web("grammar-stats", "Grammar Stats")) }
             pk.wantuch.spacebook.domain.model.DrawerKey.MY_STATS -> DrawerItem(label, SbIcons.Stats) { pk.wantuch.spacebook.ui.home.HubLinks.openMyStats(); go(Routes.FEED) }
