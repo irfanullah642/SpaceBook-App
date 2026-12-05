@@ -192,6 +192,21 @@ private fun Art(art: OnbArt) {
             InfoCard { Line("curious", "wanting to know more  ·  تجسس") }
             InfoCard { Line("brave", "not afraid  ·  بہادر") }
         }
-        OnbArt.START -> Unit
+        OnbArt.START -> PrepareChoice()
+    }
+}
+
+/** "Get my class books ready": on by default, Wi-Fi only; the same switch is in Settings. The books start loading once a class is chosen. */
+@Composable
+private fun PrepareChoice() {
+    val context = LocalContext.current
+    var on by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(pk.wantuch.spacebook.platform.AutoPrepare.isOn(context)) }
+    InfoCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Line("Get my class books ready", "Saved on your phone over Wi-Fi, so chapters open at once, even with no internet. Change this any time in Settings.")
+            }
+            androidx.compose.material3.Switch(checked = on, onCheckedChange = { on = it; pk.wantuch.spacebook.platform.AutoPrepare.set(context, it) })
+        }
     }
 }
