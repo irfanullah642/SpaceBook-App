@@ -46,8 +46,8 @@ fun homeQuests(play: PlayState, today: Int): List<HomeQuest> {
 /** how many quests are done, of how many */
 fun questsDone(quests: List<HomeQuest>): Pair<Int, Int> = quests.count { it.done } to quests.size
 
-/** What the big green button does. */
-enum class CtaKind { CONTINUE, PREP, CHEST }
+/** What the big green button does. The chest is no longer a button: it is a small chip beside it (Home v5), so the button always means learning. */
+enum class CtaKind { CONTINUE, PREP, QUIZ }
 
 data class HomeCta(val kind: CtaKind, val title: String, val sub: String)
 
@@ -55,17 +55,64 @@ data class HomeCta(val kind: CtaKind, val title: String, val sub: String)
 const val PREP_FIRST_DAYS = 30
 
 /**
- * The one big button, chosen for the learner: the chest when the goal is reached and it is still closed; Prep when the learner's test is
- * [PREP_FIRST_DAYS] days away or less; otherwise the book where they stopped ([reading], "English · Unit 4"), else their class, else "pick
+ * The one big button, chosen for the learner: Prep when the learner's test is [PREP_FIRST_DAYS] days away or less; else the book where they
+ * stopped ([reading], "English · Unit 4"); else today's questions (a class is chosen and the goal is open); else their class, else "pick
  * your class". Words are short on purpose.
  */
 fun homeCta(play: PlayState, today: Int, className: String, reading: String, exam: ExamCard?): HomeCta = when {
-    chestUnlocked(play, today) && play.chestReady(today) -> HomeCta(CtaKind.CHEST, "Open chest 🎁", "Your gift is ready")
     exam != null && exam.days in 0..PREP_FIRST_DAYS ->
         HomeCta(CtaKind.PREP, "Continue ${exam.title}", when (exam.days) { 0 -> "Test day. Good luck!"; 1 -> "Tomorrow"; else -> "${exam.days} days to go" })
     reading.isNotBlank() -> HomeCta(CtaKind.CONTINUE, "Continue", reading)
     className.isBlank() -> HomeCta(CtaKind.CONTINUE, if (play.totalAnswered == 0) "Start" else "Continue", "Pick your class")
+    !play.answersDone(today) -> HomeCta(CtaKind.QUIZ, "Today's questions", "${play.goalLeft(today)} to go")
     else -> HomeCta(CtaKind.CONTINUE, "Continue", className)
+}
+
+/** the chest chip beside the big button: true only when the goal is reached and the chest is still closed */
+fun chestChip(play: PlayState, today: Int): Boolean = chestUnlocked(play, today) && play.chestReady(today)
+
+/** a learner with no answers and no book yet sees the three first steps instead of empty cards */
+fun isNewLearner(play: PlayState, hasRead: Boolean): Boolean = play.totalAnswered == 0 && !hasRead
+
+data class StartStep(val no: Int, val title: String, val done: Boolean)
+
+/** the 3-step start of a new learner: pick the class, read one chapter, answer first questions (a step is done once its fact is true) */
+fun startSteps(className: String, hasRead: Boolean, totalAnswered: Int): List<StartStep> = listOf(
+    StartStep(1, "Pick your class", className.isNotBlank()),
+    StartStep(2, "Read your first chapter", hasRead),
+    StartStep(3, "Answer your first questions", totalAnswered > 0),
+)
+
+/** a subject needs work when it has at least [MIN_WEAK_ANSWERS] answers and fewer than [WEAK_BELOW] percent right; the weakest one wins */
+const val MIN_WEAK_ANSWERS = 5
+const val WEAK_BELOW = 75
+
+fun weakSubject(play: PlayState): String? = play.subjectStats.entries
+    .filter { (id, s) -> id.isNotBlank() && s.answered >= MIN_WEAK_ANSWERS && s.correct * 100 / s.answered < WEAK_BELOW }
+    .sortedWith(compareBy({ it.value.correct * 100 / it.value.answered }, { it.key }))
+    .firstOrNull()?.key
+
+/** What a row of "My tests" opens. */
+enum class TestRowKind { PREP, CLASS_TEST, CHALLENGE, WEAK }
+
+data class HomeTestRow(val kind: TestRowKind, val icon: String, val title: String, val sub: String, val badge: String = "")
+
+private fun daysSub(days: Int) = when { days <= 0 -> "Test day"; days == 1 -> "Tomorrow"; else -> "$days days to go" }
+
+/**
+ * "My tests", the star of Home: at most four rows, each with one job. [exam] is the countdown card (null: no date set), [prepTitle] the test
+ * path the learner started (null: none), [weakName] the name of the weakest subject (null: none yet), [dueMistakes] the mistakes due today.
+ */
+fun homeTestRows(exam: ExamCard?, prepTitle: String?, className: String, play: PlayState, today: Int, weakName: String?, dueMistakes: Int): List<HomeTestRow> = buildList {
+    when {
+        exam != null -> add(HomeTestRow(TestRowKind.PREP, "🎯", "${exam.title} test", daysSub(exam.days), exam.readyPercent?.let { "$it%" }.orEmpty()))
+        prepTitle != null -> add(HomeTestRow(TestRowKind.PREP, "🎯", "$prepTitle test", "Continue your path"))
+        else -> add(HomeTestRow(TestRowKind.PREP, "🎯", "Test prep", "Pick your test"))
+    }
+    add(HomeTestRow(TestRowKind.CLASS_TEST, "📘", if (className.isBlank()) "Class tests" else "$className tests", "Class and subject tests"))
+    add(HomeTestRow(TestRowKind.CHALLENGE, "🧩", "Daily challenge", if (play.challengeDone(today)) "Done ✓" else "+15 XP"))
+    if (weakName != null) add(HomeTestRow(TestRowKind.WEAK, "🛠", "Practise $weakName", "Needs work", if (dueMistakes > 0) "$dueMistakes mistakes" else ""))
+    else if (dueMistakes > 0) add(HomeTestRow(TestRowKind.WEAK, "🛠", "Fix your mistakes", "$dueMistakes due today"))
 }
 
 /** the one short line above the big button: kind, never a reproach */

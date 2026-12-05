@@ -105,6 +105,8 @@ object StudyPlans {
     /** a reminder was tapped: the test to open (TestPrepMainScreen opens it) and to go to the spot in (PastPrepScreen) */
     var pendingOpen by mutableStateOf<String?>(null)
     var pendingResume by mutableStateOf<String?>(null)
+    /** Home asked for Tests Preps on one section (REAL past papers, CLASS wise ...): the first test opens on it and nothing starts */
+    var pendingSection by mutableStateOf<String?>(null)
     /** the Study Plan page's "Make a plan for Test Preps" picked a test: AppNav opens Tests Preps on it, and its Create plan window opens (StudyPlanChips) */
     var openForPlan by mutableStateOf<String?>(null)
     var pendingCreate by mutableStateOf<String?>(null)

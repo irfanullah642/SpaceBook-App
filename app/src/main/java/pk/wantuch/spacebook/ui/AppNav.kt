@@ -373,6 +373,8 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                     pk.wantuch.spacebook.ui.home.HubScreen(app, pk.wantuch.spacebook.ui.home.HubActions(
                         openStudents = { switchTab(nav, Routes.LIBRARY) },
                         openTestPrep = { go(Routes.TEST_PREP) },
+                        openClassTests = { pk.wantuch.spacebook.ui.practice.testprep.StudyPlans.pendingSection = "CLASS"; go(Routes.TEST_PREP) },
+                        openPastPapers = { pk.wantuch.spacebook.ui.practice.testprep.StudyPlans.pendingSection = "REAL"; go(Routes.TEST_PREP) },
                         openSection = { openSection(nav, it) },
                         openMyStats = { pk.wantuch.spacebook.ui.home.HubLinks.openMyStats(); go(Routes.FEED) },
                         openSubject = { go(Routes.subject(it)) },
@@ -387,6 +389,7 @@ fun AppNav(app: AppViewModel, nav: NavHostController = rememberNavController(), 
                         openPrep = { switchTab(nav, Routes.PREP) },
                         openOffline = { go(Routes.OFFLINE) },
                         openQuiz = { mistakes -> pk.wantuch.spacebook.ui.play.QuizRequest.mistakes = mistakes; go(Routes.QUIZ) },
+                        openSubjectQuiz = { id -> pk.wantuch.spacebook.ui.play.QuizRequest.subjectId = id; go(Routes.QUIZ) },
                         openReader = { id, ch, page -> openReader(id, ch, page) },
                     ))
                 }
