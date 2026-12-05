@@ -96,6 +96,14 @@ internal fun AppDrawer(
                     )
                 }
             }
+            if (user == null) {
+                Text(
+                    "Sign in", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(12.dp)).background(HdrBlueLight.copy(alpha = .9f))
+                        .clickable(role = Role.Button) { close(); onSignIn() }.padding(vertical = 13.dp),
+                )
+            }
             if (user != null && !paid) {
                 Text(
                     "See plans and upgrade", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
