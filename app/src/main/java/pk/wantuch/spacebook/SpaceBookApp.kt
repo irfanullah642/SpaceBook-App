@@ -31,6 +31,12 @@ class SpaceBookApp : Application(), Configuration.Provider {
         pk.wantuch.spacebook.domain.repository.PrivateDownloads.store = privateFiles
         runCatching { privateFiles.clearTemp(); java.io.File(cacheDir, "private-make").deleteRecursively() }   // a decrypted copy the viewer left behind (app killed while viewing), a half-made PDF
         pk.wantuch.spacebook.telemetry.AnalyticsManager.init(this)
+        // the app is the live website (ui/Features.WEB_SHELL): none of the older app's background work (bundled site, book prefetch, warm reader page)
+        if (pk.wantuch.spacebook.ui.Features.WEB_SHELL) {
+            runCatching { androidx.work.WorkManager.getInstance(this).cancelAllWork() }   // book prefetch, sync and other jobs an older version left scheduled
+            runCatching { pk.wantuch.spacebook.data.remote.Endpoint.deviceId = pk.wantuch.spacebook.access.DeviceId.of(this); pk.wantuch.spacebook.data.remote.Endpoint.deviceName = pk.wantuch.spacebook.access.DeviceId.name() }
+            return
+        }
         // the learner's XP and streak follow the account: sent a little after they change (data/play/PlayProgressSync.kt)
         val appScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
         playPush.start(appScope)

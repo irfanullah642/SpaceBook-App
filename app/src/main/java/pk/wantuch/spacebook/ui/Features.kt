@@ -9,6 +9,12 @@ object Features {
     const val PAPERS = true
     const val GAMES = false
 
+    /**
+     * true: the app is the live website in one full-screen WebView, exactly as a phone browser shows it (ui/shell/WebShell.kt, Irfan 2026-12-08:
+     * "100% like the website"). false: the older native screens (ui/AppNav.kt) with the bundled copy of the site.
+     */
+    const val WEB_SHELL = true
+
     /** false for a part that is switched off, by the website's page name ("papers", "games"); true for every other part */
     fun on(key: String): Boolean = when (key) {
         "papers" -> PAPERS

@@ -1,0 +1,604 @@
+package pk.wantuch.spacebook.ui.shell
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.os.Message
+import android.provider.MediaStore
+import android.util.Base64
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import pk.wantuch.spacebook.BuildConfig
+import pk.wantuch.spacebook.R
+
+/**
+ * The app as the website (Irfan, 2026-12-08: "the app must look and behave 100% like SpaceBook opened in a phone browser"). One full-screen
+ * WebView shows the live site (BuildConfig.SITE_URL); every page, the Board Exam, Tests Preps, books and papers are the website's own, so a
+ * change on the website is in the app at once. The website's own service worker (public/sw.js) keeps pages and downloaded books for offline use.
+ *
+ * The app adds only what a phone browser has and a WebView lacks, and what Google Play requires:
+ *  - payments: Google Play Billing only ([ShellBilling]); the server sees "SpaceBookShell/" in the user agent and serves Play-only plans
+ *  - Google sign-in through the phone's account picker (Google blocks its web sign-in inside apps)
+ *  - saving files and PDFs to Downloads, printing, choosing a file to upload, opening WhatsApp / mail / other sites outside the app
+ *  - Back goes back through the pages; a page that cannot load waits for the internet and reloads by itself (no "Try again" wall)
+ * The native screens of the older app (ui/AppNav.kt) stay in the code: ui/Features.WEB_SHELL = false brings them back.
+ */
+class ShellState {
+    var progress by mutableStateOf(0)
+    var firstPaint by mutableStateOf(false)
+    var offline by mutableStateOf(false)
+    var barColor by mutableStateOf(Color(0xFF0B1A3A))
+    var darkIcons by mutableStateOf(false)
+    /** the page now loading failed (no internet, server down): its error page is never shown, the waiting screen is */
+    var failed = false
+}
+
+private const val SHELL_UA = "SpaceBookShell"
+private val main = Handler(Looper.getMainLooper())
+
+private fun siteHost(): String = Uri.parse(BuildConfig.SITE_URL).host.orEmpty()
+private fun isSite(uri: Uri): Boolean {
+    val h = uri.host ?: return false
+    val s = siteHost()
+    return h == s || h == "www.$s" || (s.startsWith("www.") && h == s.removePrefix("www."))
+}
+
+private fun online(ctx: Context): Boolean {
+    val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return true
+    val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
+    return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+}
+
+/** the bridge the page reaches as window.SBShell (assets/shell/shell.js) */
+private class ShellHost(
+    private val activity: Activity,
+    private val web: () -> WebView?,
+    private val billing: ShellBilling,
+    private val printer: (String) -> Unit,
+) {
+    private fun js(code: String) = main.post { web()?.evaluateJavascript(code, null) }
+
+    @JavascriptInterface fun toast(msg: String) = main.post { if (msg.isNotBlank()) Toast.makeText(activity, msg, Toast.LENGTH_LONG).show() }
+
+    @JavascriptInterface fun pageReady(@Suppress("UNUSED_PARAMETER") url: String) = main.post { billing.restore() }
+
+    @JavascriptInterface fun price(plan: String): String = billing.price(plan)
+
+    @JavascriptInterface fun buy(plan: String, uid: Int) = main.post { billing.buy(activity, plan, uid) }
+
+    @JavascriptInterface fun purchaseResult(token: String, ok: Boolean, msg: String) = main.post {
+        billing.confirmed(token, ok)
+        if (!ok && msg.isNotBlank()) Toast.makeText(activity, msg, Toast.LENGTH_LONG).show()
+    }
+
+    @JavascriptInterface fun print(title: String) = main.post { printer(title) }
+
+    @JavascriptInterface fun saveFile(name: String, mime: String, b64: String) {
+        val bytes = runCatching { Base64.decode(b64, Base64.DEFAULT) }.getOrNull()
+        if (bytes == null || bytes.isEmpty()) { toast("Could not save the file."); return }
+        main.post { ShellFiles.save(activity, name, mime, bytes) }
+    }
+
+    /** "Continue with Google": the phone's account picker (Credential Manager); the ID token goes back to the page (window.SBShellGoogle) */
+    @JavascriptInterface fun google() = main.post {
+        MainScope().launch {
+            val (token, name, err) = googleToken(activity)
+            js("window.SBShellGoogle&&SBShellGoogle(${q(token)},${q(name)},${q(err)})")
+        }
+    }
+
+    private fun q(s: String?) = if (s == null) "null" else JSONObject.quote(s)
+}
+
+/** the same web client id the native sign-in used (ui/auth/AuthScreen.kt): the server accepts its ID tokens (SocialTokenVerifier) */
+private const val GOOGLE_WEB_CLIENT_ID = "710444729724-nv3f81t5piakuseqdqkamsipfq2k71vp.apps.googleusercontent.com"
+
+private suspend fun googleToken(activity: Activity): Triple<String?, String?, String?> = try {
+    val option = com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(GOOGLE_WEB_CLIENT_ID).build()
+    val request = androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(option).build()
+    val cred = androidx.credentials.CredentialManager.create(activity).getCredential(activity, request).credential
+    if (cred is androidx.credentials.CustomCredential && cred.type == com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+        val g = com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(cred.data)
+        Triple(g.idToken, g.displayName, null)
+    } else Triple(null, null, "Google sign-in did not work. Please try again.")
+} catch (e: androidx.credentials.exceptions.GetCredentialCancellationException) {
+    Triple(null, null, "")
+} catch (e: androidx.credentials.exceptions.NoCredentialException) {
+    Triple(null, null, "No Google account found on this phone. Add one in Settings, or use your email and password.")
+} catch (e: Exception) {
+    android.util.Log.w("SpaceBookGoogle", "google sign-in: " + e.message)
+    Triple(null, null, "Google sign-in did not work. Please use your email and password.")
+}
+
+/** files the page saved: Downloads on Android 10+, else shared from the app's cache so the student can keep or send them */
+object ShellFiles {
+    fun save(ctx: Context, rawName: String, mime: String, bytes: ByteArray) {
+        val name = rawName.replace(Regex("[\\\\/:*?\"<>|]+"), " ").trim().ifBlank { "SpaceBook file" }.take(120)
+        val type = mime.ifBlank { android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream" }
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, name)
+                    put(MediaStore.Downloads.MIME_TYPE, type)
+                    put(MediaStore.Downloads.IS_PENDING, 1)
+                }
+                val resolver = ctx.contentResolver
+                val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error("no uri")
+                resolver.openOutputStream(uri)?.use { it.write(bytes) } ?: error("no stream")
+                values.clear(); values.put(MediaStore.Downloads.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+                Toast.makeText(ctx, "Saved to Downloads: $name", Toast.LENGTH_LONG).show()
+                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            } else {
+                val dir = java.io.File(ctx.cacheDir, "exports").apply { mkdirs() }
+                val file = java.io.File(dir, name).apply { writeBytes(bytes) }
+                val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
+                val send = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                ctx.startActivity(Intent.createChooser(send, "Save or send").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }.onFailure { Toast.makeText(ctx, "Could not save the file.", Toast.LENGTH_LONG).show() }
+    }
+
+    /** a normal download link of the site (http/https): the phone's download manager, with this page's sign-in */
+    fun download(ctx: Context, url: String, ua: String, disposition: String?, mime: String?) {
+        runCatching {
+            val name = android.webkit.URLUtil.guessFileName(url, disposition, mime)
+            val req = android.app.DownloadManager.Request(Uri.parse(url))
+                .setMimeType(mime)
+                .addRequestHeader("User-Agent", ua)
+                .setTitle(name)
+                .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            CookieManager.getInstance().getCookie(url)?.let { req.addRequestHeader("Cookie", it) }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
+            else req.setDestinationInExternalFilesDir(ctx, Environment.DIRECTORY_DOWNLOADS, name)
+            (ctx.getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager).enqueue(req)
+            Toast.makeText(ctx, "Downloading $name…", Toast.LENGTH_SHORT).show()
+        }.onFailure { Toast.makeText(ctx, "Could not download the file.", Toast.LENGTH_LONG).show() }
+    }
+}
+
+/** opens a link that is not the site: WhatsApp, mail, phone, Play Store, other websites */
+private fun openOutside(ctx: Context, uri: Uri): Boolean {
+    val s = uri.toString()
+    return try {
+        val intent = if (uri.scheme == "intent") Intent.parseUri(s, Intent.URI_INTENT_SCHEME).apply { addCategory(Intent.CATEGORY_BROWSABLE); component = null; selector = null }
+        else Intent(Intent.ACTION_VIEW, uri)
+        ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (e: ActivityNotFoundException) {
+        if (uri.scheme == "intent") runCatching { Intent.parseUri(s, Intent.URI_INTENT_SCHEME).getStringExtra("browser_fallback_url") }.getOrNull()?.let {
+            runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        } ?: Toast.makeText(ctx, "No app on this phone can open this link.", Toast.LENGTH_SHORT).show()
+        true
+    } catch (e: Exception) { true }
+}
+
+/** the address the app opens: a link into the site (from a notification or another app), else the site's home, as a browser opens it */
+fun shellStartUrl(intent: Intent?): String {
+    val d = intent?.data
+    return if (d != null && (d.scheme == "https" || d.scheme == "http") && isSite(d)) d.toString() else BuildConfig.SITE_URL
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+fun WebShellScreen(startUrl: String, openUrl: String?, onOpenHandled: () -> Unit) {
+    val context = LocalContext.current
+    val activity = context as Activity
+    val state = remember { ShellState() }
+    var webRef by remember { mutableStateOf<WebView?>(null) }
+    var generation by remember { mutableStateOf(0) }       // a new WebView after the page's renderer died
+    val billing = remember { ShellBilling(context).also { it.load() } }
+    var fileCallback by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data))
+        fileCallback = null
+    }
+    val shellJs = remember { runCatching { context.assets.open("shell/shell.js").bufferedReader().use { it.readText() } }.getOrDefault("") }
+    val retry = remember { ShellRetry() }
+
+    DisposableEffect(Unit) {
+        billing.onPurchase = { plan, productId, token, fresh ->
+            val o = JSONObject().put("plan", plan).put("productId", productId).put("token", token).put("fresh", fresh)
+            webRef?.evaluateJavascript("window.SBShellPurchase&&SBShellPurchase($o)", null)
+        }
+        billing.onState = { plan, msg ->
+            webRef?.evaluateJavascript("window.SBShellPlayState&&SBShellPlayState(${JSONObject.quote(plan)},${JSONObject.quote(msg)})", null)
+            if (msg.isNotBlank()) Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+        }
+        onDispose { billing.end(); retry.stop() }
+    }
+
+    // the internet came back while a page could not load: reload by itself
+    DisposableEffect(Unit) {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) { main.post { if (state.offline) { webRef?.settings?.cacheMode = WebSettings.LOAD_DEFAULT; webRef?.reload() } } }
+        }
+        runCatching { cm?.registerDefaultNetworkCallback(cb) }
+        onDispose { runCatching { cm?.unregisterNetworkCallback(cb) } }
+    }
+
+    // the WebView follows the screen: paused in the background (timers, video), its cookies written to disk
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val obs = LifecycleEventObserver { _, e ->
+            when (e) {
+                Lifecycle.Event.ON_PAUSE -> { webRef?.onPause(); CookieManager.getInstance().flush() }
+                Lifecycle.Event.ON_RESUME -> webRef?.onResume()
+                else -> {}
+            }
+        }
+        lifecycle.addObserver(obs)
+        onDispose { lifecycle.removeObserver(obs) }
+    }
+
+    // a link from a notification or another app while the app is open
+    LaunchedEffect(openUrl, webRef) {
+        val w = webRef ?: return@LaunchedEffect
+        if (openUrl != null) { w.loadUrl(openUrl); onOpenHandled() }
+    }
+
+    // status bar in the colour of the page's own header, as the page is shown
+    LaunchedEffect(state.darkIcons) {
+        WindowCompat.getInsetsController(activity.window, activity.window.decorView).isAppearanceLightStatusBars = state.darkIcons
+    }
+
+    BackHandler {
+        val w = webRef
+        when {
+            w != null && w.canGoBack() -> w.goBack()
+            else -> activity.moveTaskToBack(true)
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(state.barColor)) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars).union(WindowInsets.ime))) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx ->
+                    FrameLayout(ctx).apply {
+                        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                    }
+                },
+                update = { frame ->
+                    if (frame.tag != generation) {
+                        frame.tag = generation
+                        frame.removeAllViews()
+                        webRef?.let { old -> runCatching { old.stopLoading(); old.destroy() } }
+                        val w = buildWebView(
+                            activity, state, billing, shellJs, retry,
+                            onFile = { cb, params ->
+                                fileCallback?.onReceiveValue(null)
+                                fileCallback = cb
+                                val i = runCatching { params.createIntent() }.getOrNull()
+                                if (i == null) { cb.onReceiveValue(null); fileCallback = null; false }
+                                else runCatching { picker.launch(i); true }.getOrElse { cb.onReceiveValue(null); fileCallback = null; false }
+                            },
+                            onRendererGone = { main.post { state.firstPaint = false; generation++ } },
+                            web = { webRef },
+                        )
+                        frame.addView(w, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                        webRef = w
+                        w.loadUrl(if (generation == 0) startUrl else (w.url ?: BuildConfig.SITE_URL))
+                    }
+                },
+            )
+            // a thin bar while a page loads, as a phone browser shows; the page stays usable under it
+            if (state.firstPaint && state.progress in 1..99) {
+                LinearProgressIndicator(
+                    progress = { state.progress / 100f },
+                    modifier = Modifier.fillMaxWidth().height(2.dp).align(Alignment.TopCenter),
+                    color = Color(0xFF38BDF8), trackColor = Color.Transparent,
+                )
+            }
+            AnimatedVisibility(visible = !state.firstPaint && !state.offline, exit = fadeOut()) { Splash(state.progress) }
+            if (state.offline) Offline(onRetry = { state.offline = false; retry.reset(); webRef?.reload() })
+        }
+    }
+}
+
+/** reloads a page that failed to load, sooner first and then less often, while the app is open; never gives up with an error wall */
+private class ShellRetry {
+    private var tries = 0
+    private var pending: Runnable? = null
+    fun schedule(web: () -> WebView?) {
+        stop()
+        val delay = listOf(2_000L, 4_000L, 8_000L, 15_000L, 30_000L).getOrElse(tries) { 30_000L }
+        tries++
+        pending = Runnable { web()?.reload() }.also { main.postDelayed(it, delay) }
+    }
+    fun reset() { tries = 0; stop() }
+    fun stop() { pending?.let { main.removeCallbacks(it) }; pending = null }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Suppress("DEPRECATION")
+private fun buildWebView(
+    activity: Activity,
+    state: ShellState,
+    billing: ShellBilling,
+    shellJs: String,
+    retry: ShellRetry,
+    onFile: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Boolean,
+    onRendererGone: () -> Unit,
+    web: () -> WebView?,
+): WebView {
+    val w = WebView(activity)
+    WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+    val ua = w.settings.userAgentString + " $SHELL_UA/${BuildConfig.VERSION_NAME}"
+    w.settings.apply {
+        javaScriptEnabled = true
+        domStorageEnabled = true
+        databaseEnabled = true
+        cacheMode = WebSettings.LOAD_DEFAULT
+        allowFileAccess = false
+        allowContentAccess = false
+        mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        javaScriptCanOpenWindowsAutomatically = true
+        setSupportMultipleWindows(true)
+        loadWithOverviewMode = true
+        useWideViewPort = true
+        setSupportZoom(true)
+        builtInZoomControls = true
+        displayZoomControls = false
+        textZoom = 100
+        mediaPlaybackRequiresUserGesture = true
+        userAgentString = ua
+    }
+    w.overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+    w.isVerticalScrollBarEnabled = true
+    CookieManager.getInstance().setAcceptCookie(true)
+    CookieManager.getInstance().setAcceptThirdPartyCookies(w, true)
+    w.addJavascriptInterface(ShellHost(activity, web, billing) { title -> printPage(activity, w, title) }, "SBShell")
+
+    // the page script runs before the site's own scripts on every page of the site (falls back to page start / finish on old WebViews)
+    val docStart = shellJs.isNotBlank() && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+    if (docStart) runCatching {
+        val origin = Uri.parse(BuildConfig.SITE_URL).let { "${it.scheme}://${it.host}" + if (it.port > 0) ":${it.port}" else "" }
+        WebViewCompat.addDocumentStartJavaScript(w, shellJs, setOf(origin, origin.replace("://", "://www.")))
+    }
+
+    w.setDownloadListener { url, _, disposition, mime, _ ->
+        val u = Uri.parse(url)
+        when (u.scheme) {
+            "http", "https" -> ShellFiles.download(activity, url, ua, disposition, mime)
+            "data", "blob" -> w.evaluateJavascript("(function(){var a=document.createElement('a');a.href=${JSONObject.quote(url)};a.click();})()", null)
+        }
+    }
+
+    w.webViewClient = object : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            val uri = request.url
+            if ((uri.scheme == "https" || uri.scheme == "http") && isSite(uri)) {
+                // no installing apps from the website inside the Play app (the APK is for people who have no Play Store)
+                if (uri.path.orEmpty().startsWith("/download/apk")) { Toast.makeText(activity, "You already have the SpaceBook app.", Toast.LENGTH_SHORT).show(); return true }
+                return false
+            }
+            if (uri.scheme == "about" || uri.scheme == "javascript") return false
+            return openOutside(activity, uri)
+        }
+
+        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+            state.failed = false
+            // never more than a few seconds of the start screen: a slow page shows what it has, as a browser does
+            main.postDelayed({ if (!state.failed) state.firstPaint = true }, 8_000)
+            if (!docStart && shellJs.isNotBlank() && isSite(Uri.parse(url))) view.evaluateJavascript(shellJs, null)
+        }
+
+        override fun onPageCommitVisible(view: WebView, url: String) {
+            if (!state.failed) state.firstPaint = true
+        }
+
+        override fun onPageFinished(view: WebView, url: String) {
+            if (state.failed) return
+            state.firstPaint = true
+            state.offline = false
+            if (view.settings.cacheMode != WebSettings.LOAD_DEFAULT && online(activity)) view.settings.cacheMode = WebSettings.LOAD_DEFAULT
+            retry.reset()
+            if (!isSite(Uri.parse(url))) return
+            if (!docStart && shellJs.isNotBlank()) view.evaluateJavascript(shellJs, null)
+            readBarColor(view, state)
+        }
+
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (!request.isForMainFrame) return
+            // the site's service worker answers offline pages it has seen; this is a page it has never seen, with no internet
+            state.failed = true
+            // no internet: the copy the WebView kept of this page, if it has one
+            if (!online(activity) && view.settings.cacheMode != WebSettings.LOAD_CACHE_ELSE_NETWORK) {
+                view.settings.cacheMode = WebSettings.LOAD_CACHE_ELSE_NETWORK
+                main.post { view.reload() }
+                return
+            }
+            if (online(activity)) view.settings.cacheMode = WebSettings.LOAD_DEFAULT
+            state.offline = true
+            retry.schedule(web)
+        }
+
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            // the page's renderer was killed (low memory): a fresh WebView, not a crash of the whole app
+            (view.parent as? ViewGroup)?.removeView(view)
+            runCatching { view.destroy() }
+            onRendererGone()
+            return true
+        }
+    }
+
+    w.webChromeClient = object : WebChromeClient() {
+        override fun onProgressChanged(view: WebView, newProgress: Int) { state.progress = newProgress }
+
+        override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean = onFile(cb, params)
+
+        override fun onPermissionRequest(request: android.webkit.PermissionRequest) = request.deny()
+
+        override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: android.webkit.GeolocationPermissions.Callback?) { callback?.invoke(origin, false, false) }
+
+        // target=_blank / window.open: a page of the site opens here, anything else outside the app
+        override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
+            val probe = WebView(activity)
+            probe.webViewClient = object : WebViewClient() {
+                var done = false
+                fun route(v: WebView, uri: Uri) {
+                    if (done) return
+                    done = true
+                    if ((uri.scheme == "https" || uri.scheme == "http") && isSite(uri)) view.loadUrl(uri.toString()) else if (uri.scheme != "about") openOutside(activity, uri)
+                    main.post { runCatching { v.stopLoading(); v.destroy() } }
+                }
+                override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean { route(v, request.url); return true }
+                override fun onPageStarted(v: WebView, url: String, favicon: Bitmap?) { if (url != "about:blank") route(v, Uri.parse(url)) }
+            }
+            val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
+            transport.webView = probe
+            resultMsg.sendToTarget()
+            return true
+        }
+    }
+    return w
+}
+
+/** the colour of the page's header (or its theme-color) for the status bar behind it */
+private fun readBarColor(view: WebView, state: ShellState) {
+    val js = "(function(){var m=document.querySelector('meta[name=theme-color]');var e=document.querySelector('header,.sb-header,.topbar,.sbh,#header')||document.body;" +
+        "var c=getComputedStyle(e).backgroundColor;if(!c||c==='rgba(0, 0, 0, 0)'||c==='transparent'){c=getComputedStyle(document.body).backgroundColor;}" +
+        "if((!c||c==='rgba(0, 0, 0, 0)')&&m)c=m.content;return c||'';})()"
+    view.evaluateJavascript(js) { raw ->
+        val s = raw?.trim('"').orEmpty()
+        parseCss(s)?.let { c ->
+            state.barColor = c
+            val lum = 0.299 * c.red + 0.587 * c.green + 0.114 * c.blue
+            state.darkIcons = lum > 0.6
+        }
+    }
+}
+
+private fun parseCss(s: String): Color? {
+    Regex("rgba?\\(\\s*(\\d+)[ ,]+(\\d+)[ ,]+(\\d+)(?:[ ,/]+([\\d.]+))?").find(s)?.let { m ->
+        val a = m.groupValues[4].toFloatOrNull() ?: 1f
+        if (a < 0.5f) return null
+        return Color(m.groupValues[1].toInt(), m.groupValues[2].toInt(), m.groupValues[3].toInt())
+    }
+    if (s.startsWith("#") && (s.length == 7 || s.length == 4)) return runCatching { Color(android.graphics.Color.parseColor(if (s.length == 4) "#" + s.drop(1).map { "$it$it" }.joinToString("") else s)) }.getOrNull()
+    return null
+}
+
+/** window.print(): Android's print window, as Chrome opens it (save as PDF or a printer) */
+private fun printPage(activity: Activity, w: WebView, title: String) {
+    runCatching {
+        val pm = activity.getSystemService(Context.PRINT_SERVICE) as android.print.PrintManager
+        val name = title.ifBlank { "SpaceBook" }
+        pm.print(name, w.createPrintDocumentAdapter(name), android.print.PrintAttributes.Builder().build())
+    }.onFailure { Toast.makeText(activity, "Printing is not available on this phone.", Toast.LENGTH_LONG).show() }
+}
+
+@Composable
+private fun Splash(progress: Int) {
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFF0B1A3A)),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Image(painterResource(R.drawable.sb_logo), contentDescription = null, modifier = Modifier.size(88.dp))
+        Spacer(Modifier.height(18.dp))
+        Text("SpaceBook", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(18.dp))
+        LinearProgressIndicator(
+            progress = { (progress.coerceAtLeast(5)) / 100f },
+            modifier = Modifier.padding(horizontal = 64.dp).fillMaxWidth().height(3.dp),
+            color = Color(0xFF38BDF8), trackColor = Color.White.copy(alpha = .15f),
+        )
+    }
+}
+
+@Composable
+private fun Offline(onRetry: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFF0B1A3A)).padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text("📡", fontSize = 44.sp)
+        Spacer(Modifier.height(14.dp))
+        Text("Waiting for the internet", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+        Text("SpaceBook opens by itself as soon as you are online. Books you downloaded for offline open without the internet.",
+            color = Color.White.copy(alpha = .8f), fontSize = 14.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(20.dp))
+        Text("Retry now", color = Color(0xFF38BDF8), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clickable(onClick = onRetry).padding(12.dp))
+    }
+}

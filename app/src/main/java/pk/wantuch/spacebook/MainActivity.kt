@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         gate = ExpiryGate.forApp(this)
         lock = gate.check()
+        if (pk.wantuch.spacebook.ui.Features.WEB_SHELL) { shellCreate(); return }
         lifecycleScope.launch {
             app.entitlements.collect {
                 lock = gate.check()
@@ -72,10 +73,22 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** the app as the live website (ui/shell/WebShell.kt); the expiry lock still comes first */
+    private var shellOpen: String? by mutableStateOf(null)
+    private fun shellCreate() {
+        val start = pk.wantuch.spacebook.ui.shell.shellStartUrl(intent)
+        setContent {
+            val isLocked = lock !is LockState.Open && lock !is LockState.Counting
+            if (isLocked) SpaceBookTheme(0, 100) { LockScreen(state = lock) { code -> gate.tryUnlock(code).also { lock = gate.check() } } }
+            else pk.wantuch.spacebook.ui.shell.WebShellScreen(start, shellOpen, onOpenHandled = { shellOpen = null })
+        }
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         openRequest = intent.getStringExtra(EXTRA_OPEN)
+        if (pk.wantuch.spacebook.ui.Features.WEB_SHELL && intent.data != null) shellOpen = pk.wantuch.spacebook.ui.shell.shellStartUrl(intent)
     }
 
     companion object { const val EXTRA_OPEN = "open" }
@@ -84,6 +97,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         lock = gate.check()
+        if (pk.wantuch.spacebook.ui.Features.WEB_SHELL) return
         app.onForeground()   // a plan bought on the website (or approved later) and other changes on the site show without closing the app
     }
 }
