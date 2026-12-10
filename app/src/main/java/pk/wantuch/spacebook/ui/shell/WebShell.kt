@@ -148,6 +148,128 @@ private class ShellHost(
 
     @JavascriptInterface fun print(title: String) = main.post { printer(title) }
 
+    /** "Update the app" on the Home card (public/sb-offapp.js): the app's page in the Play Store (its website when the Play Store app is missing) */
+    @JavascriptInterface fun openStore(packageId: String) = main.post {
+        val id = packageId.trim().ifBlank { "pk.wantuch.spacebook" }.filter { it.isLetterOrDigit() || it == '.' || it == '_' }
+        openOutside(activity, Uri.parse("market://details?id=$id"))
+    }
+
+    /** false on a rooted phone, an emulator or with a debugger attached (security/Integrity.deviceSafe): public/sb-offapp.js then refuses the
+     *  whole-app offline download with an Urdu message; online reading still works */
+    @JavascriptInterface fun deviceTrusted(): Boolean = runCatching { pk.wantuch.spacebook.security.Integrity.deviceSafe(activity) }.getOrDefault(true)
+
+    /** The whole-app offline download (public/sb-offapp.js): an ongoing, quiet notification with a progress bar while it runs
+     *  (pct 0..100), removed with pct -1. Tapping it opens the app. On Android 13+ the notification permission is asked once, at the first download. */
+    @JavascriptInterface fun offlineProgress(pct: Int, text: String) = main.post {
+        runCatching {
+            val nm = activity.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            val id = 9400
+            if (pct < 0) { nm.cancel(id); return@runCatching }
+            if (Build.VERSION.SDK_INT >= 33 && activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                val prefs = activity.getSharedPreferences("sb_shell", Context.MODE_PRIVATE)
+                if (!prefs.getBoolean("asked_notify", false)) {
+                    prefs.edit().putBoolean("asked_notify", true).apply()
+                    activity.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 77)
+                }
+                return@runCatching
+            }
+            if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel("offline") == null)
+                nm.createNotificationChannel(android.app.NotificationChannel("offline", "Offline download", android.app.NotificationManager.IMPORTANCE_LOW))
+            val open = activity.packageManager.getLaunchIntentForPackage(activity.packageName)?.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            val pi = open?.let { android.app.PendingIntent.getActivity(activity, id, it, android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT) }
+            val p = pct.coerceIn(0, 100)
+            val n = androidx.core.app.NotificationCompat.Builder(activity, "offline")
+                .setSmallIcon(android.R.drawable.stat_sys_download)
+                .setContentTitle("SpaceBook آف لائن ڈاؤن لوڈ")
+                .setContentText(text.ifBlank { "$p%" })
+                .setProgress(100, p, false)
+                .setOngoing(p < 100)
+                .setOnlyAlertOnce(true)
+                .setPriority(androidx.core.app.NotificationCompat.PRIORITY_LOW)
+                .apply { if (pi != null) setContentIntent(pi) }
+                .build()
+            nm.notify(id, n)
+        }
+    }
+
+    /** The chapter PDF (public/js/sb_chapter_tools.js): the page's print layout (its page view) is written straight into a PDF with no
+     *  print dialog (android.print.SbPdfWriter), as Chrome's "Save as PDF" does: a few seconds for a whole chapter, sharp text, small file,
+     *  where drawing every page as a picture in the page took minutes on a phone. The page hears window.SBPdfSaved(true|false). */
+    /** The same, from a page of its own (the chapter's page view as a whole HTML document): laid out in a hidden WebView of its own, so the
+     *  student keeps reading and using the app while the PDF is written, and only the chapter (not the whole site page) is laid out. */
+    @JavascriptInterface fun savePdfHtml(title: String, html: String) = main.post {
+        val root = activity.window?.decorView as? android.view.ViewGroup
+        if (root == null || html.isBlank()) { js("window.SBPdfSaved&&SBPdfSaved(false)"); return@post }
+        val pw = WebView(activity)
+        pw.settings.javaScriptEnabled = false
+        pw.settings.loadsImagesAutomatically = true
+        pw.alpha = 0f
+        pw.isFocusable = false
+        pw.importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        root.addView(pw, 0, android.view.ViewGroup.LayoutParams(activity.resources.displayMetrics.widthPixels, activity.resources.displayMetrics.heightPixels))
+        var started = false
+        val cleanup = { runCatching { root.removeView(pw); pw.destroy() } }
+        val go = Runnable {
+            if (started) return@Runnable
+            started = true
+            writePdf(pw, title) { ok -> cleanup(); js("window.SBPdfSaved&&SBPdfSaved(${ok})") }
+        }
+        pw.webViewClient = object : android.webkit.WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String?) { main.postDelayed(go, 700) }   // pictures and fonts settle
+        }
+        main.postDelayed(go, 30000)   // a picture that never answers does not hold the PDF
+        pw.loadDataWithBaseURL("https://spacebook.pk/", html, "text/html", "utf-8", null)
+    }
+
+    private fun writePdf(w: WebView, title: String, done: (Boolean) -> Unit) {
+        val name = title.replace(Regex("[\\\\/:*?\"<>|]+"), " ").trim().ifBlank { "SpaceBook" }.take(110)
+        val tmp = java.io.File(java.io.File(activity.cacheDir, "pdf-make").apply { mkdirs() }, "make-${System.currentTimeMillis()}.pdf")
+        val fd = runCatching { android.os.ParcelFileDescriptor.open(tmp, android.os.ParcelFileDescriptor.MODE_READ_WRITE or android.os.ParcelFileDescriptor.MODE_CREATE or android.os.ParcelFileDescriptor.MODE_TRUNCATE) }.getOrNull()
+        if (fd == null) { done(false); return }
+        val attrs = android.print.PrintAttributes.Builder()
+            .setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4)
+            .setResolution(android.print.PrintAttributes.Resolution("pdf", "pdf", 300, 300))
+            .setMinMargins(android.print.PrintAttributes.Margins.NO_MARGINS)
+            .build()
+        runCatching {
+            android.print.SbPdfWriter.write(w.createPrintDocumentAdapter(name), attrs, fd) { ok ->
+                runCatching { fd.close() }
+                main.post {
+                    val bytes = if (ok) runCatching { tmp.readBytes() }.getOrNull() else null
+                    tmp.delete()
+                    if (bytes == null || bytes.isEmpty()) done(false)
+                    else { ShellFiles.save(activity, "$name.pdf", "application/pdf", bytes); done(true) }
+                }
+            }
+        }.onFailure { runCatching { fd.close() }; tmp.delete(); done(false) }
+    }
+
+    @JavascriptInterface fun savePdf(title: String) = main.post {
+        val w = web()
+        if (w == null) { js("window.SBPdfSaved&&SBPdfSaved(false)"); return@post }
+        val name = title.replace(Regex("[\\\\/:*?\"<>|]+"), " ").trim().ifBlank { "SpaceBook" }.take(110)
+        val tmp = java.io.File(java.io.File(activity.cacheDir, "pdf-make").apply { mkdirs() }, "make-${System.currentTimeMillis()}.pdf")
+        val fail = { tmp.delete(); js("window.SBPdfSaved&&SBPdfSaved(false)") }
+        val fd = runCatching { android.os.ParcelFileDescriptor.open(tmp, android.os.ParcelFileDescriptor.MODE_READ_WRITE or android.os.ParcelFileDescriptor.MODE_CREATE or android.os.ParcelFileDescriptor.MODE_TRUNCATE) }.getOrNull()
+        if (fd == null) { fail(); return@post }
+        val attrs = android.print.PrintAttributes.Builder()
+            .setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4)
+            .setResolution(android.print.PrintAttributes.Resolution("pdf", "pdf", 300, 300))
+            .setMinMargins(android.print.PrintAttributes.Margins.NO_MARGINS)
+            .build()
+        runCatching {
+            android.print.SbPdfWriter.write(w.createPrintDocumentAdapter(name), attrs, fd) { ok ->
+                runCatching { fd.close() }
+                main.post {
+                    val bytes = if (ok) runCatching { tmp.readBytes() }.getOrNull() else null
+                    tmp.delete()
+                    if (bytes == null || bytes.isEmpty()) fail()
+                    else { ShellFiles.save(activity, "$name.pdf", "application/pdf", bytes); js("window.SBPdfSaved&&SBPdfSaved(true)") }
+                }
+            }
+        }.onFailure { runCatching { fd.close() }; fail() }
+    }
+
     @JavascriptInterface fun saveFile(name: String, mime: String, b64: String) {
         val bytes = runCatching { Base64.decode(b64, Base64.DEFAULT) }.getOrNull()
         if (bytes == null || bytes.isEmpty()) { toast("Could not save the file."); return }
@@ -203,7 +325,8 @@ object ShellFiles {
                 values.clear(); values.put(MediaStore.Downloads.IS_PENDING, 0)
                 resolver.update(uri, values, null, null)
                 Toast.makeText(ctx, "Saved to Downloads: $name", Toast.LENGTH_LONG).show()
-                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                // the student stays in SpaceBook: no other app is opened; the notification opens the file when they want it
+                savedNotice(ctx, name, Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
             } else {
                 val dir = java.io.File(ctx.cacheDir, "exports").apply { mkdirs() }
                 val file = java.io.File(dir, name).apply { writeBytes(bytes) }
@@ -212,6 +335,24 @@ object ShellFiles {
                 ctx.startActivity(Intent.createChooser(send, "Save or send").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
         }.onFailure { Toast.makeText(ctx, "Could not save the file.", Toast.LENGTH_LONG).show() }
+    }
+
+    private fun savedNotice(ctx: Context, name: String, open: Intent) {
+        runCatching {
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel("downloads") == null)
+                nm.createNotificationChannel(android.app.NotificationChannel("downloads", "Downloads", android.app.NotificationManager.IMPORTANCE_DEFAULT))
+            val id = (System.currentTimeMillis() % 100000).toInt() + 9500
+            val pi = android.app.PendingIntent.getActivity(ctx, id, open, android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+            val n = androidx.core.app.NotificationCompat.Builder(ctx, "downloads")
+                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle("Saved in Downloads")
+                .setContentText(name)
+                .setContentIntent(pi)
+                .setAutoCancel(true)
+                .build()
+            nm.notify(id, n)
+        }
     }
 
     /** a normal download link of the site (http/https): the phone's download manager, with this page's sign-in */
@@ -241,6 +382,10 @@ private fun openOutside(ctx: Context, uri: Uri): Boolean {
         ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
     } catch (e: ActivityNotFoundException) {
+        if (uri.scheme == "market") {   // no Play Store app: the Play Store website
+            runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?" + uri.encodedQuery.orEmpty())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            return true
+        }
         if (uri.scheme == "intent") runCatching { Intent.parseUri(s, Intent.URI_INTENT_SCHEME).getStringExtra("browser_fallback_url") }.getOrNull()?.let {
             runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         } ?: Toast.makeText(ctx, "No app on this phone can open this link.", Toast.LENGTH_SHORT).show()
@@ -276,9 +421,10 @@ fun WebShellScreen(startUrl: String, openUrl: String?, onOpenHandled: () -> Unit
             val o = JSONObject().put("plan", plan).put("productId", productId).put("token", token).put("fresh", fresh)
             webRef?.evaluateJavascript("window.SBShellPurchase&&SBShellPurchase($o)", null)
         }
-        billing.onState = { plan, msg ->
-            webRef?.evaluateJavascript("window.SBShellPlayState&&SBShellPlayState(${JSONObject.quote(plan)},${JSONObject.quote(msg)})", null)
-            if (msg.isNotBlank()) Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+        billing.onState = { plan, msg, kind ->
+            webRef?.evaluateJavascript("window.SBShellPlayState&&SBShellPlayState(${JSONObject.quote(plan)},${JSONObject.quote(msg)},${JSONObject.quote(kind)})", null)
+            // "unavailable": the page shows its own dialog (sb-plans.js playUnavailable), no toast on top of it
+            if (msg.isNotBlank() && kind != "unavailable") Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
         }
         onDispose { billing.end(); retry.stop() }
     }
@@ -318,12 +464,26 @@ fun WebShellScreen(startUrl: String, openUrl: String?, onOpenHandled: () -> Unit
         WindowCompat.getInsetsController(activity.window, activity.window.decorView).isAppearanceLightStatusBars = state.darkIcons
     }
 
+    // The phone's Back asks the page first (window.SBPhoneBack in the site's sb-mobile.js): it closes the menu / a window / Ask AI, or goes
+    // back one step inside the page (class → its books → a book → ...), the same as the header's Back. "browser" = the page has nothing of its
+    // own: the WebView's history; "exit" = on Home with nothing before: the app goes to the background.
     BackHandler {
         val w = webRef
-        when {
-            w != null && w.canGoBack() -> w.goBack()
-            else -> activity.moveTaskToBack(true)
-        }
+        fun browserBack() { if (w != null && w.canGoBack()) w.goBack() else activity.moveTaskToBack(true) }
+        if (w == null || state.offline) { browserBack(); return@BackHandler }
+        runCatching {
+            w.evaluateJavascript("(function(){try{return window.SBPhoneBack?String(window.SBPhoneBack()):'browser'}catch(e){return 'browser'}})()") { r ->
+                when (r?.trim('"')) {
+                    "done" -> Unit
+                    "exit" -> activity.moveTaskToBack(true)
+                    // the page's own history (Board Exam, Plans): the WebView's; with none to go back in (entries added without a tap
+                    // are skipped by the WebView), the page's own Back once more, and only then the background
+                    else -> if (w.canGoBack()) w.goBack() else w.evaluateJavascript("(function(){try{return window.SBPhoneBack?String(window.SBPhoneBack(true)):'exit'}catch(e){return 'exit'}})()") { r2 ->
+                        if (r2?.trim('"') != "done") activity.moveTaskToBack(true)
+                    }
+                }
+            }
+        }.onFailure { browserBack() }
     }
 
     Box(Modifier.fillMaxSize().background(state.barColor)) {
@@ -593,12 +753,18 @@ private fun Offline(onRetry: () -> Unit) {
     ) {
         Text("📡", fontSize = 44.sp)
         Spacer(Modifier.height(14.dp))
-        Text("Waiting for the internet", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        // shown only when the page itself could not load: no internet and nothing kept on the phone yet (the very first start, before the
+        // site's service worker was installed). After one online start the service worker opens SpaceBook and downloaded books offline.
+        Text("براہِ کرم ایک بار انٹرنیٹ سے جڑیں", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(10.dp))
+        Text("پہلی بار SpaceBook کھولنے کے لیے ایک بار انٹرنیٹ ضروری ہے۔ اس کے بعد آف لائن ڈاؤن لوڈ کی ہوئی کتابیں بغیر انٹرنیٹ کے کھلیں گی۔",
+            color = Color.White.copy(alpha = .85f), fontSize = 16.sp, lineHeight = 26.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
-        Text("SpaceBook opens by itself as soon as you are online. Books you downloaded for offline open without the internet.",
-            color = Color.White.copy(alpha = .8f), fontSize = 14.sp, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(20.dp))
-        Text("Retry now", color = Color(0xFF38BDF8), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.clickable(onClick = onRetry).padding(12.dp))
+        Text("Please connect to the internet once. SpaceBook opens by itself as soon as you are online.",
+            color = Color.White.copy(alpha = .6f), fontSize = 13.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(22.dp))
+        Text("دوبارہ کوشش کریں  ·  Retry", color = Color(0xFF0B1A3A), fontSize = 16.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.background(Color(0xFF38BDF8), androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+                .clickable(onClick = onRetry).padding(horizontal = 26.dp, vertical = 12.dp))
     }
 }

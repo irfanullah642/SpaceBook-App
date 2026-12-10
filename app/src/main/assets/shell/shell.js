@@ -111,8 +111,8 @@
       try { document.dispatchEvent(new CustomEvent('sbshell:purchase', { detail: { ok: false, plan: p.plan, error: '' } })); } catch (e) { /* old WebView */ }
     });
   };
-  window.SBShellPlayState = function (plan, msg) {
-    try { document.dispatchEvent(new CustomEvent('sbshell:purchase', { detail: { ok: false, plan: plan, error: msg || '' } })); } catch (e) { /* old WebView */ }
+  window.SBShellPlayState = function (plan, msg, kind) {
+    try { document.dispatchEvent(new CustomEvent('sbshell:purchase', { detail: { ok: false, plan: plan, error: msg || '', kind: kind || '' } })); } catch (e) { /* old WebView */ }
   };
   try { H.pageReady(location.href); } catch (e) { /* older app */ }
 })();

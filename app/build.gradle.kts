@@ -29,8 +29,8 @@ android {
         applicationId = "pk.wantuch.spacebook"
         minSdk = 24
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.0.6"
+        versionCode = 16
+        versionName = "1.1.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // only a salted hash of the unlock code is in the app (tools/make_unlock.js writes unlock.properties)
         buildConfigField("String", "UNLOCK_SALT", "\"${unlockProps.getProperty("salt", "00")}\"")
@@ -54,6 +54,12 @@ android {
             val siteUrl = providers.gradleProperty("spacebook.siteUrl").orNull ?: "https://spacebook.pk/"
             buildConfigField("String", "SITE_URL", "\"$siteUrl\"")
             buildConfigField("long", "EXPIRES_AT_MILLIS", expiryMillis(debugExpireDays))
+            // -Pspacebook.minifyDebug=true: a test build shrunk like the release one (to try the real size and R8 rules on a phone)
+            if (providers.gradleProperty("spacebook.minifyDebug").orNull == "true") {
+                isMinifyEnabled = true
+                isShrinkResources = true
+                proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            }
         }
         release {
             buildConfigField("String", "SITE_URL", "\"https://spacebook.pk/\"")
@@ -61,7 +67,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug")
+            // no debug signing for release (2026-12-10 Play review): Play refuses a debug-signed bundle. Sign it with the upload key in
+            // Android Studio (Build > Generate Signed App Bundle). Never pass -Pspacebook.certSha256 with the UPLOAD key's SHA-256: Play App Signing
+            // re-signs the app with Google's app signing key, so that pin would close the Play copy at start (use the App signing key SHA from Play Console).
         }
     }
 
@@ -74,6 +82,13 @@ android {
     // for offline reading). Pass -Pspacebook.bundleBooks=true to ship them (books-bundle/books, made by tools/app/pack_books.js; ~420 MB).
     if (providers.gradleProperty("spacebook.bundleBooks").orNull == "true") {
         sourceSets["main"].assets.srcDir(rootProject.file("books-bundle"))
+    }
+
+    // 2026-12-08: the app is the live website in a WebView (ui/Features.WEB_SHELL), so the old native screens' files (book covers, MCQ banks,
+    // the site copy, ~100 MB) are left out: only src/shell/assets (shell/shell.js) is packed. -Pspacebook.nativeAssets=true packs them again
+    // for a native build.
+    if (providers.gradleProperty("spacebook.nativeAssets").orNull != "true") {
+        sourceSets["main"].assets.setSrcDirs(listOf("src/shell/assets"))
     }
 
     buildFeatures {

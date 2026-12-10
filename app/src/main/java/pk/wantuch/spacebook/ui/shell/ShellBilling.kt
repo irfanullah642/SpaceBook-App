@@ -14,6 +14,7 @@ import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import android.os.Handler
+import android.util.Log
 import android.os.Looper
 import pk.wantuch.spacebook.billing.PlayBilling
 
@@ -29,6 +30,7 @@ import pk.wantuch.spacebook.billing.PlayBilling
  * The products and the account tag are the same as the native Plans screen's ([PlayBilling.PRODUCTS], [PlayBilling.accountTag]).
  */
 class ShellBilling(context: Context) : PurchasesUpdatedListener {
+    private val context = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var products: Map<String, ProductDetails> = emptyMap()
     /** tokens sent to the page and not answered yet: never sent twice at once */
@@ -36,8 +38,13 @@ class ShellBilling(context: Context) : PurchasesUpdatedListener {
 
     /** (plan, productId, purchaseToken, fresh = bought just now), on the main thread: the page confirms it with the server */
     var onPurchase: (String, String, String, Boolean) -> Unit = { _, _, _, _ -> }
-    /** (plan, message): a state the page should show (pending, cancelled, failed), on the main thread */
-    var onState: (String, String) -> Unit = { _, _ -> }
+    /** (plan, message, kind): a state the page should show (pending, cancelled, failed), on the main thread.
+     *  kind "unavailable" = Google Play cannot sell it on this phone now (no Play, app/product not on Play): the page shows its own dialog. */
+    var onState: (String, String, String) -> Unit = { _, _, _ -> }
+    private fun state(plan: String, msg: String, kind: String = "") = onState(plan, msg, kind)
+    private val UNAVAILABLE = "Purchases aren't available right now. Please try again later."
+
+    @Volatile private var lastQuery = ""
 
     private var lastPlan = ""
 
@@ -64,6 +71,8 @@ class ShellBilling(context: Context) : PurchasesUpdatedListener {
         }).build()
         runCatching {
             client.queryProductDetailsAsync(params) { result, details ->
+                lastQuery = "code=${result.responseCode} ${result.debugMessage} found=${details.productDetailsList.map { it.productId }}"
+                Log.i(TAG, "products: $lastQuery")
                 if (result.responseCode == BillingClient.BillingResponseCode.OK) products = details.productDetailsList.associateBy { it.productId }
             }
         }
@@ -74,14 +83,15 @@ class ShellBilling(context: Context) : PurchasesUpdatedListener {
 
     fun buy(activity: Activity, plan: String, uid: Int) {
         val productId = PlayBilling.PRODUCTS[plan]
-        if (productId == null) { onState(plan, "This plan cannot be bought in the app."); return }
-        if (uid <= 0) { onState(plan, "Sign in first, then buy the plan."); return }
+        if (productId == null) { state(plan, UNAVAILABLE, "unavailable"); return }
+        if (uid <= 0) { state(plan, "Sign in first, then buy the plan."); return }
         connected { ok ->
-            if (!ok) { onState(plan, "Google Play is not available on this phone right now. Please try again later."); return@connected }
+            if (!ok) { Log.w(TAG, "Play Billing did not connect"); state(plan, UNAVAILABLE, "unavailable"); return@connected }
             val details = products[productId]
             if (details == null) {
+                Log.w(TAG, "no Play product $productId for ${context.packageName} ($lastQuery)")
                 load()
-                onState(plan, "This plan is not available in Google Play yet. Please try again in a moment.")
+                state(plan, UNAVAILABLE, "unavailable")
                 return@connected
             }
             lastPlan = plan
@@ -90,7 +100,10 @@ class ShellBilling(context: Context) : PurchasesUpdatedListener {
                 .setObfuscatedAccountId(PlayBilling.accountTag(uid))
                 .build()
             val r = runCatching { client.launchBillingFlow(activity, params) }.getOrNull()
-            if (r == null || r.responseCode != BillingClient.BillingResponseCode.OK) onState(plan, "Google Play could not be opened. Please try again.")
+            if (r == null || r.responseCode != BillingClient.BillingResponseCode.OK) {
+                Log.w(TAG, "launchBillingFlow: code=${r?.responseCode} ${r?.debugMessage}")
+                if (r != null && r.responseCode in NOT_SOLD) state(plan, UNAVAILABLE, "unavailable") else state(plan, "Google Play could not be opened. Please try again.")
+            }
         }
     }
 
@@ -98,9 +111,10 @@ class ShellBilling(context: Context) : PurchasesUpdatedListener {
         main.post {
             when (result.responseCode) {
                 BillingClient.BillingResponseCode.OK -> purchases.orEmpty().forEach { handle(it, true) }
-                BillingClient.BillingResponseCode.USER_CANCELED -> onState(lastPlan, "")
+                BillingClient.BillingResponseCode.USER_CANCELED -> state(lastPlan, "")
                 BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> restore()
-                else -> onState(lastPlan, "Google Play: the purchase did not go through. Please try again.")
+                in NOT_SOLD -> { Log.w(TAG, "purchase: code=${result.responseCode} ${result.debugMessage}"); state(lastPlan, UNAVAILABLE, "unavailable") }
+                else -> state(lastPlan, "Google Play: the purchase did not go through. Please try again.")
             }
         }
     }
@@ -119,7 +133,7 @@ class ShellBilling(context: Context) : PurchasesUpdatedListener {
     private fun handle(p: Purchase, fresh: Boolean) {
         val productId = p.products.firstOrNull { it in PlayBilling.PRODUCTS.values } ?: return
         val plan = PlayBilling.PRODUCTS.entries.firstOrNull { it.value == productId }?.key ?: return
-        if (p.purchaseState == Purchase.PurchaseState.PENDING) { if (fresh) onState(plan, "Your plan starts as soon as Google Play completes the payment."); return }
+        if (p.purchaseState == Purchase.PurchaseState.PENDING) { if (fresh) state(plan, "Your plan starts as soon as Google Play completes the payment."); return }
         if (p.purchaseState != Purchase.PurchaseState.PURCHASED) return
         if (!inFlight.add(p.purchaseToken)) return
         onPurchase(plan, productId, p.purchaseToken, fresh)
@@ -132,4 +146,14 @@ class ShellBilling(context: Context) : PurchasesUpdatedListener {
     }
 
     fun end() { runCatching { client.endConnection() } }
+
+    private companion object {
+        const val TAG = "ShellBilling"
+        /** answers that mean Google Play does not sell the plan to this app or phone (not a passing network error) */
+        val NOT_SOLD = setOf(
+            BillingClient.BillingResponseCode.BILLING_UNAVAILABLE, BillingClient.BillingResponseCode.ITEM_UNAVAILABLE,
+            BillingClient.BillingResponseCode.FEATURE_NOT_SUPPORTED, BillingClient.BillingResponseCode.DEVELOPER_ERROR,
+            BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE,
+        )
+    }
 }

@@ -42,4 +42,34 @@ object Integrity {
             context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES).signatures?.map { it.toByteArray() }.orEmpty()
         }
     }.getOrDefault(emptyList())
+
+    /**
+     * A phone the offline books may be downloaded to (2026-12-08, app hardening): not rooted, not an emulator, no debugger.
+     * Online reading works everywhere; only the whole-app offline download (public/sb-offapp.js, SBShell.deviceSafe) is refused here.
+     * Debug builds always pass, so the app can be tried on emulators.
+     */
+    fun deviceSafe(context: Context): Boolean {
+        if (BuildConfig.DEBUG) return true
+        if (android.os.Debug.isDebuggerConnected()) return false
+        return !rooted(context) && !emulator()
+    }
+
+    private fun rooted(context: Context): Boolean {
+        if (Build.TAGS?.contains("test-keys") == true) return true
+        val su = listOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/system/sd/xbin/su", "/system/bin/failsafe/su", "/data/local/su",
+            "/data/local/bin/su", "/data/local/xbin/su", "/su/bin/su", "/system/app/Superuser.apk", "/system/xbin/daemonsu", "/system/bin/.ext/su")
+        if (su.any { runCatching { java.io.File(it).exists() }.getOrDefault(false) }) return true
+        val apps = listOf("com.topjohnwu.magisk", "eu.chainfire.supersu", "com.koushikdutta.superuser", "com.noshufou.android.su", "me.weishu.kernelsu")
+        return apps.any { runCatching { context.packageManager.getPackageInfo(it, 0); true }.getOrDefault(false) }
+    }
+
+    private fun emulator(): Boolean {
+        val f = (Build.FINGERPRINT ?: "").lowercase()
+        val m = (Build.MODEL ?: "").lowercase()
+        val h = (Build.HARDWARE ?: "").lowercase()
+        val p = (Build.PRODUCT ?: "").lowercase()
+        return f.startsWith("generic") || f.contains("emulator") || f.contains("vbox") || m.contains("emulator") || m.contains("android sdk built for") ||
+            h.contains("goldfish") || h.contains("ranchu") || h.contains("vbox") || p.contains("sdk_gphone") || p.contains("emulator") ||
+            (Build.MANUFACTURER ?: "").contains("Genymotion", ignoreCase = true)
+    }
 }
