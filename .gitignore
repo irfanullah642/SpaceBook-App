@@ -39,3 +39,6 @@ __pycache__/
 hs_err_pid*.log
 books-bundle/
 wip-classtest/
+
+# built Play files (APK, AAB, store pictures): out/spdf-reader, made by the SPDF Reader build
+/out/

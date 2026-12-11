@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SPDF Reader</string>
+    <string name="open_file">Open SPDF file</string>
+    <string name="tagline_en">Opens SpaceBook .spdf files with no internet</string>
+    <string name="tagline_ur">SpaceBook کی ‎.spdf‎ فائلیں بغیر انٹرنیٹ کے کھولتا ہے</string>
+    <string name="recent">Recently opened</string>
+    <string name="no_recent">Files you open will be listed here.</string>
+    <string name="clear_recent">Clear list</string>
+    <string name="not_spdf">This is not an SPDF file</string>
+    <string name="cannot_read">Could not open this file</string>
+    <string name="too_big">This file is too big to open</string>
+    <string name="gone">This file is no longer available</string>
+</resources>

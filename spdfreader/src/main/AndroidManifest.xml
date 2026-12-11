@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDF Reader: opens SpaceBook .spdf files (and .sdf / older .sbk) with no internet. It asks for NO permissions at all. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.SpdfReader">
+
+        <!-- Home screen: "Open SPDF file" and the recently opened files. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- The reader. Files apps, WhatsApp and Downloads send .spdf as application/x-spacebook or, mostly, application/octet-stream;
+             the activity checks the file starts with "SDF1" or "SBK1" and says "This is not an SPDF file" otherwise. -->
+        <activity
+            android:name=".ReaderActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:documentLaunchMode="intoExisting"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/x-spacebook" />
+                <data android:mimeType="application/spdf" />
+                <data android:mimeType="application/x-spdf" />
+                <data android:mimeType="application/x-spacebook-sdf" />
+                <data android:mimeType="application/sbk" />
+                <data android:mimeType="application/x-sbk" />
+            </intent-filter>
+            <!-- application/octet-stream (and other generic types) only with a .spdf / .sdf / .sbk name -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/x-spacebook" />
+                <data android:mimeType="application/unknown" />
+                <data android:mimeType="binary/octet-stream" />
+                <data android:pathPattern=".*\\.spdf" />
+                <data android:pathPattern=".*\\..*\\.spdf" />
+                <data android:pathPattern=".*\\..*\\..*\\.spdf" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.spdf" />
+                <data android:pathPattern=".*\\.sdf" />
+                <data android:pathPattern=".*\\..*\\.sdf" />
+                <data android:pathPattern=".*\\..*\\..*\\.sdf" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.sdf" />
+                <data android:pathPattern=".*\\.sbk" />
+                <data android:pathPattern=".*\\..*\\.sbk" />
+                <data android:pathPattern=".*\\..*\\..*\\.sbk" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.sbk" />
+            </intent-filter>
+            <!-- any type, when the address ends in .spdf / .sdf / .sbk -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.spdf" />
+                <data android:pathPattern=".*\\..*\\.spdf" />
+                <data android:pathPattern=".*\\..*\\..*\\.spdf" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.spdf" />
+                <data android:pathPattern=".*\\.sdf" />
+                <data android:pathPattern=".*\\..*\\.sdf" />
+                <data android:pathPattern=".*\\..*\\..*\\.sdf" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.sdf" />
+                <data android:pathPattern=".*\\.sbk" />
+                <data android:pathPattern=".*\\..*\\.sbk" />
+                <data android:pathPattern=".*\\..*\\..*\\.sbk" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.sbk" />
+            </intent-filter>
+            <!-- Share from WhatsApp, Files, etc. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/x-spacebook" />
+                <data android:mimeType="application/spdf" />
+                <data android:mimeType="application/x-spdf" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
