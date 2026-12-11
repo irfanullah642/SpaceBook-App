@@ -272,14 +272,14 @@ private class ShellHost(
 
     /** A file made in the page. shell.js calls saveFile(name, mime, base64); the website's SDF download (public/js/sb_chapter_tools.js)
      *  calls saveFile(name, base64, mime). A JavaScript bridge cannot have two methods of the same name and size, so the one that looks
-     *  like a MIME type ("type/subtype", which base64 of a real file never is) is taken as the type. An SDF (.sdf, or the older .sbk)
+     *  like a MIME type ("type/subtype", which base64 of a real file never is) is taken as the type. An SPDF (.spdf, or the older .sdf / .sbk)
      *  is then offered in SpaceBook Reader (ui/sbk/SbkActivity.kt). */
     @JavascriptInterface fun saveFile(name: String, a: String, b: String) {
         val mimeLike = Regex("^[a-zA-Z0-9.+-]{1,60}/[a-zA-Z0-9.+-]{1,80}$")
         val (mime, b64) = if (!mimeLike.matches(a) && mimeLike.matches(b)) b to a else a to b
         val bytes = runCatching { Base64.decode(b64, Base64.DEFAULT) }.getOrNull()
         if (bytes == null || bytes.isEmpty()) { toast("Could not save the file."); return }
-        val sdf = name.lowercase().let { it.endsWith(".sdf") || it.endsWith(".sbk") }
+        val sdf = name.lowercase().let { it.endsWith(".spdf") || it.endsWith(".sdf") || it.endsWith(".sbk") }
         main.post {
             if (!sdf) { ShellFiles.save(activity, name, mime, bytes); return@post }
             val uri = ShellFiles.save(activity, name, mime.ifBlank { "application/x-spacebook" }, bytes, quiet = true)

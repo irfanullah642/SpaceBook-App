@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SpaceBook Reader · SDF files</title>
-<meta name="description" content="Open SpaceBook SDF (Smart Document Format) files: light, interactive books. Tap any sentence to see its meaning in Urdu, Pashto or Arabic.">
+<title>SpaceBook Reader · SPDF files</title>
+<meta name="description" content="Open SpaceBook SPDF (Smart PDF) files: light, interactive books. Tap any sentence to see its meaning in Urdu, Pashto or Arabic.">
 <meta name="theme-color" content="#0f172a">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:">
 <style>
@@ -186,17 +186,17 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
       <option value="ar">عربي</option>
     </select>
     <button id="sbkShare" class="sbk-btn sbk-ghost" hidden>Share</button>
-    <label class="sbk-btn">Open .sdf<input id="sbkFile" type="file" accept=".sdf,.sbk,application/x-spacebook" hidden></label>
+    <label class="sbk-btn">Open .spdf<input id="sbkFile" type="file" accept=".spdf,.sdf,.sbk,application/x-spacebook" hidden></label>
   </div>
 </header>
 
 <main id="sbkMain">
   <section id="sbkHome" class="sbk-home">
     <div class="sbk-drop" id="sbkDrop">
-      <div class="sbk-file-ico">.sdf</div>
+      <div class="sbk-file-ico">.spdf</div>
       <h1>Open a SpaceBook file</h1>
-      <p>An <b>SDF</b> (Smart Document Format) file is a SpaceBook book: very small, works on every phone and PC, and every sentence shows its meaning when you tap it.</p>
-      <label class="sbk-btn sbk-big">Choose an .sdf file<input id="sbkFile2" type="file" accept=".sdf,.sbk,application/x-spacebook" hidden></label>
+      <p>An <b>SPDF</b> (Smart PDF) file is a SpaceBook book: very small, works on every phone and PC, and every sentence shows its meaning when you tap it.</p>
+      <label class="sbk-btn sbk-big">Choose an .spdf file<input id="sbkFile2" type="file" accept=".spdf,.sdf,.sbk,application/x-spacebook" hidden></label>
       <p class="sbk-mute sbk-pc">On a PC you can also drop the file here.</p>
     </div>
   </section>
@@ -212,11 +212,11 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
   </div>
 </div>
 
-<footer class="sbk-foot">SpaceBook Reader · works with no internet · SDF files open only in SpaceBook</footer>
+<footer class="sbk-foot">SpaceBook Reader · works with no internet · SPDF files open only in SpaceBook</footer>
 <script>/*SBK_EMBED*/</script>
 <script>
-/* SpaceBook Reader: opens SDF (Smart Document Format, .sdf) files, and the older .sbk files (format: tools/sbk/sbk_format.cjs, keep
- * the two in step; Irfan 2026-12-11: the format is called SDF, magic "SDF1"; "SBK1" files still open).
+/* SpaceBook Reader: opens SPDF (Smart PDF, .spdf) files, and the older .sbk files (format: tools/sbk/sbk_format.cjs, keep
+ * the two in step; Irfan 2026-12-11: the format is called SPDF, magic "SDF1"; "SBK1" files still open).
  * Offline only (Irfan, 2026-12-11: ".sbk opens only in the PC program and the app, with no internet and no SpaceBook link"):
  * this page is carried inside SpaceBook Reader for Windows (tools/sbk/windows-reader) and the Android app (assets/sbk_reader.html),
  * which hand it the file as window.SBK_EMBED. "Open .sbk" and dropping a file on the page also work. The file is decrypted
@@ -242,20 +242,20 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
   /* ---------- open ---------- */
   async function unpack(buf) {
     const u8 = new Uint8Array(buf);
-    if (u8.length < 52 || !/^S(DF|BK)1$/.test(String.fromCharCode(u8[0], u8[1], u8[2], u8[3]))) throw new Error('This is not a SpaceBook SDF file.');
-    if (u8[4] !== 1) throw new Error('This SDF file is newer than this reader. Please get the newest SpaceBook Reader or app.');
-    if (u8[5] & 1) throw new Error('This SDF file is locked to a SpaceBook account. Open it in the SpaceBook app while signed in.');
+    if (u8.length < 52 || !/^S(DF|BK)1$/.test(String.fromCharCode(u8[0], u8[1], u8[2], u8[3]))) throw new Error('This is not a SpaceBook SPDF file.');
+    if (u8[4] !== 1) throw new Error('This SPDF file is newer than this reader. Please get the newest SpaceBook Reader or app.');
+    if (u8[5] & 1) throw new Error('This SPDF file is locked to a SpaceBook account. Open it in the SpaceBook app while signed in.');
     const H = u8[6] | (u8[7] << 8);
     const salt = u8.slice(8, 24), iv = u8.slice(24, 36);
     const hd = JSON.parse(new TextDecoder().decode(u8.slice(36, 36 + H)));
-    if (!window.crypto || !crypto.subtle || typeof DecompressionStream === 'undefined') throw new Error('This browser is too old to open SDF files. Please update Chrome or Safari, or use the SpaceBook app.');
+    if (!window.crypto || !crypto.subtle || typeof DecompressionStream === 'undefined') throw new Error('This browser is too old to open SPDF files. Please update Chrome or Safari, or use the SpaceBook app.');
     const a = hex(A), b = hex(B), m = a.map((x, i) => x ^ b[i]);
     const base = await crypto.subtle.importKey('raw', m, 'HKDF', false, ['deriveKey']);
     const key = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt, info: new TextEncoder().encode('spacebook-sbk/1|' + hd.id) },
       base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
     let plain;
     try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: u8.slice(0, 36 + H) }, key, u8.slice(36 + H)); }
-    catch (e) { throw new Error('This SDF file is damaged or was changed after SpaceBook made it, so it cannot be opened.'); }
+    catch (e) { throw new Error('This SPDF file is damaged or was changed after SpaceBook made it, so it cannot be opened.'); }
     const text = await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
     return { header: hd, content: JSON.parse(text) };
   }
@@ -264,7 +264,7 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
     msg('');
     try {
       const r = await unpack(buf);
-      if (r.content && r.content.f && !/^sbk\/[12]$/.test(r.content.f)) throw new Error('This SDF file is newer than this reader. Please get the newest SpaceBook Reader or app.');
+      if (r.content && r.content.f && !/^sbk\/[12]$/.test(r.content.f)) throw new Error('This SPDF file is newer than this reader. Please get the newest SpaceBook Reader or app.');
       raw = buf; header = r.header; book = r.content; tab = 'read'; score = { ok: 0, done: 0 };
       document.title = header.title + ' · SpaceBook';
       $('sbkHome').hidden = true; $('sbkBook').hidden = false; $('sbkShare').hidden = false;
@@ -525,13 +525,13 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
   ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('sbk-over'); }));
   document.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) f.arrayBuffer().then(openBuffer); });
 
-  // Share: the .sdf file itself (phones that can share files); no link to any website
+  // Share: the .spdf file itself (phones that can share files); no link to any website
   $('sbkShare').addEventListener('click', async () => {
     if (!header || !raw) return;
-    const file = new File([raw], header.id + '.sdf', { type: 'application/x-spacebook' });
+    const file = new File([raw], header.id + '.spdf', { type: 'application/x-spacebook' });
     try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: header.title }); return; } }
     catch (e) { if (e && e.name === 'AbortError') return; }
-    msg('Send the .sdf file itself (WhatsApp, Bluetooth, USB): it opens in SpaceBook Reader or the SpaceBook app.'); setTimeout(() => msg(''), 4000);
+    msg('Send the .spdf file itself (WhatsApp, Bluetooth, USB): it opens in SpaceBook Reader or the SpaceBook app.'); setTimeout(() => msg(''), 4000);
   });
 
   $('sbkLang').value = lang;
@@ -542,7 +542,7 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
   document.documentElement.classList.add('sbk-offline');
   if (window.SBK_EMBED) {
     try { const bin = atob(window.SBK_EMBED); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); openBuffer(u.buffer); }
-    catch (e) { msg('This SDF file could not be read.'); }
+    catch (e) { msg('This SPDF file could not be read.'); }
   }
 })();
 

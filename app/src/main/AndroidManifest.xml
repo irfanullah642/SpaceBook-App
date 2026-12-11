@@ -49,7 +49,7 @@
             </intent-filter>
         </activity>
 
-        <!-- SpaceBook SDF files (.sdf, Smart Document Format, and the older .sbk) (ui/sbk/SbkActivity.kt): a tapped file opens here, with no internet. Files apps send .sbk as
+        <!-- SpaceBook SPDF files (.spdf, Smart PDF; also .sdf and the older .sbk) (ui/sbk/SbkActivity.kt): a tapped file opens here, with no internet. Files apps send .sbk as
              application/x-spacebook or, mostly, application/octet-stream; the activity checks the file starts with "SDF1" or "SBK1" and
              closes with a short message otherwise. -->
         <activity
@@ -78,22 +78,25 @@
                 <data android:mimeType="*/*" />
                 <data android:pathPattern=".*\\.sbk" />
                 <data android:pathPattern=".*\\.sdf" />
+                <data android:pathPattern=".*\\.spdf" />
                 <data android:pathPattern=".*\\..*\\.sbk" />
                 <data android:pathPattern=".*\\..*\\.sdf" />
+                <data android:pathPattern=".*\\..*\\.spdf" />
                 <data android:pathPattern=".*\\..*\\..*\\.sbk" />
                 <data android:pathPattern=".*\\..*\\..*\\.sdf" />
+                <data android:pathPattern=".*\\..*\\..*\\.spdf" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/x-spacebook" />
             </intent-filter>
-            <!-- Its own "SpaceBook Reader" icon: opens the file picker to choose a .sdf / .sbk. -->
+            <!-- Its own "SpaceBook Reader" icon: opens the file picker to choose a .spdf / .sdf / .sbk. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- File managers send .sdf / .sbk under many generic types. -->
+            <!-- File managers send .spdf / .sdf / .sbk under many generic types. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -107,11 +110,13 @@
                 <data android:mimeType="application/sdf" />
                 <data android:mimeType="application/x-sdf" />
                 <data android:mimeType="application/x-spacebook-sdf" />
+                <data android:mimeType="application/spdf" />
+                <data android:mimeType="application/x-spdf" />
                 <data android:mimeType="application/unknown" />
                 <data android:mimeType="application/binary" />
                 <data android:mimeType="binary/octet-stream" />
             </intent-filter>
-            <!-- content:// addresses that end in .sdf or .sbk (plain or URL-encoded names), any type. -->
+            <!-- content:// addresses that end in .spdf, .sdf or .sbk (plain or URL-encoded names), any type. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -120,12 +125,16 @@
                 <data android:mimeType="*/*" />
                 <data android:pathPattern=".*\\.sbk" />
                 <data android:pathPattern=".*\\.sdf" />
+                <data android:pathPattern=".*\\.spdf" />
                 <data android:pathPattern=".*\\..*\\.sbk" />
                 <data android:pathPattern=".*\\..*\\.sdf" />
+                <data android:pathPattern=".*\\..*\\.spdf" />
                 <data android:pathPattern=".*\\..*\\..*\\.sbk" />
                 <data android:pathPattern=".*\\..*\\..*\\.sdf" />
+                <data android:pathPattern=".*\\..*\\..*\\.spdf" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.sbk" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.sdf" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.spdf" />
             </intent-filter>
         </activity>
 

@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Opens a SpaceBook SDF file (Smart Document Format: .sdf, starts with "SDF1"; older files are .sbk, "SBK1") tapped in Files, WhatsApp, Downloads or the browser's download list, with no internet.
+ * Opens a SpaceBook SPDF file (Smart PDF: .spdf, starts with "SDF1"; also .sdf, and older .sbk files, "SBK1") tapped in Files, WhatsApp, Downloads or the browser's download list, with no internet.
  * The reader page (assets/sbk_reader.html = SpaceBook-Web tools/sbk/windows-reader/reader.html, fonts inside) decrypts and shows the file
  * in this WebView. The page's Content-Security-Policy allows no network, and the page is loaded from a string: nothing is downloaded.
  * The base address is https only so the page is a "secure context" (Web Crypto needs one); no request goes to it.
@@ -63,7 +63,7 @@ class SbkActivity : ComponentActivity() {
                 runCatching { contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
             }
             if (bytes == null || bytes.size < 52 || String(bytes, 0, 4, Charsets.US_ASCII) !in setOf("SDF1", "SBK1")) {
-                Toast.makeText(this@SbkActivity, "This is not a SpaceBook SDF file.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@SbkActivity, "This is not an SPDF file.", Toast.LENGTH_LONG).show()
                 if (picking) pick.launch(arrayOf("*/*")) else if (web == null) finish()
                 return@launch
             }
