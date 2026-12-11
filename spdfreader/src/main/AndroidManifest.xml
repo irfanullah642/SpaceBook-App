@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SPDF Reader: opens SpaceBook .spdf files (and .sdf / older .sbk) with no internet. It asks for NO permissions at all. -->
+<!-- SPDF Reader: opens SpaceBook .spdf files (and .sdf / older .sbk) with no internet. It asks for NO permissions at all (links open in the browser, which needs none). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
@@ -16,10 +16,18 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- spdfreader://activate/<payload>: spacebook.pk hands this phone its SPDF key after "Activate" (SpdfLock.kt) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="spdfreader" android:host="activate" />
             </intent-filter>
         </activity>
 

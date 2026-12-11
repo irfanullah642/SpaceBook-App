@@ -11,4 +11,12 @@
     <string name="cannot_read">Could not open this file</string>
     <string name="too_big">This file is too big to open</string>
     <string name="gone">This file is no longer available</string>
+    <string name="activate">Activate</string>
+    <string name="activated">Activated: your SPDF files open on this phone</string>
+    <string name="activated_for">Activated for %1$s</string>
+    <string name="not_activated">Not activated yet</string>
+    <string name="activated_toast">Activated: your SPDF files open on this phone · ایکٹیویٹ ہو گیا</string>
+    <string name="other_phone">This activation is for another phone</string>
+    <string name="bad_link">This activation link is not valid</string>
+    <string name="no_browser">No browser on this phone can open the link</string>
 </resources>

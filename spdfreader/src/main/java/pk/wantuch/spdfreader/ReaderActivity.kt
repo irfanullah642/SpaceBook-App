@@ -34,6 +34,7 @@ import java.io.ByteArrayInputStream
 class ReaderActivity : Activity() {
     private var web: WebView? = null
     private var worker: Thread? = null
+    @Volatile private var loadedVars: String? = null
     private val main = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,6 +51,7 @@ class ReaderActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        loadedVars = null                                  // onResume does not load it a second time
         open(intent)
     }
 
@@ -72,12 +74,16 @@ class ReaderActivity : Activity() {
                     bytes.size < 52 || String(bytes, 0, 4, Charsets.US_ASCII) !in MAGIC -> { problem = R.string.not_spdf; null }
                     else -> {
                         val html = assets.open("spdf_reader.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
-                        html.replace("/*SBK_EMBED*/", "window.SBK_EMBED='" + Base64.encodeToString(bytes, Base64.NO_WRAP) + "';")
+                        // the account keys and the Activate link (locked files), then the file itself
+                        val vars = SpdfLock.pageVars(this)
+                        loadedVars = vars
+                        html.replace("/*SBK_EMBED*/", vars + "window.SBK_EMBED='" + Base64.encodeToString(bytes, Base64.NO_WRAP) + "';")
                     }
                 }
             } catch (e: OutOfMemoryError) { problem = R.string.too_big; null
             } catch (e: Exception) { problem = R.string.cannot_read; null }
             if (page != null && remember) Recents.add(this, uri)
+            if (page != null) SpdfLock.setLast(this, uri)
             main.post {
                 if (isFinishing || isDestroyed) return@post
                 if (page == null) fail(problem) else show(page)
@@ -110,7 +116,12 @@ class ReaderActivity : Activity() {
             v.isLongClickable = false
             v.setOnLongClickListener { true }              // no "copy" menu: the reader also blocks copying
             v.webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
+                // the page's only link is "Activate" (spacebook.pk): it opens in the phone's browser, never in this window
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val u = request.url
+                    if (u.scheme == "https" || u.scheme == "http") openInBrowser(u)
+                    return true
+                }
                 // nothing ever leaves the phone: any request the page would make gets an empty answer
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
                     WebResourceResponse("text/plain", "utf-8", 404, "Offline", emptyMap(), ByteArrayInputStream(ByteArray(0)))
@@ -122,6 +133,18 @@ class ReaderActivity : Activity() {
             web = v
         }
         w.loadDataWithBaseURL(BASE, page, "text/html", "utf-8", null)
+    }
+
+    private fun openInBrowser(u: Uri) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE)) }
+            .onFailure { Toast.makeText(this, R.string.no_browser, Toast.LENGTH_LONG).show() }
+    }
+
+    /** Back from the browser after activating: show the file again with the new key. */
+    override fun onResume() {
+        super.onResume()
+        val was = loadedVars
+        if (web != null && was != null && was != SpdfLock.pageVars(this)) open(intent)
     }
 
     /** Back closes the reader's meaning sheet first, then the reader. */

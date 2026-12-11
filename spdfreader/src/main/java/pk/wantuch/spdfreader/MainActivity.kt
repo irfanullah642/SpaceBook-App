@@ -23,6 +23,7 @@ import android.widget.Toast
 /** Home screen: a big "Open SPDF file" button (the system file picker) and the recently opened files. No internet, no permissions. */
 class MainActivity : Activity() {
     private lateinit var recentBox: LinearLayout
+    private lateinit var lockBox: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,6 +46,10 @@ class MainActivity : Activity() {
         }
         root.addView(open, LinearLayout.LayoutParams(MATCH_PARENT, dp(68)).apply { topMargin = dp(28) })
 
+        // activation: locked SPDF files open only on the downloader's own phone (SpdfLock)
+        lockBox = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(14), 0, 0) }
+        root.addView(lockBox)
+
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(32), 0, dp(8)) }
         head.addView(text(getString(R.string.recent), 18f, bold = true, color = 0xFF0F172A.toInt()), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         head.addView(text(getString(R.string.clear_recent), 14f, color = 0xFF2563EB.toInt()).apply {
@@ -60,7 +65,61 @@ class MainActivity : Activity() {
         setContentView(scroll)
     }
 
-    override fun onResume() { super.onResume(); showRecents() }
+    override fun onResume() { super.onResume(); showRecents(); showLock() }
+
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        if (savedInstanceState == null) handle(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handle(intent)
+    }
+
+    /** spdfreader://activate/<payload>: the site hands this phone the account's key after "Activate" */
+    private fun handle(intent: Intent?) {
+        val u = intent?.data ?: return
+        if (u.scheme != "spdfreader" || u.host != "activate") return
+        intent.data = null
+        when (val r = SpdfLock.acceptLink(this, u)) {
+            is SpdfLock.Result.Ok -> {
+                Toast.makeText(this, R.string.activated_toast, Toast.LENGTH_LONG).show()
+                showLock()
+                SpdfLock.last(this)?.let { last ->
+                    val ok = runCatching { contentResolver.openInputStream(last)!!.close(); true }.getOrDefault(false)
+                    if (ok) openReader(last, picked = false)
+                }
+            }
+            SpdfLock.Result.OtherDevice -> Toast.makeText(this, R.string.other_phone, Toast.LENGTH_LONG).show()
+            SpdfLock.Result.Bad -> Toast.makeText(this, R.string.bad_link, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun showLock() {
+        lockBox.removeAllViews()
+        if (SpdfLock.activated(this)) {
+            val by = SpdfLock.by(this)
+            lockBox.addView(text("\u2705 " + (if (by.isBlank()) getString(R.string.activated) else getString(R.string.activated_for, by)), 15f, color = 0xFF166534.toInt()),
+                LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        } else {
+            lockBox.addView(text(getString(R.string.not_activated), 15f, color = 0xFF475569.toInt()), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            lockBox.addView(Button(this).apply {
+                text = getString(R.string.activate)
+                isAllCaps = false
+                setTextColor(Color.WHITE)
+                typeface = Typeface.DEFAULT_BOLD
+                background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(0xFF014CE9.toInt()) }
+                stateListAnimator = null
+                setPadding(dp(16), 0, dp(16), 0)
+                setOnClickListener {
+                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SpdfLock.actUrl(this@MainActivity))).addCategory(Intent.CATEGORY_BROWSABLE)) }
+                        .onFailure { Toast.makeText(this@MainActivity, R.string.no_browser, Toast.LENGTH_LONG).show() }
+                }
+            }, LinearLayout.LayoutParams(WRAP_CONTENT, dp(44)))
+        }
+    }
 
     private fun pickFile() {
         val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
