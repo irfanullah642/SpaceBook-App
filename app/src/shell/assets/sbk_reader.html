@@ -136,20 +136,19 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
 
 .sbk-foot { text-align: center; padding: 14px; font-size: 12px; color: var(--mute); }
 
-@media print { body * { display: none !important; } body::after { content: 'Printing is turned off for SpaceBook files. Open spacebook.pk for a PDF.'; display: block; padding: 40px; } }
+@media print { body * { display: none !important; } body::after { content: 'Printing is turned off for SpaceBook files.'; display: block; padding: 40px; } }
 
 </style>
 </head>
 <body>
 <header class="sbk-top">
-  <a class="sbk-brand" href="/sbk" aria-label="SpaceBook Reader"><span class="sbk-logo">S</span><span>SpaceBook <b>Reader</b></span></a>
+  <a class="sbk-brand" aria-label="SpaceBook Reader"><span class="sbk-logo">S</span><span>SpaceBook <b>Reader</b></span></a>
   <div class="sbk-actions">
     <select id="sbkLang" class="sbk-lang" aria-label="Meaning language">
       <option value="ur">اردو</option>
       <option value="ps">پښتو</option>
       <option value="ar">عربي</option>
     </select>
-    <button id="sbkInstall" class="sbk-btn sbk-ghost" hidden title="Install SpaceBook Reader: then a double-click on a .sbk file opens it here">Install Reader</button>
     <button id="sbkShare" class="sbk-btn sbk-ghost" hidden>Share</button>
     <label class="sbk-btn">Open .sbk<input id="sbkFile" type="file" accept=".sbk,application/x-spacebook" hidden></label>
   </div>
@@ -163,10 +162,6 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
       <p>A <b>.sbk</b> file is a SpaceBook book: very small, works on every phone and PC, and every sentence shows its meaning when you tap it.</p>
       <label class="sbk-btn sbk-big">Choose a .sbk file<input id="sbkFile2" type="file" accept=".sbk,application/x-spacebook" hidden></label>
       <p class="sbk-mute sbk-pc">On a PC you can also drop the file here.</p>
-      <div class="sbk-tip sbk-pc" id="sbkTip"><b>Open .sbk files on a PC with no internet:</b> download
-        <a href="/downloads/SpaceBookReader-Windows.exe" download>SpaceBook Reader for Windows</a> (2.5 MB) and run it once. After that,
-        double-click any .sbk file: it opens in its own window, with or without internet.</div>
-      <a class="sbk-sample" href="/sbk/cls9-bio-ch1">Try it: Class 9 Biology · Chapter 1</a>
     </div>
   </section>
   <section id="sbkBook" hidden></section>
@@ -180,13 +175,14 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
   </div>
 </div>
 
-<footer class="sbk-foot">Made for <a href="/">SpaceBook</a> · spacebook.pk · .sbk files open only in SpaceBook</footer>
-<script>window.SBK_OFFLINE=1;/*SBK_EMBED*/</script>
+<footer class="sbk-foot">SpaceBook Reader · works with no internet · .sbk files open only in SpaceBook</footer>
+<script>/*SBK_EMBED*/</script>
 <script>
 /* SpaceBook Reader: opens .sbk files (format: tools/sbk/sbk_format.cjs, keep the two in step).
- * Opens a file chosen with "Open .sbk", dropped on the page (PC), handed over by the installed app (launchQueue), or a shared link
- * /sbk/<id> (the file /sbk-files/<id>.sbk). Everything happens in the browser: the file is decrypted (AES-256-GCM, key from HKDF)
- * and unpacked (deflate-raw) here, nothing is sent to the server.
+ * Offline only (Irfan, 2026-12-11: ".sbk opens only in the PC program and the app, with no internet and no SpaceBook link"):
+ * this page is carried inside SpaceBook Reader for Windows (tools/sbk/windows-reader) and the Android app (assets/sbk_reader.html),
+ * which hand it the file as window.SBK_EMBED. "Open .sbk" and dropping a file on the page also work. The file is decrypted
+ * (AES-256-GCM, key from HKDF) and unpacked (deflate-raw) here; the page makes no network request at all.
  * Tabs: Read, Key points, MCQs, Short and Long questions (with answers), Exercise, Learning outcomes.
  * A tap on any sentence shows its meaning in Urdu, Pashto or Arabic (stored in the file, so it works with no internet). */
 (function () {
@@ -234,14 +230,6 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
       $('sbkHome').hidden = true; $('sbkBook').hidden = false; $('sbkShare').hidden = false;
       render();
       window.scrollTo(0, 0);
-    } catch (e) { msg(e.message || String(e)); }
-  }
-  async function openUrl(id) {
-    msg('Opening…');
-    try {
-      const res = await fetch('/sbk-files/' + encodeURIComponent(id) + '.sbk', { cache: 'no-cache' });
-      if (!res.ok) throw new Error('This SpaceBook file was not found. Check the link.');
-      await openBuffer(await res.arrayBuffer());
     } catch (e) { msg(e.message || String(e)); }
   }
   function msg(t) { const m = $('sbkMsg'); m.textContent = t; m.hidden = !t; }
@@ -402,51 +390,25 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
   ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('sbk-over'); }));
   document.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) f.arrayBuffer().then(openBuffer); });
 
-  // Share: the file itself where the phone can share files, otherwise the link
+  // Share: the .sbk file itself (phones that can share files); no link to any website
   $('sbkShare').addEventListener('click', async () => {
-    if (!header) return;
-    const url = 'https://spacebook.pk/sbk/' + header.id;
-    const file = raw ? new File([raw], header.id + '.sbk', { type: 'application/octet-stream' }) : null;
-    try {
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: header.title, text: header.title + ' · open it on SpaceBook: ' + url }); return; }
-      if (navigator.share) { await navigator.share({ title: header.title, url }); return; }
-    } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(url); msg('Link copied: ' + url); setTimeout(() => msg(''), 3000); } catch (e) { msg(url); }
+    if (!header || !raw) return;
+    const file = new File([raw], header.id + '.sbk', { type: 'application/x-spacebook' });
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: header.title }); return; } }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+    msg('Send the .sbk file itself (WhatsApp, Bluetooth, USB): it opens in SpaceBook Reader or the SpaceBook app.'); setTimeout(() => msg(''), 4000);
   });
 
   $('sbkLang').value = lang;
   const topH = () => document.documentElement.style.setProperty('--toph', document.querySelector('.sbk-top').offsetHeight + 'px');
   topH(); window.addEventListener('resize', topH);
 
-  // "SpaceBook Reader" installed from this page (Chrome / Edge, public/sbk-reader/manifest.webmanifest) is the app Windows offers for .sbk
-  // files: a double-clicked file arrives here (file_handlers) and opens on its own, in the Reader's window, not the whole website.
-  if ('launchQueue' in window) window.launchQueue.setConsumer(async p => {
-    if (p.files && p.files.length) { msg('Opening…'); const f = await p.files[0].getFile(); openBuffer(await f.arrayBuffer()); }
-  });
-  let installEv = null;
-  const standalone = () => window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
-  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; $('sbkInstall').hidden = false; });
-  window.addEventListener('appinstalled', () => { installEv = null; $('sbkInstall').hidden = true; msg('SpaceBook Reader is installed. Double-click any .sbk file and choose SpaceBook Reader.'); });
-  $('sbkInstall').addEventListener('click', async () => { if (!installEv) return; installEv.prompt(); try { await installEv.userChoice; } catch (e) { } installEv = null; $('sbkInstall').hidden = true; });
-  if (standalone()) { const t = $('sbkTip'); if (t) t.hidden = true; }
 
-  // Offline copy (SpaceBook Reader for Windows, tools/sbk/windows-reader): the page and the file come from the PC itself, nothing from
-  // the internet. The program puts the double-clicked file in window.SBK_EMBED (base64).
-  if (window.SBK_OFFLINE) {
-    document.documentElement.classList.add('sbk-offline');
-    ['sbkInstall', 'sbkTip'].forEach(id => { const n = $(id); if (n) n.remove(); });
-    document.querySelectorAll('a[href^="/"]').forEach(a => { a.removeAttribute('href'); });
-    const sm = document.querySelector('.sbk-sample'); if (sm) sm.remove();
-  }
+  document.documentElement.classList.add('sbk-offline');
   if (window.SBK_EMBED) {
     try { const bin = atob(window.SBK_EMBED); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); openBuffer(u.buffer); }
     catch (e) { msg('This .sbk file could not be read.'); }
-    return;
   }
-  if (window.SBK_OFFLINE) return;
-  const m = location.pathname.match(/^\/sbk\/([a-z0-9-]+)\/?$/i);
-  const q = new URLSearchParams(location.search).get('open');
-  if (m) openUrl(m[1].toLowerCase()); else if (q && /^[a-z0-9-]+$/i.test(q)) openUrl(q.toLowerCase());
 })();
 
 </script>
