@@ -156,6 +156,14 @@ private class ShellHost(
 
     /** false on a rooted phone, an emulator or with a debugger attached (security/Integrity.deviceSafe): public/sb-offapp.js then refuses the
      *  whole-app offline download with an Urdu message; online reading still works */
+    /** spacebook.pk/portal/books?spdfa=... opened inside the app: the site hands over the account's SPDF key (sb-spdf-lock.js). It is kept only
+     *  if the payload names this app's own SPDF device id (ui/sbk/SpdfLock). */
+    @JavascriptInterface fun setSpdfKey(json: String): Boolean {
+        val r = pk.wantuch.spacebook.ui.sbk.SpdfLock.accept(activity, json)
+        if (r is pk.wantuch.spacebook.ui.sbk.SpdfLock.Result.Ok) main.post { Toast.makeText(activity, "Activated: your SPDF files open on this phone · ایکٹیویٹ ہو گیا", Toast.LENGTH_LONG).show() }
+        return r is pk.wantuch.spacebook.ui.sbk.SpdfLock.Result.Ok
+    }
+
     @JavascriptInterface fun deviceTrusted(): Boolean = runCatching { pk.wantuch.spacebook.security.Integrity.deviceSafe(activity) }.getOrDefault(true)
 
     /** The whole-app offline download (public/sb-offapp.js): an ongoing, quiet notification with a progress bar while it runs

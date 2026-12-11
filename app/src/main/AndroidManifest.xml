@@ -60,6 +60,13 @@
             android:taskAffinity="pk.wantuch.spacebook.sbk"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:theme="@style/Theme.SpaceBook">
+            <!-- spacebook-spdf-app://activate/<payload>: spacebook.pk hands this phone its SPDF key after "Activate" (ui/sbk/SpdfLock.kt) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="spacebook-spdf-app" android:host="activate" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

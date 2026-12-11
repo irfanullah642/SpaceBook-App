@@ -29,6 +29,9 @@ class SbkActivity : ComponentActivity() {
     private var web: WebView? = null
     /** True when the file came from the picker (launcher icon): a wrong file then shows the picker again instead of closing. */
     private var picking = false
+    /** the keys the shown page was given: after activating in the browser, the file is shown again with the new key */
+    private var loadedVars: String? = null
+    private var current: Uri? = null
     private val pick = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) { if (web == null) finish() } else load(uri)
     }
@@ -50,6 +53,7 @@ class SbkActivity : ComponentActivity() {
     }
 
     private fun open(intent: Intent?) {
+        intent?.data?.let { if (it.scheme == "spacebook-spdf-app") { activate(it); return } }
         val uri: Uri? = intent?.data ?: (if (android.os.Build.VERSION.SDK_INT >= 33) intent?.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
             else @Suppress("DEPRECATION") intent?.getParcelableExtra(Intent.EXTRA_STREAM))
         if (uri == null) { picking = true; pick.launch(arrayOf("*/*")); return }   // started from the "SpaceBook Reader" icon
@@ -67,10 +71,15 @@ class SbkActivity : ComponentActivity() {
                 if (picking) pick.launch(arrayOf("*/*")) else if (web == null) finish()
                 return@launch
             }
+            val vars = SpdfLock.pageVars(this@SbkActivity)
             val page = withContext(Dispatchers.IO) {
                 val html = assets.open("sbk_reader.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
-                html.replace("/*SBK_EMBED*/", "window.SBK_EMBED='" + Base64.encodeToString(bytes, Base64.NO_WRAP) + "';")
+                // the account keys and the Activate link (locked files, SpdfLock), then the file itself
+                html.replace("/*SBK_EMBED*/", vars + "window.SBK_EMBED='" + Base64.encodeToString(bytes, Base64.NO_WRAP) + "';")
             }
+            loadedVars = vars
+            current = uri
+            SpdfLock.setLast(this@SbkActivity, uri)
             show(page)
         }
     }
@@ -87,13 +96,41 @@ class SbkActivity : ComponentActivity() {
             v.isLongClickable = false
             v.setOnLongClickListener { true }              // no "copy" menu: the reader also blocks copying
             v.webViewClient = object : WebViewClient() {
-                // the page links nowhere; anything else stays out of this window
-                override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest) = true
+                // the page's only link is "Activate" (spacebook.pk): it opens in the phone's browser, never in this window
+                override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
+                    val u = request.url
+                    if (u.scheme == "https" || u.scheme == "http") openInBrowser(u)
+                    return true
+                }
             }
             setContentView(v)
             web = v
         }
         w.loadDataWithBaseURL("https://sbk.spacebook.pk/", page, "text/html", "utf-8", null)
+    }
+
+    private fun openInBrowser(u: Uri) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE)) }
+            .onFailure { Toast.makeText(this, "No browser on this phone can open the link.", Toast.LENGTH_LONG).show() }
+    }
+
+    /** spacebook-spdf-app://activate/<payload>: spacebook.pk hands this phone the account's SPDF key after "Activate" */
+    private fun activate(link: Uri) {
+        when (SpdfLock.acceptLink(this, link)) {
+            is SpdfLock.Result.Ok -> Toast.makeText(this, "Activated: your SPDF files open on this phone · ایکٹیویٹ ہو گیا", Toast.LENGTH_LONG).show()
+            SpdfLock.Result.OtherDevice -> Toast.makeText(this, "This activation is for another phone", Toast.LENGTH_LONG).show()
+            SpdfLock.Result.Bad -> Toast.makeText(this, "This activation link is not valid", Toast.LENGTH_LONG).show()
+        }
+        // show the file again (now with its key), or the last one opened
+        val again = current ?: SpdfLock.last(this)?.takeIf { u -> runCatching { contentResolver.openInputStream(u)!!.close(); true }.getOrDefault(false) }
+        if (again != null) { picking = false; loadedVars = null; load(again) } else if (web == null) finish()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val was = loadedVars
+        val now = current
+        if (web != null && was != null && now != null && was != SpdfLock.pageVars(this)) load(now)
     }
 
     @Deprecated("Deprecated in Java")
