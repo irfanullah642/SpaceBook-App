@@ -49,6 +49,76 @@
             </intent-filter>
         </activity>
 
+        <!-- SpaceBook .sbk files (ui/sbk/SbkActivity.kt): a tapped .sbk file opens here, with no internet. Files apps send .sbk as
+             application/x-spacebook or, mostly, application/octet-stream; the activity checks the file starts with "SBK1" and
+             closes with a short message otherwise. -->
+        <activity
+            android:name=".ui.sbk.SbkActivity"
+            android:exported="true"
+            android:label="SpaceBook Reader"
+            android:launchMode="singleTask"
+            android:taskAffinity="pk.wantuch.spacebook.sbk"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:theme="@style/Theme.SpaceBook">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/x-spacebook" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.sbk" />
+                <data android:pathPattern=".*\\..*\\.sbk" />
+                <data android:pathPattern=".*\\..*\\..*\\.sbk" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/x-spacebook" />
+            </intent-filter>
+            <!-- Its own "SpaceBook Reader" icon: opens the file picker to choose a .sbk. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- File managers send .sbk under many generic types. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/x-spacebook" />
+                <data android:mimeType="application/sbk" />
+                <data android:mimeType="application/x-sbk" />
+                <data android:mimeType="application/unknown" />
+                <data android:mimeType="application/binary" />
+                <data android:mimeType="binary/octet-stream" />
+            </intent-filter>
+            <!-- content:// addresses that end in .sbk (plain or URL-encoded names), any type. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.sbk" />
+                <data android:pathPattern=".*\\..*\\.sbk" />
+                <data android:pathPattern=".*\\..*\\..*\\.sbk" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.sbk" />
+            </intent-filter>
+        </activity>
+
         <!-- Home-screen streak widget (ui/widget/StreakWidget.kt) -->
         <receiver android:name=".ui.widget.StreakWidget" android:exported="false">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
