@@ -171,13 +171,13 @@ dependencies {
     // Google Play Billing
     implementation(libs.google.play.billing)
 
-    // Firebase (Analytics & Crashlytics) when google-services.json is present
-    if (file("google-services.json").exists()) {
-        implementation(platform(libs.firebase.bom))
-        // no Advertising ID library in the app (children's audience): Analytics then uses only its app-instance ID
-        implementation(libs.firebase.analytics) { exclude(group = "com.google.android.gms", module = "play-services-ads-identifier") }
-        implementation(libs.firebase.crashlytics)
-    }
+    // Firebase (Analytics & Crashlytics): always on the classpath, since telemetry/AnalyticsManager.kt uses it.
+    // Without google-services.json the plugins above are not applied, Firebase never initializes,
+    // and AnalyticsManager's runCatching/null checks make every call a no-op.
+    implementation(platform(libs.firebase.bom))
+    // no Advertising ID library in the app (children's audience): Analytics then uses only its app-instance ID
+    implementation(libs.firebase.analytics) { exclude(group = "com.google.android.gms", module = "play-services-ads-identifier") }
+    implementation(libs.firebase.crashlytics)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
