@@ -270,10 +270,35 @@ private class ShellHost(
         }.onFailure { runCatching { fd.close() }; fail() }
     }
 
-    @JavascriptInterface fun saveFile(name: String, mime: String, b64: String) {
+    /** A file made in the page. shell.js calls saveFile(name, mime, base64); the website's SDF download (public/js/sb_chapter_tools.js)
+     *  calls saveFile(name, base64, mime). A JavaScript bridge cannot have two methods of the same name and size, so the one that looks
+     *  like a MIME type ("type/subtype", which base64 of a real file never is) is taken as the type. An SDF (.sdf, or the older .sbk)
+     *  is then offered in SpaceBook Reader (ui/sbk/SbkActivity.kt). */
+    @JavascriptInterface fun saveFile(name: String, a: String, b: String) {
+        val mimeLike = Regex("^[a-zA-Z0-9.+-]{1,60}/[a-zA-Z0-9.+-]{1,80}$")
+        val (mime, b64) = if (!mimeLike.matches(a) && mimeLike.matches(b)) b to a else a to b
         val bytes = runCatching { Base64.decode(b64, Base64.DEFAULT) }.getOrNull()
         if (bytes == null || bytes.isEmpty()) { toast("Could not save the file."); return }
-        main.post { ShellFiles.save(activity, name, mime, bytes) }
+        val sdf = name.lowercase().let { it.endsWith(".sdf") || it.endsWith(".sbk") }
+        main.post {
+            if (!sdf) { ShellFiles.save(activity, name, mime, bytes); return@post }
+            val uri = ShellFiles.save(activity, name, mime.ifBlank { "application/x-spacebook" }, bytes, quiet = true)
+            if (uri == null) return@post
+            val open = { runCatching {
+                activity.startActivity(Intent(activity, pk.wantuch.spacebook.ui.sbk.SbkActivity::class.java)
+                    .setAction(Intent.ACTION_VIEW).setDataAndType(uri, "application/x-spacebook")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            } }
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) { open(); return@post }   // Android 7-9: kept in the app, opened straight away
+            Toast.makeText(activity, "Saved in Downloads", Toast.LENGTH_SHORT).show()
+            if (activity.isFinishing) return@post
+            android.app.AlertDialog.Builder(activity)
+                .setTitle("Saved in Downloads")
+                .setMessage(name.substringAfterLast('/') + "\n\nOpen it now in SpaceBook Reader? It works with no internet.")
+                .setPositiveButton("Open") { _, _ -> open() }
+                .setNegativeButton("Later", null)
+                .show()
+        }
     }
 
     /** "Continue with Google": the phone's account picker (Credential Manager); the ID token goes back to the page (window.SBShellGoogle) */
@@ -309,10 +334,11 @@ private suspend fun googleToken(activity: Activity): Triple<String?, String?, St
 
 /** files the page saved: Downloads on Android 10+, else shared from the app's cache so the student can keep or send them */
 object ShellFiles {
-    fun save(ctx: Context, rawName: String, mime: String, bytes: ByteArray) {
+    /** Returns the saved file's address (null when it failed). quiet: no toast, notification or "Save or send" sheet (the caller shows its own). */
+    fun save(ctx: Context, rawName: String, mime: String, bytes: ByteArray, quiet: Boolean = false): android.net.Uri? {
         val name = rawName.replace(Regex("[\\\\/:*?\"<>|]+"), " ").trim().ifBlank { "SpaceBook file" }.take(120)
         val type = mime.ifBlank { android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: "application/octet-stream" }
-        runCatching {
+        return runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val values = ContentValues().apply {
                     put(MediaStore.Downloads.DISPLAY_NAME, name)
@@ -324,17 +350,23 @@ object ShellFiles {
                 resolver.openOutputStream(uri)?.use { it.write(bytes) } ?: error("no stream")
                 values.clear(); values.put(MediaStore.Downloads.IS_PENDING, 0)
                 resolver.update(uri, values, null, null)
-                Toast.makeText(ctx, "Saved to Downloads: $name", Toast.LENGTH_LONG).show()
-                // the student stays in SpaceBook: no other app is opened; the notification opens the file when they want it
-                savedNotice(ctx, name, Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+                if (!quiet) {
+                    Toast.makeText(ctx, "Saved to Downloads: $name", Toast.LENGTH_LONG).show()
+                    // the student stays in SpaceBook: no other app is opened; the notification opens the file when they want it
+                    savedNotice(ctx, name, Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+                uri
             } else {
                 val dir = java.io.File(ctx.cacheDir, "exports").apply { mkdirs() }
                 val file = java.io.File(dir, name).apply { writeBytes(bytes) }
                 val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
-                val send = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                ctx.startActivity(Intent.createChooser(send, "Save or send").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                if (!quiet) {
+                    val send = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    ctx.startActivity(Intent.createChooser(send, "Save or send").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+                uri
             }
-        }.onFailure { Toast.makeText(ctx, "Could not save the file.", Toast.LENGTH_LONG).show() }
+        }.onFailure { Toast.makeText(ctx, "Could not save the file.", Toast.LENGTH_LONG).show() }.getOrNull()
     }
 
     private fun savedNotice(ctx: Context, name: String, open: Intent) {

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SpaceBook Reader · .sbk files</title>
-<meta name="description" content="Open SpaceBook .sbk files: light, interactive books. Tap any sentence to see its meaning in Urdu, Pashto or Arabic.">
+<title>SpaceBook Reader · SDF files</title>
+<meta name="description" content="Open SpaceBook SDF (Smart Document Format) files: light, interactive books. Tap any sentence to see its meaning in Urdu, Pashto or Arabic.">
 <meta name="theme-color" content="#0f172a">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:">
 <style>
@@ -138,6 +138,42 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
 
 @media print { body * { display: none !important; } body::after { content: 'Printing is turned off for SpaceBook files.'; display: block; padding: 40px; } }
 
+/* word meanings: point at a word (mouse) or tap it (phone) */
+.sbk-w { font-style: normal; border-radius: 3px; }
+.sbk-w:hover { background: #fde68a; box-shadow: 0 0 0 1px #fde68a; }
+.sbk-tip { position: fixed; z-index: 60; max-width: min(320px, calc(100vw - 16px)); pointer-events: none; }
+.sbk-wc { background: #0f172a; color: #fff; border-radius: 12px; padding: 8px 12px 10px; box-shadow: 0 10px 30px rgba(15,23,42,.3); }
+.sbk-wc-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.sbk-wc-top b { font-size: 15px; }
+.sbk-wc-top span { font: 11px system-ui, sans-serif; color: #94a3b8; }
+.sbk-wc-main { direction: rtl; text-align: right; font-size: 19px; line-height: 2.1; font-family: var(--ur); }
+.sbk-wc-main.ar, .sbk-wc-main.ps { font-family: var(--ar); line-height: 1.8; }
+.sbk-wc-other { border-top: 1px solid #334155; padding-top: 4px; direction: rtl; text-align: right; font-size: 14px; color: #cbd5e1; font-family: var(--ar); }
+.sbk-wc-other div { margin: 2px 0; }
+.sbk-wc-other div.ur { font-family: var(--ur); line-height: 2.1; }
+.sbk-wc-other span { font: 10px system-ui, sans-serif; color: #94a3b8; margin-left: 6px; }
+.sbk-wc.big { margin: 0 36px 12px 0; }
+
+/* sbk/2: pages made by the site (every chapter and edition) */
+.sbk-rich { padding-top: 12px; line-height: 1.75; overflow-wrap: anywhere; }
+.sbk-rich img { max-width: 100%; height: auto; display: block; margin: 10px auto; }
+.sbk-rich table { border-collapse: collapse; margin: 10px 0; max-width: 100%; display: block; overflow-x: auto; }
+.sbk-rich td, .sbk-rich th { border: 1px solid var(--line); padding: 6px 8px; vertical-align: top; }
+.sbk-rich th { background: #f1f5f9; }
+.sbk-rich [dir=rtl], .sbk-rich [lang=ur] { font-family: var(--ur); line-height: 2.2; }
+.sbk-rich [lang=ps], .sbk-rich [lang=ar] { font-family: var(--ar); line-height: 1.9; }
+.sbk-rich math[display=block], .sbk-rich .sbk-math { display: block; margin: 8px 0; overflow-x: auto; font-size: 1.1em; }
+.sbk-rich details.sbk-ans { margin: 8px 0; border: 1px solid #bbf7d0; background: #f0fdf4; border-radius: 10px; padding: 6px 10px; }
+.sbk-rich details.sbk-ans > summary { cursor: pointer; font-weight: 700; color: #166534; }
+.sbk-rich .sbk-mq { display: block; margin: 12px 0; }
+.sbk-rich .sbk-mo { display: block; margin: 6px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; background: #fff; }
+.sbk-rich .sbk-mo:hover { background: #f8fafc; }
+.sbk-rich .sbk-mo.ok { background: #dcfce7; border-color: #22c55e; }
+.sbk-rich .sbk-mo.bad { background: #fee2e2; border-color: #ef4444; }
+.sbk-tri { display: none; }
+.sbk-showtr .sbk-tri { display: block; direction: rtl; text-align: right; color: #166534; font-size: 17px; font-family: var(--ur); line-height: 2.1; margin: 2px 0 6px; }
+.sbk-showtr .sbk-tri.ps, .sbk-showtr .sbk-tri.ar { font-family: var(--ar); line-height: 1.8; }
+
 </style>
 </head>
 <body>
@@ -150,17 +186,17 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
       <option value="ar">عربي</option>
     </select>
     <button id="sbkShare" class="sbk-btn sbk-ghost" hidden>Share</button>
-    <label class="sbk-btn">Open .sbk<input id="sbkFile" type="file" accept=".sbk,application/x-spacebook" hidden></label>
+    <label class="sbk-btn">Open .sdf<input id="sbkFile" type="file" accept=".sdf,.sbk,application/x-spacebook" hidden></label>
   </div>
 </header>
 
 <main id="sbkMain">
   <section id="sbkHome" class="sbk-home">
     <div class="sbk-drop" id="sbkDrop">
-      <div class="sbk-file-ico">.sbk</div>
+      <div class="sbk-file-ico">.sdf</div>
       <h1>Open a SpaceBook file</h1>
-      <p>A <b>.sbk</b> file is a SpaceBook book: very small, works on every phone and PC, and every sentence shows its meaning when you tap it.</p>
-      <label class="sbk-btn sbk-big">Choose a .sbk file<input id="sbkFile2" type="file" accept=".sbk,application/x-spacebook" hidden></label>
+      <p>An <b>SDF</b> (Smart Document Format) file is a SpaceBook book: very small, works on every phone and PC, and every sentence shows its meaning when you tap it.</p>
+      <label class="sbk-btn sbk-big">Choose an .sdf file<input id="sbkFile2" type="file" accept=".sdf,.sbk,application/x-spacebook" hidden></label>
       <p class="sbk-mute sbk-pc">On a PC you can also drop the file here.</p>
     </div>
   </section>
@@ -168,6 +204,7 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
   <div id="sbkMsg" class="sbk-msg" hidden></div>
 </main>
 
+<div id="sbkTip" class="sbk-tip" role="tooltip" hidden></div>
 <div id="sbkSheet" class="sbk-sheet" hidden>
   <div class="sbk-sheet-card" role="dialog" aria-modal="true" aria-label="Meaning">
     <button class="sbk-sheet-x" id="sbkSheetX" aria-label="Close">×</button>
@@ -175,16 +212,18 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
   </div>
 </div>
 
-<footer class="sbk-foot">SpaceBook Reader · works with no internet · .sbk files open only in SpaceBook</footer>
+<footer class="sbk-foot">SpaceBook Reader · works with no internet · SDF files open only in SpaceBook</footer>
 <script>/*SBK_EMBED*/</script>
 <script>
-/* SpaceBook Reader: opens .sbk files (format: tools/sbk/sbk_format.cjs, keep the two in step).
+/* SpaceBook Reader: opens SDF (Smart Document Format, .sdf) files, and the older .sbk files (format: tools/sbk/sbk_format.cjs, keep
+ * the two in step; Irfan 2026-12-11: the format is called SDF, magic "SDF1"; "SBK1" files still open).
  * Offline only (Irfan, 2026-12-11: ".sbk opens only in the PC program and the app, with no internet and no SpaceBook link"):
  * this page is carried inside SpaceBook Reader for Windows (tools/sbk/windows-reader) and the Android app (assets/sbk_reader.html),
  * which hand it the file as window.SBK_EMBED. "Open .sbk" and dropping a file on the page also work. The file is decrypted
  * (AES-256-GCM, key from HKDF) and unpacked (deflate-raw) here; the page makes no network request at all.
  * Tabs: Read, Key points, MCQs, Short and Long questions (with answers), Exercise, Learning outcomes.
- * A tap on any sentence shows its meaning in Urdu, Pashto or Arabic (stored in the file, so it works with no internet). */
+ * A tap on any sentence shows its meaning in Urdu, Pashto or Arabic, and pointing at (or tapping) a word shows that word's meaning.
+ * Both are stored in the file (content.s and content.w), so they work with no internet. */
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -203,20 +242,20 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
   /* ---------- open ---------- */
   async function unpack(buf) {
     const u8 = new Uint8Array(buf);
-    if (u8.length < 52 || String.fromCharCode(u8[0], u8[1], u8[2], u8[3]) !== 'SBK1') throw new Error('This is not a SpaceBook .sbk file.');
-    if (u8[4] !== 1) throw new Error('This .sbk file is newer than this reader. Reload the page to get the newest reader.');
-    if (u8[5] & 1) throw new Error('This .sbk file is locked to a SpaceBook account. Open it in the SpaceBook app while signed in.');
+    if (u8.length < 52 || !/^S(DF|BK)1$/.test(String.fromCharCode(u8[0], u8[1], u8[2], u8[3]))) throw new Error('This is not a SpaceBook SDF file.');
+    if (u8[4] !== 1) throw new Error('This SDF file is newer than this reader. Please get the newest SpaceBook Reader or app.');
+    if (u8[5] & 1) throw new Error('This SDF file is locked to a SpaceBook account. Open it in the SpaceBook app while signed in.');
     const H = u8[6] | (u8[7] << 8);
     const salt = u8.slice(8, 24), iv = u8.slice(24, 36);
     const hd = JSON.parse(new TextDecoder().decode(u8.slice(36, 36 + H)));
-    if (!window.crypto || !crypto.subtle || typeof DecompressionStream === 'undefined') throw new Error('This browser is too old to open .sbk files. Please update Chrome or Safari, or use the SpaceBook app.');
+    if (!window.crypto || !crypto.subtle || typeof DecompressionStream === 'undefined') throw new Error('This browser is too old to open SDF files. Please update Chrome or Safari, or use the SpaceBook app.');
     const a = hex(A), b = hex(B), m = a.map((x, i) => x ^ b[i]);
     const base = await crypto.subtle.importKey('raw', m, 'HKDF', false, ['deriveKey']);
     const key = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt, info: new TextEncoder().encode('spacebook-sbk/1|' + hd.id) },
       base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
     let plain;
     try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, additionalData: u8.slice(0, 36 + H) }, key, u8.slice(36 + H)); }
-    catch (e) { throw new Error('This .sbk file is damaged or was changed after SpaceBook made it, so it cannot be opened.'); }
+    catch (e) { throw new Error('This SDF file is damaged or was changed after SpaceBook made it, so it cannot be opened.'); }
     const text = await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
     return { header: hd, content: JSON.parse(text) };
   }
@@ -225,6 +264,7 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
     msg('');
     try {
       const r = await unpack(buf);
+      if (r.content && r.content.f && !/^sbk\/[12]$/.test(r.content.f)) throw new Error('This SDF file is newer than this reader. Please get the newest SpaceBook Reader or app.');
       raw = buf; header = r.header; book = r.content; tab = 'read'; score = { ok: 0, done: 0 };
       document.title = header.title + ' · SpaceBook';
       $('sbkHome').hidden = true; $('sbkBook').hidden = false; $('sbkShare').hidden = false;
@@ -234,12 +274,39 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
   }
   function msg(t) { const m = $('sbkMsg'); m.textContent = t; m.hidden = !t; }
 
+  /* ---------- words: every English word with a stored meaning (book.w) can be pointed at or tapped ---------- */
+  const wkey = w => w.toLowerCase().replace(/^'+|['-]+$/g, '');
+  function W(text) {
+    const d = book && book.w;
+    if (!d) return esc(text);
+    return String(text == null ? '' : text).split(/([A-Za-z][A-Za-z'-]*)/).map((p, i) => i % 2 && d[wkey(p)] ? `<i class="sbk-w">${esc(p)}</i>` : esc(p)).join('');
+  }
+  function wordCard(word, big) {
+    const m = book && book.w && book.w[wkey(word)]; if (!m) return '';
+    const main = m[IDX[lang] - 1] || m[0] || m[1] || m[2];
+    const others = Object.keys(LANGS).filter(l => l !== lang && m[IDX[l] - 1] && m[IDX[l] - 1] !== main)
+      .map(l => `<div class="${l}"><span>${LANGS[l]}</span>${esc(m[IDX[l] - 1])}</div>`).join('');
+    return `<div class="sbk-wc${big ? ' big' : ''}"><div class="sbk-wc-top"><b>${esc(word)}</b><span>Word meaning · معنی</span></div>
+      <div class="sbk-wc-main ${lang}">${esc(main)}</div>${others ? `<div class="sbk-wc-other">${others}</div>` : ''}</div>`;
+  }
+  let tipFor = null;
+  function showTip(el) {
+    const html = wordCard(el.textContent); if (!html) return;
+    const tip = $('sbkTip'); tip.innerHTML = html; tip.hidden = false; tipFor = el;
+    const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
+    let left = r.left + r.width / 2 - t.width / 2, top = r.top - t.height - 8;
+    left = Math.max(8, Math.min(left, window.innerWidth - t.width - 8));
+    if (top < 8) top = r.bottom + 8;
+    tip.style.left = left + 'px'; tip.style.top = top + 'px';
+  }
+  function hideTip() { tipFor = null; const t = $('sbkTip'); if (t) t.hidden = true; }
+
   /* ---------- text with tappable sentences ---------- */
   function T(x, tag) {           // x = {s:[[en,ur,ps,ar]...], ur?, ps?}
     if (!x) return '';
     if (typeof x === 'string') x = { s: [[x]] };
     const i = reg.push(x) - 1;
-    const spans = (x.s || []).map((s, j) => `<span class="sbk-s" data-r="${i}" data-j="${j}">${esc(s[0])}</span>`).join(' ');
+    const spans = (x.s || []).map((s, j) => `<span class="sbk-s" data-r="${i}" data-j="${j}">${W(s[0])}</span>`).join(' ');
     const tr = trLine(x);
     return (tag ? `<${tag}>${spans}</${tag}>` : spans) + (tr ? `<div class="sbk-tr ${lang}">${esc(tr)}</div>` : '');
   }
@@ -293,25 +360,76 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
     ['slo', 'Learning outcomes', b => b.slo && b.slo.length],
   ];
 
+  const v2 = () => book && book.f === 'sbk/2';
   function render() {
     reg = [];
-    const tabs = TABS.filter(t => t[2](book));
+    const tabs = v2() ? book.tabs.map((t, i) => ['t' + i, esc(t.n), () => 1]) : TABS.filter(t => t[2](book));
     if (!tabs.some(t => t[0] === tab)) tab = tabs[0][0];
     const count = k => Array.isArray(book[k]) && /mcq|sq|lq/.test(k) ? ` <small>${book[k].length}</small>` : '';
     const html = `
       <div class="sbk-head">
-        <div class="sbk-kicker">Class ${esc(book.cls)} · ${esc(book.subj && book.subj.en)} · Chapter ${esc(book.ch)}</div>
+        <div class="sbk-kicker">Class ${esc(book.cls)} · ${esc(book.subj && book.subj.en)} · ${esc(book.unit || 'Chapter ' + book.ch)}${book.ed ? ' · ' + esc(book.ed) : ''}</div>
         <h1 class="sbk-title">${esc(book.t.en)}</h1>
         ${book.t.ur ? `<div class="sbk-title-ur">${esc(book.t.ur)}</div>` : ''}
       </div>
       <nav class="sbk-tabs" role="tablist">${tabs.map(t => `<button class="sbk-tab${t[0] === tab ? ' on' : ''}" data-tab="${t[0]}" role="tab">${t[1]}${count(t[0])}</button>`).join('')}</nav>
-      <div class="sbk-hint">👆 Tap any sentence to see its meaning in <b>${LANGS[lang]}</b>
+      <div class="sbk-hint">👆 Tap a sentence or a word to see its meaning in <b>${LANGS[lang]}</b>
         <label class="sbk-switch"><input type="checkbox" id="sbkTr"${showTr ? ' checked' : ''}> Show ${LANGS[lang]} under each line</label></div>
       <div class="sbk-body${showTr ? ' sbk-showtr' : ''}" id="sbkBody">${body()}</div>`;
     $('sbkBook').innerHTML = html;
+    if (v2()) dress($('sbkBody'));
+  }
+
+  /* sbk/2: the pages are HTML made by the site (js/sb_sbk_make.js); cleaned again here, then words and line meanings are added */
+  const RICH = new Set(['P', 'B', 'I', 'STRONG', 'EM', 'U', 'S', 'OL', 'UL', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BR', 'HR', 'SPAN', 'SUB', 'SUP', 'SMALL', 'MARK',
+    'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TD', 'TH', 'CAPTION', 'DIV', 'SECTION', 'FIGURE', 'FIGCAPTION', 'IMG', 'DETAILS', 'SUMMARY', 'BLOCKQUOTE', 'PRE', 'CODE',
+    'DL', 'DT', 'DD', 'MATH', 'SEMANTICS', 'MROW', 'MI', 'MN', 'MO', 'MS', 'MTEXT', 'MSPACE', 'MSUP', 'MSUB', 'MSUBSUP', 'MFRAC', 'MSQRT', 'MROOT', 'MSTYLE', 'MTABLE',
+    'MTR', 'MTD', 'MUNDER', 'MOVER', 'MUNDEROVER', 'MPADDED', 'MPHANTOM', 'MENCLOSE', 'MERROR', 'MMULTISCRIPTS', 'MPRESCRIPTS', 'NONE']);
+  const RICH_ATTR = new Set(['dir', 'lang', 'colspan', 'rowspan', 'data-m', 'data-a', 'alt', 'mathvariant', 'display', 'stretchy', 'fence', 'separator', 'lspace',
+    'rspace', 'accent', 'accentunder', 'linethickness', 'columnalign', 'displaystyle', 'scriptlevel', 'notation', 'width', 'height', 'depth', 'voffset', 'type', 'start']);
+  function cleanRich(html) {
+    const doc = new DOMParser().parseFromString('<div>' + String(html || '') + '</div>', 'text/html');
+    const walk = el => {
+      for (const c of Array.from(el.childNodes)) {
+        if (c.nodeType === 3) continue;
+        if (c.nodeType !== 1) { c.remove(); continue; }
+        const tag = c.tagName.toUpperCase();
+        if (!RICH.has(tag)) { c.remove(); continue; }
+        for (const a of Array.from(c.attributes)) {
+          const n = a.name.toLowerCase();
+          if (n === 'class') { const k = Array.from(c.classList).filter(x => /^sbk-(mq|mo|ans|s|fig|math|h|note)$/.test(x)); if (k.length) c.setAttribute('class', k.join(' ')); else c.removeAttribute('class'); continue; }
+          if (n === 'src' && tag === 'IMG' && /^data:image\//.test(a.value)) continue;
+          if (!RICH_ATTR.has(n)) c.removeAttribute(a.name);
+        }
+        if (tag === 'IMG') { c.setAttribute('loading', 'lazy'); if (!c.getAttribute('src')) { c.remove(); continue; } }
+        walk(c);
+      }
+    };
+    const root = doc.body.firstChild; walk(root);
+    return root.innerHTML;
+  }
+  function dress(root) {
+    // words with a stored meaning can be pointed at or tapped
+    const d = book.w || {};
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && n.parentElement.closest('math, .sbk-w, summary') ? NodeFilter.FILTER_REJECT : /[A-Za-z]{2}/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP });
+    const nodes = []; while (tw.nextNode()) nodes.push(tw.currentNode);
+    nodes.forEach(n => {
+      const parts = n.nodeValue.split(/([A-Za-z][A-Za-z'-]*)/);
+      if (!parts.some((p, i) => i % 2 && d[wkey(p)])) return;
+      const f = document.createDocumentFragment();
+      parts.forEach((p, i) => { if (!p) return; if (i % 2 && d[wkey(p)]) { const e = document.createElement('i'); e.className = 'sbk-w'; e.textContent = p; f.appendChild(e); } else f.appendChild(document.createTextNode(p)); });
+      n.replaceWith(f);
+    });
+    // "show meaning under each line"
+    root.querySelectorAll('.sbk-s[data-m]').forEach(s => {
+      const m = book.m && book.m[+s.dataset.m]; const t = m && (m[IDX[lang]] || '');
+      if (t) { const e = document.createElement('span'); e.className = 'sbk-tri ' + lang; e.textContent = t; s.after(e); }
+    });
+    root.querySelectorAll('.sbk-mq').forEach(q => { q.classList.add('sbk-card'); });
   }
 
   function body() {
+    if (v2()) { const t = book.tabs[+tab.slice(1)] || book.tabs[0]; return `<section class="sbk-sec sbk-rich">${cleanRich(t.h)}</section>`; }
     switch (tab) {
       case 'read':
         return `<div class="sbk-toc">${book.read.map((s, i) => i && s.t.en === book.read[i - 1].t.en ? '' : `<button data-go="sec${i}">${esc(s.t.en)}</button>`).join('')}</div>` +
@@ -322,12 +440,12 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
       case 'mcq':
         return `<div class="sbk-score"><span>MCQs</span><span id="sbkScore">${score.ok} / ${score.done} correct</span></div>` +
           book.mcq.map((m, i) => `<div class="sbk-card" data-mcq="${i}">
-            <div class="sbk-qn">${i + 1}. ${esc(m.q)}</div>${m.qu ? `<div class="sbk-qu">${esc(m.qu)}</div>` : ''}
-            <div class="sbk-opts">${m.o.map((o, j) => `<button class="sbk-opt" data-o="${j}"><span>${'abcd'[j] || j + 1}) ${esc(o)}</span>${m.ou[j] ? `<span class="u">${esc(m.ou[j])}</span>` : ''}</button>`).join('')}</div>
+            <div class="sbk-qn">${i + 1}. ${W(m.q)}</div>${m.qu ? `<div class="sbk-qu">${esc(m.qu)}</div>` : ''}
+            <div class="sbk-opts">${m.o.map((o, j) => `<button class="sbk-opt" data-o="${j}"><span>${'abcd'[j] || j + 1}) ${W(o)}</span>${m.ou[j] ? `<span class="u">${esc(m.ou[j])}</span>` : ''}</button>`).join('')}</div>
             <div class="sbk-why" hidden></div>${m.tp ? `<span class="sbk-tp">${esc(m.tp)}</span>` : ''}</div>`).join('');
       case 'sq': case 'lq':
         return book[tab].map((q, i) => `<div class="sbk-card">
-            <div class="sbk-qn">${i + 1}. ${esc(q.q)}</div>${q.qu ? `<div class="sbk-qu">${esc(q.qu)}</div>` : ''}
+            <div class="sbk-qn">${i + 1}. ${W(q.q)}</div>${q.qu ? `<div class="sbk-qu">${esc(q.qu)}</div>` : ''}
             ${q.tp ? `<span class="sbk-tp">${esc(q.tp)}</span><br>` : ''}
             <button class="sbk-btn sbk-reveal" data-ans="${i}">Show answer</button>
             <div class="sbk-ans" hidden>${clean(q.a)}</div></div>`).join('');
@@ -337,9 +455,9 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
 
   /* ---------- meaning sheet ---------- */
   let lit = null;
-  function showMeaning(el) {
-    const x = reg[+el.dataset.r]; if (!x) return;
-    const s = x.s[+el.dataset.j] || [];
+  function showMeaning(el, word) {
+    const x = el.dataset.m != null ? { s: [book.m && book.m[+el.dataset.m] || [el.textContent]] } : reg[+el.dataset.r]; if (!x) return;
+    const s = el.dataset.m != null ? x.s[0] : x.s[+el.dataset.j] || [];
     if (lit) lit.classList.remove('on');
     lit = el; el.classList.add('on');
     const k = IDX[lang];
@@ -348,7 +466,7 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
     if (!main) { main = s[1] || x.ur || ''; }
     const others = Object.keys(LANGS).filter(l => l !== lang).map(l => [l, s[IDX[l]] || ''])
       .filter(o => o[1]).map(o => `<div class="${o[0]}"><span>${LANGS[o[0]]}</span>${esc(o[1])}</div>`).join('');
-    $('sbkSheetBody').innerHTML = `<div class="sbk-m-en">${esc(s[0])}</div>
+    $('sbkSheetBody').innerHTML = `${word ? wordCard(word, true) : ''}<div class="sbk-m-en">${esc(s[0])}</div>
       <div class="sbk-m-main ${lang}">${main ? esc(main) : '<span style="font:15px system-ui;color:#64748b">No meaning stored for this line yet.</span>'}</div>
       ${note ? `<div class="sbk-m-note">${esc(note)}</div>` : ''}${others ? `<div class="sbk-m-other">${others}</div>` : ''}`;
     $('sbkSheet').hidden = false;
@@ -358,7 +476,17 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
   /* ---------- events ---------- */
   document.addEventListener('click', e => {
     const t = e.target;
-    const s = t.closest('.sbk-s'); if (s) { showMeaning(s); return; }
+    hideTip();
+    const mo = t.closest('.sbk-mq .sbk-mo');
+    if (mo && !t.closest('.sbk-ans') && !mo.closest('.sbk-mq').dataset.done) {
+      const q = mo.closest('.sbk-mq');
+      const opts = Array.from(q.querySelectorAll('.sbk-mo')).filter(o => o.closest('.sbk-mq') === q), a = +q.dataset.a, j = opts.indexOf(mo);
+      q.dataset.done = '1'; if (opts[a]) opts[a].classList.add('ok'); if (j !== a) mo.classList.add('bad');
+      return;
+    }
+    const wd = t.closest('.sbk-w');
+    const s = t.closest('.sbk-s'); if (s) { showMeaning(s, wd && wd.textContent); return; }
+    if (wd && !t.closest('.sbk-opt')) { showTip(wd); return; }
     const tb = t.closest('[data-tab]'); if (tb) { tab = tb.dataset.tab; render(); window.scrollTo(0, 0); return; }
     const go = t.closest('[data-go]'); if (go) { const el = $(go.dataset.go); if (el) el.scrollIntoView({ behavior: 'smooth' }); return; }
     const op = t.closest('.sbk-opt');
@@ -379,7 +507,14 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
     if (e.target.id === 'sbkLang') { lang = e.target.value; try { localStorage.setItem('sbk.lang', lang); } catch (x) { } if (book) { const y = window.scrollY; render(); window.scrollTo(0, y); } }
     if (e.target.id === 'sbkFile' || e.target.id === 'sbkFile2') { const f = e.target.files && e.target.files[0]; if (f) f.arrayBuffer().then(openBuffer); e.target.value = ''; }
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); hideTip(); } });
+  /* a mouse pointing at a word shows its meaning (phones: tap the word) */
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse') return;
+    const wd = e.target.closest && e.target.closest('.sbk-w');
+    if (wd && wd !== tipFor) showTip(wd); else if (!wd && tipFor) hideTip();
+  });
+  window.addEventListener('scroll', hideTip, { passive: true });
 
   // copying, the right-click menu and saving the text are off: SpaceBook content stays in SpaceBook
   ['copy', 'cut', 'contextmenu', 'dragstart'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('#sbkBook')) e.preventDefault(); }));
@@ -390,13 +525,13 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
   ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('sbk-over'); }));
   document.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) f.arrayBuffer().then(openBuffer); });
 
-  // Share: the .sbk file itself (phones that can share files); no link to any website
+  // Share: the .sdf file itself (phones that can share files); no link to any website
   $('sbkShare').addEventListener('click', async () => {
     if (!header || !raw) return;
-    const file = new File([raw], header.id + '.sbk', { type: 'application/x-spacebook' });
+    const file = new File([raw], header.id + '.sdf', { type: 'application/x-spacebook' });
     try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: header.title }); return; } }
     catch (e) { if (e && e.name === 'AbortError') return; }
-    msg('Send the .sbk file itself (WhatsApp, Bluetooth, USB): it opens in SpaceBook Reader or the SpaceBook app.'); setTimeout(() => msg(''), 4000);
+    msg('Send the .sdf file itself (WhatsApp, Bluetooth, USB): it opens in SpaceBook Reader or the SpaceBook app.'); setTimeout(() => msg(''), 4000);
   });
 
   $('sbkLang').value = lang;
@@ -407,7 +542,7 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
   document.documentElement.classList.add('sbk-offline');
   if (window.SBK_EMBED) {
     try { const bin = atob(window.SBK_EMBED); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); openBuffer(u.buffer); }
-    catch (e) { msg('This .sbk file could not be read.'); }
+    catch (e) { msg('This SDF file could not be read.'); }
   }
 })();
 
