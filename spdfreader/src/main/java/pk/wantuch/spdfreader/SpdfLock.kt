@@ -3,15 +3,17 @@ package pk.wantuch.spdfreader
 import android.content.Context
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.util.Base64
 import org.json.JSONObject
+import java.security.MessageDigest
 import java.security.SecureRandom
 
 /**
  * Locked SPDF files (format version 2, SpaceBook-Web docs/sbk-format.md "Locked files"): a file opens only on the computer and the
  * phone of the account that downloaded it ("jo bhi download kare sirf usi device pe chale, aik pc awr aik mobile", Irfan 2026-12-11).
  *
- * This phone has a random device id, made once. "Activate" opens spacebook.pk/portal/books?spdfa=<id>.mobile.sr in the browser; after
+ * This phone has a device id made once (from ANDROID_ID since 1.2.3, so a reinstall keeps it). "Activate" opens spacebook.pk/portal/books?spdfa=<id>.mobile.sr in the browser; after
  * sign-in the site hands the account's key back through spdfreader://activate/<base64url JSON {v,d,kind,u,k,by}>. The key is kept only
  * if d is this phone's id. Everything is in this app's private SharedPreferences; the app still has no internet permission.
  */
@@ -30,10 +32,19 @@ object SpdfLock {
 
     fun deviceId(ctx: Context): String {
         val p = prefs(ctx)
-        p.getString("device", null)?.takeIf { it.matches(HEX32) }?.let { return it }
-        val b = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        // an activated reader keeps the id its keys were given for; one not yet activated (or from before 1.2.3) moves to the stable id
+        p.getString("device", null)?.takeIf { it.matches(HEX32) && (p.getBoolean("stable", false) || activated(ctx)) }?.let { return it }
+        // 1.2.3 (2026-12-12): the same id after the app is reinstalled or its data cleared. A random id made a reinstalled reader a
+        // "second phone" and the site refused it ("Your account already has a phone ... realme RMX5303"), on the very same phone.
+        // ANDROID_ID stays the same for this app on this phone until a factory reset; random only if the phone gives none.
+        val aid = runCatching { Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ANDROID_ID) }.getOrNull().orEmpty()
+        val b = if (aid.isNotBlank() && aid != "9774d56d682e549c") {
+            MessageDigest.getInstance("SHA-256").digest("spdf-reader:$aid".toByteArray()).copyOf(16)
+        } else {
+            ByteArray(16).also { SecureRandom().nextBytes(it) }
+        }
         val id = b.joinToString("") { "%02x".format(it) }
-        p.edit().putString("device", id).commit()
+        p.edit().putString("device", id).putBoolean("stable", true).commit()
         return id
     }
 

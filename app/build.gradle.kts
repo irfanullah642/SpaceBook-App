@@ -29,8 +29,8 @@ android {
         applicationId = "pk.wantuch.spacebook"
         minSdk = 24
         targetSdk = 36
-        versionCode = 20
-        versionName = "1.1.8"
+        versionCode = 22
+        versionName = "1.1.10"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // only a salted hash of the unlock code is in the app (tools/make_unlock.js writes unlock.properties)
         buildConfigField("String", "UNLOCK_SALT", "\"${unlockProps.getProperty("salt", "00")}\"")

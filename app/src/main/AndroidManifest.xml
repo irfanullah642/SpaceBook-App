@@ -17,6 +17,8 @@
     <queries>
         <!-- Standard regular WhatsApp (not WhatsApp Business) -->
         <package android:name="com.whatsapp" />
+        <!-- the phone's text-to-speech voices (SPDF reader 🔊) -->
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
     </queries>
 
     <application
