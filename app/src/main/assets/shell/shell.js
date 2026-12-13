@@ -13,6 +13,31 @@
   var H = window.SBShell;
   var root = location.origin + '/';
 
+  // ---------- no Affiliate Program in the Play app (it pays out through local methods, which Google Play's Payments policy does not allow
+  // inside the app). It stays on the website only: its links are hidden here, and its pages send the app back to Home.
+  // WebShell.kt also refuses to load these pages.
+  function isAffiliate(href) {
+    try { return /^\/affiliate/i.test(new URL(href, location.href).pathname); } catch (e) { return false; }
+  }
+  if (isAffiliate(location.href)) { location.replace(root); return; }
+  try {
+    var css = document.createElement('style');
+    css.textContent = 'a[href*="affiliate" i]{display:none!important}';
+    (document.head || document.documentElement).appendChild(css);
+  } catch (e) { /* old WebView */ }
+  document.addEventListener('click', function (ev) {
+    var a = ev.target && ev.target.closest && ev.target.closest('a[href]');
+    if (a && isAffiliate(a.getAttribute('href'))) { ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation(); }
+  }, true);
+  ['pushState', 'replaceState'].forEach(function (k) {
+    var orig = history[k];
+    if (typeof orig !== 'function') return;
+    history[k] = function (s, t, u) {
+      if (u != null && isAffiliate(String(u))) { location.replace(root); return; }
+      return orig.apply(history, arguments);
+    };
+  });
+
   // ---------- Google sign-in through the phone's account picker
   var gBusy = false;
   function signinBox() { return document.querySelector('.sbsi-back'); }
