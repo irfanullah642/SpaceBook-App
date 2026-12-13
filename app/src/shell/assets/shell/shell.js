@@ -58,13 +58,11 @@
     var btns = document.querySelectorAll('[data-si="google"]');
     var reset = function (m) { gBusy = false; for (var i = 0; i < btns.length; i++) btns[i].disabled = false; if (m) say(m); };
     if (!token) { reset(err || ''); return; }
-    var ref = '';
-    try { var v = JSON.parse(localStorage.getItem('sb_ref_code') || 'null'); if (v && Date.now() - v.t < 7 * 864e5) ref = v.c; } catch (e) { /* storage off */ }
     var box = signinBox(); if (box) box.classList.add('sbsi-busy');
     fetch(root + 'api/auth.php?action=social_login', {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify({ provider: 'google', access_token: token, name: name || null, ref: ref, want_device: !!window.SBSync, device_name: (navigator.userAgent || '').slice(0, 60) })
+      body: JSON.stringify({ provider: 'google', access_token: token, name: name || null, want_device: !!window.SBSync, device_name: (navigator.userAgent || '').slice(0, 60) })
     }).then(function (r) { return r.json(); }).then(function (r) {
       if (!r || !r.ok) { if (box) box.classList.remove('sbsi-busy'); reset((r && r.error) || 'Could not sign in with Google. Please try again.'); return; }
       try { if (r.created) localStorage.setItem('sb_new_signup', String(Date.now())); } catch (e) { /* private mode */ }
