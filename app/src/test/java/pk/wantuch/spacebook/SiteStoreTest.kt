@@ -157,6 +157,9 @@ class SiteStoreTest {
     }
 
     @Test fun theShellShippedInTheAppAnswersWithNoSite() {
+        // the site copy (assets/site/) is packed only with -Pspacebook.nativeAssets=true (app/build.gradle.kts): the web-shell build leaves it out
+        val bundled = runCatching { ApplicationProvider.getApplicationContext<android.content.Context>().assets.open("site/lazy.html").close(); true }.getOrDefault(false)
+        org.junit.Assume.assumeTrue("no site copy in this build (web shell)", bundled)
         server.shutdown()
         val page = req("lazy.html").text(store)
         assertNotNull(page)
