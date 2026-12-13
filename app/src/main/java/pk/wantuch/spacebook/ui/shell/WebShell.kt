@@ -118,6 +118,10 @@ private fun isSite(uri: Uri): Boolean {
     return h == s || h == "www.$s" || (s.startsWith("www.") && h == s.removePrefix("www."))
 }
 
+/** the website's Affiliate Program (spacebook.pk/affiliate-program and the pages under it): website only, never in the Play app, because it
+ *  pays out through local methods (Google Play Payments policy). assets/shell/shell.js also hides its links. */
+private fun isAffiliate(uri: Uri): Boolean = isSite(uri) && uri.path.orEmpty().startsWith("/affiliate", ignoreCase = true)
+
 private fun online(ctx: Context): Boolean {
     val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return true
     val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
@@ -647,6 +651,7 @@ private fun buildWebView(
             if ((uri.scheme == "https" || uri.scheme == "http") && isSite(uri)) {
                 // no installing apps from the website inside the Play app (the APK is for people who have no Play Store)
                 if (uri.path.orEmpty().startsWith("/download/apk")) { Toast.makeText(activity, "You already have the SpaceBook app.", Toast.LENGTH_SHORT).show(); return true }
+                if (isAffiliate(uri)) return true
                 return false
             }
             if (uri.scheme == "about" || uri.scheme == "javascript") return false
@@ -716,7 +721,7 @@ private fun buildWebView(
                 fun route(v: WebView, uri: Uri) {
                     if (done) return
                     done = true
-                    if ((uri.scheme == "https" || uri.scheme == "http") && isSite(uri)) view.loadUrl(uri.toString()) else if (uri.scheme != "about") openOutside(activity, uri)
+                    if ((uri.scheme == "https" || uri.scheme == "http") && isSite(uri)) { if (!isAffiliate(uri)) view.loadUrl(uri.toString()) } else if (uri.scheme != "about") openOutside(activity, uri)
                     main.post { runCatching { v.stopLoading(); v.destroy() } }
                 }
                 override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean { route(v, request.url); return true }

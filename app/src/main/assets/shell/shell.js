@@ -13,6 +13,31 @@
   var H = window.SBShell;
   var root = location.origin + '/';
 
+  // ---------- no Affiliate Program in the Play app (it pays out through local methods, which Google Play's Payments policy does not allow
+  // inside the app). It stays on the website only: its links are hidden here, and its pages send the app back to Home.
+  // WebShell.kt also refuses to load these pages.
+  function isAffiliate(href) {
+    try { return /^\/affiliate/i.test(new URL(href, location.href).pathname); } catch (e) { return false; }
+  }
+  if (isAffiliate(location.href)) { location.replace(root); return; }
+  try {
+    var css = document.createElement('style');
+    css.textContent = 'a[href*="affiliate" i]{display:none!important}';
+    (document.head || document.documentElement).appendChild(css);
+  } catch (e) { /* old WebView */ }
+  document.addEventListener('click', function (ev) {
+    var a = ev.target && ev.target.closest && ev.target.closest('a[href]');
+    if (a && isAffiliate(a.getAttribute('href'))) { ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation(); }
+  }, true);
+  ['pushState', 'replaceState'].forEach(function (k) {
+    var orig = history[k];
+    if (typeof orig !== 'function') return;
+    history[k] = function (s, t, u) {
+      if (u != null && isAffiliate(String(u))) { location.replace(root); return; }
+      return orig.apply(history, arguments);
+    };
+  });
+
   // ---------- Google sign-in through the phone's account picker
   var gBusy = false;
   function signinBox() { return document.querySelector('.sbsi-back'); }
@@ -33,13 +58,11 @@
     var btns = document.querySelectorAll('[data-si="google"]');
     var reset = function (m) { gBusy = false; for (var i = 0; i < btns.length; i++) btns[i].disabled = false; if (m) say(m); };
     if (!token) { reset(err || ''); return; }
-    var ref = '';
-    try { var v = JSON.parse(localStorage.getItem('sb_ref_code') || 'null'); if (v && Date.now() - v.t < 7 * 864e5) ref = v.c; } catch (e) { /* storage off */ }
     var box = signinBox(); if (box) box.classList.add('sbsi-busy');
     fetch(root + 'api/auth.php?action=social_login', {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify({ provider: 'google', access_token: token, name: name || null, ref: ref, want_device: !!window.SBSync, device_name: (navigator.userAgent || '').slice(0, 60) })
+      body: JSON.stringify({ provider: 'google', access_token: token, name: name || null, want_device: !!window.SBSync, device_name: (navigator.userAgent || '').slice(0, 60) })
     }).then(function (r) { return r.json(); }).then(function (r) {
       if (!r || !r.ok) { if (box) box.classList.remove('sbsi-busy'); reset((r && r.error) || 'Could not sign in with Google. Please try again.'); return; }
       try { if (r.created) localStorage.setItem('sb_new_signup', String(Date.now())); } catch (e) { /* private mode */ }
