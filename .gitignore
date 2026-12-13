@@ -42,3 +42,9 @@ wip-classtest/
 
 # built Play files (APK, AAB, store pictures): out/spdf-reader, made by the SPDF Reader build
 /out/
+
+# local build logs and env files
+/build*.log
+/buildspdf*.log
+.env
+.env.*

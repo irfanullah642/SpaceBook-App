@@ -13,6 +13,7 @@ import android.os.Looper
 import android.util.Base64
 import android.view.Gravity
 import android.view.WindowManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -30,11 +31,17 @@ import java.io.ByteArrayInputStream
  * (the page's SBK_EMBED marker) and the page is loaded from a string. The app has no INTERNET permission, the page's
  * Content-Security-Policy allows no network and every request the WebView would make is answered here with nothing.
  * The base address is https only so the page is a "secure context" (Web Crypto needs one); it is Android's reserved local-assets host.
+ * 1.2.1 (2026-12-12, "webpage not available" / blank on some phones): the page is no longer handed over as one long string
+ * (loadDataWithBaseURL, the whole file as base64 inside it); the WebView asks for BASE + index.html and gets the page from memory here,
+ * so a big file has no size limit and a reload shows the file again. If the WebView's page process dies (a big file on a phone with
+ * little memory) the file is opened again instead of a blank or error screen.
  */
 class ReaderActivity : Activity() {
     private var web: WebView? = null
     private var worker: Thread? = null
+    private var speaker: SbkSpeaker? = null
     @Volatile private var loadedVars: String? = null
+    @Volatile private var pageBytes: ByteArray? = null
     private val main = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -115,6 +122,8 @@ class ReaderActivity : Activity() {
             v.settings.textZoom = 100
             v.isLongClickable = false
             v.setOnLongClickListener { true }              // no "copy" menu: the reader also blocks copying
+            // 🔊 in the reader: the phone's own voices
+            v.addJavascriptInterface(SbkSpeaker(this).also { speaker = it }, "SBKHost")
             v.webViewClient = object : WebViewClient() {
                 // the page's only link is "Activate" (spacebook.pk): it opens in the phone's browser, never in this window
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -122,9 +131,24 @@ class ReaderActivity : Activity() {
                     if (u.scheme == "https" || u.scheme == "http") openInBrowser(u)
                     return true
                 }
-                // nothing ever leaves the phone: any request the page would make gets an empty answer
-                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
-                    WebResourceResponse("text/plain", "utf-8", 404, "Offline", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+                // the reader page itself comes from memory; nothing ever leaves the phone: any other request gets an empty answer
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
+                    val u = request.url
+                    val page = pageBytes
+                    if (page != null && u.host == HOST && u.path == PAGE_PATH)
+                        return WebResourceResponse("text/html", "utf-8", 200, "OK", mapOf("Cache-Control" to "no-store"), ByteArrayInputStream(page))
+                    return WebResourceResponse("text/plain", "utf-8", 404, "Offline", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+                }
+                // the page's process died (a big file, little memory): open the file again in a new WebView, never a blank screen
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    if (web === view) {
+                        web = null
+                        (view.parent as? android.view.ViewGroup)?.removeView(view)
+                        view.destroy()
+                        if (!isFinishing && !isDestroyed) { showLoading(); loadedVars = null; open(intent) }
+                    }
+                    return true
+                }
             }
             val holder = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
             holder.addView(v, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
@@ -132,7 +156,8 @@ class ReaderActivity : Activity() {
             setContentView(holder)
             web = v
         }
-        w.loadDataWithBaseURL(BASE, page, "text/html", "utf-8", null)
+        pageBytes = page.toByteArray(Charsets.UTF_8)
+        w.loadUrl(BASE + "index.html?t=" + System.nanoTime())
     }
 
     private fun openInBrowser(u: Uri) {
@@ -147,11 +172,11 @@ class ReaderActivity : Activity() {
         if (web != null && was != null && was != SpdfLock.pageVars(this)) open(intent)
     }
 
-    /** Back closes the reader's meaning sheet first, then the reader. */
+    /** Back closes the reader's windows first (meaning, solution, zoomed diagram, search), then the reader. */
     private fun back() {
         val w = web
         if (w == null) { finish(); return }
-        w.evaluateJavascript("(function(){var s=document.getElementById('sbkSheet');if(s&&!s.hidden){s.hidden=true;return 1}return 0})()") { r ->
+        w.evaluateJavascript("(function(){if(window.sbkBack)return window.sbkBack();var s=document.getElementById('sbkSheet');if(s&&!s.hidden){s.hidden=true;return 1}return 0})()") { r ->
             if (r != "1") finish()
         }
     }
@@ -161,6 +186,7 @@ class ReaderActivity : Activity() {
 
     override fun onDestroy() {
         worker?.interrupt()
+        speaker?.shutdown(); speaker = null
         web?.let { (it.parent as? android.view.ViewGroup)?.removeView(it); it.destroy() }
         web = null
         super.onDestroy()
@@ -170,6 +196,8 @@ class ReaderActivity : Activity() {
         const val EXTRA_FROM_APP = "pk.wantuch.spdfreader.FROM_APP"
         const val EXTRA_PICKED = "pk.wantuch.spdfreader.PICKED"
         private val MAGIC = setOf("SDF1", "SBK1")
-        private const val BASE = "https://appassets.androidplatform.net/spdf/"
+        private const val HOST = "appassets.androidplatform.net"
+        private const val PAGE_PATH = "/spdf/index.html"
+        private const val BASE = "https://$HOST/spdf/"
     }
 }

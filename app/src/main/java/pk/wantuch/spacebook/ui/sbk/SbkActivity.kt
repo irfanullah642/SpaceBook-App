@@ -6,6 +6,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
 import android.view.WindowManager
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -17,6 +20,10 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayInputStream
+
+/** The reader page's address: never fetched, the page is given from memory (shouldInterceptRequest). Same host as before, so the reader's saved settings stay. */
+private const val HOST = "sbk.spacebook.pk"
 
 /**
  * Opens a SpaceBook SPDF file (Smart PDF: .spdf, starts with "SDF1"; also .sdf, and older .sbk files, "SBK1") tapped in Files, WhatsApp, Downloads or the browser's download list, with no internet.
@@ -31,7 +38,11 @@ class SbkActivity : ComponentActivity() {
     private var picking = false
     /** the keys the shown page was given: after activating in the browser, the file is shown again with the new key */
     private var loadedVars: String? = null
+    // the reader page with the file in it, given to the WebView from memory (1.1.10, 2026-12-12: no more loadDataWithBaseURL, which showed
+    // "Webpage not available" / a blank page on some phones; a big file has no size limit, and no request ever goes to the network)
+    @Volatile private var pageBytes: ByteArray? = null
     private var current: Uri? = null
+    private var speaker: SbkSpeaker? = null
     private val pick = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) { if (web == null) finish() } else load(uri)
     }
@@ -95,6 +106,8 @@ class SbkActivity : ComponentActivity() {
             v.settings.textZoom = 100
             v.isLongClickable = false
             v.setOnLongClickListener { true }              // no "copy" menu: the reader also blocks copying
+            // 🔊 in the reader: the phone's own voices
+            v.addJavascriptInterface(SbkSpeaker(this).also { speaker = it }, "SBKHost")
             v.webViewClient = object : WebViewClient() {
                 // the page's only link is "Activate" (spacebook.pk): it opens in the phone's browser, never in this window
                 override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
@@ -102,11 +115,29 @@ class SbkActivity : ComponentActivity() {
                     if (u.scheme == "https" || u.scheme == "http") openInBrowser(u)
                     return true
                 }
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
+                    val u = request.url
+                    val page = pageBytes
+                    if (page != null && u.host == HOST && u.path == "/index.html")
+                        return WebResourceResponse("text/html", "utf-8", 200, "OK", mapOf("Cache-Control" to "no-store"), ByteArrayInputStream(page))
+                    return WebResourceResponse("text/plain", "utf-8", 404, "Offline", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+                }
+                // the page's process died (a big file, little memory): show the file again instead of a blank screen
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    if (web === view) {
+                        web = null
+                        view.destroy()
+                        val again = current
+                        if (again != null && !isFinishing && !isDestroyed) { loadedVars = null; load(again) } else finish()
+                    }
+                    return true
+                }
             }
             setContentView(v)
             web = v
         }
-        w.loadDataWithBaseURL("https://sbk.spacebook.pk/", page, "text/html", "utf-8", null)
+        pageBytes = page.toByteArray(Charsets.UTF_8)
+        w.loadUrl("https://" + HOST + "/index.html?t=" + System.nanoTime())
     }
 
     private fun openInBrowser(u: Uri) {
@@ -136,11 +167,11 @@ class SbkActivity : ComponentActivity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         val w = web
-        // the reader's meaning sheet closes with Back first
-        if (w != null) w.evaluateJavascript("(function(){var s=document.getElementById('sbkSheet');if(s&&!s.hidden){s.hidden=true;return 1}return 0})()") { r ->
+        // the reader's windows (meaning, solution, zoomed diagram, search) close with Back first
+        if (w != null) w.evaluateJavascript("(function(){if(window.sbkBack)return window.sbkBack();var s=document.getElementById('sbkSheet');if(s&&!s.hidden){s.hidden=true;return 1}return 0})()") { r ->
             if (r != "1") { @Suppress("DEPRECATION") super.onBackPressed() }
         } else @Suppress("DEPRECATION") super.onBackPressed()
     }
 
-    override fun onDestroy() { web?.destroy(); web = null; super.onDestroy() }
+    override fun onDestroy() { speaker?.shutdown(); speaker = null; web?.destroy(); web = null; super.onDestroy() }
 }

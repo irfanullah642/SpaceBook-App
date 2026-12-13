@@ -141,7 +141,7 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
 /* word meanings: point at a word (mouse) or tap it (phone) */
 .sbk-w { font-style: normal; border-radius: 3px; }
 .sbk-w:hover { background: #fde68a; box-shadow: 0 0 0 1px #fde68a; }
-.sbk-tip { position: fixed; z-index: 60; max-width: min(320px, calc(100vw - 16px)); pointer-events: none; }
+.sbk-tip { position: fixed; z-index: 80; max-width: min(320px, calc(100vw - 16px)); display: grid; gap: 6px; }
 .sbk-wc { background: #0f172a; color: #fff; border-radius: 12px; padding: 8px 12px 10px; box-shadow: 0 10px 30px rgba(15,23,42,.3); }
 .sbk-wc-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
 .sbk-wc-top b { font-size: 15px; }
@@ -162,7 +162,8 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
 .sbk-rich th { background: #f1f5f9; }
 .sbk-rich [dir=rtl], .sbk-rich [lang=ur] { font-family: var(--ur); line-height: 2.2; }
 .sbk-rich [lang=ps], .sbk-rich [lang=ar] { font-family: var(--ar); line-height: 1.9; }
-.sbk-rich math[display=block], .sbk-rich .sbk-math { display: block; margin: 8px 0; overflow-x: auto; font-size: 1.1em; }
+.sbk-rich .sbk-math { display: block; margin: 8px 0; overflow-x: auto; font-size: 1.1em; }
+.sbk-rich math[display=block] { display: block math; margin: 8px 0; font-size: 1.1em; }
 .sbk-rich details.sbk-ans { margin: 8px 0; border: 1px solid #bbf7d0; background: #f0fdf4; border-radius: 10px; padding: 6px 10px; }
 .sbk-rich details.sbk-ans > summary { cursor: pointer; font-weight: 700; color: #166534; }
 .sbk-rich .sbk-mq { display: block; margin: 12px 0; }
@@ -183,6 +184,64 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
 .sbk-lock .sbk-lock-ur { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', serif; font-size: 18px; line-height: 2.1; }
 .sbk-lock .sbk-btn { display: inline-block; margin: 8px 0; text-decoration: none; }
 .sbk-lock .sbk-lock-s { font-size: 12px; color: #64748b; }
+
+/* the website reader's tools inside the file: progress header, per-tab progress, search, listen, solutions window, diagrams */
+.sbk-stats { margin: 4px 14px 6px; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.sbk-st-top { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); }
+.sbk-st-top > span { margin-left: auto; font-weight: 700; color: var(--brand); }
+.sbk-st-reset { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 2px 9px; cursor: pointer; font: 600 13px/1.4 inherit; font-family: inherit; color: var(--mute); }
+.sbk-st-reset.ask { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+.sbk-st-bar { height: 6px; border-radius: 999px; background: #e2e8f0; margin: 8px 0; overflow: hidden; }
+.sbk-st-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand), #10b981); border-radius: inherit; transition: width .4s; }
+.sbk-st-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(112px, 1fr); gap: 6px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+.sbk-st { display: flex; gap: 7px; align-items: center; padding: 5px 8px; border-radius: 10px; background: #f8fafc; border: 1px solid #eef2f7; min-width: 0; }
+.sbk-st-i { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; font-size: 16px; background: color-mix(in srgb, var(--c) 12%, transparent); }
+.sbk-st > span:last-child { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.sbk-st b { font-size: 16px; }
+.sbk-st small { font-size: 11px; color: var(--mute); text-transform: uppercase; letter-spacing: .03em; }
+.sbk-st i { font-style: normal; font-size: 11px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sbk-tpct { font-style: normal; font-size: 11px; font-weight: 700; color: #16a34a; }
+.sbk-tab.on .sbk-tpct { color: #86efac; }
+.sbk-find { position: relative; margin: 8px 14px 0; }
+.sbk-find input { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; font: 15px inherit; font-family: inherit; background: #fff; }
+.sbk-find input:focus { outline: 2px solid #bfdbfe; border-color: var(--brand); }
+.sbk-found { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; max-height: 60vh; overflow: auto; background: #fff; border: 1px solid var(--line);
+  border-radius: 12px; box-shadow: 0 16px 40px rgba(15,23,42,.18); padding: 4px; }
+.sbk-found-n { font-size: 12px; color: var(--mute); padding: 6px 10px; }
+.sbk-hit { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 8px; cursor: pointer; font: 14px/1.45 inherit; font-family: inherit; color: var(--text); }
+.sbk-hit:hover { background: #f1f5f9; }
+.sbk-hit small { display: block; font-size: 11px; color: var(--brand); font-weight: 700; }
+.sbk-hit mark { background: #fde68a; border-radius: 3px; }
+.sbk-flash { animation: sbkFlash 2.6s ease-out; border-radius: 6px; }
+@keyframes sbkFlash { 0%, 40% { background: #fde68a; box-shadow: 0 0 0 4px #fde68a; } 100% { background: transparent; box-shadow: none; } }
+.sbk-say { border: 0; background: rgba(37,99,235,.12); color: inherit; border-radius: 999px; width: 28px; height: 28px; cursor: pointer; font-size: 14px; line-height: 1; vertical-align: middle; flex: none; }
+.sbk-wc .sbk-say { background: rgba(255,255,255,.14); margin-left: auto; }
+.sbk-wc-top { align-items: center; }
+.sbk-m-main .sbk-say { font-size: 13px; }
+.sbk-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 90; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: 90vw; }
+.sbk-modal { position: fixed; inset: 0; z-index: 45; background: rgba(15,23,42,.45); display: flex; align-items: center; justify-content: center; padding: 12px; }
+.sbk-modal-card { position: relative; width: 100%; max-width: 760px; max-height: 88vh; overflow: auto; background: #fff; border-radius: 18px; padding: 16px 18px 20px; box-shadow: 0 20px 50px rgba(0,0,0,.3); animation: sbkUp .18s ease-out; }
+.sbk-modal-h { font-weight: 800; color: #166534; font-size: 17px; padding-right: 40px; }
+.sbk-modal-q { font-size: 14px; color: var(--mute); margin: 4px 0 8px; padding: 6px 10px; background: #f8fafc; border-radius: 8px; }
+.sbk-modal-q:empty { display: none; }
+.sbk-modal-body { padding-top: 0; -webkit-user-select: none; user-select: none; }
+.sbk-rich details.sbk-ans > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: #dcfce7; }
+.sbk-rich details.sbk-ans > summary::-webkit-details-marker { display: none; }
+.sbk-rich details.sbk-ans.sbk-has-math > summary::before { content: '🧮'; }
+.sbk-rich details.sbk-ans.seen > summary { background: #e2e8f0; color: #334155; }
+.sbk-rich details.sbk-ans:not([open]) { background: none; border: 0; padding: 0; }
+svg.sbk-dg, img.sbk-zi { cursor: zoom-in; max-width: 100%; height: auto; }
+svg.sbk-dg { display: block; margin: 10px auto; width: 100%; max-width: 560px; max-height: 60vh; }
+svg.sbk-dg :is(path, rect, circle, ellipse, polygon):hover { filter: drop-shadow(0 0 2px #f59e0b); }
+svg .sbk-sl { cursor: pointer; }
+svg .sbk-sl:hover { fill: #b45309; text-decoration: underline; }
+.sbk-zoom { position: fixed; inset: 0; z-index: 70; background: rgba(15,23,42,.92); display: flex; flex-direction: column; }
+.sbk-zoom-bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; padding-top: max(8px, env(safe-area-inset-top)); color: #cbd5e1; font-size: 12px; }
+.sbk-zoom-bar span { flex: 1; }
+.sbk-zoom-bar button { border: 0; background: rgba(255,255,255,.14); color: #fff; width: 38px; height: 38px; border-radius: 10px; font-size: 20px; cursor: pointer; }
+.sbk-zoom-stage { flex: 1; overflow: hidden; touch-action: none; display: grid; place-items: center; cursor: grab; }
+.sbk-zoom-in { transform-origin: 0 0; background: #fff; border-radius: 12px; padding: 10px; width: min(96vw, 1100px); }
+.sbk-zoom-in > svg, .sbk-zoom-in > img { display: block; width: 100%; height: auto; max-height: 80vh; }
 
 </style>
 <link rel="icon" type="image/png" href="data:image/png;base64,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">
@@ -247,6 +306,7 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
   let book = null, header = null, raw = null, tab = 'read', reg = [], lang = 'ur', showTr = false, score = { ok: 0, done: 0 };
   try { lang = localStorage.getItem('sbk.lang') || 'ur'; showTr = localStorage.getItem('sbk.tr') === '1'; } catch (e) { }
   if (!LANGS[lang]) lang = 'ur';
+  let findQ = '', hideT = 0;
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -284,7 +344,8 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
     try {
       const r = await unpack(buf);
       if (r.content && r.content.f && !/^sbk\/[12]$/.test(r.content.f)) throw new Error('This SPDF file is newer than this reader. Please get the newest SpaceBook Reader or app.');
-      raw = buf; header = r.header; book = r.content; tab = 'read'; score = { ok: 0, done: 0 };
+      raw = buf; header = r.header; book = r.content; tab = 'read'; score = { ok: 0, done: 0 }; findQ = '';
+      loadProg();
       document.title = header.title + ' · SpaceBook';
       $('sbkHome').hidden = true; $('sbkBook').hidden = false; $('sbkShare').hidden = false;
       render();
@@ -322,12 +383,12 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
     const main = m[IDX[lang] - 1] || m[0] || m[1] || m[2];
     const others = Object.keys(LANGS).filter(l => l !== lang && m[IDX[l] - 1] && m[IDX[l] - 1] !== main)
       .map(l => `<div class="${l}"><span>${LANGS[l]}</span>${esc(m[IDX[l] - 1])}</div>`).join('');
-    return `<div class="sbk-wc${big ? ' big' : ''}"><div class="sbk-wc-top"><b>${esc(word)}</b><span>Word meaning · معنی</span></div>
+    return `<div class="sbk-wc${big ? ' big' : ''}"><div class="sbk-wc-top"><b>${esc(word)}</b><button type="button" class="sbk-say" data-say="${esc(word)}" data-lang="en" title="Listen · سنیں">🔊</button><span>Word meaning · معنی</span></div>
       <div class="sbk-wc-main ${lang}">${esc(main)}</div>${others ? `<div class="sbk-wc-other">${others}</div>` : ''}</div>`;
   }
   let tipFor = null;
-  function showTip(el) {
-    const html = wordCard(el.textContent); if (!html) return;
+  function showTip(el, words) {
+    const html = (words || [el.textContent]).map(w => wordCard(w)).join(''); if (!html) return;
     const tip = $('sbkTip'); tip.innerHTML = html; tip.hidden = false; tipFor = el;
     const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
     let left = r.left + r.width / 2 - t.width / 2, top = r.top - t.height - 8;
@@ -409,12 +470,15 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
         ${book.t.ur ? `<div class="sbk-title-ur">${esc(book.t.ur)}</div>` : ''}
         ${(header && header.by) || book.by ? `<div class="sbk-owner">🔒 Licensed to ${esc((header && header.by) || book.by)} · this file opens only on their own computer and phone</div>` : ''}
       </div>
-      <nav class="sbk-tabs" role="tablist">${tabs.map(t => `<button class="sbk-tab${t[0] === tab ? ' on' : ''}" data-tab="${t[0]}" role="tab">${t[1]}${count(t[0])}</button>`).join('')}</nav>
+      <div class="sbk-stats" id="sbkStats">${statsHTML()}</div>
+      <nav class="sbk-tabs" role="tablist">${tabs.map(t => `<button class="sbk-tab${t[0] === tab ? ' on' : ''}" data-tab="${t[0]}" role="tab">${t[1]}${count(t[0])}<em class="sbk-tpct" data-tp="${t[0]}">${tabPct(t[0])}</em></button>`).join('')}</nav>
+      ${v2() ? `<div class="sbk-find"><input id="sbkFind" type="search" autocomplete="off" placeholder="🔍 Search this book: words, questions, equations · تلاش کریں" value="${esc(findQ)}"><div id="sbkFound" class="sbk-found" hidden></div></div>` : ''}
       <div class="sbk-hint">👆 Tap a sentence or a word to see its meaning in <b>${LANGS[lang]}</b>
         <label class="sbk-switch"><input type="checkbox" id="sbkTr"${showTr ? ' checked' : ''}> Show ${LANGS[lang]} under each line</label></div>
       <div class="sbk-body${showTr ? ' sbk-showtr' : ''}" id="sbkBody">${body()}</div>`;
     $('sbkBook').innerHTML = html;
     if (v2()) dress($('sbkBody'));
+    afterRender($('sbkBody'));
   }
 
   /* sbk/2: the pages are HTML made by the site (js/sb_sbk_make.js); cleaned again here, then words and line meanings are added */
@@ -431,6 +495,7 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
         if (c.nodeType === 3) continue;
         if (c.nodeType !== 1) { c.remove(); continue; }
         const tag = c.tagName.toUpperCase();
+        if (SVG_T.has(tag) && (tag === 'SVG' || c.closest('svg'))) { svgClean(c); continue; }
         if (!RICH.has(tag)) { c.remove(); continue; }
         for (const a of Array.from(c.attributes)) {
           const n = a.name.toLowerCase();
@@ -448,7 +513,7 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
   function dress(root) {
     // words with a stored meaning can be pointed at or tapped
     const d = book.w || {};
-    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && n.parentElement.closest('math, .sbk-w, summary') ? NodeFilter.FILTER_REJECT : /[A-Za-z]{2}/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP });
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && n.parentElement.closest('math, svg, .sbk-w, summary') ? NodeFilter.FILTER_REJECT : /[A-Za-z]{2}/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP });
     const nodes = []; while (tw.nextNode()) nodes.push(tw.currentNode);
     nodes.forEach(n => {
       const parts = n.nodeValue.split(/([A-Za-z][A-Za-z'-]*)/);
@@ -466,7 +531,7 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
   }
 
   function body() {
-    if (v2()) { const t = book.tabs[+tab.slice(1)] || book.tabs[0]; return `<section class="sbk-sec sbk-rich">${cleanRich(t.h)}</section>`; }
+    if (v2()) { const t = book.tabs[+tab.slice(1)] || book.tabs[0]; return `<section class="sbk-sec sbk-rich">${richOf(t)}</section>`; }
     switch (tab) {
       case 'read':
         return `<div class="sbk-toc">${book.read.map((s, i) => i && s.t.en === book.read[i - 1].t.en ? '' : `<button data-go="sec${i}">${esc(s.t.en)}</button>`).join('')}</div>` +
@@ -496,15 +561,15 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
     const x = el.dataset.m != null ? { s: [book.m && book.m[+el.dataset.m] || [el.textContent]] } : reg[+el.dataset.r]; if (!x) return;
     const s = el.dataset.m != null ? x.s[0] : x.s[+el.dataset.j] || [];
     if (lit) lit.classList.remove('on');
-    lit = el; el.classList.add('on');
+    lit = el; el.classList.add('on'); markRead(el);
     const k = IDX[lang];
     let main = s[k], note = '';
     if (!main && x[lang]) { main = x[lang]; note = 'Meaning of the whole paragraph (this sentence has no meaning of its own yet).'; }
     if (!main) { main = s[1] || x.ur || ''; }
     const others = Object.keys(LANGS).filter(l => l !== lang).map(l => [l, s[IDX[l]] || ''])
       .filter(o => o[1]).map(o => `<div class="${o[0]}"><span>${LANGS[o[0]]}</span>${esc(o[1])}</div>`).join('');
-    $('sbkSheetBody').innerHTML = `${word ? wordCard(word, true) : ''}<div class="sbk-m-en">${esc(s[0])}</div>
-      <div class="sbk-m-main ${lang}">${main ? esc(main) : '<span style="font:15px system-ui;color:#64748b">No meaning stored for this line yet.</span>'}</div>
+    $('sbkSheetBody').innerHTML = `${word ? wordCard(word, true) : ''}<div class="sbk-m-en">${s[0] && /[A-Za-z]/.test(s[0]) ? `<button type="button" class="sbk-say" data-say="${esc(s[0])}" data-lang="en" title="Listen · سنیں">🔊</button> ` : ''}${esc(s[0])}</div>
+      <div class="sbk-m-main ${lang}">${main ? `${esc(main)} <button type="button" class="sbk-say" data-say="${esc(main)}" data-lang="${lang}" title="Listen · سنیں">🔊</button>` : '<span style="font:15px system-ui;color:#64748b">No meaning stored for this line yet.</span>'}</div>
       ${note ? `<div class="sbk-m-note">${esc(note)}</div>` : ''}${others ? `<div class="sbk-m-other">${others}</div>` : ''}`;
     $('sbkSheet').hidden = false;
   }
@@ -513,12 +578,16 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
   /* ---------- events ---------- */
   document.addEventListener('click', e => {
     const t = e.target;
+    act();
+    const sy = t.closest('[data-say]'); if (sy) { e.preventDefault(); speak(sy.dataset.say, sy.dataset.lang || 'en'); return; }
+    if (extraClick(e, t)) return;
     hideTip();
     const mo = t.closest('.sbk-mq .sbk-mo');
     if (mo && !t.closest('.sbk-ans') && !mo.closest('.sbk-mq').dataset.done) {
       const q = mo.closest('.sbk-mq');
       const opts = Array.from(q.querySelectorAll('.sbk-mo')).filter(o => o.closest('.sbk-mq') === q), a = +q.dataset.a, j = opts.indexOf(mo);
       q.dataset.done = '1'; if (opts[a]) opts[a].classList.add('ok'); if (j !== a) mo.classList.add('bad');
+      if (q.dataset.k) { P.q[q.dataset.k] = [j, j === a ? 1 : 0]; saveProg(); updateStats(); }
       return;
     }
     const wd = t.closest('.sbk-w');
@@ -531,12 +600,12 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
       const card = op.closest('[data-mcq]'), m = book.mcq[+card.dataset.mcq], j = +op.dataset.o;
       card.querySelectorAll('.sbk-opt').forEach((b, k) => { b.disabled = true; if (k === m.a) b.classList.add('ok'); });
       if (j !== m.a) op.classList.add('bad'); else score.ok++;
-      score.done++;
+      score.done++; P.q['mcq:' + card.dataset.mcq] = [j, j === m.a ? 1 : 0]; saveProg(); updateStats();
       const why = card.querySelector('.sbk-why'); why.hidden = !m.h; why.textContent = (j === m.a ? '✓ Correct. ' : '✗ Not this one. ') + (m.h || '');
       $('sbkScore').textContent = `${score.ok} / ${score.done} correct`;
       return;
     }
-    const rv = t.closest('[data-ans]'); if (rv) { const a = rv.nextElementSibling; a.hidden = !a.hidden; rv.textContent = a.hidden ? 'Show answer' : 'Hide answer'; return; }
+    const rv = t.closest('[data-ans]'); if (rv) { const a = rv.nextElementSibling; a.hidden = !a.hidden; rv.textContent = a.hidden ? 'Show answer' : 'Hide answer'; if (!a.hidden) { P.a[tab + ':' + rv.dataset.ans] = 1; saveProg(); updateStats(); } return; }
     if (t.id === 'sbkSheet' || t.id === 'sbkSheetX') closeSheet();
   });
   document.addEventListener('change', e => {
@@ -544,17 +613,367 @@ ul.sbk-ul { padding-left: 22px; } ul.sbk-ul li { margin: 4px 0; }
     if (e.target.id === 'sbkLang') { lang = e.target.value; try { localStorage.setItem('sbk.lang', lang); } catch (x) { } if (book) { const y = window.scrollY; render(); window.scrollTo(0, y); } }
     if (e.target.id === 'sbkFile' || e.target.id === 'sbkFile2') { const f = e.target.files && e.target.files[0]; if (f) f.arrayBuffer().then(openBuffer); e.target.value = ''; }
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); hideTip(); } });
+  document.addEventListener('keydown', e => { act(); if (e.key === 'Escape') { if (!window.sbkBack()) hideTip(); } });
   /* a mouse pointing at a word shows its meaning (phones: tap the word) */
   document.addEventListener('pointerover', e => {
     if (e.pointerType !== 'mouse') return;
     const wd = e.target.closest && e.target.closest('.sbk-w');
-    if (wd && wd !== tipFor) showTip(wd); else if (!wd && tipFor) hideTip();
+    const inTip = e.target.closest && e.target.closest('#sbkTip');
+    if (wd || inTip) clearTimeout(hideT);
+    if (wd && wd !== tipFor) showTip(wd);
+    else if (!wd && !inTip && tipFor && !(tipFor.closest && tipFor.closest('svg'))) { clearTimeout(hideT); hideT = setTimeout(hideTip, 350); }
   });
   window.addEventListener('scroll', hideTip, { passive: true });
 
   // copying, the right-click menu and saving the text are off: SpaceBook content stays in SpaceBook
   ['copy', 'cut', 'contextmenu', 'dragstart'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('#sbkBook')) e.preventDefault(); }));
+
+  /* ---------- the website reader's tools, inside the file (Irfan, 2026-12-11: "in the SPDF keep tabs, word pronunciation, progress
+   * tracking of interacted MCQs, read sentences, read answers, interactive diagrams, search, mathematical solutions in a window,
+   * analytics header"). Everything stays on this computer or phone (localStorage, per file and account); nothing is sent anywhere. ---------- */
+
+  // ---- diagrams: SVG drawings stay drawings (labels can be tapped, the drawing can be zoomed); only drawing tags and plain attributes
+  const SVG_T = new Set(['SVG', 'G', 'PATH', 'RECT', 'CIRCLE', 'ELLIPSE', 'LINE', 'POLYLINE', 'POLYGON', 'TEXT', 'TSPAN', 'TEXTPATH', 'DEFS', 'MARKER',
+    'LINEARGRADIENT', 'RADIALGRADIENT', 'STOP', 'PATTERN', 'CLIPPATH', 'MASK', 'SYMBOL', 'USE', 'TITLE', 'DESC', 'IMAGE', 'STYLE']);
+  const SVG_BAD_ATTR = /^(on|xmlns:|xml:base|formaction)|^(href|xlink:href|src)$/i;
+  function svgClean(el) {
+    const walk = n => {
+      for (const c of Array.from(n.childNodes)) {
+        if (c.nodeType === 3) continue;
+        if (c.nodeType !== 1) { c.remove(); continue; }
+        if (!SVG_T.has(c.tagName.toUpperCase())) { c.remove(); continue; }
+        walk(c);
+      }
+      for (const a of Array.from(n.attributes)) {
+        const nm = a.name, v = a.value;
+        if (/^(href|xlink:href)$/i.test(nm)) { if (/^#[\w-]+$/.test(v) || (n.tagName.toUpperCase() === 'IMAGE' && /^data:image\/(png|jpe?g|webp|gif);/i.test(v))) continue; n.removeAttribute(nm); continue; }
+        if (SVG_BAD_ATTR.test(nm)) { n.removeAttribute(nm); continue; }
+        if (/url\(\s*['"]?(?!#)/i.test(v) || /javascript:|expression\(|@import/i.test(v)) n.removeAttribute(nm);
+      }
+      if (n.tagName.toUpperCase() === 'STYLE') n.textContent = n.textContent.replace(/@import[^;]*;?/gi, '').replace(/url\(\s*['"]?(?!#)[^)]*\)/gi, 'none');
+    };
+    walk(el);
+  }
+  const richOf = t => t._h || (t._h = cleanRich(t.h));
+
+  // ---- progress: P = {s: read sentences, q: MCQs {key: [chosen, right]}, a: answers read, t: {day: seconds}}
+  let P = { s: {}, q: {}, a: {}, t: {} }, pkey = '', info = null, lastAct = Date.now();
+  const act = () => { lastAct = Date.now(); };
+  const day = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  function loadProg() {
+    pkey = 'sbk.p.' + ((header && header.id) || book.id || 'book') + (header && header.u ? '.' + header.u : '');
+    let x = null; try { x = JSON.parse(localStorage.getItem(pkey) || 'null'); } catch (e) { x = null; }
+    P = x && typeof x === 'object' ? x : {}; ['s', 'q', 'a', 't'].forEach(k => { if (!P[k] || typeof P[k] !== 'object') P[k] = {}; });
+    info = counts();
+    score = { ok: 0, done: 0 };
+    Object.keys(P.q).forEach(k => { if (/^mcq:/.test(k)) { score.done++; if (P.q[k][1]) score.ok++; } });
+  }
+  let saveT = 0;
+  function saveProg() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(pkey, JSON.stringify(P)); } catch (e) { /* storage full or off */ } }, 250); }
+  const tpl = html => { const d = document.createElement('template'); d.innerHTML = html; return d.content; };
+  // what each tab holds: its sentences, MCQs and answers (sbk/2), or the lists of an sbk/1 file
+  function counts() {
+    const r = { tabs: {}, s: 0, q: 0, a: 0 };
+    if (v2()) {
+      const all = new Set();
+      book.tabs.forEach((t, i) => {
+        const f = tpl(richOf(t));
+        const m = [...new Set([...f.querySelectorAll('.sbk-s[data-m]')].map(e => e.getAttribute('data-m')))];
+        m.forEach(x => all.add(x));
+        r.tabs['t' + i] = { m, q: f.querySelectorAll('.sbk-mq').length, a: f.querySelectorAll('details.sbk-ans').length };
+        r.q += r.tabs['t' + i].q; r.a += r.tabs['t' + i].a;
+      });
+      r.s = all.size;
+    } else {
+      r.q = (book.mcq || []).length; r.a = (book.sq || []).length + (book.lq || []).length;
+      r.tabs.mcq = { m: [], q: r.q, a: 0 }; r.tabs.sq = { m: [], q: 0, a: (book.sq || []).length }; r.tabs.lq = { m: [], q: 0, a: (book.lq || []).length };
+    }
+    return r;
+  }
+  const sKey = el => el.dataset.m != null ? 'm' + el.dataset.m : 'r' + tab + ':' + el.dataset.r + ':' + el.dataset.j;
+  function markRead(el) {
+    if (!el || !P) return; const k = sKey(el);
+    if (!P.s[k]) { P.s[k] = 1; el.classList.add('rd'); saveProg(); updateStatsSoon(); }
+  }
+  function tabPct(k) {
+    if (!info) return '';
+    const t = info.tabs[k]; if (!t) return '';
+    let have = 0, all = 0;
+    if (t.m.length) { all += t.m.length; have += t.m.filter(x => P.s['m' + x]).length; }
+    const pre = k + ':';
+    if (t.q) { all += t.q; have += Object.keys(P.q).filter(x => x.startsWith(v2() ? pre : 'mcq:')).length; }
+    if (t.a) { all += t.a; have += Object.keys(P.a).filter(x => x.startsWith(pre)).length; }
+    if (!all) return '';
+    const p = Math.min(100, Math.round(have * 100 / all));
+    return p ? (p >= 100 ? ' ✓' : ' ' + p + '%') : '';
+  }
+  function streak() {
+    let n = 0; const d = new Date();
+    if (!P.t[day(d)]) d.setDate(d.getDate() - 1);
+    while (P.t[day(d)]) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+  function statsHTML() {
+    if (!info) return '';
+    const sRead = Object.keys(P.s).filter(k => k[0] === 'm').length + (v2() ? 0 : Object.keys(P.s).length);
+    const q = Object.values(P.q), ok = q.filter(x => x[1]).length, bad = q.length - ok;
+    const acc = q.length ? Math.round(ok * 100 / q.length) : 0;
+    const aRead = Object.keys(P.a).length;
+    const mins = Math.round((P.t[day()] || 0) / 60), total = Math.round(Object.values(P.t).reduce((x, y) => x + y, 0) / 60), st = streak();
+    const parts = [];
+    if (info.s) parts.push(Math.min(1, sRead / info.s)); if (info.q) parts.push(Math.min(1, q.length / info.q)); if (info.a) parts.push(Math.min(1, aRead / info.a));
+    const all = parts.length ? Math.round(parts.reduce((x, y) => x + y, 0) * 100 / parts.length) : 0;
+    const grade = !q.length ? 'Not started' : acc >= 75 ? '🌟 Distinction' : acc >= 60 ? '👍 Good' : '📖 Practise more';
+    const card = (ic, label, val, sub, col) => `<div class="sbk-st"><span class="sbk-st-i" style="--c:${col}">${ic}</span><span><b style="color:${col}">${val}</b><small>${label}</small>${sub ? `<i>${sub}</i>` : ''}</span></div>`;
+    return `<div class="sbk-st-top"><b>📊 My progress in this file</b><span>${all}% done</span><button type="button" class="sbk-st-reset" data-reset="1" title="Start again">↺</button></div>
+      <div class="sbk-st-bar"><i style="width:${all}%"></i></div>
+      <div class="sbk-st-grid">
+        ${info.s ? card('📖', 'Sentences read', Math.round(Math.min(1, sRead / info.s) * 100) + '%', sRead + ' of ' + info.s, '#0284c7') : card('📖', 'Sentences read', sRead, '', '#0284c7')}
+        ${info.q ? card('📝', 'MCQs tried', q.length + '/' + info.q, '', '#7c3aed') : ''}
+        ${info.q ? card('✅', 'Correct', ok, '', '#16a34a') : ''}
+        ${info.q ? card('❌', 'Wrong', bad, '', '#e11d48') : ''}
+        ${info.q ? card('🎯', 'Accuracy', acc + '%', grade, '#8b5cf6') : ''}
+        ${info.a ? card('💡', 'Answers read', aRead + '/' + info.a, '', '#0d9488') : ''}
+        ${card('⏱️', 'Today', mins + ' min', total + ' min in all', '#6366f1')}
+        ${card('🔥', 'Streak', st + (st === 1 ? ' day' : ' days'), 'Keep going', '#f59e0b')}
+      </div>`;
+  }
+  let stT = 0;
+  function updateStats() {
+    const b = $('sbkStats'); if (b) b.innerHTML = statsHTML();
+    document.querySelectorAll('.sbk-tpct[data-tp]').forEach(e => { e.textContent = tabPct(e.dataset.tp); });
+  }
+  function updateStatsSoon() { clearTimeout(stT); stT = setTimeout(updateStats, 400); }
+  // study time: counted while the file is on screen and the student did something in the last two minutes
+  setInterval(() => {
+    if (!book || document.visibilityState !== 'visible' || Date.now() - lastAct > 120000) return;
+    const d = day(); P.t[d] = (P.t[d] || 0) + 10; saveProg();
+    if (P.t[d] % 60 === 0) updateStats();
+  }, 10000);
+  ['scroll', 'pointerdown', 'wheel', 'touchstart'].forEach(ev => window.addEventListener(ev, act, { passive: true }));
+
+  // a sentence that stays on screen for a few seconds counts as read
+  let seen = new Map(), io = null;
+  setInterval(() => {
+    if (!book || document.visibilityState !== 'visible' || Date.now() - lastAct > 60000) return;
+    const now = Date.now();
+    seen.forEach((t0, el) => { if (now - t0 >= 3000) { seen.delete(el); if (el.isConnected) markRead(el); } });
+  }, 1000);
+  function watch(root) {
+    seen = new Map(); if (io) io.disconnect();
+    if (!('IntersectionObserver' in window)) return;
+    io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { if (!seen.has(e.target)) seen.set(e.target, Date.now()); } else seen.delete(e.target); }), { threshold: 1 });
+    root.querySelectorAll('.sbk-s').forEach(s => { if (!P.s[sKey(s)]) io.observe(s); });
+  }
+
+  // after each tab is drawn: what was done before shows again (read lines, MCQs answered, answers read), diagrams get their labels
+  function afterRender(root) {
+    if (!root) return;
+    root.querySelectorAll('.sbk-s').forEach(s => { if (P.s[sKey(s)]) s.classList.add('rd'); });
+    if (v2()) {
+      root.querySelectorAll('.sbk-mq').forEach((q, n) => {
+        q.dataset.k = tab + ':' + n;
+        const v = P.q[q.dataset.k]; if (!v) return;
+        const opts = Array.from(q.querySelectorAll('.sbk-mo')).filter(o => o.closest('.sbk-mq') === q), a = +q.dataset.a;
+        q.dataset.done = '1'; if (opts[a]) opts[a].classList.add('ok'); if (v[0] !== a && opts[v[0]]) opts[v[0]].classList.add('bad');
+      });
+      root.querySelectorAll('details.sbk-ans').forEach((d, n) => {
+        d.dataset.k = tab + ':a' + n;
+        const sm = d.querySelector(':scope > summary');
+        if (sm) { sm.dataset.t = sm.textContent.trim() || 'Show answer'; if (P.a[d.dataset.k]) { sm.textContent = '✓ ' + sm.dataset.t; d.classList.add('seen'); } }
+        if (d.querySelector('math, .sbk-math')) d.classList.add('sbk-has-math');
+      });
+      diagrams(root);
+    } else {
+      root.querySelectorAll('[data-mcq]').forEach(card => {
+        const i = +card.dataset.mcq, v = P.q['mcq:' + i], m = book.mcq[i]; if (!v || !m) return;
+        card.querySelectorAll('.sbk-opt').forEach((b, k) => { b.disabled = true; if (k === m.a) b.classList.add('ok'); if (k === v[0] && k !== m.a) b.classList.add('bad'); });
+        const why = card.querySelector('.sbk-why'); why.hidden = !m.h; why.textContent = (v[1] ? '✓ Correct. ' : '✗ Not this one. ') + (m.h || '');
+      });
+      root.querySelectorAll('[data-ans]').forEach(b => { if (P.a[tab + ':' + b.dataset.ans]) b.classList.add('seen'); });
+    }
+    watch(root);
+  }
+
+  // ---- diagrams: labels with a stored meaning can be tapped; a tap elsewhere on the drawing opens it large, to zoom and move
+  const wordsOf = t => (String(t).match(/[A-Za-z][A-Za-z'-]*/g) || []).filter(w => book.w && book.w[wkey(w)]);
+  function diagrams(root) {
+    root.querySelectorAll('svg').forEach(svg => {
+      if (svg.parentElement && svg.parentElement.closest('svg')) return;
+      svg.classList.add('sbk-dg');
+      svg.querySelectorAll('text').forEach(tx => { if (wordsOf(tx.textContent).length) tx.classList.add('sbk-sl'); });
+    });
+    root.querySelectorAll('img').forEach(im => { if (!im.closest('a')) im.classList.add('sbk-zi'); });
+  }
+  let zoom = null;
+  function openZoom(node) {
+    closeZoom();
+    const wrap = document.createElement('div'); wrap.className = 'sbk-zoom'; wrap.id = 'sbkZoom';
+    wrap.innerHTML = `<div class="sbk-zoom-bar"><span>Pinch, scroll or use + and − to zoom. Drag to move.${node.tagName.toLowerCase() === 'svg' ? ' Tap a label for its meaning.' : ''}</span>
+      <button type="button" data-z="in">＋</button><button type="button" data-z="out">−</button><button type="button" data-z="fit">⟲</button><button type="button" data-z="x" aria-label="Close">×</button></div>
+      <div class="sbk-zoom-stage"><div class="sbk-zoom-in"></div></div>`;
+    const c = node.cloneNode(true); c.removeAttribute('width'); c.removeAttribute('height'); c.classList.remove('sbk-dg', 'sbk-zi');
+    wrap.querySelector('.sbk-zoom-in').appendChild(c);
+    document.body.appendChild(wrap);
+    const z = zoom = { k: 1, x: 0, y: 0, el: wrap.querySelector('.sbk-zoom-in'), pts: new Map(), d0: 0, k0: 1 };
+    const draw = () => { z.el.style.transform = `translate(${z.x}px, ${z.y}px) scale(${z.k})`; };
+    z.set = (k, cx, cy) => {
+      k = Math.max(0.5, Math.min(8, k));
+      const r = z.el.getBoundingClientRect(); cx = cx == null ? r.left + r.width / 2 : cx; cy = cy == null ? r.top + r.height / 2 : cy;
+      const px = (cx - r.left) / z.k, py = (cy - r.top) / z.k;   // the point under the finger stays under it
+      z.x += (cx - r.left) - px * k; z.y += (cy - r.top) - py * k; z.k = k; draw();
+    };
+    z.fit = () => { z.k = 1; z.x = 0; z.y = 0; draw(); };
+    const st = wrap.querySelector('.sbk-zoom-stage');
+    st.addEventListener('wheel', e => { e.preventDefault(); z.set(z.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); }, { passive: false });
+    st.addEventListener('pointerdown', e => { if (e.target.closest('.sbk-sl')) return; st.setPointerCapture(e.pointerId); z.pts.set(e.pointerId, [e.clientX, e.clientY]); if (z.pts.size === 2) { const [a, b] = [...z.pts.values()]; z.d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z.k0 = z.k; } });
+    st.addEventListener('pointermove', e => {
+      const p = z.pts.get(e.pointerId); if (!p) return;
+      if (z.pts.size === 1) { z.x += e.clientX - p[0]; z.y += e.clientY - p[1]; z.pts.set(e.pointerId, [e.clientX, e.clientY]); draw(); return; }
+      z.pts.set(e.pointerId, [e.clientX, e.clientY]);
+      const [a, b] = [...z.pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (z.d0) z.set(z.k0 * d / z.d0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    });
+    ['pointerup', 'pointercancel'].forEach(ev => st.addEventListener(ev, e => { z.pts.delete(e.pointerId); z.d0 = 0; }));
+  }
+  function closeZoom() { const w = $('sbkZoom'); if (w) w.remove(); zoom = null; }
+
+  // ---- answers and step-by-step solutions open in their own window
+  function openSolution(d, find) {
+    const box = ensureModal();
+    const body = box.querySelector('.sbk-modal-body');
+    body.innerHTML = '';
+    Array.from(d.childNodes).forEach(n => { if (!(n.nodeType === 1 && n.tagName === 'SUMMARY')) body.appendChild(n.cloneNode(true)); });
+    body.querySelectorAll('.sbk-tri').forEach(n => n.remove());
+    body.querySelectorAll('.rd, .on').forEach(n => n.classList.remove('rd', 'on'));
+    // the question it answers, on top
+    let q = d.closest('.sbk-mq, li, tr, .sbk-card');
+    if (!q) { q = d.previousElementSibling; while (q && !(q.textContent || '').trim()) q = q.previousElementSibling; }
+    let qt = ''; if (q) { const c = q.cloneNode(true); c.querySelectorAll('details, .sbk-tri').forEach(n => n.remove()); qt = (c.textContent || '').replace(/\s+/g, ' ').trim(); if (qt.length > 220) qt = qt.slice(0, 220) + '…'; }
+    box.querySelector('.sbk-modal-q').textContent = qt;
+    box.querySelector('.sbk-modal-h').textContent = d.classList.contains('sbk-has-math') ? '🧮 Step-by-step solution · حل' : '💡 Answer · جواب';
+    diagrams(body);
+    body.querySelectorAll('.sbk-s[data-m]').forEach(s => { const m = book.m && book.m[+s.dataset.m]; const t = m && (m[IDX[lang]] || ''); if (t && showTr) { const e = document.createElement('span'); e.className = 'sbk-tri ' + lang; e.textContent = t; s.after(e); } });
+    body.classList.toggle('sbk-showtr', showTr);
+    box.hidden = false; box.querySelector('.sbk-modal-card').scrollTop = 0;
+    if (d.dataset.k && !P.a[d.dataset.k]) { P.a[d.dataset.k] = 1; saveProg(); updateStats(); const sm = d.querySelector(':scope > summary'); if (sm) sm.textContent = '✓ ' + (sm.dataset.t || 'Show answer'); d.classList.add('seen'); }
+    if (find) hilite(body, find);
+  }
+  function ensureModal() {
+    let m = $('sbkModal'); if (m) return m;
+    m = document.createElement('div'); m.id = 'sbkModal'; m.className = 'sbk-modal'; m.hidden = true;
+    m.innerHTML = `<div class="sbk-modal-card" role="dialog" aria-modal="true"><button type="button" class="sbk-sheet-x" data-close-modal="1" aria-label="Close">×</button>
+      <div class="sbk-modal-h"></div><div class="sbk-modal-q"></div><div class="sbk-modal-body sbk-rich"></div></div>`;
+    document.body.appendChild(m); return m;
+  }
+  function closeModal() { const m = $('sbkModal'); if (m && !m.hidden) { m.hidden = true; return true; } return false; }
+
+  // ---- search: words, questions, answers and equations in every tab
+  const BLK = 'p, li, td, th, h1, h2, h3, h4, h5, h6, figcaption, dt, dd, .sbk-mq, .sbk-mo, .sbk-math';
+  // the smallest blocks of text, in page order (and equations standing on their own), the same in the index and on the page
+  const leafs = root => Array.from(root.querySelectorAll(BLK + ', math')).filter(e => {
+    if (e.closest('summary')) return false;
+    if (e.tagName.toLowerCase() === 'math') return !(e.parentElement && (e.parentElement.closest(BLK) || e.parentElement.closest('math')));
+    return !e.querySelector(BLK);
+  });
+  let idx = null;
+  function index() {
+    if (idx) return idx;
+    idx = [];
+    book.tabs.forEach((t, i) => {
+      const f = tpl(richOf(t)), ans = Array.from(f.querySelectorAll('details.sbk-ans'));
+      leafs(f).forEach((e, n) => {
+        const text = (e.textContent || '').replace(/\s+/g, ' ').trim(); if (!text) return;
+        const d = e.closest('details.sbk-ans');
+        idx.push({ tab: i, n, text, low: text.toLowerCase(), flat: text.toLowerCase().replace(/\s+/g, ''), ans: d ? ans.indexOf(d) : -1, math: !!(e.closest('math') || e.querySelector('math')) });
+      });
+    });
+    return idx;
+  }
+  function find(q) {
+    const box = $('sbkFound'); if (!box) return;
+    findQ = q; q = q.trim().toLowerCase();
+    if (q.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
+    const flat = q.replace(/\s+/g, '');
+    const hits = index().filter(x => x.low.includes(q) || (flat.length >= 2 && x.flat.includes(flat))).slice(0, 40);
+    const snip = x => { const i = Math.max(0, x.low.indexOf(q)); const a = Math.max(0, i - 50); const s = x.text.slice(a, a + 160);
+      return (a ? '…' : '') + esc(s).replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'), m => `<mark>${m}</mark>`) + (a + 160 < x.text.length ? '…' : ''); };
+    box.innerHTML = hits.length ? `<div class="sbk-found-n">${hits.length >= 40 ? '40+' : hits.length} found</div>` + hits.map((x, k) => `<button type="button" class="sbk-hit" data-hit="${k}">
+        <small>${esc(book.tabs[x.tab].n)}${x.ans >= 0 ? ' · in an answer' : ''}${x.math ? ' · ∑ equation' : ''}</small><span>${snip(x)}</span></button>`).join('')
+      : '<div class="sbk-found-n">Nothing found · کچھ نہیں ملا</div>';
+    box._hits = hits; box.hidden = false;
+  }
+  function hilite(root, q) {
+    q = String(q || '').trim().toLowerCase(); if (!q) return;
+    const el = leafs(root).find(e => (e.textContent || '').toLowerCase().includes(q) || (e.textContent || '').toLowerCase().replace(/\s+/g, '').includes(q.replace(/\s+/g, '')));
+    if (!el) return;
+    el.classList.add('sbk-flash'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => el.classList.remove('sbk-flash'), 2600);
+  }
+  function goHit(x) {
+    const k = 't' + x.tab;
+    if (tab !== k) { tab = k; render(); }
+    const box = $('sbkFound'); if (box) box.hidden = true;
+    const body = $('sbkBody');
+    if (x.ans >= 0) { const d = body.querySelectorAll('details.sbk-ans')[x.ans]; if (d) { d.scrollIntoView({ block: 'center' }); openSolution(d, findQ); return; } }
+    const el = leafs(body)[x.n] || null;
+    if (el) { el.classList.add('sbk-flash'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => el.classList.remove('sbk-flash'), 2600); }
+  }
+  document.addEventListener('input', e => { if (e.target.id === 'sbkFind') { clearTimeout(find.t); const v = e.target.value; find.t = setTimeout(() => find(v), 180); } });
+
+  // ---- pronunciation: the phone's or computer's own voices (no internet); the Android apps speak through their host
+  let toastT = 0;
+  function toast(t) {
+    let e = $('sbkToast'); if (!e) { e = document.createElement('div'); e.id = 'sbkToast'; e.className = 'sbk-toast'; document.body.appendChild(e); }
+    e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 3000);
+  }
+  const TTS = { en: 'en-US', ur: 'ur-PK', ps: 'ps-AF', ar: 'ar-SA' };
+  function speak(text, lg) {
+    text = String(text || '').trim(); if (!text) return;
+    lg = TTS[lg] ? lg : 'en';
+    const host = window.SBKHost;
+    try { if (host && typeof host.speak === 'function') { host.speak(text, lg); return; } } catch (e) { /* the page's own voices below */ }
+    const s = window.speechSynthesis;
+    if (s && typeof SpeechSynthesisUtterance !== 'undefined') {
+      const vs = s.getVoices() || [], v = vs.find(x => x.lang && x.lang.toLowerCase().replace('_', '-').startsWith(lg));
+      if (v || lg === 'en') {
+        s.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = TTS[lg]; if (v) u.voice = v; u.rate = 0.9; s.speak(u); return;
+      }
+    }
+    toast((lg === 'en' ? 'English' : LANGS[lg]) + ' voice is not installed on this device');
+  }
+  try { if (window.speechSynthesis) speechSynthesis.getVoices(); } catch (e) { /* voices load later */ }
+
+  // ---- taps for the tools above (called first by the page's click handler)
+  function extraClick(e, t) {
+    if (t.closest('[data-close-modal]') || t.id === 'sbkModal') { closeModal(); return true; }
+    const zb = t.closest('[data-z]');
+    if (zb && zoom) { const a = zb.dataset.z; if (a === 'x') closeZoom(); else if (a === 'fit') zoom.fit(); else zoom.set(zoom.k * (a === 'in' ? 1.4 : 1 / 1.4)); return true; }
+    if (t.classList && t.classList.contains('sbk-zoom-stage')) { closeZoom(); return true; }
+    const rs = t.closest('[data-reset]');
+    if (rs) {
+      if (rs.dataset.reset === '1') { rs.dataset.reset = '2'; rs.textContent = 'Clear my progress?'; rs.classList.add('ask'); setTimeout(() => { if (rs.isConnected) { rs.dataset.reset = '1'; rs.textContent = '↺'; rs.classList.remove('ask'); } }, 4000); return true; }
+      P = { s: {}, q: {}, a: {}, t: P.t }; score = { ok: 0, done: 0 }; saveProg(); const y = window.scrollY; render(); window.scrollTo(0, y); return true;
+    }
+    const hit = t.closest('[data-hit]'); if (hit) { const b = $('sbkFound'); const x = b && b._hits && b._hits[+hit.dataset.hit]; if (x) goHit(x); return true; }
+    if (!t.closest('.sbk-find')) { const b = $('sbkFound'); if (b) b.hidden = true; }
+    const sm = t.closest('details.sbk-ans > summary');
+    if (sm) { e.preventDefault(); openSolution(sm.parentElement); return true; }
+    const lb = t.closest('svg .sbk-sl');
+    if (lb) { e.preventDefault(); const w = wordsOf(lb.textContent); if (w.length) { showTip(lb, w); tipFor = lb; } return true; }
+    if (t.closest('.sbk-zoom')) return true;
+    const dg = t.closest('svg.sbk-dg') || t.closest('img.sbk-zi');
+    if (dg && !t.closest('.sbk-mo, .sbk-s') ) { hideTip(); openZoom(dg); return true; }
+    return false;
+  }
+  // Back (Android) and Escape: the top window closes first
+  window.sbkBack = () => {
+    if (zoom) { closeZoom(); return 1; }
+    const s = $('sbkSheet'); if (s && !s.hidden) { closeSheet(); return 1; }
+    if (closeModal()) return 1;
+    const f = $('sbkFound'); if (f && !f.hidden) { f.hidden = true; return 1; }
+    if (tipFor) { hideTip(); return 1; }
+    return 0;
+  };
 
   // PC: drop a file on the page
   const drop = $('sbkDrop');
