@@ -35,8 +35,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // a release build that is not the owner's (wrong certificate, debugger attached) does not start
         if (!pk.wantuch.spacebook.security.Integrity.ok(this)) { finishAndRemoveTask(); return }
-        // no screenshots, screen recordings or app-switcher thumbnails of the books in a release build
-        if (!pk.wantuch.spacebook.BuildConfig.DEBUG) window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        // screenshots are allowed on the app's own screens (1.1.11); the paid book readers (SbkActivity, SPDF Reader) still set FLAG_SECURE
         enableEdgeToEdge()
         gate = ExpiryGate.forApp(this)
         lock = gate.check()
