@@ -42,8 +42,10 @@
       body: JSON.stringify({ provider: 'google', access_token: token, name: name || null, ref: ref, want_device: !!window.SBSync, device_name: (navigator.userAgent || '').slice(0, 60) })
     }).then(function (r) { return r.json(); }).then(function (r) {
       if (!r || !r.ok) { if (box) box.classList.remove('sbsi-busy'); reset((r && r.error) || 'Could not sign in with Google. Please try again.'); return; }
+      // the website's own finish (public/sb-signin.js, 2026-12-14): waits until the server confirms the sign-in, then loads the page fresh
+      if (typeof window.SBSignInDone === 'function') { gBusy = false; window.SBSignInDone(r); return; }
       try { if (r.created) localStorage.setItem('sb_new_signup', String(Date.now())); } catch (e) { /* private mode */ }
-      var go = function () { if (document.querySelector('[data-sb-landing]')) location.href = root + '?start'; else location.reload(); };
+      var go = function () { var u = new URL(document.querySelector('[data-sb-landing]') ? root + '?start' : location.href); u.searchParams.set('sbin', Date.now().toString(36)); location.replace(u.href); };
       if (r.device && r.user && window.SBSync && window.SBSync.setDevice) Promise.resolve(window.SBSync.setDevice(r.user.id, r.device)).then(go, go); else go();
     }, function () { if (box) box.classList.remove('sbsi-busy'); reset('Could not reach SpaceBook. Check your connection.'); });
   };
