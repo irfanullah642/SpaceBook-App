@@ -1,4 +1,5 @@
 <resources>
     <color name="sb_bg">#F4F1FF</color>
     <color name="sb_icon_bg">#4F46E5</color>
+    <color name="ic_spdf_background">#014CE9</color>
 </resources>

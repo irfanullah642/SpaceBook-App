@@ -58,6 +58,8 @@
             android:name=".ui.sbk.SbkActivity"
             android:exported="true"
             android:label="SpaceBook Reader"
+            android:icon="@mipmap/ic_spdf"
+            android:roundIcon="@mipmap/ic_spdf_round"
             android:launchMode="singleTask"
             android:taskAffinity="pk.wantuch.spacebook.sbk"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
